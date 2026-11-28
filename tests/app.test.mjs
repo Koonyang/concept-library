@@ -77,4 +77,11 @@ ok(errs.length===0,"오류 없음",errs);
     S.renderResult(d,{won:true,guestId:"beccaria",isRecall:true,bookGain:1,books:2,gifts:[],correct:8,total:10,explanation:"",mastery:{before:1,after:2},revisit:true},{floors(){},floor(){},battle(){}});
     const t=d.textContent; d.remove(); return t; });
   ok(/숙달/.test(rs)&&/★★☆/.test(rs),"결과 화면: 별이 오르면 숙달 줄",rs.slice(0,200)); }
+/* 2026-11-28 손님 카드: 난이도(약함) 대신 이 손님에게서 얻을 수 있는 책장마다 ●(얻음)/○(아직) */
+{ await p.goto(BASE); await p.waitForFunction(()=>window.__app,null,{timeout:30000});
+  const r=await p.evaluate(async()=>{ const s=Game.save; s.unlockedPageIds=[...new Set([...s.unlockedPageIds,"crime-and-punishment"])]; s.pageCounts={...s.pageCounts,"crime-and-punishment":1};
+    window.__app.nav.floor("crime"); await new Promise(r=>setTimeout(r,300));
+    const c=document.querySelector('.guest-card[data-guest="beccaria"]'), sub=c.querySelector(".sub").textContent, dots=c.querySelector(".got");
+    return {sub, dots:dots?dots.textContent:"", n:Game.books.pool("beccaria").length, owned:Game.books.pool("beccaria").filter(e=>e.count>0).length}; });
+  ok(!/약함/.test(r.sub)&&r.dots.length===r.n&&(r.dots.match(/●/g)||[]).length===r.owned&&r.owned>=1,"손님 카드: 얻을 수 있는 책장 수만큼 ●/○, 난이도 표기 없음",r); }
 console.log("fails",fails); await b.close(); server.close(); process.exit(fails?1:0);

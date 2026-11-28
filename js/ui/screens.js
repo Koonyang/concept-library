@@ -5,6 +5,10 @@ const coverUrl = g => G().data.bookCoverSrc(g);
 
 function guestsOf(floorId) { return G().data.WEAK_POINTS.filter(g => g.floorId === floorId); }
 /* 숙달 별(★1~3) 글자. 0이면 빈 글자 */
+/* 이 손님 책을 태워 얻을 수 있는 책장·장서복마다 ●(가짐)/○(아직) (2026-11-28 큐 양: 난이도 표기 대신) */
+const gotDots = id => { let pool = []; try { pool = G().books.pool(id) || []; } catch (e) {}
+  if (!pool.length) return ""; const n = pool.filter(e => e.count > 0).length;
+  return `<span class="got" aria-label="책장 ${n}/${pool.length} 얻음">${pool.map(e => e.count > 0 ? "●" : "○").join("")}</span> · `; };
 const starsTxt = n => n > 0 ? "★".repeat(n) + "☆".repeat(3 - n) : "";
 const masteryOf = id => { try { return G().mastery(id); } catch (e) { return { stars: 0, dueNow: false }; } };
 const done = g => G().save.conqueredIds.includes(g.id);
@@ -40,7 +44,7 @@ export function renderGuests(root, floorId, nav) {
       return `<button type="button" class="guest-card${isDone ? " done" : ""}${g._m.stars ? " starred" : ""}" data-guest="${g.id}"${ready ? "" : " disabled"}>
         <img class="cover" src="${coverUrl(g)}" alt="" width="44" height="56" loading="lazy">
         ${g._m.dueNow ? `<span class="revisit">다시 찾아옴</span>` : ""}
-        <span class="txt"><span class="nm">${esc(g.concept)}${g._m.stars ? ` <span class="stars" aria-label="숙달 ${g._m.stars}">${starsTxt(g._m.stars)}</span>` : ""}</span><span class="sub">${"●".repeat(g.weakness)}${"○".repeat(3 - g.weakness)} 약함 · ${isDone ? "책이 됨 · 회상" : "새 손님"}</span></span>
+        <span class="txt"><span class="nm">${esc(g.concept)}${g._m.stars ? ` <span class="stars" aria-label="숙달 ${g._m.stars}">${starsTxt(g._m.stars)}</span>` : ""}</span><span class="sub">${gotDots(g.id)}${isDone ? "책이 됨 · 회상" : "새 손님"}</span></span>
         ${b ? `<span class="books num">${b}<small>권</small></span>` : ""}</button>`; }).join("")}</div>`;
   root.querySelector("#btn-back").addEventListener("click", () => nav.floors());
   root.querySelector(".guest-grid").addEventListener("click", e => { const c = e.target.closest(".guest-card"); if (c && !c.disabled) nav.battle(c.dataset.guest); });

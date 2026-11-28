@@ -478,3 +478,4 @@ button { font: inherit; color: inherit; }
 .guest-card .stars, .gains .stars { color: #f0c060; letter-spacing: 1px; font-size: .92em; }
 .guest-card.starred .nm::after { content: none; }   /* 별이 '책이 됨'을 대신한다 */
 .guest-card .revisit { position: absolute; top: 6px; right: 8px; font-size: 10px; font-weight: 700; color: #1a1206; background: #f0c060; padding: 1px 7px; border-radius: 999px; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
+.guest-card .got { color: var(--accent); letter-spacing: 1px; }
