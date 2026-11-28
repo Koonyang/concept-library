@@ -378,4 +378,36 @@ ok(errs.length===0,"no errors",errs);
   ok(sg.def.ok&&sg.atk.ok,"흐트러진 적에게도 방어·회피·공격 책장을 댈 수 있음",sg);
   ok(sg.defEv&&sg.defEv.target==="e1"&&sg.defEv.idle===true,"흐트러진 적 상대 방어·회피만 교환 → idle(연출 없이 넘김)",sg);
   ok(sg.atkEv&&sg.atkEv.idle===false&&sg.others,"공격 교환·다른 교환은 idle 아님",sg); }
+/* 2026-11-28 연속 정답 콤보·숙달 별·재방문 손님 */
+{ const r=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi, o={}; const DAY=864e5; let now=Date.UTC(2026,10,1); A.setNow(()=>now);
+    /* 콤보: 연속 정답 3번째 막부터 사서 주사위 +1, 오답이면 0 */
+    A.create("beccaria",{rng:()=>0.5}); const u="a1", cid=A.hand(u)[0];
+    const rng=()=>{ const i=Game.battle.cardInfo(cid,u); const d=i&&i.dice&&i.dice[0]; return d?[d.min,d.max]:null; };
+    o.c=[]; for(let k=0;k<3;k++){ A.answer(true); o.c.push(Game.battle.combo()); if(k<2){ A.resolveOnly(); A.nextScene(); } }
+    o.r3=rng(); A.mb.combo=2; o.r2=rng(); A.mb.combo=3;            /* 같은 순간 콤보 2 와 3 비교 */
+    A.resolveOnly(); A.nextScene(); A.answer(false); o.after=Game.battle.combo();
+    /* 숙달: 저장 초기화 후 시계를 돌리며 */
+    const s=G.save, win=(gid,acc)=>{ A.create(gid,{rng:()=>0.5}); const rec=A.reception; rec.sessionTotal=10; rec.sessionCorrect=Math.round(acc*10); A.mb.outcome="win";
+      const first=!s.conqueredIds.includes(gid); if(first) s.conqueredIds=[...s.conqueredIds,gid]; if(first) A.reception.isRecall=false; const res=Game.battle.settle(); Game.battle.leave(); return res; };
+    s.conqueredIds=s.conqueredIds.filter(x=>x!=="pomodoro"); delete (s.mastery||{}).pomodoro;
+    const M=()=>Game.mastery("pomodoro");
+    o.m0=M(); const r1=win("pomodoro",0.6); o.m1=M(); o.r1=r1.mastery;
+    now+=DAY*0.5; win("pomodoro",0.9); o.m1b=M();                 /* 하루 안 지남 → 그대로 */
+    now+=DAY*0.6; o.due1=M().dueNow; win("pomodoro",0.6); o.m1c=M(); /* 정답률 60% → 그대로 */
+    win("pomodoro",0.75); o.m2=M();                                 /* 하루 지남 + 70% → ★2 */
+    now+=DAY*3.1; o.due2=M().dueNow; win("pomodoro",0.7); o.m2b=M(); win("pomodoro",0.85); o.m3=M();
+    now+=DAY*7.1; o.due3=M().dueNow; win("pomodoro",0.5); o.m3b=M();   /* ★3 유지 관리: 이기면 30일 뒤로 */
+    /* 예전 저장(정복했지만 숙달 기록 없음) → ★1, 바로 다시 찾아옴 */
+    s.conqueredIds=[...new Set([...s.conqueredIds,"bentham"])]; delete s.mastery.bentham; o.legacy=Game.mastery("bentham");
+    /* 다시 찾아온 날 접대하면 기프트 확률이 오른다(회상 기본보다 크게, 상한 안) */
+    o.rate={due:A.giftRate("bentham",true), notDue:A.giftRate("pomodoro",true)};
+    A.setNow(null); return o; });
+  ok(r.c.join()==="1,2,3"&&r.r3[0]===r.r2[0]+1&&r.r3[1]===r.r2[1]+1,"콤보: 3연속 정답부터 사서 주사위 +1",r);
+  ok(r.after===0,"오답이면 콤보 0",r.after);
+  ok(r.m0.stars===0&&r.m1.stars===1&&r.r1&&r.r1.after===1,"첫 정복 → ★1(결과에 실림)",r);
+  ok(r.m1b.stars===1&&!r.due1===false&&r.m1c.stars===1&&r.m2.stars===2,"★2: 하루 지나고 정답률 70% 이상",r);
+  ok(r.due2===true&&r.m2b.stars===2&&r.m3.stars===3,"★3: 3일 지나고 80% 이상",r);
+  ok(r.due3===true&&r.m3b.stars===3&&r.m3b.dueNow===false,"★3 뒤엔 7일마다 찾아오고, 이기면 다음으로",r);
+  ok(r.legacy.stars===1&&r.legacy.dueNow===true,"예전 저장의 정복 손님은 ★1·다시 찾아옴",r.legacy);
+  ok(r.rate.due>r.rate.notDue,"다시 찾아온 손님은 기프트 확률↑",r.rate); }
 console.log("fails",fails); await b.close(); server.close(); process.exit(fails?1:0);

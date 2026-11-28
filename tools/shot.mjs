@@ -9,6 +9,7 @@
      monsters · monsters-assign          괴물 적 확인: 손님(--guest) 적에 model 을 넣고(우두머리 dragon, 나머지 slime_pink·puppet_mage·robot_large) battle·assign 과 같은 화면
      fx:<참격|관통|타격|방어|회피>         그 종류 로우폴리 타격 이펙트를 첫 적 몸에 멈춰 세운 모습(가로만)
      finisher                            최후의 일격 충격파가 퍼지는 순간(가로만)
+     guests                              손님 고르기(숙달 별·다시 찾아옴 칩)
      faces                               다섯 모델 얼굴 가까이(정면·비스듬히·옆), 실제 게임과 같은 입 메우기 적용
      deploy                              = floors library moon battle assign resolve (배포 전 확인용)
    크기: land=844×390, port=390×844, both(기본). faces·outfit 은 land 만.
@@ -58,7 +59,12 @@ async function run(scene, w, h) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h } }), p = await ctx.newPage();
   p.on("pageerror", e => errs.push(`${scene} ${w}x${h}: ${e.message}`)); p.on("console", m => { if (m.type() === "error" && !/favicon|404/.test(m.text())) errs.push(`${scene} ${w}x${h}: ${m.text()}`); });
   try {
-    if (["floors", "library", "moon"].includes(scene)) {
+    if (scene === "guests") {   /* 손님 고르기(범죄학의 층): 한 손님은 다시 찾아옴(★1), 한 손님은 ★2, 하나는 ★3 */
+      await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
+      await p.evaluate(() => { const s = Game.save, now = Date.now(); s.conqueredIds = ["beccaria", "bentham", "deterrence"];
+        s.mastery = { beccaria: { stars: 2, at: now, due: now + 864e5 * 3 }, bentham: { stars: 3, at: now, due: now + 864e5 * 7 } }; window.__app.nav.floor("crime"); });
+      await p.waitForTimeout(1500);
+    } else if (["floors", "library", "moon"].includes(scene)) {
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
       if (scene !== "floors") await p.evaluate(s => window.__app.nav[s](), scene);
       await p.waitForTimeout(1500);

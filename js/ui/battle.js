@@ -22,7 +22,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
     <svg id="target-arrows" aria-hidden="true"></svg>
     <div id="dice-layer"></div>
     <div id="dice-stack" aria-label="이번 막 합 순서"></div>
-    <div id="status"><span class="scene num"></span><span class="guest"></span><span class="msg"></span></div>
+    <div id="status"><span class="scene num"></span><span class="guest"></span><span class="combo num" hidden></span><span class="msg"></span></div>
     <div id="learn" role="note"></div>
     <div id="enemy-info" role="note" aria-live="polite"></div>
     <div id="clash-panel" aria-live="polite"></div>
@@ -55,7 +55,9 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
   const standOrder = side => units(side).sort((a, b) => (b.leader ? 1 : 0) - (a.leader ? 1 : 0));
   const liveAllies = () => units("ally").filter(u => u.hp > 0);
   function setMsg(text, cls, ms) { const m = el.status.querySelector(".msg"); m.textContent = text || ""; m.className = "msg " + (cls || ""); clearTimeout(msgT); if (ms) msgT = setTimeout(() => setMsg(""), ms); }
-  function renderStatus() { el.status.querySelector(".scene").textContent = `${B().scene}막`; el.status.querySelector(".guest").textContent = guest.concept; }
+  function renderStatus() { el.status.querySelector(".scene").textContent = `${B().scene}막`; el.status.querySelector(".guest").textContent = guest.concept;
+    /* 연속 정답 콤보: 2부터 보이고, 주사위가 커지는 3부터 강조 */
+    const c = G.battle.combo ? G.battle.combo() : 0, ce = el.status.querySelector(".combo"); ce.hidden = c < 2; ce.classList.toggle("hot", c >= 3); ce.textContent = c >= 3 ? `연속 ${c} · 주사위 +1` : `연속 ${c}`; }
 
   function renderBars(snap) {
     for (const side of ["ally", "enemy"]) {

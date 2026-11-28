@@ -31,12 +31,14 @@ function battleSettle(){
   const rec=reception; if(!rec||!mb||!mb.outcome) return null;
   if(rec.settled) return rec.result;
   const guest=GUEST_BY[rec.guestId], won=mb.outcome==="win";
+  const revisit=masteryOf(guest.id).dueNow;   /* 숙달 갱신 전: 오늘 다시 찾아온 손님인지 */
   finishReceptionStats(guest, won);
+  const tot0=rec.sessionTotal||0, mastery=won?masteryAfterWin(guest.id,tot0?(rec.sessionCorrect||0)/tot0:0,!rec.isRecall):{before:masteryOf(guest.id).stars,after:masteryOf(guest.id).stars};
   let drops=[];
   if(won){
     const libIds=rec.librarianIds||[save.activeLibrarianId||LIB_DEFAULT_ID];
     const moon=moonBonus(save, todaySeoul());
-    drops=libIds.map(id=>rollEgoGift(guest,!!rec.isRecall,id,moon));
+    drops=libIds.map(id=>rollEgoGift(guest,!!rec.isRecall,id,moon,revisit));
     rec.droppedGift=drops;
   }
   save.hp=effectiveMaxHp(save);
@@ -44,7 +46,7 @@ function battleSettle(){
   rec.settled=true;
   rec.result={won,guestId:guest.id,isRecall:!!rec.isRecall,bookGain:won?(rec.bookGain||0):0,books:shownBookCount(save,guest.id),
     gifts:drops.filter(d=>d&&!d.dup&&d.item).map(d=>({libId:d.libId,libName:d.libName,item:d.item})),
-    correct:rec.sessionCorrect||0,total:rec.sessionTotal||0,explanation:guest.explanation};
+    correct:rec.sessionCorrect||0,total:rec.sessionTotal||0,explanation:guest.explanation,mastery,revisit};
   return rec.result;
 }
 function battleLeave(){ mb=null; reception=null; }
@@ -144,7 +146,9 @@ const Game={
   get save(){ return save; },
   data:{FLOORS,WEAK_POINTS,GUEST_BY,COMBAT_PAGES,PAGE_BY,KEY_PAGES,KEY_BY,EGO_GIFTS,EGO_BY,KEY_QUESTIONS,BOOK_POOLS,COSMETIC_ITEMS,
     floorStage,DECK_MIN,DECK_MAX,DECK_MAX_COPIES,HAND_MAX,PARTY_MAX,TIER,TIER_ORDER,ATK_TYPES,BOOK_COVER_N,bookCoverIndex,bookCoverSrc},
+  mastery:gid=>masteryOf(gid),   /* {stars 0~3, due, dueNow} 손님 숙달 별·다시 찾아옴 */
   battle:{
+    combo:()=>mb?(mb.combo||0):0,   /* 연속 정답 콤보 */
     begin:beginBattle, answer:mbAnswer, assign:mbAssign, unassign:mbUnassign, target:mbTarget, plan:mbPlan, ready:mbReady, untargeted:mbUntargeted, resolve:battleResolve, stepBegin:()=>(mb?mbResolveBegin():null), stepNext:R=>mbResolveNext(R), stepEnd:battleStepEnd, settle:battleSettle, leave:battleLeave,
     cardInfo:mbCardInfo, usable:(uid,cid)=>mbUsable(mbUnit(uid),PAGE_BY[cid]||(mb&&mb.cards[cid])), hand:uid=>mb?mb.x[uid].handIds:[],
     question:()=>mb&&mb.cur?mb.cur.q:null, questionInfo:battleQuestionInfo, lightOf:battleLightOf, isClash:mbIsClash, unit:mbUnit, isCounter:(uid,i)=>mbIsCounter(mbUnit(uid),i), statusInfo:MB_STATUS, status:uid=>{ const u=mbUnit(uid); return u?(u.status||[]).map(s=>({...s,...MB_STATUS[s.id]})):[]; }, give:(uid,id,n)=>mbGive(mbUnit(uid),id,n), enemyBody:(gid,e)=>enemyBody(GUEST_BY[gid],e||{}),
@@ -189,7 +193,7 @@ window.__studyGame={
     resolveBegin:()=>mbResolveBegin(), resolveNext:R=>mbResolveNext(R), resolveEnd:R=>mbResolveEnd(R),
     usable:(uid,cid)=>mbUsable(mbUnit(uid),PAGE_BY[cid]), ENEMY_BODY, enemyBody:(gid,e)=>enemyBody(GUEST_BY[gid],e||{}),
     startScene(){ mbStartScene(); return mb.battle; }, relink:()=>mbRelink(), isClash:(u,i)=>mbIsClash(u,i),
-    setRng(fn){ if(mb) mb.rng=fn; }, nextScene(){ if(!mb||mb.outcome) return null; mbStartScene(); return mb.battle; },
+    setRng(fn){ if(mb) mb.rng=fn; }, setNow, get reception(){ return reception; }, giftRate:(gid,isRecall)=>moonAdjustedRate(!!isRecall,{active:false},masteryOf(gid).dueNow), nextScene(){ if(!mb||mb.outcome) return null; mbStartScene(); return mb.battle; },
     setEnemyTarget(eid,k,target){ const X=mb.x[eid]; X.orig[k]=target?{unit:target.unit,die:target.die}:null; mbRelink(); },
     hand:(uid)=>mb.x[uid].handIds, cardOf:(cid)=>mb.cards[cid]||PAGE_BY[cid]||null, internals:()=>mb.x, get mb(){ return mb; },
     get outcome(){ return mb&&mb.outcome; }, get current(){ return mb&&mb.cur; },

@@ -470,3 +470,11 @@ button { font: inherit; color: inherit; }
 @media (max-aspect-ratio: 1/1) { #skip-layer .hint { top: calc(max(8px, env(safe-area-inset-top)) + 150px); } }
 .cp-die .reuse { margin-left: 4px; font-size: 9.5px; color: var(--ally); border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; }
 @media (prefers-reduced-motion: reduce) { .cp-big.pop, .cp-die.pop .val, .cp-side.hurt > *, .cp-side.hit::after, .cp-side.hurt::after { animation: none; } }
+
+/* 2026-11-28 연속 정답 콤보·숙달 별·다시 찾아옴 */
+#status .combo { font-size: 11px; color: var(--muted); padding: 1px 8px; border-radius: 999px; border: 1px solid rgba(255,255,255,.12); }
+#status .combo.hot { color: #ffd98a; border-color: rgba(255,200,110,.55); background: rgba(255,170,60,.12); }
+.guest-card { position: relative; }
+.guest-card .stars, .gains .stars { color: #f0c060; letter-spacing: 1px; font-size: .92em; }
+.guest-card.starred .nm::after { content: none; }   /* 별이 '책이 됨'을 대신한다 */
+.guest-card .revisit { position: absolute; top: 6px; right: 8px; font-size: 10px; font-weight: 700; color: #1a1206; background: #f0c060; padding: 1px 7px; border-radius: 999px; box-shadow: 0 2px 6px rgba(0,0,0,.4); }

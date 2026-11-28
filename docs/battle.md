@@ -36,6 +36,8 @@
 |---|---|
 | 설정값 | `MB` (`HP`, `DICE`, `PACE`, `WRONG`, `ENEMY_MAX`, 속도 등), 기믹 훅 `MB_HOOKS` |
 | 체력 | `mbQuestionCount`, `mbEnemyHpTotal`, `mbEnemyQ`, `mbEnemyCtx`, `mbAllyStats`, `enemyStats` |
+| 연속 정답 콤보 | `mb.combo`(mbAnswer 에서 정답 +1·오답 0), `COMBO={at:3,bonus:1}` → 사서 주사위 범위 +1(`wrap`·`mbCardInfo`). `Game.battle.combo()` |
+| 숙달·재방문 | `save.mastery[gid]={stars,at,due}`, `masteryOf`·`masteryAfterWin`(battleSettle 에서), `MASTERY`(data.js). 예전 저장의 정복 손님은 ★1·바로 다시 찾아옴. `Game.mastery(gid)`, 결과 `result.mastery={before,after}`, `result.revisit` |
 | 흐트러진 적 | 방어·회피 책장도 댈 수 있음. 막 진행 중 흐트러진 적 상대로 방어·회피만 남은 교환은 `ev.idle=true` → 화면은 합 패널·무대 연출 없이 넘김(책장 효과는 적용) |
 | 만들기 | `mbCreate`(사서·적 유닛, 적 수 상한 `mbEnemyCap`, 몸 `enemyBody`/`ENEMY_BODY`), `mbQuestionPool`, 적 유닛 `model`(= `enemies[i].model`, 겉모습 전용, 없으면 null) |
 | 막 시작 | `mbStartScene`(주사위 굴림 `mbRollDice`, 적 목표 `mbRelink`, 문제 `mbPickQuestion`/`mbNextQid`/`mbPrepQ`) |

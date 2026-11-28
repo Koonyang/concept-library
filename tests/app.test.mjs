@@ -64,4 +64,17 @@ ok(errs.length===0,"오류 없음",errs);
   const c=await p.context().newCDPSession(p); const r=await c.send("Page.getInstallabilityErrors");
   const errs=(r.installabilityErrors||[]).map(e=>e.errorId).filter(id=>id!=="in-incognito");
   ok(errs.length===0,"앱으로 설치 가능(manifest·아이콘)",r.installabilityErrors); }
+/* 2026-11-28 손님 카드: 숙달 별 ★, 다시 찾아온 손님은 칩 + 맨 앞, 결과 화면 별 오름 */
+{ await p.goto(BASE); await p.waitForFunction(()=>window.__app,null,{timeout:30000});
+  const g=await p.evaluate(async()=>{ const s=Game.save; s.conqueredIds=["deterrence"]; s.mastery={beccaria:{stars:2,at:0,due:Date.now()+864e5*5}}; Game.persist&&Game.persist();
+    window.__app.nav.floor("crime"); await new Promise(r=>setTimeout(r,300));
+    const cards=[...document.querySelectorAll(".guest-card")].map(c=>({id:c.dataset.guest,stars:c.querySelector(".stars")?.textContent||"",due:!!c.querySelector(".revisit")}));
+    return cards; });
+  const det=g.find(c=>c.id==="deterrence"), bec=g.find(c=>c.id==="beccaria"), nw=g.find(c=>c.id==="legality");
+  ok(det&&det.due&&g[0].id==="deterrence"&&/★☆☆/.test(det.stars),"정복만 한(예전) 손님: ★1 + 다시 찾아옴 칩 + 맨 앞",g);
+  ok(bec&&/★★☆/.test(bec.stars)&&!bec.due&&nw&&nw.stars==="","★2 손님은 별만, 새 손님은 별 없음",g);
+  const rs=await p.evaluate(async()=>{ const S=await import("/js/ui/screens.js"); const d=document.createElement("div"); document.body.appendChild(d);
+    S.renderResult(d,{won:true,guestId:"beccaria",isRecall:true,bookGain:1,books:2,gifts:[],correct:8,total:10,explanation:"",mastery:{before:1,after:2},revisit:true},{floors(){},floor(){},battle(){}});
+    const t=d.textContent; d.remove(); return t; });
+  ok(/숙달/.test(rs)&&/★★☆/.test(rs),"결과 화면: 별이 오르면 숙달 줄",rs.slice(0,200)); }
 console.log("fails",fails); await b.close(); server.close(); process.exit(fails?1:0);

@@ -215,7 +215,7 @@ function mbCreate(guestId,o){
       light:0,maxLight:0,emotion:0,status:[],dice:[],leader:!!S.leader,body:enemyBody(guest,e),form:enemyForm(guest,e,S),model:(e&&typeof e.model==="string")?e.model:null,expr:"idle"});   /* model: 겉모습만(무대 js/stage/monsters.js), 규칙은 안 씀 */
     x[id]={cu:mkUnit(S.maxHp,S.maxStagger,S.resist),S,e,pageIdx:0,qIdx:Math.floor(rng()*Math.max(1,(e.q||[]).length)),diePages:[],orig:[]};
   });
-  const m={pace:{Q:mbQuestionCount(guest),minScene:Math.ceil(MB.PACE.minRatio*mbQuestionCount(guest)),held:0,drains:0,last:null},droppedEnemies:dropped,guestId,guest,isRecall:save.conqueredIds.includes(guest.id),rng,x,qpool:mbQuestionPool(guest),bonus:0,cur:null,log:[],events:[],
+  const m={pace:{Q:mbQuestionCount(guest),minScene:Math.ceil(MB.PACE.minRatio*mbQuestionCount(guest)),held:0,drains:0,last:null},droppedEnemies:dropped,guestId,guest,isRecall:save.conqueredIds.includes(guest.id),combo:0,rng,x,qpool:mbQuestionPool(guest),bonus:0,cur:null,log:[],events:[],
     seq:0,outcome:null,cards:{},battle:{scene:0,phase:"question",question:{fromUnit:null,id:null,answered:false,correct:null},units}};
   for(const u of units) if(u.side==="ally"){ x[u.id].log=m.log; }
   return m;
@@ -327,10 +327,28 @@ function mbCharge(u,n){
 /* 막 문제 답: 1:1 과 같은 규칙. 이 막의 주사위 범위는 battle.question.correct 로 정해진다
    (사서 playerDieRange(d,correct,isKey,emotion,dieMin), 적 guestDieRange(d,correct,isKey)).
    감정: 정답이면 사서마다 충전 +1 (chargesPerEmotion 마다 감정 +1), 오답이면 충전 0 */
+const mbComboBonus=()=>mb&&(mb.combo||0)>=COMBO.at?COMBO.bonus:0;
+/* ---------- 손님 숙달 별·재방문(2026-11-28). 시계는 시험용으로 바꿀 수 있다(setNow) ---------- */
+const DAY_MS=864e5; let nowFn=null; const nowMs=()=>nowFn?nowFn():Date.now();
+function setNow(fn){ nowFn=typeof fn==="function"?fn:null; }
+function masteryOf(gid){
+  const m=(save.mastery||{})[gid];
+  const base=m?{stars:m.stars|0,at:m.at||0,due:m.due||0}:save.conqueredIds.includes(gid)?{stars:1,at:0,due:0}:{stars:0,at:0,due:0};   /* 예전 저장: 정복=★1, 바로 다시 찾아옴 */
+  return {...base,dueNow:base.stars>0&&nowMs()>=base.due};
+}
+function masteryAfterWin(gid,acc,firstClear){
+  /* 첫 정복은 접대 끝(mbFinish)에서 정복 목록에 먼저 들어가므로, 예전 저장 취급(★1·오래전)하지 않게 0부터 */
+  const cur=firstClear&&!(save.mastery||{})[gid]?{stars:0,at:0,due:0}:masteryOf(gid), now=nowMs(); let next={stars:cur.stars,at:cur.at,due:cur.due};
+  if(cur.stars===0) next={stars:1,at:now,due:now+MASTERY.due[0]*DAY_MS};
+  else if(cur.stars<3){ if(now-cur.at>=MASTERY.wait[cur.stars]*DAY_MS&&acc>=MASTERY.acc[cur.stars]-1e-9){ const k=cur.stars+1; next={stars:k,at:now,due:now+MASTERY.due[k-1]*DAY_MS}; } }
+  else if(now>=cur.due) next={stars:3,at:cur.at,due:now+MASTERY.due[3]*DAY_MS};
+  save.mastery={...(save.mastery||{}),[gid]:next};
+  return {before:cur.stars,after:next.stars};
+}
 function mbAnswer(correct){
   const B=mb&&mb.battle; if(!B||B.phase!=="question") return false;
   correct=!!correct; const rec=reception, guest=mb.guest;
-  B.question.answered=true; B.question.correct=correct;
+  B.question.answered=true; B.question.correct=correct; mb.combo=correct?(mb.combo||0)+1:0;   /* 연속 정답 콤보 */
   if(mb.qs&&B.question.id!=null){ mb.qs.last[B.question.id]=correct; if(!correct) mb.qs.wrongAt[B.question.id]=mb.qs.n; }
   if(rec){ rec.sessionTotal=(rec.sessionTotal||0)+1; if(correct) rec.sessionCorrect=(rec.sessionCorrect||0)+1; }
   const rst=ensureRecall(guest.id); rst.total++; if(correct) rst.correct++;
@@ -458,7 +476,8 @@ function mbCardInfo(cid,uid){
   const P=PAGE_BY[cid];
   if(P){
     const u=mb&&uid?mbUnit(uid):null, X=u&&mb.x[u.id], emo=u?(u.emotion||0):0, dm=X&&X.mods?(X.mods.dieMin||0):0;
-    const dice=(P.dice||[]).map(d=>{ const r=playerDieRange(d,true,qs.isKey,emo,dm), w=playerDieRange(d,false,qs.isKey,emo,dm), cur=qs.answered?(qs.correct?r:w):[d.min,d.max];
+    const cb=qs.answered?mbComboBonus():0;
+    const dice=(P.dice||[]).map(d=>{ const r=playerDieRange(d,true,qs.isKey,emo,dm), w=playerDieRange(d,false,qs.isKey,emo,dm), c0=qs.answered?(qs.correct?r:w):[d.min,d.max], cur=[c0[0]+cb,c0[1]+cb];
       return {type:MB_TYPE_EN[d.type]||d.type,min:cur[0],max:cur[1],baseMin:d.min,baseMax:d.max,rightMin:r[0],rightMax:r[1],wrongMin:w[0],wrongMax:w[1],ko:d.type}; });
     const us=u?mbUsable(u,P):{usable:null,reason:null};
     return {id:P.id,name:P.name,cost:P.cost||0,emotionReq:pageEmotionReq(P),usable:us.usable,reason:us.reason,dice,text:P.text||"",side:"ally",emotion:pageEmotionReq(P),unit:u?u.id:null,counter:!!P.counter,gimmick:!!(P.fx||P.power||P.counter)};
@@ -521,6 +540,7 @@ function mbResolveNext(R){
     const pPage=allyDie!=null?mbPageOf(ally,allyDie):null, gPage=enemyDie!=null?mbPageOf(enemy,enemyDie):null;
     /* 굴림 범위 + 기믹: 힘·허약(공격 주사위), 조건부 위력(power), 마비(이번 막 남은 수만큼 최솟값) */
     const wrap=(u,page,foe,base)=>d=>{ let [lo,hi]=base(d); const X=mb.x[u.id];
+      if(u.side==="ally"){ const cb=mbComboBonus(); lo+=cb; hi+=cb; }   /* 연속 정답 콤보 */
       if(isAttack(d.type)){ const k=mbSt(u,"str")-mbSt(u,"feeble"); if(k){ lo=Math.max(1,lo+k); hi=Math.max(lo,hi+k); } }
       if(page&&page.power&&mbPowerOn(page.power,u,foe)){ lo+=page.power.add||0; hi+=page.power.add||0; }
       if((X.paraLeft||0)>0){ X.paraLeft--; hi=lo; }
@@ -657,21 +677,22 @@ function moonBonus(s, todayStr){
   const b=Number.isFinite(replay)?Math.max(0,replay):0;
   return {ratio:Math.min(30,a+0.5*b)/30, active:true};
 }
-function moonAdjustedRate(isRecall, moon){
+function moonAdjustedRate(isRecall, moon, revisit){
   const R=EGO_GIFT_RULES;
   let rate=isRecall?R.dropRateRecall:R.dropRateFirstClear;
   if(moon&&moon.active) rate=Math.min(isRecall?R.moonRecallCap:R.moonFirstCap, rate+R.moonBonusMax*moon.ratio);
+  if(revisit&&isRecall) rate=Math.min(R.moonRecallCap, rate+MASTERY.revisitBonus);   /* 다시 찾아온 날 */
   return rate;
 }
 /* 기프트는 그 접대에 나선 사서에게만 떨어진다. 이미 가진 기프트는 능력이 쌓이지 않는다. */
-function rollEgoGift(guest, isRecall, libId, moon){
+function rollEgoGift(guest, isRecall, libId, moon, revisit){
   const L=libOf(save,libId), owned=new Set(L.gifts.owned);
   const pool=EGO_GIFTS.filter(g=>g.guestId===guest.id);
   if(!pool.length) return null;
   const applied=moon!==undefined?moon:moonBonus(save, todaySeoul());
   if(applied.active&&save.moon&&save.moon.used!==true){ save.moon.used=true; persist(); }
   L.pity[guest.id]=(L.pity[guest.id]||0)+1;
-  const rate=moonAdjustedRate(!!isRecall, applied);
+  const rate=moonAdjustedRate(!!isRecall, applied, revisit);
   const pity=EGO_GIFT_RULES.pityEvery && L.pity[guest.id]>=EGO_GIFT_RULES.pityEvery;
   if(!(Math.random()<rate || pity)) return null;
   const w=pool.map(g=>owned.has(g.id)?1:EGO_GIFT_RULES.newWeight), sum=w.reduce((a,b)=>a+b,0);

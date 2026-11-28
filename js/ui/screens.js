@@ -4,6 +4,9 @@ const G = () => window.Game;
 const coverUrl = g => G().data.bookCoverSrc(g);
 
 function guestsOf(floorId) { return G().data.WEAK_POINTS.filter(g => g.floorId === floorId); }
+/* 숙달 별(★1~3) 글자. 0이면 빈 글자 */
+const starsTxt = n => n > 0 ? "★".repeat(n) + "☆".repeat(3 - n) : "";
+const masteryOf = id => { try { return G().mastery(id); } catch (e) { return { stars: 0, dueNow: false }; } };
 const done = g => G().save.conqueredIds.includes(g.id);
 
 /* ---------- 층 고르기 ---------- */
@@ -28,14 +31,16 @@ export function renderFloors(root, nav) {
 export function renderGuests(root, floorId, nav) {
   const D = G().data, f = D.FLOORS.find(x => x.id === floorId), st = D.floorStage(floorId), ready = G().deck.ready();
   root.dataset.screen = "guests"; root.style.setProperty("--accent", st.accent);
-  const gs = guestsOf(floorId);
+  /* 다시 찾아온 손님을 앞으로(그 안에서는 원래 순서) */
+  const gs = guestsOf(floorId).map((g, i) => ({ g, i, m: masteryOf(g.id) })).sort((a, b) => (b.m.dueNow - a.m.dueNow) || a.i - b.i).map(x => Object.assign(x.g, { _m: x.m }));
   root.innerHTML = `
     <header class="lobby-head"><button id="btn-back" type="button" aria-label="층으로">←</button><div><h1>${esc(f.name)}</h1><p>${esc(f.subject)}</p></div></header>
     ${ready ? "" : `<p class="notice">책장이 ${D.DECK_MIN}장 이상 있어야 접대할 수 있어</p>`}
     <div class="guest-grid">${gs.map(g => { const b = G().books.shown(g.id), isDone = done(g);
-      return `<button type="button" class="guest-card${isDone ? " done" : ""}" data-guest="${g.id}"${ready ? "" : " disabled"}>
+      return `<button type="button" class="guest-card${isDone ? " done" : ""}${g._m.stars ? " starred" : ""}" data-guest="${g.id}"${ready ? "" : " disabled"}>
         <img class="cover" src="${coverUrl(g)}" alt="" width="44" height="56" loading="lazy">
-        <span class="txt"><span class="nm">${esc(g.concept)}</span><span class="sub">${"●".repeat(g.weakness)}${"○".repeat(3 - g.weakness)} 약함 · ${isDone ? "책이 됨 · 회상" : "새 손님"}</span></span>
+        ${g._m.dueNow ? `<span class="revisit">다시 찾아옴</span>` : ""}
+        <span class="txt"><span class="nm">${esc(g.concept)}${g._m.stars ? ` <span class="stars" aria-label="숙달 ${g._m.stars}">${starsTxt(g._m.stars)}</span>` : ""}</span><span class="sub">${"●".repeat(g.weakness)}${"○".repeat(3 - g.weakness)} 약함 · ${isDone ? "책이 됨 · 회상" : "새 손님"}</span></span>
         ${b ? `<span class="books num">${b}<small>권</small></span>` : ""}</button>`; }).join("")}</div>`;
   root.querySelector("#btn-back").addEventListener("click", () => nav.floors());
   root.querySelector(".guest-grid").addEventListener("click", e => { const c = e.target.closest(".guest-card"); if (c && !c.disabled) nav.battle(c.dataset.guest); });
@@ -50,7 +55,7 @@ export function renderResult(root, r, nav) {
     ? `<img class="cover big" src="${coverUrl(g)}" alt="${esc(g.concept)} 책 표지" width="120" height="152">
        <div class="txt"><p class="eyebrow">${r.isRecall ? "회상 완료" : "접대 완료"}</p><h1>${esc(g.concept)}</h1>
        <p>${r.isRecall ? "다시 한 번 손님을 책으로 돌려보냈어." : "손님이 서고의 책이 됐어. 도서관에서 소각하면 이 손님의 책장이 나와."}</p>
-       <ul class="gains"><li><b>책</b> · ${esc(g.concept)} ×${r.bookGain} <small>보유 ${r.books}권</small></li>${gifts || `<li class="muted">이번엔 기프트가 떨어지지 않았어</li>`}</ul>
+       <ul class="gains"><li><b>책</b> · ${esc(g.concept)} ×${r.bookGain} <small>보유 ${r.books}권</small></li>${r.mastery && r.mastery.after > r.mastery.before ? `<li class="mastery"><b>숙달</b> · <span class="stars">${starsTxt(r.mastery.after)}</span> <small>${r.mastery.after >= 3 ? "완전히 익혔어" : "다음엔 며칠 뒤 다시 찾아와"}</small></li>` : ""}${gifts || `<li class="muted">이번엔 기프트가 떨어지지 않았어</li>`}</ul>
        <p class="score num">정답 ${r.correct}/${r.total}</p></div>`
     : `<div class="txt"><p class="eyebrow bad">접대 실패</p><h1>접대가 꺾였어</h1><p>괜찮아. 해설을 다시 읽고 책장을 바꿔서 또 해 보자. 모은 책과 장서는 그대로야.</p>
        <p class="expl">${esc(r.explanation)}</p><p class="score num">정답 ${r.correct}/${r.total}</p></div>`;

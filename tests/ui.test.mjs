@@ -178,5 +178,11 @@ await p.setViewportSize({width:844,height:390}); await go("beccaria"); await p.w
     await new Promise(res=>{ const k=()=>Game.battle.state.phase!=="resolve"&&Game.battle.state.phase!=="assign"||performance.now()-t>20000?res():setTimeout(k,50); setTimeout(k,300); });
     return {idlePlays,plays}; });
   ok(r.idlePlays===0,"흐트러진 적 상대 방어·회피만 교환은 무대 연출 안 함",r); }
+/* 2026-11-28 연속 정답 콤보 칩 */
+{ await go("beccaria"); await answer(true);
+  const c=await p.evaluate(()=>{ const A=__studyGame.battleApi, o={}; A.mb.combo=2; window.__battle.render(); o.two=document.querySelector("#status .combo")?.textContent||"";
+    A.mb.combo=3; window.__battle.render(); const el=document.querySelector("#status .combo"); o.three=el?.textContent||""; o.hot=!!el?.classList.contains("hot");
+    A.mb.combo=1; window.__battle.render(); o.one=document.querySelector("#status .combo")?.hidden; return o; });
+  ok(/연속 2/.test(c.two)&&/연속 3/.test(c.three)&&/\+1/.test(c.three)&&c.hot&&c.one===true,"상태 줄 콤보 칩: 2부터 보이고 3부터 주사위 +1 강조",c); }
 ok(errs.length===0,"오류 없음",errs);
 console.log("fails",fails); await b.close(); server.close(); process.exit(fails?1:0);

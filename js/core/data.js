@@ -216,6 +216,11 @@ const WEAK_POINTS = [
 ];
 
 /* 예시: 에고 기프트 수치와 드롭 규칙은 이 상수만 바꿔 조정한다. 개별 기프트는 매우 약하고, 회상으로 쌓이면 의미가 생긴다. */
+/* 2026-11-28 연속 정답 콤보: 연속 정답이 at 번째부터 그 막 사서 주사위 최솟값·최댓값 +bonus. 오답이면 0, 손님마다 새로 */
+const COMBO = { at: 3, bonus: 1 };
+/* 2026-11-28 손님 숙달 별(0~3)·재방문: ★1 첫 정복. ★k→★k+1 은 ★k 를 받고 wait[k]일 지나 다시 이기고 그 판 정답률 acc[k] 이상.
+   다시 찾아오는 날 = 별을 받은 뒤 due[별-1]일(★3 뒤엔 due[3]일마다). 찾아온 날 접대하면 기프트 확률 +revisitBonus(회상 상한 안) */
+const MASTERY = { wait: [0, 1, 3], acc: [0, 0.7, 0.8], due: [1, 3, 7, 30], revisitBonus: 0.15 };
 const EGO_GIFT_RULES = {
   dropRateFirstClear: 0.5,
   dropRateRecall: 0.3,
