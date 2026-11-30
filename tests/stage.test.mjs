@@ -16,7 +16,7 @@ const goStage=async(q="")=>{ await p.goto(BASE+"tests/stage.html"+q); await p.wa
 await goStage();
 const t3=await p.evaluate(async()=>{ const S=await __stageMod.createStage(document.getElementById("stage")); window.__S=S;
   S.setFloor(Game.data.floorStage("crime")); const a={ok:S.ok,mood:S.debug.mood,props:S.debug.props.slice()};
-  await new Promise(r=>setTimeout(r,300));
+  { const t0=performance.now(); while(!S.debug.frames&&performance.now()-t0<4000) await new Promise(r=>setTimeout(r,50)); }   /* 느린 소프트웨어 GL 에선 층 셰이더 준비(warmFx)가 오래 걸려 첫 프레임이 늦다 */
   S.renderer.render(S.scene,S.camera); /* 그린 직후 같은 작업 안에서 읽어야 버퍼가 비어 있지 않다 */
   const c=document.getElementById("stage"), g=document.createElement("canvas"); g.width=c.width; g.height=c.height; const x=g.getContext("2d"); x.drawImage(c,0,0);
   const d=x.getImageData(0,0,g.width,g.height).data; let distinct=new Set(); for(let i=0;i<d.length;i+=4*97) distinct.add(d[i]<<16|d[i+1]<<8|d[i+2]);

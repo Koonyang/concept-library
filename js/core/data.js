@@ -216,7 +216,7 @@ const WEAK_POINTS = [
   {
     id:"business-value", floorId:"criminal-law", concept:"업무방해죄와 업무의 보호가치", subject:"형법", weakness:2, archetype:"fixer", palette:"steel", accessory:"gear", book:5,
     sourceNote:"형법 · 업무방해죄(업무와 공무), 업무의 보호가치 (11/30)",
-    explanation:"업무방해죄의 ‘업무’는 보호가치가 있어야 합니다. 업무의 기초가 된 계약이나 행정이 적법하지 않아도 성립할 수 있지만, 형사법을 어긴 업무는 보호가치가 없어 성립하지 않습니다(성매매 알선, 자격 없는 공인중개·의료행위, 직무 집행이 정지된 자의 직무). 반면 대여 계약이 만료된 자영업이나 의료자격 없는 자에게 고용된 의료인의 의료행위는 보호받습니다. 업무방해죄는 공무방해와 다르며, 위력으로 공무를 방해해도 판례는 업무방해죄를 인정하지 않습니다.",
+    explanation:"업무방해죄의 ‘업무’는 보호가치가 있어야 합니다. 업무의 기초가 된 계약이나 행정이 적법하지 않아도 성립할 수 있지만, 형사법을 어긴 업무는 보호가치가 없어 성립하지 않습니다(성매매 알선, 자격 없는 공인중개·의료행위, 직무 집행이 정지된 자의 직무). 반면 대여 계약이 만료된 자영업, 공유수면 허가는 못 받았지만 선착장 점유가 허가된 자영업, 의료자격 없는 자에게 고용된 의료인의 의료행위는 보호받습니다. 업무방해죄는 공무방해와 다르며, 위력으로 공무를 방해해도 판례는 업무방해죄를 인정하지 않습니다.",
     questions:[
       { id:"business-value-q0", type:"mc", prompt:"업무방해죄에서 ‘업무’로 보호받으려면 필요한 것은?", options:["영리를 목적으로 할 것","행정청의 허가를 받을 것","보호가치가 있을 것","계약서로 뒷받침될 것"], correctIndex:2 },
       { id:"business-value-q1", type:"ox", prompt:"판례: 대여 계약이 만료된 자영업을 방해한 경우 업무방해죄가 성립한다.", options:["O","X"], correctIndex:0 },
@@ -229,11 +229,12 @@ const WEAK_POINTS = [
       { id:"business-value-q8", type:"ox", prompt:"업무의 기초가 된 계약이 적법하지 않더라도, 형사법을 어긴 업무가 아니라면 업무방해죄가 성립할 수 있다.", options:["O","X"], correctIndex:0 },
       { id:"business-value-q9", type:"ox", prompt:"판례: 의료 자격 없는 자의 의료행위를 방해한 경우 업무방해죄가 성립한다.", options:["O","X"], correctIndex:1 },
       { id:"business-value-q10", type:"ox", prompt:"직무 집행이 정지된 자의 직무는 보호가치가 없어 이를 방해해도 업무방해죄가 성립하지 않는다.", options:["O","X"], correctIndex:0 },
-      { id:"business-value-q11", type:"ox", prompt:"판례: 의료자격 없는 자에게 고용된 의료인의 의료행위를 방해한 경우 업무방해죄가 성립한다.", options:["O","X"], correctIndex:0 }
+      { id:"business-value-q11", type:"ox", prompt:"판례: 의료자격 없는 자에게 고용된 의료인의 의료행위를 방해한 경우 업무방해죄가 성립한다.", options:["O","X"], correctIndex:0 },
+      { id:"business-value-q12", type:"ox", prompt:"판례: 공유수면 사용 허가는 받지 못했지만 선착장 점유가 허가된 자영업을 방해한 경우 업무방해죄가 성립한다.", options:["O","X"], correctIndex:0 }
     ],
     enemies:[
       { key:"business-value-force", name:"공무를 가린 위력", topic:"업무방해죄와 공무방해죄", leader:true, model:"orc_brute", q:["business-value-q0","business-value-q3","business-value-q4","business-value-q5","business-value-k0","business-value-k1"] },
-      { key:"business-value-shop", name:"만료된 계약의 가게", topic:"보호받는 업무", model:"goblin", q:["business-value-q1","business-value-q6","business-value-q7","business-value-q8","business-value-q11"] },
+      { key:"business-value-shop", name:"만료된 계약의 가게", topic:"보호받는 업무", model:"goblin", q:["business-value-q1","business-value-q6","business-value-q7","business-value-q8","business-value-q11","business-value-q12"] },
       { key:"business-value-broker", name:"무허가 중개인", topic:"보호가치 없는 업무", model:"puppet_hooded", q:["business-value-q2","business-value-q9","business-value-q10"] }
     ]
   },
