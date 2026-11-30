@@ -27,6 +27,7 @@ sfx.setMuted(!!G.save.sfxMuted);
 const LAND_KEY = "concept-library-landscape";
 function landOn() { try { return localStorage.getItem(LAND_KEY) !== "off"; } catch (e) { return true; } }
 function setLand(on) { try { localStorage.setItem(LAND_KEY, on ? "on" : "off"); } catch (e) {} }
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}   /* 브라우저가 저장을 마음대로 지우지 않게 요청(조용히) */
 const touchDevice = () => matchMedia("(pointer: coarse)").matches;
 const standalone = () => matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches;
 async function lockLandscape() {
@@ -38,18 +39,42 @@ document.addEventListener("pointerup", function first() { document.removeEventLi
 
 /* ---------- 설정 (기본 화면에서만, 화면 안에서 펼침) ---------- */
 const setBtn = document.createElement("div"); setBtn.id = "settings";
+/* 저장 옮기기(2026-12-01): 홈 화면 앱·다른 브라우저는 저장 공간이 따로라 코드로 내보내고 가져온다. 팝업 없이 설정 칸 안에서 */
+let setMode = "main", txOut = "", txMsg = "", txIn = "", txReady = null;
+const escH = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 function paintSettings(open) {
-  setBtn.innerHTML = `<button id="btn-set" type="button" aria-expanded="${!!open}" aria-label="설정">설정</button>${open ? `<div class="set-panel">
-    <button type="button" data-k="bgm" aria-pressed="${bgmOn()}">배경음 ${bgmOn() ? "켜짐" : "꺼짐"}</button>
+  if (!open) setMode = "main";
+  const main = `<button type="button" data-k="bgm" aria-pressed="${bgmOn()}">배경음 ${bgmOn() ? "켜짐" : "꺼짐"}</button>
     <button type="button" data-k="sfx" aria-pressed="${!G.save.sfxMuted}">효과음 ${G.save.sfxMuted ? "꺼짐" : "켜짐"}</button>
-    <button type="button" data-k="land" aria-pressed="${landOn()}">가로 고정 ${landOn() ? "켜짐" : "꺼짐"}</button></div>` : ""}`;
+    <button type="button" data-k="land" aria-pressed="${landOn()}">가로 고정 ${landOn() ? "켜짐" : "꺼짐"}</button>
+    <button type="button" data-k="tx">저장 옮기기</button>`;
+  const tx = `<p class="tx-note">저장을 다른 브라우저·앱으로 옮겨. 홈 화면 앱은 브라우저와 저장이 따로야.</p>
+    <button type="button" data-k="tx-copy">① 이 저장 복사하기</button>
+    ${txOut ? `<p class="tx-note">내 저장 코드(전체 복사해서 옮겨 붙이기)</p><textarea id="tx-out" readonly rows="2" spellcheck="false">${escH(txOut)}</textarea>` : ""}
+    <textarea id="tx-in" rows="2" spellcheck="false" placeholder="② 옮겨 올 저장 코드를 여기에 붙여넣기">${escH(txIn)}</textarea>
+    <button type="button" data-k="tx-import">${txReady ? `정복 ${txReady.conquered}명 저장으로 덮어써. 한 번 더 누르면 적용` : "가져오기"}</button>
+    ${txMsg ? `<p class="tx-msg">${escH(txMsg)}</p>` : ""}
+    <button type="button" data-k="tx-back">← 설정</button>`;
+  setBtn.innerHTML = `<button id="btn-set" type="button" aria-expanded="${!!open}" aria-label="설정">설정</button>${open ? `<div class="set-panel${setMode === "tx" ? " tx" : ""}">${setMode === "tx" ? tx : main}</div>` : ""}`;
 }
-setBtn.addEventListener("click", e => {
+setBtn.addEventListener("input", e => { if (e.target.id !== "tx-in") return; txIn = e.target.value; txReady = null;
+  const b = setBtn.querySelector('[data-k="tx-import"]'); if (b) b.textContent = "가져오기"; });
+setBtn.addEventListener("click", async e => {
   const b = e.target.closest("button"); if (!b) return;
   if (b.id === "btn-set") { paintSettings(b.getAttribute("aria-expanded") !== "true"); return; }
-  if (b.dataset.k === "bgm") { G.setAudio({ bgm: !bgmOn() }); playBgm(); }
-  if (b.dataset.k === "sfx") { G.setAudio({ sfx: !!G.save.sfxMuted }); sfx.setMuted(!!G.save.sfxMuted); }
-  if (b.dataset.k === "land") { setLand(!landOn()); if (!landOn()) { try { screen.orientation && screen.orientation.unlock && screen.orientation.unlock(); } catch (e) {} } }
+  const k = b.dataset.k;
+  if (k === "tx") { setMode = "tx"; txMsg = ""; txReady = null; sfx.tap(); paintSettings(true); return; }
+  if (k === "tx-back") { setMode = "main"; sfx.tap(); paintSettings(true); return; }
+  if (k === "tx-copy") { sfx.tap(); txOut = await G.exportSave();
+    try { await navigator.clipboard.writeText(txOut); txMsg = "복사했어. 옮길 곳의 ② 칸에 붙여넣어 줘"; } catch (er) { txMsg = "자동 복사가 안 돼. 아래 칸을 길게 눌러 전체 선택 → 복사해 줘"; }
+    paintSettings(true); return; }
+  if (k === "tx-import") { sfx.tap();
+    if (!txReady) { const r = await G.importSave(txIn, false); if (r.ok) { txReady = r.info; txMsg = ""; } else { txReady = null; txMsg = r.why; } paintSettings(true); return; }
+    const r = await G.importSave(txIn, true); if (!r.ok) { txReady = null; txMsg = r.why; paintSettings(true); return; }
+    txMsg = "가져왔어. 다시 여는 중…"; paintSettings(true); setTimeout(() => location.reload(), 300); return; }
+  if (k === "bgm") { G.setAudio({ bgm: !bgmOn() }); playBgm(); }
+  if (k === "sfx") { G.setAudio({ sfx: !!G.save.sfxMuted }); sfx.setMuted(!!G.save.sfxMuted); }
+  if (k === "land") { setLand(!landOn()); if (!landOn()) { try { screen.orientation && screen.orientation.unlock && screen.orientation.unlock(); } catch (er) {} } }
   sfx.tap(); paintSettings(true);
 });
 function withSettings() { paintSettings(false); root.appendChild(setBtn); }

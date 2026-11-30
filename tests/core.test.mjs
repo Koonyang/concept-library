@@ -134,4 +134,20 @@ ok(errs.length===0,"오류 없음",errs);
     g.enemies.forEach((e,i)=>{ if(keep[i]===undefined) delete e.model; else e.model=keep[i]; }); G.battle.leave(); return o; });
   ok(m.before.length&&m.before.every(x=>x===null),"기존 손님 적은 model=null",m);
   ok(m.first==="slime_pink"&&m.rest.every(x=>x===null),"enemies[i].model 이 유닛에 실림",m); }
+/* 2026-12-01 저장 옮기기: 홈 화면 앱·다른 브라우저는 저장 공간이 따로라 코드로 내보내고 가져온다 */
+{ const r=await p.evaluate(async()=>{ const G=Game, K="concept-library-game-v1", o={}; const s=G.save; s.conqueredIds=["beccaria","marker-x"]; s.bookCounts={...s.bookCounts,beccaria:3}; G.persist();
+    const code=await G.exportSave(); o.head=code.slice(0,4); o.len=code.length;
+    localStorage.setItem(K,JSON.stringify({saveV:2,conqueredIds:[],librarians:{}}));   /* 다른 기기: 빈 저장 */
+    const chk=await G.importSave(code,false); o.check=chk.ok&&chk.info; o.untouched=JSON.parse(localStorage.getItem(K)).conqueredIds.length===0;
+    o.bad=[await G.importSave("hello",true),await G.importSave(code.slice(0,code.length-25),true),await G.importSave("CL1z.@@@@",true)].map(x=>x.ok);
+    o.badUntouched=JSON.parse(localStorage.getItem(K)).conqueredIds.length===0;
+    const ap=await G.importSave("  "+code.replace(/(.{60})/g,"$1\n")+"  ",true);   /* 줄바꿈·공백이 섞여 붙어도 됨 */
+    const now=JSON.parse(localStorage.getItem(K)); o.apply=ap.ok&&ap.applied; o.now=now.conqueredIds.join(); o.book=now.bookCounts&&now.bookCounts.beccaria; o.backup=!!localStorage.getItem(K+"-backup");
+    G.persist(); o.frozen=JSON.parse(localStorage.getItem(K)).conqueredIds.join();   /* 가져온 뒤엔 메모리 저장이 덮어쓰지 않는다 */
+    return o; });
+  ok(r.head==="CL1z"||r.head==="CL1p","저장 코드는 CL1 로 시작",r);
+  ok(r.check&&r.check.conquered===2&&r.untouched,"가져오기 확인(적용 전)은 저장을 안 건드림",r);
+  ok(r.bad.every(x=>x===false)&&r.badUntouched,"이상한·잘린 코드는 거절하고 저장은 그대로",r);
+  ok(r.apply&&r.now==="beccaria,marker-x"&&r.book===3&&r.backup&&r.frozen===r.now,"가져오기 적용: 저장 교체 + 이전 저장 백업 + 메모리가 덮어쓰지 않음",r); }
+await p.goto(BASE);   /* 가져온 뒤엔 저장을 얼려 두므로 다음 검사를 위해 새로 연다 */
 console.log("fails",fails); await b.close(); server.close(); process.exit(fails?1:0);

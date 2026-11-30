@@ -84,4 +84,21 @@ ok(errs.length===0,"오류 없음",errs);
     const c=document.querySelector('.guest-card[data-guest="beccaria"]'), sub=c.querySelector(".sub").textContent, dots=c.querySelector(".got");
     return {sub, dots:dots?dots.textContent:"", n:Game.books.pool("beccaria").length, owned:Game.books.pool("beccaria").filter(e=>e.count>0).length}; });
   ok(!/약함/.test(r.sub)&&r.dots.length===r.n&&(r.dots.match(/●/g)||[]).length===r.owned&&r.owned>=1,"손님 카드: 얻을 수 있는 책장 수만큼 ●/○, 난이도 표기 없음",r); }
+/* 2026-12-01 설정 → 저장 옮기기(화면 안에서, 팝업 없이): 내보내기 코드를 다른 기기(빈 저장)에서 가져오면 이어진다 */
+{ await p.goto(BASE); await p.waitForFunction(()=>window.__app,null,{timeout:30000});
+  const code=await p.evaluate(async()=>{ Game.save.conqueredIds=["beccaria","marker-y"]; Game.persist(); document.getElementById("btn-set").click(); await new Promise(r=>setTimeout(r,100));
+    [...document.querySelectorAll(".set-panel button")].find(b=>b.dataset.k==="tx").click(); await new Promise(r=>setTimeout(r,100));
+    document.querySelector('[data-k="tx-copy"]').click(); await new Promise(r=>setTimeout(r,600)); return document.getElementById("tx-out")&&document.getElementById("tx-out").value; });
+  ok(/^CL1[zp]\./.test(code||""),"저장 옮기기: 내보내기 칸에 코드가 나옴",String(code).slice(0,30));
+  await p.evaluate(()=>localStorage.clear()); await p.goto(BASE); await p.waitForFunction(()=>window.__app,null,{timeout:30000});   /* 새 기기 */
+  const empty=await p.evaluate(()=>Game.save.conqueredIds.includes("marker-y")); 
+  await p.evaluate(async c=>{ document.getElementById("btn-set").click(); await new Promise(r=>setTimeout(r,100));
+    [...document.querySelectorAll(".set-panel button")].find(b=>b.dataset.k==="tx").click(); await new Promise(r=>setTimeout(r,100));
+    const ta=document.getElementById("tx-in"); ta.value=c; ta.dispatchEvent(new Event("input",{bubbles:true}));
+    document.querySelector('[data-k="tx-import"]').click(); await new Promise(r=>setTimeout(r,500)); },code);
+  const first=await p.evaluate(()=>document.querySelector('[data-k="tx-import"]').textContent);
+  await Promise.all([p.waitForNavigation({timeout:20000}).catch(()=>{}),p.evaluate(()=>document.querySelector('[data-k="tx-import"]').click())]);
+  await p.waitForFunction(()=>window.__app,null,{timeout:30000});
+  const after=await p.evaluate(()=>Game.save.conqueredIds.join());
+  ok(!empty&&/한 번 더|덮어/.test(first)&&after==="beccaria,marker-y","저장 옮기기: 붙여넣고 두 번 눌러 가져오면 새 기기에서 이어짐",{empty,first,after}); }
 console.log("fails",fails); await b.close(); server.close(); process.exit(fails?1:0);

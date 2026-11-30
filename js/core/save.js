@@ -153,7 +153,32 @@ function sanitizeLibrarians(s){
   if(!s.librarians[s.activeLibrarianId]) s.activeLibrarianId=LIB_DEFAULT_ID;
   return s;
 }
-function persist(){ try{ syncLibs(save); }catch(e){} try{ localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }catch(e){} }
+let saveFrozen=false;   /* 저장을 가져온 뒤 새로고침 전까지, 메모리의 옛 저장이 가져온 저장을 덮어쓰지 않게 */
+function persist(){ if(saveFrozen) return; try{ syncLibs(save); }catch(e){} try{ localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }catch(e){} }
+
+/* ---------- 저장 옮기기(2026-12-01 큐 양): 홈 화면 앱·다른 브라우저는 저장 공간이 따로라 저장을 글자 코드로 내보내고 붙여넣어 가져온다.
+   코드 = "CL1z." 또는 "CL1p." + base64(gzip(JSON) 또는 JSON). 가져올 때 지금 저장은 SAVE_KEY+"-backup" 에 남긴다. ---------- */
+const b64enc=bytes=>{ let s=""; for(let i=0;i<bytes.length;i+=0x8000) s+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000)); return btoa(s); };
+const b64dec=str=>{ const s=atob(str), b=new Uint8Array(s.length); for(let i=0;i<s.length;i++) b[i]=s.charCodeAt(i); return b; };
+async function gzipBytes(bytes,compress){ const st=new Blob([bytes]).stream().pipeThrough(new (compress?CompressionStream:DecompressionStream)("gzip")); return new Uint8Array(await new Response(st).arrayBuffer()); }
+async function exportSave(){
+  persist(); const bytes=new TextEncoder().encode(JSON.stringify(save)); let out=bytes, z=false;
+  if(typeof CompressionStream==="function"){ try{ out=await gzipBytes(bytes,true); z=true; }catch(e){ out=bytes; } }
+  return "CL1"+(z?"z":"p")+"."+b64enc(out);
+}
+/* apply=false 면 코드만 검사해 {ok, info:{conquered,books}} 를, true 면 저장을 바꾼다(이 뒤엔 새로고침해야 함) */
+async function importSave(text,apply){
+  const t=String(text||"").replace(/\s+/g,""), m=/^CL1([zp])\.([A-Za-z0-9+/=]+)$/.exec(t);
+  if(!m) return {ok:false,why:"저장 코드가 아니야(CL1 로 시작해야 해)"};
+  let o; try{ let bytes=b64dec(m[2]); if(m[1]==="z") bytes=await gzipBytes(bytes,false); o=JSON.parse(new TextDecoder().decode(bytes)); }
+  catch(e){ return {ok:false,why:"코드가 잘렸거나 깨졌어. 끝까지 복사했는지 봐 줘"}; }
+  if(!o||typeof o!=="object"||Array.isArray(o)||!(Array.isArray(o.conqueredIds)||o.librarians)) return {ok:false,why:"저장 내용이 이상해"};
+  const info={conquered:(o.conqueredIds||[]).length, books:Object.values(o.bookCounts||{}).reduce((a,b)=>a+(+b||0),0)};
+  if(!apply) return {ok:true,info};
+  try{ const cur=localStorage.getItem(SAVE_KEY); if(cur) localStorage.setItem(SAVE_KEY+"-backup",cur); localStorage.setItem(SAVE_KEY,JSON.stringify(o)); }
+  catch(e){ return {ok:false,why:"이 브라우저가 저장을 막고 있어"}; }
+  saveFrozen=true; return {ok:true,info,applied:true};
+}
 
 const DECK_MIN=6, DECK_MAX=20;   /* 덱은 6~20장 (기존 6장 덱도 그대로 유효) */
 const DECK_SIZE=DECK_MIN;

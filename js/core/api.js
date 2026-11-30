@@ -160,7 +160,7 @@ const Game={
   libs:{list:()=>libsList(save),pick:pickLibrarian,toggleParty,equipKey,equipGift,unlockedCount:()=>libUnlockedCount(save),nextAt:()=>libNextAt(save),
     keyOf:id=>libsKeyOf(save,id),giftTotals:id=>giftTotals(save,id),activeSets:id=>activeSets(save,id),bonusLabel},
   moon:MoonCore, moonBonus:()=>moonBonus(save,todaySeoul()),
-  checkShort, setAudio, persist,
+  checkShort, setAudio, persist, exportSave, importSave,
   reset(){ save=defaultSave(); ensureDecks(save); persist(); return save; }
 };
 window.Game=Game;
