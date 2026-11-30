@@ -153,7 +153,17 @@ const GUEST_COMBAT={
     pages:[{name:"순화 안 된 욕설",dice:[{type:"참격",min:2,max:5}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."},
       {name:"익명의 손가락질",dice:[{type:"관통",min:2,max:4},{type:"타격",min:2,max:4}],fx:[{on:"use",give:"bind",n:1}],text:"[사용 시] 다음 막 속박 1."},
       {name:"확성기 보도",dice:[{type:"방어",min:3,max:6},{type:"타격",min:2,max:5}],fx:[{on:"hit",give:"bleed",n:1}],text:"[적중] 출혈 1."}],
-    big:{name:"비방의 1면 기사",dice:[{type:"타격",min:7,max:11},{type:"참격",min:3,max:6}],fx:[{on:"hit",give:"bleed",n:2}],text:"[적중] 출혈 2."}}
+    big:{name:"비방의 1면 기사",dice:[{type:"타격",min:7,max:11},{type:"참격",min:3,max:6}],fx:[{on:"hit",give:"bleed",n:2}],text:"[적중] 출혈 2."}},
+  "business-value":{names:["위력의 방해","만료된 가게의 항변","무허가 중개의 유혹"],bigName:"업무방해의 큰 소동",atk:"타격",alt:"참격",
+    pages:[{name:"위력의 방해",dice:[{type:"타격",min:2,max:5}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."},
+      {name:"만료된 가게의 항변",dice:[{type:"방어",min:3,max:6},{type:"참격",min:2,max:4}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."},
+      {name:"무허가 중개의 유혹",dice:[{type:"관통",min:2,max:5},{type:"회피",min:3,max:5}],fx:[{on:"use",give:"haste",n:1,to:"self"}],text:"[사용 시] 다음 막 신속 1."}],
+    big:{name:"업무방해의 큰 소동",dice:[{type:"타격",min:7,max:11},{type:"관통",min:3,max:6}],fx:[{on:"hit",give:"bleed",n:2}],text:"[적중] 출혈 2."}},
+  "credit-bid":{names:["지불 능력의 소문","비밀번호의 잠금","담합한 입찰표"],bigName:"공정을 해친 낙찰",atk:"관통",alt:"타격",
+    pages:[{name:"지불 능력의 소문",dice:[{type:"참격",min:2,max:5}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."},
+      {name:"비밀번호의 잠금",dice:[{type:"방어",min:3,max:6},{type:"관통",min:2,max:4}],fx:[{on:"use",give:"bind",n:1}],text:"[사용 시] 다음 막 속박 1."},
+      {name:"담합한 입찰표",dice:[{type:"타격",min:2,max:5},{type:"회피",min:3,max:5}],fx:[{on:"hit",give:"bleed",n:1}],text:"[적중] 출혈 1."}],
+    big:{name:"공정을 해친 낙찰",dice:[{type:"관통",min:6,max:10},{type:"타격",min:3,max:6}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."}}
 };
 const GUEST_SCALE=[0,1,1.2,1.45];
 function guestCombat(g){
@@ -279,6 +289,18 @@ const KEY_QUESTIONS={
       options:["공익 목적이 인정되어 무죄다","구체적 사실을 적시했으므로 명예훼손죄다","모욕적이어서 구성요건은 성립하지만, 사회상규 범위 안이라 위법성이 없어 무죄다","모욕적이지 않아 구성요건에 해당하지 않는다"],correctIndex:2},
     {id:"insult-k1",type:"short",hard:true,prompt:"모욕죄처럼 피해자의 고소가 있어야 공소를 제기할 수 있는 범죄를 무엇이라 하는가?",
       answer:"친고죄",accept:["친고","친고 죄"]}
+  ],
+  "business-value":[
+    {id:"business-value-k0",type:"mc",hard:true,prompt:"다음 중 옳은 설명은?",
+      options:["위력으로 공무를 방해하면 업무방해죄가 성립한다","의료 자격 없는 자의 의료행위를 방해하면 업무방해죄가 성립한다","업무의 기초가 된 계약이 적법하지 않으면 업무방해죄는 언제나 성립하지 않는다","의료자격 없는 자에게 고용된 의료인의 의료행위를 방해하면 업무방해죄가 성립한다"],correctIndex:3},
+    {id:"business-value-k1",type:"short",hard:true,prompt:"업무의 기초가 된 계약·행정이 적법하지 않아도 성립할 수 있지만, 이것을 어긴 업무는 보호가치가 없어 업무방해죄가 성립하지 않는다. ‘이것’은 무엇인가?",
+      answer:"형사법",accept:["형사법을 어김","형사법 위반","형사법위반"]}
+  ],
+  "credit-bid":[
+    {id:"credit-bid-k0",type:"mc",hard:true,prompt:"다음 중 컴퓨터 등 장애업무방해죄가 성립하는 것은?",
+      options:["동의로 설치된 프로그램이 그 컴퓨터에서 광고를 삽입한 경우","비밀번호를 알려 주지 않은 경우","허위 트래픽으로 순위를 조작한 경우(순위 변동이 없어도)","동의로 설치된 프로그램이 사이트에 이미 삽입된 광고를 대체한 경우"],correctIndex:2},
+    {id:"credit-bid-k1",type:"short",hard:true,prompt:"컴퓨터 등 장애업무방해죄에서 컴퓨터 장애는 (    ) 발생해야 하지만, 그로 인한 업무방해는 위험만으로 충분하다.",
+      answer:"실제로",accept:["실제","실제로 발생","실발생"]}
   ]
 };
 function keyQsOf(g){

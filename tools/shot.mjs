@@ -22,7 +22,7 @@ import { extname, join, normalize } from "path";
 import { LIB_ROOT, launchBrowser } from "../tests/lib/browser.mjs";
 
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf("--" + k); return i >= 0 ? args.splice(i, 2)[1] : d; };
-const SIZE = opt("size", "both"), GUEST = opt("guest", "beccaria"), OUT = join(LIB_ROOT, opt("out", "shots/shot"));
+const SIZE = opt("size", "both"), GUEST = opt("guest", "beccaria"), FLOOR = opt("floor", "crime"), OUT = join(LIB_ROOT, opt("out", "shots/shot"));
 let scenes = args.filter(a => !a.startsWith("--")); if (!scenes.length) scenes = ["deploy"];
 scenes = scenes.flatMap(s => s === "deploy" ? ["floors", "library", "moon", "battle", "assign", "resolve"] : [s]);
 mkdirSync(OUT, { recursive: true });
@@ -61,8 +61,8 @@ async function run(scene, w, h) {
   try {
     if (scene === "guests") {   /* 손님 고르기(범죄학의 층): 한 손님은 다시 찾아옴(★1), 한 손님은 ★2, 하나는 ★3 */
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
-      await p.evaluate(() => { const s = Game.save, now = Date.now(); s.conqueredIds = ["beccaria", "bentham", "deterrence"];
-        s.mastery = { beccaria: { stars: 2, at: now, due: now + 864e5 * 3 }, bentham: { stars: 3, at: now, due: now + 864e5 * 7 } }; window.__app.nav.floor("crime"); });
+      await p.evaluate(FLOOR => { const s = Game.save, now = Date.now(); s.conqueredIds = ["beccaria", "bentham", "deterrence", "business-value"];
+        s.mastery = { beccaria: { stars: 2, at: now, due: now + 864e5 * 3 }, bentham: { stars: 3, at: now, due: now + 864e5 * 7 } }; window.__app.nav.floor(FLOOR); }, FLOOR);
       await p.waitForTimeout(1500);
     } else if (["floors", "library", "moon"].includes(scene)) {
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });

@@ -212,6 +212,55 @@ const WEAK_POINTS = [
       { key:"insult-crowd", name:"익명의 군중", topic:"집단 모욕·대상·합성", q:["insult-q4","insult-q5","insult-q6","insult-q7","insult-q8"] },
       { key:"insult-megaphone", name:"가중의 확성기", topic:"출판물 명예훼손", q:["insult-q9","insult-q10","insult-q11"] }
     ]
+  },
+  {
+    id:"business-value", floorId:"criminal-law", concept:"업무방해죄와 업무의 보호가치", subject:"형법", weakness:2, archetype:"fixer", palette:"steel", accessory:"gear", book:5,
+    sourceNote:"형법 · 업무방해죄(업무와 공무), 업무의 보호가치 (11/30)",
+    explanation:"업무방해죄의 ‘업무’는 보호가치가 있어야 합니다. 업무의 기초가 된 계약이나 행정이 적법하지 않아도 성립할 수 있지만, 형사법을 어긴 업무는 보호가치가 없어 성립하지 않습니다(성매매 알선, 자격 없는 공인중개·의료행위, 직무 집행이 정지된 자의 직무). 반면 대여 계약이 만료된 자영업이나 의료자격 없는 자에게 고용된 의료인의 의료행위는 보호받습니다. 업무방해죄는 공무방해와 다르며, 위력으로 공무를 방해해도 판례는 업무방해죄를 인정하지 않습니다.",
+    questions:[
+      { id:"business-value-q0", type:"mc", prompt:"업무방해죄에서 ‘업무’로 보호받으려면 필요한 것은?", options:["영리를 목적으로 할 것","행정청의 허가를 받을 것","보호가치가 있을 것","계약서로 뒷받침될 것"], correctIndex:2 },
+      { id:"business-value-q1", type:"ox", prompt:"판례: 대여 계약이 만료된 자영업을 방해한 경우 업무방해죄가 성립한다.", options:["O","X"], correctIndex:0 },
+      { id:"business-value-q2", type:"ox", prompt:"판례: 성매매 알선 업무를 방해한 경우 업무방해죄가 성립한다.", options:["O","X"], correctIndex:1 },
+      { id:"business-value-q3", type:"ox", prompt:"판례: 위력으로 공무를 방해한 경우 업무방해죄가 성립한다.", options:["O","X"], correctIndex:1 },
+      { id:"business-value-q4", type:"mc", prompt:"다음 중 업무방해죄가 성립하는 것은?", options:["성매매 알선 업무를 방해한 경우","공인중개 자격 없는 자의 공인중개 업무를 방해한 경우","직무 집행이 정지된 자의 직무를 방해한 경우","대여 계약이 만료된 자영업을 방해한 경우"], correctIndex:3 },
+      { id:"business-value-q5", type:"mc", prompt:"다음 중 업무방해죄가 성립하지 않는 것은?", options:["대여 계약이 만료된 자영업을 방해한 경우","의료 자격 없는 자의 의료행위를 방해한 경우","의료자격 없는 자에게 고용된 의료인의 의료행위를 방해한 경우","기초가 된 계약은 적법하지 않지만 형사법은 어기지 않은 업무를 방해한 경우"], correctIndex:1 },
+      { id:"business-value-q6", type:"short", prompt:"의료자격 없는 자에게 (    )된 의료인의 의료행위를 방해하면 업무방해죄가 성립한다.", answer:"고용", accept:["고용된","고용 된"] },
+      { id:"business-value-q7", type:"ox", prompt:"업무의 기초가 된 계약이나 행정이 적법하지 않으면 업무방해죄는 언제나 성립하지 않는다.", options:["O","X"], correctIndex:1 },
+      { id:"business-value-q8", type:"ox", prompt:"업무의 기초가 된 계약이 적법하지 않더라도, 형사법을 어긴 업무가 아니라면 업무방해죄가 성립할 수 있다.", options:["O","X"], correctIndex:0 },
+      { id:"business-value-q9", type:"ox", prompt:"판례: 의료 자격 없는 자의 의료행위를 방해한 경우 업무방해죄가 성립한다.", options:["O","X"], correctIndex:1 },
+      { id:"business-value-q10", type:"ox", prompt:"직무 집행이 정지된 자의 직무는 보호가치가 없어 이를 방해해도 업무방해죄가 성립하지 않는다.", options:["O","X"], correctIndex:0 },
+      { id:"business-value-q11", type:"ox", prompt:"판례: 의료자격 없는 자에게 고용된 의료인의 의료행위를 방해한 경우 업무방해죄가 성립한다.", options:["O","X"], correctIndex:0 }
+    ],
+    enemies:[
+      { key:"business-value-force", name:"공무를 가린 위력", topic:"업무방해죄와 공무방해죄", leader:true, model:"orc_brute", q:["business-value-q0","business-value-q3","business-value-q4","business-value-q5","business-value-k0","business-value-k1"] },
+      { key:"business-value-shop", name:"만료된 계약의 가게", topic:"보호받는 업무", model:"goblin", q:["business-value-q1","business-value-q6","business-value-q7","business-value-q8","business-value-q11"] },
+      { key:"business-value-broker", name:"무허가 중개인", topic:"보호가치 없는 업무", model:"puppet_hooded", q:["business-value-q2","business-value-q9","business-value-q10"] }
+    ]
+  },
+  {
+    id:"credit-bid", floorId:"criminal-law", concept:"신용훼손·장애업무방해·입찰방해", subject:"형법", weakness:2, archetype:"mage", palette:"violet", accessory:"chain", book:2,
+    sourceNote:"형법 · 신용훼손, 컴퓨터 등 장애업무방해, 경매·입찰방해 (11/30)",
+    explanation:"신용훼손죄의 ‘신용’은 지불 의사와 지불 능력에 한정되고 상품의 품질·가격과는 무관하며, 소문이 사실이라면 성립하지 않습니다. 컴퓨터 등 장애업무방해죄는 컴퓨터에 입력하는 방법으로 방해해야 하며, 컴퓨터 장애는 실제로 발생해야 하지만 그로 인한 업무방해는 위험으로 충분합니다. 경매·입찰방해죄는 입찰의 공정에 영향을 준 담합이어야 성립하고, 담합이 있어도 공정에 영향이 없으면 성립하지 않으며, 미수범은 처벌하지 않습니다.",
+    questions:[
+      { id:"credit-bid-q0", type:"mc", prompt:"신용훼손죄에서 말하는 ‘신용’에 해당하는 것은?", options:["퀵서비스의 신속성과 친절","지불 의사와 지불 능력","상품의 품질","상품의 가격"], correctIndex:1 },
+      { id:"credit-bid-q1", type:"ox", prompt:"판례: ‘연체이자 대납’이라는 소문을 퍼뜨린 경우 신용훼손죄가 성립한다.", options:["O","X"], correctIndex:0 },
+      { id:"credit-bid-q2", type:"ox", prompt:"판례: ‘집도 없는 과부’라는 소문이 사실이라면 신용훼손죄가 성립한다.", options:["O","X"], correctIndex:1 },
+      { id:"credit-bid-q3", type:"ox", prompt:"판례: 공용 PC에 비밀번호를 걸거나 변경한 경우 컴퓨터 등 장애업무방해죄가 성립한다.", options:["O","X"], correctIndex:0 },
+      { id:"credit-bid-q4", type:"ox", prompt:"판례: 비밀번호를 알려 주지 않은 경우(비밀번호 미고지) 컴퓨터 등 장애업무방해죄가 성립한다.", options:["O","X"], correctIndex:1 },
+      { id:"credit-bid-q5", type:"ox", prompt:"판례: 이용자의 동의로 설치된 프로그램이 그 컴퓨터에서 광고를 삽입하거나 이미 삽입된 광고를 대체한 경우 컴퓨터 등 장애업무방해죄가 성립한다.", options:["O","X"], correctIndex:1 },
+      { id:"credit-bid-q6", type:"ox", prompt:"판례: 일부 담합이 입찰의 공정에 영향을 주었다면 경매·입찰방해죄가 성립한다.", options:["O","X"], correctIndex:0 },
+      { id:"credit-bid-q7", type:"ox", prompt:"판례: 일부 담합을 했지만 입찰의 공정에 영향이 없는 경우에도 경매·입찰방해죄가 성립한다.", options:["O","X"], correctIndex:1 },
+      { id:"credit-bid-q8", type:"ox", prompt:"판례: 담합을 했고 경쟁에도 영향이 있었다면 실이득이 없어도 경매·입찰방해죄가 성립한다.", options:["O","X"], correctIndex:0 },
+      { id:"credit-bid-q9", type:"ox", prompt:"판례: 경매·입찰이 아닌 추첨을 방해한 경우 경매·입찰방해죄가 성립한다(업무방해죄는 별론으로 한다).", options:["O","X"], correctIndex:1 },
+      { id:"credit-bid-q10", type:"ox", prompt:"판례: 입찰이 존재하는 것처럼 증빙을 위조한 경우(입찰 미존재) 경매·입찰방해죄가 성립한다.", options:["O","X"], correctIndex:1 },
+      { id:"credit-bid-q11", type:"ox", prompt:"경매·입찰방해죄는 미수범을 처벌하지 않는다.", options:["O","X"], correctIndex:0 },
+      { id:"credit-bid-q12", type:"mc", prompt:"판례상 경매·입찰방해죄가 성립하지 않는다고 볼 수 있는 단서는?", options:["입찰에서 자유로운 경쟁이 이뤄졌다는 언급","부당한 영향이 있었다는 언급만 있는 경우","담합과 경쟁 영향이 있었으나 실이득이 없었다는 언급","일부 담합이 있었다는 언급"], correctIndex:0 }
+    ],
+    enemies:[
+      { key:"credit-bid-server", name:"멈춰 선 서버", topic:"컴퓨터 등 장애업무방해죄", leader:true, model:"mech", q:["credit-bid-q3","credit-bid-q4","credit-bid-q5","credit-bid-k0","credit-bid-k1"] },
+      { key:"credit-bid-rumor", name:"지불 능력의 소문꾼", topic:"신용훼손죄", model:"blob_bird", q:["credit-bid-q0","credit-bid-q1","credit-bid-q2"] },
+      { key:"credit-bid-colluder", name:"담합한 입찰자", topic:"경매·입찰방해죄", model:"demon", q:["credit-bid-q6","credit-bid-q7","credit-bid-q8","credit-bid-q9","credit-bid-q10","credit-bid-q11","credit-bid-q12"] }
+    ]
   }
 ];
 
@@ -308,7 +357,19 @@ const EGO_GIFTS = [
   { id:"complaint-seal", guestId:"insult", name:"고소장의 인장", slot:"손", art:"stamp",
     text:"모욕죄는 친고죄. 고소가 있어야 움직인다.", perk:{ staggerPct:1 } },
   { id:"press-badge", guestId:"insult", name:"출판물의 완장", slot:"가슴", art:"badge",
-    text:"출판물이면 가중, 단 비방할 목적이 있어야.", perk:{ dmgPct:1 } }
+    text:"출판물이면 가중, 단 비방할 목적이 있어야.", perk:{ dmgPct:1 } },
+  { id:"protection-gear", guestId:"business-value", name:"보호가치의 톱니", slot:"손", art:"gear",
+    text:"업무로 보호받으려면 보호가치가 있어야 한다.", perk:{ hp:1 } },
+  { id:"expired-lease-clasp", guestId:"business-value", name:"만료된 대여 계약의 걸쇠", slot:"목", art:"clasp",
+    text:"계약이 적법하지 않아도, 형사법만 어기지 않으면 업무는 보호된다.", perk:{ staggerPct:1 } },
+  { id:"public-duty-badge", guestId:"business-value", name:"공무와 업무의 구분 휘장", slot:"가슴", art:"badge",
+    text:"위력으로 공무를 방해해도 업무방해죄는 성립하지 않는다.", perk:{ dmgPct:1 } },
+  { id:"payment-abacus", guestId:"credit-bid", name:"지불 능력의 주판", slot:"손", art:"abacus",
+    text:"신용은 지불 의사와 지불 능력에 한정된다.", perk:{ hp:1 } },
+  { id:"adware-lens", guestId:"credit-bid", name:"애드웨어의 렌즈", slot:"눈", art:"lens",
+    text:"동의로 설치된 프로그램이 광고를 바꿔도 장애업무방해죄는 아니다.", perk:{ staggerPct:1 } },
+  { id:"bid-fairness-scale", guestId:"credit-bid", name:"입찰 공정의 저울", slot:"등", art:"scale",
+    text:"담합이 있어도 입찰의 공정에 영향이 없으면 성립하지 않는다.", perk:{ dmgPct:1 } }
 ];
 const EGO_BY = Object.fromEntries(EGO_GIFTS.map(g=>[g.id,g]));
 
@@ -419,7 +480,20 @@ const COMBAT_PAGES = [
   {id:"speed-reading",name:"속독",cost:0,emotion:0,dice:[{type:"회피",min:2,max:5}],text:"[사용 시] 다음 막 신속 2.",rarity:"R",floorId:"criminal-law",subject:"형법",sourceGuest:"insult",
     fx:[{on:"use",give:"haste",n:2,to:"self"}],flavor:"훑어 읽으면 빨라진다. 다만 남는 것은 적다."},
   {id:"footnote-snare",name:"발목 잡는 각주",cost:1,emotion:0,dice:[{type:"관통",min:2,max:5}],text:"[적중] 다음 막 속박 2.",rarity:"R",floorId:"criminal-law",subject:"형법",sourceGuest:"insult",
-    fx:[{on:"hit",give:"bind",n:2}],flavor:"본문을 읽다 각주에 걸리면, 다음 줄로 넘어가는 발이 무거워진다."}
+    fx:[{on:"hit",give:"bind",n:2}],flavor:"본문을 읽다 각주에 걸리면, 다음 줄로 넘어가는 발이 무거워진다."},
+  /* 업무방해죄·신용·입찰(11/30) 책에서 나오는 책장 */
+  {id:"protection-value",name:"보호가치",cost:1,emotion:0,dice:[{type:"방어",min:3,max:6}],text:"[사용 시] 다음 막 보호 1.",rarity:"R",floorId:"criminal-law",subject:"형법",sourceGuest:"business-value",
+    fx:[{on:"use",give:"prot",n:1,to:"self"}],flavor:"업무로 보호받으려면 보호가치가 있어야 한다. 방패는 그 가치만큼 단단하다."},
+  {id:"criminal-law-line",name:"형사법의 선",cost:2,emotion:1,dice:[{type:"관통",min:3,max:7}],text:"[적중] 다음 막 무방비 2.",rarity:"R",floorId:"criminal-law",subject:"형법",sourceGuest:"business-value",
+    fx:[{on:"hit",give:"frag",n:2}],flavor:"형사법을 어긴 업무는 보호가치를 잃는다. 선을 넘은 자리는 막아 줄 방패가 없다."},
+  {id:"public-duty-line",name:"공무의 경계선",cost:2,emotion:1,dice:[{type:"참격",min:3,max:6}],text:"상대가 출혈 중이면 주사위 +3.",rarity:"SR",floorId:"criminal-law",subject:"형법",sourceGuest:"business-value",
+    power:{when:"foeBleed",add:3},flavor:"위력으로 공무를 방해해도 업무방해죄는 아니다. 업무와 공무 사이에는 선이 그어져 있다."},
+  {id:"payment-ability",name:"지불 능력",cost:1,emotion:0,dice:[{type:"관통",min:3,max:6}],text:"[적중] 다음 막 무방비 1.",rarity:"R",floorId:"criminal-law",subject:"형법",sourceGuest:"credit-bid",
+    fx:[{on:"hit",give:"frag",n:1}],flavor:"신용이란 지불 의사와 지불 능력뿐. 품질도 가격도 그 자리에 끼지 못한다."},
+  {id:"password-lock",name:"비밀번호의 잠금",cost:1,emotion:0,dice:[{type:"방어",min:3,max:7},{type:"관통",min:2,max:4}],text:"[합 승리] 다음 막 속박 1.",rarity:"R",floorId:"criminal-law",subject:"형법",sourceGuest:"credit-bid",
+    fx:[{on:"win",give:"bind",n:1}],flavor:"비밀번호를 걸고 바꾸는 순간 공용 PC는 잠긴다. 알려 주지 않는 것과는 다른 일이다."},
+  {id:"bid-collusion",name:"담합의 그물",cost:2,emotion:1,dice:[{type:"타격",min:3,max:6},{type:"타격",min:2,max:4}],text:"[사용 시] 다음 막 신속 1.",rarity:"SR",floorId:"criminal-law",subject:"형법",sourceGuest:"credit-bid",
+    fx:[{on:"use",give:"haste",n:1,to:"self"}],flavor:"전원이든 일부든, 입찰의 공정에 닿아야 담합은 죄가 된다."}
 ];
 
 /* look: 3D 복장(선택, docs/ui.md 9절). 장서복은 옷만 바꾼다 — 사서 얼굴·머리·다리는 그대로.
@@ -433,7 +507,9 @@ const KEY_PAGES = [
   {id:"classical-robe",name:"고전주의 재판관의 법복",text:"합리의 저울을 입는다. 최대 체력 +10.",perk:"hp10",coat:4,look:{top:"Mage",cloth:"#f0e6cc",body:"#d8cdb2",hide:["hat","cape","book","1H_Wand","1H_Sword","Knife"],show:["Mage_Hat","2H_Staff"],props:[{name:"scales",bone:"back",scale:0.45,pos:[0.3,0.4,-0.2]}]}},
   {id:"panopticon-coat",name:"파놉티콘 감시관의 외투",text:"모든 곳을 보는 눈. 흐트러짐 피해 +10%.",perk:"stagger10",coat:5,look:{top:"Knight",cloth:"#a86e3c",body:"#7a5a3e",hide:["hat","cape"],show:["Knight_Helmet"],props:[{name:"lantern",bone:"hand.l",scale:0.5}]}},
   {id:"truth-robe",name:"진실과 공익의 법복",text:"진실을 비추는 등불을 든다. 접대 시작 빛 +1.",perk:"light",coat:6,look:{top:"Barbarian",cloth:"#9a52c8",body:"#6a3a8a",hide:["hat","cape"],show:["Rogue_Cape"],props:[{name:"lantern",bone:"hand.l",scale:0.5},{name:"scroll",bone:"back",scale:0.4,pos:[0.3,0.4,-0.2]}]}},
-  {id:"social-norm-coat",name:"사회상규의 장서복",text:"선을 넘지 않는 말을 입는다. 감정 단계 1로 시작.",perk:"emotion",coat:7,look:{top:"Rogue",cloth:"#b8434a",body:"#6a2a2e",hide:["hat"],props:[{name:"banner",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}}
+  {id:"social-norm-coat",name:"사회상규의 장서복",text:"선을 넘지 않는 말을 입는다. 감정 단계 1로 시작.",perk:"emotion",coat:7,look:{top:"Rogue",cloth:"#b8434a",body:"#6a2a2e",hide:["hat"],props:[{name:"banner",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}},
+  {id:"protection-coat",name:"보호가치의 장서복",text:"보호받을 업무만 입는다. 최대 체력 +10.",perk:"hp10",coat:8,look:{top:"Knight",cloth:"#7f93aa",body:"#4a5a6a",hide:["hat","cape"],props:[{name:"gear",bone:"back",scale:0.45,pos:[0.3,0.4,-0.2]}]}},
+  {id:"bid-coat",name:"공정한 입찰의 장서복",text:"공정을 해치지 않으면 죄가 되지 않는다. 접대 시작 빛 +1.",perk:"light",coat:9,look:{top:"Mage",cloth:"#8a6ab8",body:"#5a4a7a",hide:["cape"],props:[{name:"chain",bone:"back",scale:0.45,pos:[0.3,0.4,-0.2]}]}}
 ];
 
 /* 책 소각 풀 — 모든 비기본 책장/핵심 책장은 최소 한 손님의 책에서 나온다 (acqAudit가 검사) */
@@ -449,7 +525,9 @@ const BOOK_POOLS = {
   "spaced-repetition":[{k:"page",id:"blank-fill",w:10},{k:"page",id:"heavy-tome",w:5},{k:"key",id:"midnight",w:5}],
   metacognition:[{k:"page",id:"night-study",w:8},{k:"page",id:"repeat-line",w:5},{k:"page",id:"apex",w:3},{k:"key",id:"archivist",w:4}],
   "defamation-truth":[{k:"page",id:"reasonable-belief",w:10},{k:"page",id:"public-interest",w:10},{k:"page",id:"defendant-burden",w:6},{k:"key",id:"classical-robe",w:4},{k:"key",id:"truth-robe",w:4}],
-  insult:[{k:"page",id:"social-norm-shield",w:10},{k:"page",id:"press-megaphone",w:10},{k:"page",id:"singled-out",w:8},{k:"page",id:"intent-to-defame",w:6},{k:"page",id:"complaint-only",w:6},{k:"page",id:"red-underline",w:3},{k:"page",id:"frozen-gaze",w:3},{k:"page",id:"speed-reading",w:3},{k:"page",id:"footnote-snare",w:3},{k:"key",id:"social-norm-coat",w:4}]
+  insult:[{k:"page",id:"social-norm-shield",w:10},{k:"page",id:"press-megaphone",w:10},{k:"page",id:"singled-out",w:8},{k:"page",id:"intent-to-defame",w:6},{k:"page",id:"complaint-only",w:6},{k:"page",id:"red-underline",w:3},{k:"page",id:"frozen-gaze",w:3},{k:"page",id:"speed-reading",w:3},{k:"page",id:"footnote-snare",w:3},{k:"key",id:"social-norm-coat",w:4}],
+  "business-value":[{k:"page",id:"protection-value",w:10},{k:"page",id:"criminal-law-line",w:10},{k:"page",id:"public-duty-line",w:6},{k:"key",id:"protection-coat",w:4}],
+  "credit-bid":[{k:"page",id:"payment-ability",w:10},{k:"page",id:"password-lock",w:10},{k:"page",id:"bid-collusion",w:6},{k:"key",id:"bid-coat",w:4}]
 };
 const BOOK_RULES = { recallOne:0.65, firstClear:1, pityGuarantee:2, newMul:3, dupMul:0.5, burnDraws:1 };
 const DECK_MAX_COPIES = 2;
