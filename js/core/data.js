@@ -266,7 +266,7 @@ const WEAK_POINTS = [
   {
     id:"business-means", floorId:"criminal-law", concept:"업무방해죄의 위계와 위력", subject:"형법", weakness:2, archetype:"scholar", palette:"teal", accessory:"mirror", book:8,
     sourceNote:"형법 · 업무방해죄 요건 2(위계)·요건 3(위력) (12/01)",
-    explanation:"위계는 상대를 속여 판단을 그르치게 하는 방법입니다. 우리나라 공무는 업무방해죄가 아니라 공무방해로 다루고, 외국 공무는 업무방해죄가 성립합니다. 대학 업무는 사립이면 업무방해, 국립이면 공무방해입니다. 그 조작이 없었더라도 자격이 충분했을 것이라는 이유로 성립이 부정되지는 않습니다. 다만 족집게 예상문제 적중처럼 속임이 아닌 경우, 자기 자신을 속이는 경우, 은행 직원이 추궁할 권한이 없는 사항을 속인 경우는 위계가 아닙니다. 위력은 상대의 자유의사를 제압할 만한 힘으로, 광고주에 대한 집단 항의나 업무가 불가능한 전화 테러는 성립하고, 해임·책임에 대한 압박이나 실질적 압박이 없는 상사의 심리적 부담은 성립하지 않으며, 압박의 강도와 피고인·피해자의 관계도 중요합니다.",
+    explanation:"위계는 상대를 속여 판단을 그르치게 하는 방법입니다. 우리나라 공무는 업무방해죄가 아니라 공무방해로 다루고, 외국 공무는 업무방해죄가 성립합니다. 삼성전자 톨게이트 성능평가 조작도 성립하고, 전자투표의 컴퓨터는 수단일 뿐이라 컴퓨터 등 장애업무방해죄로 바뀌지 않습니다. 대학 업무는 사립이면 업무방해, 국립이면 공무방해입니다. 그 조작이 없었더라도 자격이 충분했을 것이라는 이유로 성립이 부정되지는 않습니다. 다만 족집게 예상문제 적중처럼 속임이 아닌 경우, 자기 자신을 속이는 경우, 은행 직원이 추궁할 권한이 없는 사항을 속인 경우는 위계가 아닙니다. 위력은 상대의 자유의사를 제압할 만한 힘으로, 광고주에 대한 집단 항의나 업무가 불가능한 전화 테러는 성립하고, 해임·책임에 대한 압박이나 실질적 압박이 없는 상사의 심리적 부담은 성립하지 않으며, 압박의 강도와 피고인·피해자의 관계도 중요합니다.",
     questions:[
       { id:"business-means-q0", type:"mc", prompt:"위계로 업무를 방해한 경우, 다음 중 업무방해죄가 성립하는 것은?", options:["우리나라 공무원의 직무를 위계로 방해한 경우","외국 공무(미국 비자 발급 업무)를 위계로 방해한 경우","족집게 강사의 예상문제가 시험에 그대로 출제된 경우","은행 직원에게 분할 송금 사유를 속인 경우"], correctIndex:1 },
       { id:"business-means-q1", type:"ox", prompt:"판례: 미국 비자 발급(외국 공무)을 위해 허위 사실을 꾸며 보고한 경우 업무방해죄가 성립한다.", options:["O","X"], correctIndex:0 },
@@ -283,12 +283,16 @@ const WEAK_POINTS = [
       { id:"business-means-q12", type:"ox", prompt:"판례: 업무가 불가능할 정도의 전화 테러로 채무 이행을 종용한 경우 업무방해죄가 성립한다.", options:["O","X"], correctIndex:0 },
       { id:"business-means-q13", type:"ox", prompt:"판례: 해임에 대한 압박과 욕설만 있었던 경우 위력에 의한 업무방해죄가 성립한다.", options:["O","X"], correctIndex:1 },
       { id:"business-means-q14", type:"ox", prompt:"광고주에 대한 집단 항의로 광고를 중단하게 한 사안에서, 신문사도 업무방해죄의 피해자가 된다.", options:["O","X"], correctIndex:1 },
-      { id:"business-means-q15", type:"mc", prompt:"위력에 의한 업무방해를 판단할 때, 전체적으로 중요하게 보는 것은?", options:["압박의 강도와 피고인·피해자의 관계","피해자의 직업과 소득","피고인의 전과","업무의 영리성"], correctIndex:0 }
+      { id:"business-means-q15", type:"mc", prompt:"위력에 의한 업무방해를 판단할 때, 전체적으로 중요하게 보는 것은?", options:["압박의 강도와 피고인·피해자의 관계","피해자의 직업과 소득","피고인의 전과","업무의 영리성"], correctIndex:0 },
+      { id:"business-means-q16", type:"ox", prompt:"판례: 삼성전자 톨게이트 성능평가를 조작한 경우 업무방해죄가 성립한다.", options:["O","X"], correctIndex:0 },
+      { id:"business-means-q17", type:"ox", prompt:"판례: 전자투표에 사용된 컴퓨터를 업무방해의 수단으로 쓴 경우, 위계에 의한 업무방해죄가 아니라 컴퓨터 등 장애업무방해죄가 성립한다.", options:["O","X"], correctIndex:1 },
+      { id:"business-means-q18", type:"ox", prompt:"판례(2003도5004): 폐원 신고를 하게 한 경우 위력에 의한 업무방해죄가 성립한다.", options:["O","X"], correctIndex:0 },
+      { id:"business-means-q19", type:"ox", prompt:"판례(2010도9186): 휴원 기간을 연장한 경우 위력에 의한 업무방해죄가 성립한다.", options:["O","X"], correctIndex:1 }
     ],
     enemies:[
-      { key:"business-means-impostor", name:"공무를 사칭한 위계", topic:"위계: 공무와 업무의 구분", leader:true, model:"ninja_brute", q:["business-means-q0","business-means-q1","business-means-q2","business-means-q3","business-means-k0","business-means-k1"] },
-      { key:"business-means-checkpoint", name:"구멍 난 심사대", topic:"위계: 속임과 심사", model:"ghost_skull", q:["business-means-q4","business-means-q5","business-means-q6","business-means-q7","business-means-q8","business-means-q9","business-means-q10"] },
-      { key:"business-means-caller", name:"끊이지 않는 전화벨", topic:"위력에 의한 업무방해", model:"armored_bee", q:["business-means-q11","business-means-q12","business-means-q13","business-means-q14","business-means-q15"] }
+      { key:"business-means-impostor", name:"공무를 사칭한 위계", topic:"위계: 공무와 업무의 구분", leader:true, model:"ninja_brute", q:["business-means-q0","business-means-q1","business-means-q2","business-means-q3","business-means-q16","business-means-k0","business-means-k1"] },
+      { key:"business-means-checkpoint", name:"구멍 난 심사대", topic:"위계: 속임과 심사", model:"ghost_skull", q:["business-means-q4","business-means-q5","business-means-q6","business-means-q7","business-means-q8","business-means-q9","business-means-q10","business-means-q17"] },
+      { key:"business-means-caller", name:"끊이지 않는 전화벨", topic:"위력에 의한 업무방해", model:"armored_bee", q:["business-means-q11","business-means-q12","business-means-q13","business-means-q14","business-means-q15","business-means-q18","business-means-q19"] }
     ]
   }
 ];
