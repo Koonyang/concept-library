@@ -262,6 +262,34 @@ const WEAK_POINTS = [
       { key:"credit-bid-rumor", name:"지불 능력의 소문꾼", topic:"신용훼손죄", model:"blob_bird", q:["credit-bid-q0","credit-bid-q1","credit-bid-q2"] },
       { key:"credit-bid-colluder", name:"담합한 입찰자", topic:"경매·입찰방해죄", model:"demon", q:["credit-bid-q6","credit-bid-q7","credit-bid-q8","credit-bid-q9","credit-bid-q10","credit-bid-q11","credit-bid-q12"] }
     ]
+  },
+  {
+    id:"business-means", floorId:"criminal-law", concept:"업무방해죄의 위계와 위력", subject:"형법", weakness:2, archetype:"scholar", palette:"teal", accessory:"mirror", book:8,
+    sourceNote:"형법 · 업무방해죄 요건 2(위계)·요건 3(위력) (12/01)",
+    explanation:"위계는 상대를 속여 판단을 그르치게 하는 방법입니다. 우리나라 공무는 업무방해죄가 아니라 공무방해로 다루고, 외국 공무는 업무방해죄가 성립합니다. 대학 업무는 사립이면 업무방해, 국립이면 공무방해입니다. 그 조작이 없었더라도 자격이 충분했을 것이라는 이유로 성립이 부정되지는 않습니다. 다만 족집게 예상문제 적중처럼 속임이 아닌 경우, 자기 자신을 속이는 경우, 은행 직원이 추궁할 권한이 없는 사항을 속인 경우는 위계가 아닙니다. 위력은 상대의 자유의사를 제압할 만한 힘으로, 광고주에 대한 집단 항의나 업무가 불가능한 전화 테러는 성립하고, 해임·책임에 대한 압박이나 실질적 압박이 없는 상사의 심리적 부담은 성립하지 않으며, 압박의 강도와 피고인·피해자의 관계도 중요합니다.",
+    questions:[
+      { id:"business-means-q0", type:"mc", prompt:"위계로 업무를 방해한 경우, 다음 중 업무방해죄가 성립하는 것은?", options:["우리나라 공무원의 직무를 위계로 방해한 경우","외국 공무(미국 비자 발급 업무)를 위계로 방해한 경우","족집게 강사의 예상문제가 시험에 그대로 출제된 경우","은행 직원에게 분할 송금 사유를 속인 경우"], correctIndex:1 },
+      { id:"business-means-q1", type:"ox", prompt:"판례: 미국 비자 발급(외국 공무)을 위해 허위 사실을 꾸며 보고한 경우 업무방해죄가 성립한다.", options:["O","X"], correctIndex:0 },
+      { id:"business-means-q2", type:"ox", prompt:"판례: 우리나라 공무를 위계로 방해한 경우 업무방해죄가 성립한다.", options:["O","X"], correctIndex:1 },
+      { id:"business-means-q3", type:"mc", prompt:"대학의 업무를 위계로 조작한 경우로 옳은 것은?", options:["사립대학은 업무방해, 국립대학은 공무방해","사립대학은 공무방해, 국립대학은 업무방해","사립·국립대학 모두 업무방해","사립·국립대학 모두 공무방해"], correctIndex:0 },
+      { id:"business-means-q4", type:"ox", prompt:"판례: 논문에 공동저자를 끼워 넣는 조작으로 부교수 임용 심사를 속인 경우 업무방해죄가 성립한다.", options:["O","X"], correctIndex:0 },
+      { id:"business-means-q5", type:"ox", prompt:"그러한 조작이 없었더라도 자격이 충분했다면, 위계에 의한 업무방해죄는 성립하지 않는다.", options:["O","X"], correctIndex:1 },
+      { id:"business-means-q6", type:"ox", prompt:"판례: 산업기능요원으로 부정 편입한 경우 위계에 의한 공무집행방해죄가 성립한다.", options:["O","X"], correctIndex:0 },
+      { id:"business-means-q7", type:"ox", prompt:"판례: 개인택시 면허 신청서를 조작한 경우 위계에 의한 공무집행방해죄가 성립한다.", options:["O","X"], correctIndex:1 },
+      { id:"business-means-q8", type:"ox", prompt:"판례: 족집게 강사가 순수하게 예상문제를 적중시킨 경우 업무방해죄가 성립한다.", options:["O","X"], correctIndex:1 },
+      { id:"business-means-q9", type:"ox", prompt:"자기 자신을 속이는 것은 불가능하므로 위계에 해당하지 않는다.", options:["O","X"], correctIndex:0 },
+      { id:"business-means-q10", type:"ox", prompt:"판례: 은행 직원에게 자산 관리자나 분할 송금 사유 등을 속인 경우, 은행 직원은 이를 추궁할 권한이 없어도 위계로 인한 업무방해죄가 성립한다.", options:["O","X"], correctIndex:1 },
+      { id:"business-means-q11", type:"ox", prompt:"판례: 특정 신문사의 광고주들에 대한 집단 항의로 광고를 중단하게 한 경우 위력에 의한 업무방해죄가 성립한다.", options:["O","X"], correctIndex:0 },
+      { id:"business-means-q12", type:"ox", prompt:"판례: 업무가 불가능할 정도의 전화 테러로 채무 이행을 종용한 경우 업무방해죄가 성립한다.", options:["O","X"], correctIndex:0 },
+      { id:"business-means-q13", type:"ox", prompt:"판례: 해임에 대한 압박과 욕설만 있었던 경우 위력에 의한 업무방해죄가 성립한다.", options:["O","X"], correctIndex:1 },
+      { id:"business-means-q14", type:"ox", prompt:"광고주에 대한 집단 항의로 광고를 중단하게 한 사안에서, 신문사도 업무방해죄의 피해자가 된다.", options:["O","X"], correctIndex:1 },
+      { id:"business-means-q15", type:"mc", prompt:"위력에 의한 업무방해를 판단할 때, 전체적으로 중요하게 보는 것은?", options:["압박의 강도와 피고인·피해자의 관계","피해자의 직업과 소득","피고인의 전과","업무의 영리성"], correctIndex:0 }
+    ],
+    enemies:[
+      { key:"business-means-impostor", name:"공무를 사칭한 위계", topic:"위계: 공무와 업무의 구분", leader:true, model:"ninja_brute", q:["business-means-q0","business-means-q1","business-means-q2","business-means-q3","business-means-k0","business-means-k1"] },
+      { key:"business-means-checkpoint", name:"구멍 난 심사대", topic:"위계: 속임과 심사", model:"ghost_skull", q:["business-means-q4","business-means-q5","business-means-q6","business-means-q7","business-means-q8","business-means-q9","business-means-q10"] },
+      { key:"business-means-caller", name:"끊이지 않는 전화벨", topic:"위력에 의한 업무방해", model:"armored_bee", q:["business-means-q11","business-means-q12","business-means-q13","business-means-q14","business-means-q15"] }
+    ]
   }
 ];
 
@@ -370,7 +398,13 @@ const EGO_GIFTS = [
   { id:"adware-lens", guestId:"credit-bid", name:"애드웨어의 렌즈", slot:"눈", art:"lens",
     text:"동의로 설치된 프로그램이 광고를 바꿔도 장애업무방해죄는 아니다.", perk:{ staggerPct:1 } },
   { id:"bid-fairness-scale", guestId:"credit-bid", name:"입찰 공정의 저울", slot:"등", art:"scale",
-    text:"담합이 있어도 입찰의 공정에 영향이 없으면 성립하지 않는다.", perk:{ dmgPct:1 } }
+    text:"담합이 있어도 입찰의 공정에 영향이 없으면 성립하지 않는다.", perk:{ dmgPct:1 } },
+  { id:"deception-mask", guestId:"business-means", name:"위계의 가면", slot:"얼굴", art:"mask",
+    text:"위계는 남을 속이는 일. 자기 자신을 속이는 것은 위계가 아니다.", perk:{ staggerPct:1 } },
+  { id:"review-gap-lens", guestId:"business-means", name:"심사대의 확대경", slot:"눈", art:"lens",
+    text:"조작이 없었어도 자격이 충분했다는 이유로는 성립이 부정되지 않는다.", perk:{ hp:1 } },
+  { id:"pressure-scale", guestId:"business-means", name:"압박의 저울", slot:"등", art:"scale",
+    text:"위력은 압박의 강도, 피고인과 피해자의 관계까지 함께 잰다.", perk:{ dmgPct:1 } }
 ];
 const EGO_BY = Object.fromEntries(EGO_GIFTS.map(g=>[g.id,g]));
 
@@ -494,7 +528,14 @@ const COMBAT_PAGES = [
   {id:"password-lock",name:"비밀번호의 잠금",cost:1,emotion:0,dice:[{type:"방어",min:3,max:7},{type:"관통",min:2,max:4}],text:"[합 승리] 다음 막 속박 1.",rarity:"R",floorId:"criminal-law",subject:"형법",sourceGuest:"credit-bid",
     fx:[{on:"win",give:"bind",n:1}],flavor:"비밀번호를 걸고 바꾸는 순간 공용 PC는 잠긴다. 알려 주지 않는 것과는 다른 일이다."},
   {id:"bid-collusion",name:"담합의 그물",cost:2,emotion:1,dice:[{type:"타격",min:3,max:6},{type:"타격",min:2,max:4}],text:"[사용 시] 다음 막 신속 1.",rarity:"SR",floorId:"criminal-law",subject:"형법",sourceGuest:"credit-bid",
-    fx:[{on:"use",give:"haste",n:1,to:"self"}],flavor:"전원이든 일부든, 입찰의 공정에 닿아야 담합은 죄가 된다."}
+    fx:[{on:"use",give:"haste",n:1,to:"self"}],flavor:"전원이든 일부든, 입찰의 공정에 닿아야 담합은 죄가 된다."},
+  /* 업무방해죄 위계·위력(12/01) 책에서 나오는 책장 */
+  {id:"false-paperwork",name:"꾸며진 서류",cost:1,emotion:0,dice:[{type:"참격",min:3,max:6}],text:"[적중] 다음 막 허약 1.",rarity:"R",floorId:"criminal-law",subject:"형법",sourceGuest:"business-means",
+    fx:[{on:"hit",give:"feeble",n:1}],flavor:"조작이 없었어도 자격이 충분했을 것이라는 말은 변명이 되지 못한다."},
+  {id:"screening-gap",name:"구멍 난 심사",cost:1,emotion:0,dice:[{type:"방어",min:3,max:6}],text:"[합 승리] 다음 막 보호 1.",rarity:"R",floorId:"criminal-law",subject:"형법",sourceGuest:"business-means",
+    fx:[{on:"win",give:"prot",n:1,to:"self"}],flavor:"추궁할 권한이 없는 자리에서는 속았다고 말할 수 없다."},
+  {id:"pressure-intensity",name:"압박의 강도",cost:2,emotion:1,dice:[{type:"타격",min:3,max:6},{type:"타격",min:2,max:4}],text:"[적중] 출혈 1.",rarity:"SR",floorId:"criminal-law",subject:"형법",sourceGuest:"business-means",
+    fx:[{on:"hit",give:"bleed",n:1}],flavor:"위력은 얼마나 세게 눌렀는지, 누가 누구를 눌렀는지로 가려진다."}
 ];
 
 /* look: 3D 복장(선택, docs/ui.md 9절). 장서복은 옷만 바꾼다 — 사서 얼굴·머리·다리는 그대로.
@@ -510,7 +551,8 @@ const KEY_PAGES = [
   {id:"truth-robe",name:"진실과 공익의 법복",text:"진실을 비추는 등불을 든다. 접대 시작 빛 +1.",perk:"light",coat:6,look:{top:"Barbarian",cloth:"#9a52c8",body:"#6a3a8a",hide:["hat","cape"],show:["Rogue_Cape"],props:[{name:"lantern",bone:"hand.l",scale:0.5},{name:"scroll",bone:"back",scale:0.4,pos:[0.3,0.4,-0.2]}]}},
   {id:"social-norm-coat",name:"사회상규의 장서복",text:"선을 넘지 않는 말을 입는다. 감정 단계 1로 시작.",perk:"emotion",coat:7,look:{top:"Rogue",cloth:"#b8434a",body:"#6a2a2e",hide:["hat"],props:[{name:"banner",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}},
   {id:"protection-coat",name:"보호가치의 장서복",text:"보호받을 업무만 입는다. 최대 체력 +10.",perk:"hp10",coat:8,look:{top:"Knight",cloth:"#7f93aa",body:"#4a5a6a",hide:["hat","cape"],props:[{name:"gear",bone:"back",scale:0.45,pos:[0.3,0.4,-0.2]}]}},
-  {id:"bid-coat",name:"공정한 입찰의 장서복",text:"공정을 해치지 않으면 죄가 되지 않는다. 접대 시작 빛 +1.",perk:"light",coat:9,look:{top:"Mage",cloth:"#8a6ab8",body:"#5a4a7a",hide:["cape"],props:[{name:"chain",bone:"back",scale:0.45,pos:[0.3,0.4,-0.2]}]}}
+  {id:"bid-coat",name:"공정한 입찰의 장서복",text:"공정을 해치지 않으면 죄가 되지 않는다. 접대 시작 빛 +1.",perk:"light",coat:9,look:{top:"Mage",cloth:"#8a6ab8",body:"#5a4a7a",hide:["cape"],props:[{name:"chain",bone:"back",scale:0.45,pos:[0.3,0.4,-0.2]}]}},
+  {id:"deception-coat",name:"위계와 위력의 장서복",text:"속임과 압박을 가려낸다. 감정 단계 1로 시작.",perk:"emotion",coat:10,look:{top:"Rogue",cloth:"#3a9a96",body:"#2a6a68",hide:["hat"],props:[{name:"mirror",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}}
 ];
 
 /* 책 소각 풀 — 모든 비기본 책장/핵심 책장은 최소 한 손님의 책에서 나온다 (acqAudit가 검사) */
@@ -528,7 +570,8 @@ const BOOK_POOLS = {
   "defamation-truth":[{k:"page",id:"reasonable-belief",w:10},{k:"page",id:"public-interest",w:10},{k:"page",id:"defendant-burden",w:6},{k:"key",id:"classical-robe",w:4},{k:"key",id:"truth-robe",w:4}],
   insult:[{k:"page",id:"social-norm-shield",w:10},{k:"page",id:"press-megaphone",w:10},{k:"page",id:"singled-out",w:8},{k:"page",id:"intent-to-defame",w:6},{k:"page",id:"complaint-only",w:6},{k:"page",id:"red-underline",w:3},{k:"page",id:"frozen-gaze",w:3},{k:"page",id:"speed-reading",w:3},{k:"page",id:"footnote-snare",w:3},{k:"key",id:"social-norm-coat",w:4}],
   "business-value":[{k:"page",id:"protection-value",w:10},{k:"page",id:"criminal-law-line",w:10},{k:"page",id:"public-duty-line",w:6},{k:"key",id:"protection-coat",w:4}],
-  "credit-bid":[{k:"page",id:"payment-ability",w:10},{k:"page",id:"password-lock",w:10},{k:"page",id:"bid-collusion",w:6},{k:"key",id:"bid-coat",w:4}]
+  "credit-bid":[{k:"page",id:"payment-ability",w:10},{k:"page",id:"password-lock",w:10},{k:"page",id:"bid-collusion",w:6},{k:"key",id:"bid-coat",w:4}],
+  "business-means":[{k:"page",id:"false-paperwork",w:10},{k:"page",id:"screening-gap",w:10},{k:"page",id:"pressure-intensity",w:6},{k:"key",id:"deception-coat",w:4}]
 };
 const BOOK_RULES = { recallOne:0.65, firstClear:1, pityGuarantee:2, newMul:3, dupMul:0.5, burnDraws:1 };
 const DECK_MAX_COPIES = 2;

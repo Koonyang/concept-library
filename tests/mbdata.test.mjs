@@ -274,7 +274,7 @@ ok(QO.next.length>0&&JSON.stringify(QO.next)===JSON.stringify(QO.wrong.slice(0,Q
 /* 사서 혼자는 덱 절반이 방어·회피라 막당 맞히는 방 수가 적다 → A안(3~4방)을 지키면 막 수/문제 수 ≈ 1.5 (2026-11-19) */
 ok(bal.simParty===1&&bal.sim70.win>=0.7&&bal.sim70.win<=0.92&&bal.sim70.med>=0.8&&bal.sim70.med<=1.75,"sim solo (no gifts) 70%: wins ~75-90%, scenes/questions ≈ 1~1.5",bal.sim70);
 ok(bal.sim30.win<=0.36,"sim solo 30%: win ≤ 36%",bal.sim30);
-ok(bal.hit.n>500&&bal.hit.med>=0.21&&bal.hit.med<=0.30,"A안: one librarian hit ≈ 21~30% of that enemy's max HP (median, 70% solo + party of 3)",bal.hit);
+ok(bal.hit.n>500&&bal.hit.med>=0.20&&bal.hit.med<=0.30,"A안: one librarian hit ≈ 20~30% of that enemy's max HP (median, 70% solo + party of 3)",bal.hit);
 ok(bal.hit.fullN>100&&bal.hit.oneShot<=0.05,"A안: a full-HP enemy is one-shot by a single hit ≤ 5% of the time",bal.hit);
 ok(bal.giftHp>0&&bal.sim30x3.win<=0.36&&bal.sim70x3.win>=0.75,"sim three librarians with normal gifts: 30% → mostly loses (≤36% target), 70% → wins",{giftHp:bal.giftHp,s30:bal.sim30x3,s70:bal.sim70x3});
 

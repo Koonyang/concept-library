@@ -163,7 +163,12 @@ const GUEST_COMBAT={
     pages:[{name:"지불 능력의 소문",dice:[{type:"참격",min:2,max:5}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."},
       {name:"비밀번호의 잠금",dice:[{type:"방어",min:3,max:6},{type:"관통",min:2,max:4}],fx:[{on:"use",give:"bind",n:1}],text:"[사용 시] 다음 막 속박 1."},
       {name:"담합한 입찰표",dice:[{type:"타격",min:2,max:5},{type:"회피",min:3,max:5}],fx:[{on:"hit",give:"bleed",n:1}],text:"[적중] 출혈 1."}],
-    big:{name:"공정을 해친 낙찰",dice:[{type:"관통",min:6,max:10},{type:"타격",min:3,max:6}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."}}
+    big:{name:"공정을 해친 낙찰",dice:[{type:"관통",min:6,max:10},{type:"타격",min:3,max:6}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."}},
+  "business-means":{names:["공무를 사칭한 위계","구멍 난 심사","끊이지 않는 전화벨"],bigName:"압박과 속임의 합주",atk:"참격",alt:"타격",
+    pages:[{name:"공무를 사칭한 위계",dice:[{type:"참격",min:2,max:5}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."},
+      {name:"구멍 난 심사",dice:[{type:"방어",min:3,max:6},{type:"회피",min:2,max:4}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."},
+      {name:"끊이지 않는 전화벨",dice:[{type:"타격",min:2,max:5},{type:"관통",min:2,max:4}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."}],
+    big:{name:"압박과 속임의 합주",dice:[{type:"타격",min:7,max:11},{type:"참격",min:3,max:6}],fx:[{on:"hit",give:"bleed",n:2}],text:"[적중] 출혈 2."}}
 };
 const GUEST_SCALE=[0,1,1.2,1.45];
 function guestCombat(g){
@@ -301,6 +306,12 @@ const KEY_QUESTIONS={
       options:["동의로 설치된 프로그램이 그 컴퓨터에서 광고를 삽입한 경우","비밀번호를 알려 주지 않은 경우","허위 트래픽으로 순위를 조작한 경우(순위 변동이 없어도)","동의로 설치된 프로그램이 사이트에 이미 삽입된 광고를 대체한 경우"],correctIndex:2},
     {id:"credit-bid-k1",type:"short",hard:true,prompt:"컴퓨터 등 장애업무방해죄에서 컴퓨터 장애는 (    ) 발생해야 하지만, 그로 인한 업무방해는 위험만으로 충분하다.",
       answer:"실제로",accept:["실제","실제로 발생","실발생"]}
+  ],
+  "business-means":[
+    {id:"business-means-k0",type:"mc",hard:true,prompt:"다음 중 옳은 설명은?",
+      options:["국립대학의 업무를 위계로 조작하면 업무방해죄가 성립한다","사립대학의 업무를 위계로 조작하면 공무방해가 성립한다","논문에 공동저자를 끼워 넣어 부교수 임용 심사를 속이면 업무방해죄가 성립한다","외국 공무를 위계로 방해해도 업무방해죄는 성립하지 않는다"],correctIndex:2},
+    {id:"business-means-k1",type:"short",hard:true,prompt:"대학의 업무를 위계로 조작한 경우, 사립대학은 업무방해로, 국립대학은 (    )방해로 다룬다.",
+      answer:"공무",accept:["공무방해","공무집행","공무집행방해","공무 방해"]}
   ]
 };
 function keyQsOf(g){
