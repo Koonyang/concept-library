@@ -17,7 +17,8 @@ git status --short                          # 깨끗해야 함
 - 테스트: `node tests/run.mjs` 전부(약 7분, `run_in_background`). 겹침 검사(overlap-check) 0건이 아니면 배포하지 않는다.
   기다리는 동안 다른 테스트를 띄우거나 브라우저 프로세스를 죽이지 않는다(swiftshader 라 타이밍 검사가 흔들림).
   실패하면 `shots/test-logs/<이름>.log` 를 보고, 흔들림이면 그 테스트만 `node tests/run.mjs <이름>` 으로 한 번 더.
-- 화면: `node tools/shot.mjs deploy` → 출력된 PNG(층·도서관·계시·전투 3장면 × 가로·세로)를 Read 로 직접 본다.
+- 토큰 아끼기(큐 양 승인 2026-12-02): 테스트가 전부 통과하면 마지막 요약 한 줄만 보고, 실패한 것만 `shots/test-logs/` 를 읽는다. 기다릴 땐 확인 호출을 한 번만 하고(폴링 금지) 실패 로그 전체를 붙여 읽지 않는다.
+- 화면: `node tools/shot.mjs deploy` → 이번에 바뀐 화면만 골라 가로·세로 2~3장을 Read 로 직접 본다(12장 전부 안 봐도 된다). 데이터만 바꾼 배포(손님·문제 추가 등)는 층 화면 가로 1장 + 전투 세로 1장이면 충분하고, 화면 코드를 고쳤으면 관련 화면은 가로·세로 모두 본다.
   캐릭터·장서복을 고쳤으면 `node tools/shot.mjs faces outfit:<id>` 도.
 - 문서만 바뀐 배포(docs/, *.md, .claude/)면 테스트·스크린샷·build 표시를 건너뛴다.
 
