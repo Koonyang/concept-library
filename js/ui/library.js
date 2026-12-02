@@ -7,7 +7,12 @@ const G = () => window.Game, SG = () => window.__studyGame;
 const TABS = [["books", "책"], ["deck", "덱"], ["libs", "사서"], ["gifts", "기프트"]];
 const TAB_KEY = "concept-library-libtab";
 const TYPES = ["참격", "관통", "타격", "방어", "회피"], RARITIES = ["N", "R", "SR", "SSR", "L"];   /* L = 전설(노랑, 보스 책) */
-const filt = { floor: "all", type: "all", cost: "all", rarity: "all" };
+/* 덱 필터: 서랍마다 여러 개 고름(빈 칸 = 전부). 서랍 안은 "또는", 서랍끼리는 "그리고" */
+const filt = { floor: new Set(), type: new Set(), cost: new Set(), rarity: new Set() };
+const DRAWERS = [["floor", "층"], ["type", "종류"], ["cost", "빛"], ["rarity", "등급"]];
+const SORTS = [["cost", "비용"], ["emotion", "감정"], ["got", "획득"], ["rarity", "등급"], ["name", "이름"]];
+let openDrawer = null, sortBy = { key: "cost", dir: 1 };
+let newShown = new Set();   /* 이번에 덱 탭에 들어올 때 NEW 였던 책장(탭을 떠날 때까지 도장 유지) */
 let bookSel = null;
 
 export function renderLibrary(root, stage, nav, tab, pick) {
@@ -16,8 +21,10 @@ export function renderLibrary(root, stage, nav, tab, pick) {
   if (!TABS.some(t => t[0] === tab)) tab = "books";
   try { localStorage.setItem(TAB_KEY, tab); } catch (e) {}
   root.dataset.screen = "library"; root.style.removeProperty("--accent");
+  if (tab === "deck") newShown = new Set(G().deck.newIds());
+  const hasNew = G().deck.newIds().length > 0;
   root.innerHTML = `<header class="lobby-head"><div><h1>도서관</h1><p>책을 태워 책장을 얻고, 덱과 사서를 꾸며</p></div></header>
-    <div class="lib-tabs" role="tablist">${TABS.map(([k, l]) => `<button type="button" role="tab" class="lib-tab${k === tab ? " on" : ""}" data-tab="${k}" aria-selected="${k === tab}">${l}</button>`).join("")}</div>
+    <div class="lib-tabs" role="tablist">${TABS.map(([k, l]) => `<button type="button" role="tab" class="lib-tab${k === tab ? " on" : ""}${k === "deck" && hasNew ? " has-new" : ""}" data-tab="${k}" aria-selected="${k === tab}">${l}</button>`).join("")}</div>
     <section class="lib-pane" data-tab="${tab}"></section>`;
   root.querySelector(".lib-tabs").addEventListener("click", e => { const b = e.target.closest(".lib-tab"); if (b && b.dataset.tab !== tab) { sfx.tap(); nav.library(b.dataset.tab); } });
   const pane = root.querySelector(".lib-pane");
@@ -87,22 +94,39 @@ function paneDeck(pane, ctx) {
   const D = G().data, deck = G().deck.active(), ids = deck.pageIds, n = ids.length, MIN = D.DECK_MIN, MAX = D.DECK_MAX;
   const owned = G().deck.owned().map(id => D.PAGE_BY[id]).filter(Boolean);
   const inDeck = id => ids.filter(x => x === id).length;
-  const pass = p => (filt.floor === "all" || (p.floorId || "basic") === filt.floor) && (filt.type === "all" || (p.dice || []).some(d => d.type === filt.type))
-    && (filt.cost === "all" || (filt.cost === "3" ? (p.cost || 0) >= 3 : String(p.cost || 0) === filt.cost)) && (filt.rarity === "all" || (p.rarity || "N") === filt.rarity);
-  const list = owned.filter(pass).sort((a, b) => (a.cost || 0) - (b.cost || 0) || RARITIES.indexOf(a.rarity) - RARITIES.indexOf(b.rarity));
-  const chips = (f, opts) => opts.map(([v, l]) => `<button type="button" class="chip${filt[f] === v ? " on" : ""}" data-f="${f}" data-v="${v}">${l}</button>`).join("");
-  pane.innerHTML = `<div class="deck-wrap">
-    <div class="deck-top"><span id="deck-count" class="num${n < MIN ? " warn" : ""}">${n}/${MAX}장</span>${n < MIN ? `<span class="warn-tx">${MIN}장 이상이어야 접대할 수 있어</span>` : ""}
-      <div id="deck-slots" data-scroll="slots">${ids.map((id, i) => { const p = D.PAGE_BY[id]; return `<button type="button" class="slot-card r-${p.rarity || "N"}" data-page="${id}" data-i="${i}"><span class="num c">${p.cost || 0}</span>${esc(p.name)}</button>`; }).join("")}</div></div>
-    <div class="filters" data-scroll="filters">${chips("floor", [["all", "모든 층"], ["basic", "기본"], ...D.FLOORS.map(f => [f.id, f.name.replace(/의 층.*$/, "")])])}<i></i>${chips("type", [["all", "모든 종류"], ...TYPES.map(t => [t, t])])}<i></i>${chips("cost", [["all", "모든 비용"], ["0", "빛 0"], ["1", "빛 1"], ["2", "빛 2"], ["3", "빛 3+"]])}<i></i>${chips("rarity", [["all", "모든 등급"], ...RARITIES.map(r => [r, r === "L" ? "전설" : r])])}</div>
-    <div id="deck-pool" data-scroll="pool">${list.length ? list.map(p => { const k = inDeck(p.id), lim = G().deck.limit(p.id), full = k >= lim;
+  const costKey = p => String(Math.min(3, p.cost || 0));
+  const pass = p => (!filt.floor.size || filt.floor.has(p.floorId || "basic")) && (!filt.type.size || (p.dice || []).some(d => filt.type.has(d.type)))
+    && (!filt.cost.size || filt.cost.has(costKey(p))) && (!filt.rarity.size || filt.rarity.has(p.rarity || "N"));
+  const rk = p => RARITIES.indexOf(p.rarity || "N"), nm = (a, b) => String(a.name).localeCompare(String(b.name), "ko");
+  const by = { cost: (a, b) => (a.cost || 0) - (b.cost || 0), emotion: (a, b) => (a.emotion || 0) - (b.emotion || 0), rarity: (a, b) => rk(a) - rk(b), name: nm,
+    got: (a, b) => G().deck.gotAt(a.id) - G().deck.gotAt(b.id) };
+  const list = owned.filter(pass).sort((a, b) => sortBy.dir * by[sortBy.key](a, b) || (a.cost || 0) - (b.cost || 0) || rk(a) - rk(b) || nm(a, b));
+  G().deck.seen(list.filter(p => newShown.has(p.id)).map(p => p.id));   /* 화면에 나온 NEW 는 본 것으로(도장은 탭을 떠날 때까지) */
+  /* 덱 = 눕혀 쌓은 책 더미. 같은 책장은 한 권에 ×2 */
+  const uniq = []; for (const id of ids) { const u = uniq.find(x => x.id === id); if (u) u.n++; else if (D.PAGE_BY[id]) uniq.push({ id, n: 1 }); }
+  const W = [100, 94, 97, 91, 99, 95], X = [0, 4, 1, 6, 2, 5];
+  const opts = { floor: [["basic", "기본"], ...D.FLOORS.map(f => [f.id, f.name.replace(/의 층.*$/, "")])], type: TYPES.map(t => [t, t]),
+    cost: [["0", "빛 0"], ["1", "빛 1"], ["2", "빛 2"], ["3", "빛 3+"]], rarity: RARITIES.map(r => [r, r === "L" ? "전설" : r]) };
+  const chosen = DRAWERS.filter(([k]) => filt[k].size).map(([k]) => opts[k].filter(([v]) => filt[k].has(v)).map(o => o[1]).join("·"));
+  pane.innerHTML = `<div class="deck-wrap"><div id="deck-pile"><div class="pile-head"><span id="deck-count" class="num${n < MIN ? " warn" : ""}">${n}/${MAX}</span><span class="tx">${n < MIN ? `${MIN}장 이상이어야 접대할 수 있어` : "덱 · 누르면 빼기"}</span></div>
+    <div id="deck-slots" data-scroll="slots">${uniq.map((u, i) => { const p = D.PAGE_BY[u.id];
+      return `<button type="button" class="slot-card r-${p.rarity || "N"}" data-page="${u.id}" style="--w:${W[i % 6]}%;--x:${X[i % 6]}px"><span class="c num">${p.cost || 0}</span><span class="nm">${esc(p.name)}</span>${u.n > 1 ? `<span class="x num">×${u.n}</span>` : ""}</button>`; }).join("")}</div></div>
+    <div class="deck-bar"><div class="drawers">${DRAWERS.map(([k, l]) => `<button type="button" class="drawer${openDrawer === k ? " open" : ""}" data-drawer="${k}" aria-expanded="${openDrawer === k}"><span class="lb">${l}</span><span class="hd"></span>${filt[k].size ? `<span class="n num">${filt[k].size}</span>` : ""}</button>`).join("")}</div>
+      <div class="sorts"><span class="l">정렬</span>${SORTS.map(([k, l]) => `<button type="button" class="sort-tab${sortBy.key === k ? " on" : ""}" data-sort="${k}">${l}${sortBy.key === k ? `<span class="ar">${sortBy.dir > 0 ? "▲" : "▼"}</span>` : ""}</button>`).join("")}</div></div>
+    <div class="deck-book"><div class="tray${openDrawer ? " on" : ""}">${openDrawer ? `<div class="tray-in">${opts[openDrawer].map(([v, l]) => `<button type="button" class="chip${filt[openDrawer].has(v) ? " on" : ""}" data-f="${openDrawer}" data-v="${v}">${l}</button>`).join("")}${filt[openDrawer].size ? `<button type="button" class="chip clear" data-f="${openDrawer}" data-v="">비우기</button>` : ""}</div>` : ""}</div>
+      <div id="deck-pool" data-scroll="pool"><div class="run"><span>장서 목록${chosen.length ? " · " + esc(chosen.join(" · ")) : ""}</span><span class="num">${list.length}장</span></div>
+      ${list.length ? list.map(p => { const k = inDeck(p.id), lim = G().deck.limit(p.id), full = k >= lim;
       return `<button type="button" class="pool-card r-${p.rarity || "N"}${k ? " in" : ""}${full ? " full" : ""}" data-page="${p.id}" data-types="${(p.dice || []).map(d => d.type).join(",")}">
-        <span class="top"><b>${esc(p.name)}</b><span class="num">빛 ${p.cost || 0}${p.emotion ? ` · 감정 ${p.emotion}` : ""}</span></span>
-        <span class="rng">${rangesOf(p)}</span>${p.fx || p.power || p.counter ? `<span class="fx">${esc(p.text || "")}</span>` : ""}<span class="own num">${k}/${lim}${k ? "<em>덱</em>" : ""}</span></button>`; }).join("") : `<p class="empty">조건에 맞는 책장이 없어</p>`}</div></div>`;
+        <span class="top"><b>${esc(p.name)}</b>${newShown.has(p.id) ? `<span class="new-stamp">NEW</span>` : ""}<span class="cost num"><i></i>${p.cost || 0}${p.emotion ? ` · 감정 ${p.emotion}` : ""}</span></span>
+        <span class="rng">${rangesOf(p)}</span>${p.fx || p.power || p.counter ? `<span class="fx">${esc(p.text || "")}</span>` : ""}<span class="own num">${k}/${lim}${k ? "<em>덱에 꽂힘</em>" : ""}</span></button>`; }).join("") : `<p class="empty">조건에 맞는 책장이 없어</p>`}</div></div></div>`;
   const redraw = () => keepScroll(pane, () => paneDeck(pane, ctx));
   pane.querySelector("#deck-pool").addEventListener("click", e => { const c = e.target.closest(".pool-card"); if (!c) return; const r = G().deck.toggle(c.dataset.page); if (r.ok) sfx.tap(); redraw(); });
   pane.querySelector("#deck-slots").addEventListener("click", e => { const c = e.target.closest(".slot-card"); if (!c) return; G().deck.toggle(c.dataset.page, { slot: true }); sfx.tap(); redraw(); });
-  pane.querySelector(".filters").addEventListener("click", e => { const c = e.target.closest(".chip"); if (!c) return; filt[c.dataset.f] = c.dataset.v; sfx.tap(); redraw(); });
+  pane.querySelector(".drawers").addEventListener("click", e => { const b = e.target.closest(".drawer"); if (!b) return; openDrawer = openDrawer === b.dataset.drawer ? null : b.dataset.drawer; sfx.tap(); redraw(); });
+  pane.querySelector(".sorts").addEventListener("click", e => { const b = e.target.closest(".sort-tab"); if (!b) return; const k = b.dataset.sort;
+    sortBy = sortBy.key === k ? { key: k, dir: -sortBy.dir } : { key: k, dir: k === "got" ? -1 : 1 }; sfx.tap(); keepScroll(pane, () => paneDeck(pane, ctx)); pane.querySelector("#deck-pool").scrollTop = 0; });
+  pane.querySelector(".tray").addEventListener("click", e => { const c = e.target.closest(".chip"); if (!c) return; const f = filt[c.dataset.f];
+    if (!c.dataset.v) f.clear(); else if (f.has(c.dataset.v)) f.delete(c.dataset.v); else f.add(c.dataset.v); sfx.tap(); redraw(); });
 }
 
 /* ---------- 사서 ---------- */

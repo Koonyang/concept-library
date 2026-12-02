@@ -64,8 +64,9 @@ for(const [w,h] of [[844,390],[390,844]]) for(const [pn,setup] of [["1:3",solo],
 }
 /* 기본 화면(도서관 4탭·계시 퀴즈): 서랍 버튼·설정·제목·탭·패널·퀴즈 요소끼리 */
 const measureMenu=`(()=>{ const vis=e=>{ const s=getComputedStyle(e); return s.display!=="none"&&s.visibility!=="hidden"&&e.getBoundingClientRect().width>0; };
-  const sel=["#nav-bm","#settings","#ui > .lobby-head",".lib-tabs",".lib-pane",".moon-top","#moon-q",".moon-opts",".moon-card:not(#moon-q)",".shard-view",".shard-bar"];
-  const boxes=[]; for(const s of sel) document.querySelectorAll(s).forEach(e=>{ if(vis(e)){ const r=e.getBoundingClientRect(); boxes.push({k:s,x:r.left,y:r.top,w:r.width,h:r.height}); } });
+  const sel=["#nav-bm","#settings","#ui > .lobby-head",".lib-tabs",".lib-pane",".moon-top","#moon-q",".moon-opts",".moon-card:not(#moon-q)",".shard-view",".shard-bar","#deck-pile"];
+  const boxes=[]; for(const s of sel) document.querySelectorAll(s).forEach(e=>{ if(s==="#deck-pile"&&getComputedStyle(e).position!=="fixed") return;   /* 덱 책 더미: 가로에선 판 밖(fixed), 세로에선 판 안 */
+    if(vis(e)){ const r=e.getBoundingClientRect(); boxes.push({k:s,x:r.left,y:r.top,w:r.width,h:r.height}); } });
   const hits=[]; for(let i=0;i<boxes.length;i++) for(let j=i+1;j<boxes.length;j++){ const a=boxes[i], b=boxes[j]; const ox=Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x), oy=Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y); if(ox>2&&oy>2) hits.push(a.k+" × "+b.k); }
   const W=innerWidth,H=innerHeight; boxes.forEach(b=>{ if(b.x<-1||b.y<-1||b.x+b.w>W+1||b.y+b.h>H+1) hits.push(b.k+" 화면 밖"); });
   return {n:boxes.length,hits}; })()`;

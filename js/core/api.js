@@ -174,7 +174,9 @@ const Game={
     get state(){ return mb?mb.battle:null; }, get outcome(){ return mb&&mb.outcome; }, get log(){ return mb?mb.log:[]; }, get reception(){ return reception; }
   },
   books:{held:heldBooks,count:gid=>bookCount(save,gid),shown:gid=>shownBookCount(save,gid),total:()=>totalBooks(save),maxed:gid=>bookMaxed(save,gid),pool:gid=>poolEntries(save,gid),burn:burnBooks,sourcesOf},
-  deck:{toggle:toggleDeckPage,active:()=>activeDeck(save),ready:()=>isDeckReady(save),owned:()=>ownedPageIds(save),ownedCount:id=>ownedCount(save,id),limit:id=>deckLimit(save,id)},
+  deck:{toggle:toggleDeckPage,active:()=>activeDeck(save),ready:()=>isDeckReady(save),owned:()=>ownedPageIds(save),ownedCount:id=>ownedCount(save,id),limit:id=>deckLimit(save,id),
+    newIds:()=>(save.pageNew||[]).filter(id=>ownedCount(save,id)>0), gotAt:id=>(save.pageGot||{})[id]||0,
+    seen(ids){ const k=new Set(ids||[]); const before=(save.pageNew||[]).length; save.pageNew=(save.pageNew||[]).filter(id=>!k.has(id)); if(save.pageNew.length!==before) persist(); }},
   libs:{list:()=>libsList(save),pick:pickLibrarian,toggleParty,equipKey,equipGift,unlockedCount:()=>libUnlockedCount(save),nextAt:()=>libNextAt(save),
     keyOf:id=>libsKeyOf(save,id),giftTotals:id=>giftTotals(save,id),activeSets:id=>activeSets(save,id),bonusLabel},
   moon:MoonCore, moonBonus:()=>moonBonus(save,todaySeoul()),

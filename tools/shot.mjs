@@ -1,6 +1,7 @@
 /* 화면 찍기(눈으로 확인용): node tools/shot.mjs [장면 ...] [--size land|port|both] [--guest id] [--out 폴더]
    장면(여러 개 가능, 없으면 deploy):
      floors · library · moon            기본 화면(index.html)
+     deck · deck-drawer                  도서관 덱 탭: 책장 전부 2장씩 보유, 덱 20장(같은 책장 ×2 포함), NEW 2장 / 종류 서랍 열고 참격·관통 고름
      battle · assign · resolve           전투 3:3(문제 / 책장 하나 놓은 뒤 / 개막 뒤 합 중), tests/battle.html
      gimmick                             기믹: 모욕죄 손님(--guest 무시), 손패를 기믹 책장으로, 상태 칩(출혈·신속 등), 반격 책장 하나 놓음
      einfo                               적 주사위 하나를 누른 모습(정보창 + 그 주사위의 대상 선만 실선)
@@ -71,6 +72,14 @@ async function run(scene, w, h) {
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
       await p.evaluate(FLOOR => { const s = Game.save, now = Date.now(); s.conqueredIds = ["beccaria", "bentham", "deterrence", "business-value"];
         s.mastery = { beccaria: { stars: 2, at: now, due: now + 864e5 * 3 }, bentham: { stars: 3, at: now, due: now + 864e5 * 7 } }; window.__app.nav.floor(FLOOR); }, FLOOR);
+      await p.waitForTimeout(1500);
+    } else if (scene === "deck" || scene === "deck-drawer") {
+      await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
+      await p.evaluate(() => { const s = Game.save, D = Game.data, all = Object.values(D.PAGE_BY); for (const p of all) s.pageCounts[p.id] = 2;
+        const d = Game.deck.active(); d.pageIds.length = 0; const two = [...all.filter(p => p.starter).slice(0, 4), ...all.filter(p => !p.starter && (p.dice || []).some(x => x.type === "참격")).slice(0, 2)];
+        for (const p of two) { Game.deck.toggle(p.id); Game.deck.toggle(p.id); } for (const p of all.filter(p => !p.starter && !two.includes(p))) if (d.pageIds.length < 20) Game.deck.toggle(p.id);
+        s.pageNew = all.filter(p => !p.starter && (p.dice || []).some(x => x.type === "관통")).slice(0, 2).map(p => p.id); Game.persist(); window.__app.nav.library("deck"); });
+      if (scene === "deck-drawer") { await p.click('.drawer[data-drawer="type"]'); await p.click('.chip[data-v="참격"]'); await p.click('.chip[data-v="관통"]'); }
       await p.waitForTimeout(1500);
     } else if (["floors", "library", "moon"].includes(scene)) {
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });

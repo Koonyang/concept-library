@@ -40,6 +40,7 @@ const r=await p.evaluate(()=>{
   out.next=(G.battle.nextGuest("pomodoro")||{}).id;
   out.burn=G.books.burn("pomodoro",1); out.burnNone=G.books.burn("pomodoro",1);
   const pc=out.burn.cards.find(c=>c.k==="page"); const pid=pc&&pc.id; out.burnKind=out.burn.cards.map(c=>c.k); out.owned=G.deck.owned().includes(pid);
+  out.newRec={isNew:!!(pc&&pc.isNew),inNew:G.deck.newIds().includes(pid),got:G.deck.gotAt(pid)>0}; G.deck.seen([pid]); out.newRec.seen=!G.deck.newIds().includes(pid);
   const before=G.deck.active().pageIds.length; out.deckAdd=G.deck.toggle(pid).ok; out.deckLen=[before,G.deck.active().pageIds.length];
   out.party=G.libs.toggleParty(); out.libs=G.libs.list().length;
   G.moon.open(); const m=G.moon.start("reveal"); out.moonQ=m.qs.length;
@@ -54,6 +55,7 @@ ok(r.outcome==="win"&&r.scenes>0,"정답만 내면 이긴다",{o:r.outcome,s:r.s
 ok(r.settle.won&&r.settle.bookGain===1&&r.settle.books===1&&r.settle.total===r.scenes&&r.settleTwice,"승리 정산: 첫 승리 책 1권, 정답 수 기록, 두 번 불러도 한 번만",r.settle);
 ok(r.conq.includes("pomodoro")&&r.recall&&r.recall.wins===1&&r.left,"책이 된 손님·회상 기록 저장, 떠나면 전투 비움",{c:r.conq,rc:r.recall});
 ok(r.next&&r.next!=="pomodoro","다음 손님",r.next);
+ok(!r.newRec.isNew||(r.newRec.inNew&&r.newRec.got&&r.newRec.seen),"처음 얻은 책장 → NEW 목록·획득 시각 기록, 본 뒤엔 NEW 에서 빠짐",r.newRec);
 ok(r.burn.ok&&r.burn.n===1&&r.burnNone.ok===false&&r.owned,"책 소각 → 책장 획득, 책이 없으면 소각 안 됨",r.burn);
 ok(r.deckAdd&&r.deckLen[1]===r.deckLen[0]+1,"얻은 책장을 덱에 넣기",r.deckLen);
 ok(r.party&&r.party.ok===false&&r.libs>=1,"사서 혼자면 명단에서 뺄 수 없음",r.party);

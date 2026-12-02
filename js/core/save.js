@@ -39,6 +39,10 @@ function poolEntries(s,gid){
 }
 function grantEntry(s,e){
   if(e.k==="page"){
+    if(ownedCount(s,e.id)===0){   /* 처음 얻은 책장: 획득 시각(정렬용) + NEW 표시(덱 탭에서 보면 지움) */
+      s.pageGot={...(s.pageGot||{}),[e.id]:Date.now()};
+      if(!(s.pageNew||[]).includes(e.id)) s.pageNew=[...(s.pageNew||[]),e.id];
+    }
     s.pageCounts={...(s.pageCounts||{}),[e.id]:Math.min(DECK_MAX_COPIES,ownedCount(s,e.id)+1)};
     if(!s.unlockedPageIds.includes(e.id)) s.unlockedPageIds=[...s.unlockedPageIds,e.id];
   } else if(!s.unlockedKeyIds.includes(e.id)) s.unlockedKeyIds=[...s.unlockedKeyIds,e.id];
@@ -88,7 +92,7 @@ function defaultSave(){
     questionsAnswered:0, ownedIds:[],
     equipped:{책갈피:null,장식:null,깃펜:null,동반자:null,서고:null,호칭:null},
     conqueredIds:[], conceptStats:{}, receptionsWon:0,
-    books:{}, bookCounts:{}, pageCounts:{}, bookPity:{}, acqV:2,
+    books:{}, bookCounts:{}, pageCounts:{}, bookPity:{}, acqV:2, pageGot:{}, pageNew:[],
     unlockedPageIds:[...STARTER_PAGES], unlockedKeyIds:["novice"], equippedKeyId:"novice",
     muted:false, sfxMuted:false, bgmMuted:true,
     decks:[], activeDeckId:"deck-1",
@@ -116,6 +120,8 @@ function loadSave(){
       s.bgmMuted = r.bgmMuted!=null ? !!r.bgmMuted : true;
       s.bookCounts=r.bookCounts&&typeof r.bookCounts==="object"?r.bookCounts:{};
       s.pageCounts=r.pageCounts&&typeof r.pageCounts==="object"?r.pageCounts:{};
+      s.pageGot=r.pageGot&&typeof r.pageGot==="object"&&!Array.isArray(r.pageGot)?r.pageGot:{};   /* 책장 id → 처음 얻은 시각(ms). 예전 저장엔 없음 → 획득순에서 맨 뒤(오래된 것) */
+      s.pageNew=Array.isArray(r.pageNew)?r.pageNew.filter(id=>PAGE_BY[id]):[];                      /* 아직 덱 탭에서 못 본 새 책장 */
       s.bookPity=r.bookPity&&typeof r.bookPity==="object"?r.bookPity:{};
       s.unlockedPageIds=Array.isArray(r.unlockedPageIds)?r.unlockedPageIds:[...STARTER_PAGES];
       s.unlockedKeyIds=Array.isArray(r.unlockedKeyIds)?r.unlockedKeyIds.filter(id=>KEY_BY[id]):["novice"];
