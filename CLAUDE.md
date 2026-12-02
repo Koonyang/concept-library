@@ -56,4 +56,5 @@ python3 -m http.server 8000   # 저장소 루트에서. 그다음 http://localho
 - `docs/superpowers/` — 이번 새 UI 설계(specs)와 작업 계획(plans)
 - `legacy/README.md` — 보관한 옛 화면·에셋·테스트
 - `docs/content.md` — 손님·문제·단어 데이터 자세한 설명 (학습내용)
+- `docs/gimmicks.md` — 다른 TCG·턴제 게임 기믹 자료집 + 새 책장·적 무리 기믹 고르는 절차·사용 기록 (새 손님 만들 때)
 - 새 강의 넣기: 스킬 `/add-lecture`(`.claude/skills/add-lecture/SKILL.md`) + 빠른 검사 `npm run check:content [손님id]`
