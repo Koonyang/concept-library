@@ -8,6 +8,10 @@ function deckLimit(s,id){ return Math.min(DECK_MAX_COPIES,ownedCount(s,id)); }
 function bookCount(s,gid){ return Math.max(0,(s.bookCounts||{})[gid]||0); }
 /* 책장을 전부 모은 손님의 책은 소각해도 새로 얻을 것이 없으므로 보유 수·목록에서 제외한다 */
 function bookMaxed(s,gid){ const l=BOOK_POOLS[gid]; return !!l&&l.every(e=>{ const o=entryOwned(s,e); return o.count>=o.cap; }); }
+/* 보스(2026-12-02): 하위 손님(boss.parts) 책의 책장·장서복을 모두 모으면 그 책들이 합쳐져 보스 손님이 열린다 */
+function bossParts(g){ return (g&&g.boss&&g.boss.parts)||[]; }
+function bossOpen(s,gid){ const g=GUEST_BY[gid]; return !g||!g.boss||g.boss.parts.every(p=>bookMaxed(s,p)); }
+function bossOf(gid){ return WEAK_POINTS.find(b=>bossParts(b).includes(gid))||null; }
 function shownBookCount(s,gid){ return bookMaxed(s,gid)?0:bookCount(s,gid); }
 function totalBooks(s){ return Object.keys(s.bookCounts||{}).reduce((a,g)=>a+shownBookCount(s,g),0); }
 function addBooks(s,gid,n){ if(n>0) s.bookCounts={...(s.bookCounts||{}),[gid]:bookCount(s,gid)+n}; return n; }

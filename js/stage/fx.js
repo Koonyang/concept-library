@@ -6,7 +6,7 @@ import * as THREE from "three";
 export const CUSTOM_FX = new Map();
 export function registerFx(pageId, fn) { CUSTOM_FX.set(pageId, fn); }
 
-export const TIERS = ["N", "R", "SR", "SSR"];
+export const TIERS = ["N", "R", "SR", "SSR", "L"];   /* L = 전설: SSR 연출 + 금빛 + 책장마다 전용 연출(LEGEND_FX) */
 export const tierRank = t => Math.max(0, TIERS.indexOf(t));
 
 /* 이펙트들은 stage 가 주는 add(obj, life, step) 로 붙는다: step(k:0→1, dt) 를 매 프레임, k=1 이면 지운다.
@@ -259,3 +259,42 @@ export function typeFx(fx, kind, pos, dir = 1, onEnd) {
   }, () => { mats.forEach(m => m.dispose()); onEnd && onEnd(); });
   return true;
 }
+
+/* ---------- 전설(L) 책장 전용 연출 (2026-12-02) ----------
+   등급 연출(SSR: 어둡게·클로즈업·감속·고리) 위에 맞는 순간마다 얹는다. pos = 맞는 자리(월드 좌표) */
+export const LEGEND_GOLD = 0xffd24a;
+/* 업무방해죄의 판결: 하늘에서 금빛 기둥이 내리꽂히고, 바닥에서 고리 셋이 차례로 퍼지며 금 조각이 쏟아진다 */
+function legendVerdict(fx, pos, color = LEGEND_GOLD) {
+  const g = new THREE.Group(); g.position.copy(pos);
+  const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false });
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, 7, 14, 1, true), mat); beam.position.y = 3.2; g.add(beam);
+  const ringGeo = new THREE.TorusGeometry(0.5, 0.05, 4, 32);
+  const rings = [0, 0.16, 0.32].map(d => { const r = new THREE.Mesh(ringGeo, mat); r.rotation.x = Math.PI / 2; r.position.y = -1.1; r.visible = false; g.add(r); return { r, d }; });
+  const shards = []; for (let i = 0; i < 24; i++) { const s = new THREE.Mesh(tetra, mat), a = i * 2.39;
+    s.position.set(Math.cos(a) * (0.3 + (i % 5) * 0.22), 2.6 + (i % 7) * 0.35, Math.sin(a) * 0.5); g.add(s); shards.push({ s, v: 2.2 + (i % 4) * 0.5 }); }
+  const L = borrow(fx, color, 8, pos.clone().add(new THREE.Vector3(0, 0.5, 0.6)));
+  fx.add(g, 1000, k => {
+    const drop = Math.min(1, k * 4); beam.scale.set(1 + k * 1.8, drop, 1 + k * 1.8); beam.position.y = 3.2 + (1 - drop) * 3.5;
+    rings.forEach(({ r, d }) => { const q = Math.max(0, (k - d) / (1 - d)); r.visible = q > 0; r.scale.setScalar(1 + q * 5); });
+    shards.forEach(({ s, v }) => { s.position.y = Math.max(-1.1, s.position.y - v * 0.016); s.rotation.set(k * 9, k * 6, 0); });
+    mat.opacity = k < 0.65 ? 0.85 : 0.85 * (1 - (k - 0.65) / 0.35); if (L) L.intensity = (1 - k) * 6;
+  }, () => { beam.geometry.dispose(); ringGeo.dispose(); mat.dispose(); L && L.release(); });
+}
+/* 세 갈래의 봉인: 서로 기운 금빛 고리 셋이 돌며 조여들었다가 한 점으로 닫히며 번쩍인다 */
+function legendSeals(fx, pos, color = LEGEND_GOLD) {
+  const g = new THREE.Group(); g.position.copy(pos);
+  const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false });
+  const geo = new THREE.TorusGeometry(1, 0.045, 4, 40);
+  const tilts = [[Math.PI / 2, 0], [Math.PI / 5, Math.PI / 3], [-Math.PI / 5, -Math.PI / 3]];
+  const rings = tilts.map(([x, z]) => { const r = new THREE.Mesh(geo, mat); r.rotation.set(x, 0, z); g.add(r); return r; });
+  const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.25, 0), mat); core.scale.setScalar(0.01); g.add(core);
+  const L = borrow(fx, color, 7, pos.clone().add(new THREE.Vector3(0, 0, 0.6)));
+  fx.add(g, 1000, k => {
+    const close = Math.min(1, k / 0.6), sc = 2.4 - close * 2.1;
+    rings.forEach((r, i) => { r.scale.setScalar(Math.max(0.05, sc)); r.rotation.y = k * (5 + i * 2) * (i % 2 ? -1 : 1); });
+    const pop = Math.max(0, (k - 0.6) / 0.4); core.scale.setScalar(0.01 + pop * 3.2);
+    mat.opacity = k < 0.7 ? 0.9 : 0.9 * (1 - (k - 0.7) / 0.3); if (L) L.intensity = (0.5 + pop * 6) * (1 - pop * 0.7);
+  }, () => { geo.dispose(); core.geometry.dispose(); mat.dispose(); L && L.release(); });
+}
+export const LEGEND_FX = { "obstruction-verdict": legendVerdict, "three-seals": legendSeals };
+export function legendFx(fx, cardId, pos) { (LEGEND_FX[cardId] || legendVerdict)(fx, pos); }

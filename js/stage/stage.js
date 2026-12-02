@@ -16,7 +16,7 @@ import { buildProp } from "./props.js";
 import { loadCharacters, loadMonsters, makeFigure } from "./characters.js";
 import { buildTheater } from "./theater.js";
 import { lookOf, MAGIC_MODELS } from "./looks.js";
-import { CUSTOM_FX, registerFx, TIERS, tierRank, burst, flash, ring, fragments, dropBook, burnBook as burnBookFx, bonkBook, BONK_HIT_AT, typeFx, preloadCover } from "./fx.js";
+import { CUSTOM_FX, registerFx, TIERS, tierRank, burst, flash, ring, fragments, dropBook, burnBook as burnBookFx, bonkBook, BONK_HIT_AT, typeFx, preloadCover, legendFx, LEGEND_GOLD } from "./fx.js";
 export { registerFx };
 
 const PIXEL_RATIO_MAX = 1.5;
@@ -360,6 +360,7 @@ export async function createStage(canvas) {
         F.obj.add(ringM);
         F.look = look; figures.set(u.id, { F, home: F.obj.position.clone(), homeRy: F.obj.rotation.y, slot: [x, z], side, unit: u, look, dead: u.hp <= 0, ring: ringM, ringR: R.r, ringOp: R.op, no: i + 1 });
         if (u.hp <= 0) { F.obj.visible = false; ringM.visible = false; }
+        if (look.aura) attachAura(figures.get(u.id));
       });
     }
     preloadCover(coverUrl(), t => renderer.initTexture(t));   /* 이 전투 책 표지를 미리(셰이더 데우기는 빛 구성이 바뀌는 setFloor 에서) */
@@ -386,6 +387,7 @@ export async function createStage(canvas) {
     F.act("Idle"); unitsRoot.add(F.obj); inFront(F.obj);
     const ringM = sideRing(RING.ally); ringM.visible = false; F.obj.add(ringM);   /* 편 고리는 전투에서만 */
     F.look = look; figures.set(u.id, { F, home: F.obj.position.clone(), homeRy: F.obj.rotation.y, side: "ally", unit: u, look, dead: false, ring: ringM, ringR: RING.ally.r });
+    if (look.aura) attachAura(figures.get(u.id));
     placeLibrarian();
   }
   /* 서 있는 사서가 Cheer 한 번 하고 Idle 로. 그새 사서가 치워져도 3초 안에 끝난다 */
@@ -395,7 +397,25 @@ export async function createStage(canvas) {
     return Promise.all(list.map(f => capped(f.F.act("Cheer", { once: true })).then(() => { if (figures.get(f.unit.id) === f && f.F.current === "Cheer") f.F.act("Idle", { fadeMs: 200 }); })));
   }
   tickers.add(dt => { for (const { F } of figures.values()) F.update(dt * time.scale); });
+  /* 전설(L) 장서복을 입은 사서: 발밑에서 숨 쉬는 금빛 고리 + 몸을 감고 오르는 금 조각 (2026-12-02) */
+  function attachAura(f) {
+    const F = f.F, h = F.height || 1.8, g = new THREE.Group();
+    const mat = new THREE.MeshBasicMaterial({ color: LEGEND_GOLD, transparent: true, opacity: 0.85, depthWrite: false });
+    const disc = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.62, 32), new THREE.MeshBasicMaterial({ color: LEGEND_GOLD, transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false }));
+    disc.rotation.x = -Math.PI / 2; disc.position.y = 0.025; g.add(disc);
+    const sparkGeo = new THREE.TetrahedronGeometry(0.045, 0), sparks = [];
+    for (let i = 0; i < 14; i++) { const m = new THREE.Mesh(sparkGeo, mat); g.add(m); sparks.push({ m, a: i / 14 * Math.PI * 2, y: (i % 7) / 7, sp: 0.8 + (i % 3) * 0.25 }); }
+    g.traverse(n => { if (n.isMesh) n.userData.own = true; });
+    F.obj.add(g); f.aura = g;
+    let t = 0;
+    const tick = dt => { t += dt; disc.material.opacity = 0.3 + Math.sin(t * 2.4) * 0.12; disc.scale.setScalar(1 + Math.sin(t * 2.4) * 0.05);
+      for (const s of sparks) { const a = s.a + t * s.sp, yy = ((s.y + t * 0.18 * s.sp) % 1); s.m.position.set(Math.cos(a) * 0.55, 0.1 + yy * h, Math.sin(a) * 0.55); s.m.rotation.set(t * 3, t * 2, 0); s.m.visible = !f.dead; }
+      g.visible = F.obj.visible; };
+    tickers.add(tick); f.auraOff = () => tickers.delete(tick);
+    debug.auras = (debug.auras || 0) + 1;
+  }
   function disposeFigure(f) {
+    if (f.auraOff) f.auraOff();
     if (f.starsOff) f.starsOff(); if (f.F.dispose) f.F.dispose();
     f.F.obj.traverse(n => { if (n.userData.own) { if (n.geometry) n.geometry.dispose(); [].concat(n.material || []).forEach(m => m && m.dispose()); } else if (n.userData.ownMat && n.material) n.material.dispose(); });
     if (f.ring) f.ring.traverse(n => { if (n.isMesh) n.geometry && n.geometry.dispose(); if ((n.isMesh || n.isSprite) && n.material) n.material.dispose(); });   /* 번호 판도(Sprite 지오메트리·숫자 텍스처는 공유라 남김) */
@@ -518,7 +538,7 @@ export async function createStage(canvas) {
     movers.forEach(([f, , dst]) => { f.F.act("Running_A", { fadeMs: 80 }); faceTo(f, dst); });
     /* 카메라는 이번 합 자리로 옮겨 간다(센 책장일수록 더 가까이). 막 안에서는 다음 합 자리로 이어서 옮긴다 */
     focus.x = mid.x; focus.z = mid.z; focus.target = rank >= 2 && !fast ? 0.75 : 0.3;
-    if (rank >= 2 && !fast) dim.target = rank >= 3 ? 0.7 : 0.4; else if (rank >= 3) dim.target = 0.5;
+    if (rank >= 2 && !fast) dim.target = rank >= 4 ? 0.8 : rank >= 3 ? 0.7 : 0.4; else if (rank >= 3) dim.target = 0.5;
     await tween(tok, left(runMs), k => { const e = ease(k); movers.forEach(([f, from, to]) => f.F.obj.position.lerpVectors(from, to, e)); });
     movers.forEach(([f, , , home]) => { f.F.act("Idle", { fadeMs: 60 }); if (home) f.F.obj.rotation.y = f.homeRy; });
     faceTo(A, (A === anchor ? mover : anchor).F.obj.position); if (D !== A) faceTo(D, A.F.obj.position);
@@ -529,16 +549,19 @@ export async function createStage(canvas) {
     await sleep(tok, left(hitMs));
     /* 맞는 순간들: 40%~80% 사이에 단계마다 */
     const hitSpan = steps.length > 1 ? (dur * 0.4) / (steps.length - 1) : 0, hp = mid.clone().setY(1.35), deadNow = (ev.result && ev.result.dead) || [];
-    const spark = new THREE.Color(debug.spark || 0xffd28a).getHex();
+    const spark = new THREE.Color(rank >= 4 ? LEGEND_GOLD : (debug.spark || 0xffd28a)).getHex();
+    /* 전설(L) 책장: 쓴 쪽 책장 id(그 책장 전용 연출을 고른다) */
+    const legendCard = rank >= 4 ? [ev.a && ev.a.card, ev.b && ev.b.card].find(c => cardTier(c) === "L") : null;
     for (let i = 0; i < Math.max(1, steps.length); i++) {
       if (tok.abort) break;
       const st = steps[i] || {};
       burst(fx, hp, spark, rank >= 1 ? 28 : 14, rank >= 1 ? 2 : 1.5); flash(fx, hp, spark, rank >= 3 ? 2.6 : 1.6);
       if (rank >= 3) ring(fx, hp, spark, 4);
+      if (legendCard) { legendFx(fx, legendCard, hp); debug.legend = (debug.legend || 0) + 1; }
       camShake.amp = Math.max(camShake.amp, fast ? 0.06 : (rank >= 2 ? 0.2 : 0.12));
       if (!fast) {   /* 찰나의 슬로우: 실제 SLOW_MS 동안 SLOW_SCALE 배, 그다음 SSR 은 0.4배 300ms 더 */
         time.scale = SLOW_SCALE; debug.slow.n++; debug.slow.minScale = Math.min(debug.slow.minScale, SLOW_SCALE);
-        setTimeout(() => { if (performance.now() < slowHoldUntil) return; time.scale = rank >= 3 ? 0.4 : 1; setTimeout(() => { if (performance.now() >= slowHoldUntil) time.scale = 1; }, 300); }, SLOW_MS);
+        setTimeout(() => { if (performance.now() < slowHoldUntil) return; time.scale = rank >= 4 ? 0.25 : rank >= 3 ? 0.4 : 1; setTimeout(() => { if (performance.now() >= slowHoldUntil) time.scale = 1; }, 300); }, SLOW_MS);
       }
       if (o.onStep) { try { o.onStep(i); } catch (e) { console.warn(e); } }
       /* 반응 */

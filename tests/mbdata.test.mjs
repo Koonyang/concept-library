@@ -123,7 +123,7 @@ const ev4=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi, E=G.engine;
 
 /* ---------- 5) 적 수 상한 3 (manyEnemies / enemyMax 만 4~5), 우두머리 유지, 빠진 적의 문제는 남은 적에게 ---------- */
 const cap=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi, out={MB:A.MB.ENEMY_MAX,rows:[],bad:[]};
-  for(const g of G.data.WEAK_POINTS){ A.begin(g.id); const m=A.mb, en=G.battle.units.filter(u=>u.side==="enemy"), X=A.internals();
+  for(const g of G.data.WEAK_POINTS){ if(g.boss) A.create(g.id); else A.begin(g.id); const m=A.mb, en=A.mb.battle.units.filter(u=>u.side==="enemy"), X=A.internals();   /* 보스는 잠겨 있어 begin 이 안 되므로 create */
     const orig=(g.enemies||[]), origQ=new Set(orig.flatMap(e=>e.q||[])), nowQ=new Set(en.flatMap(u=>X[u.id].e.q||[]));
     const leadKey=(orig.find(e=>e.leader)||{}).key;
     if(en.length>A.enemyCap(g.id)) out.bad.push(g.id+":count");
@@ -157,7 +157,8 @@ const bal=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi, C=G.engine.
   for(const g of G.data.WEAK_POINTS){ A.create(g.id); const B=A.mb.battle, en=B.units.filter(u=>u.side==="enemy"), al=B.units.filter(u=>u.side==="ally"), Q=A.questionCount(g.id), S=1;
     const sum=en.reduce((t,u)=>t+u.maxHp,0), tot=A.enemyHpTotal(g.id,al.length), per=tot/Q/(H.enemyHpPerQ[g.weakness]*H.party[al.length-1]);
     if(Math.abs(sum-tot*S)>(en.length+H.minHp)*S) out.bad.push(g.id+":sum "+sum+"/"+tot*S);
-    if(per<0.95||per>1+H.floorStep*3+0.05) out.bad.push(g.id+":perQ "+per);
+    const pm=per/(g.enemyHpMul||1);   /* 보스 판 길이 배율(guest.enemyHpMul) */
+    if(pm<0.95||pm>1+H.floorStep*3+0.05) out.bad.push(g.id+":perQ "+per);
     const X=A.internals(), qn=u=>Math.max(1,(X[u.id].e.q||[]).length), sq=en.reduce((t,u)=>t+qn(u),0);
     for(const u of en){ const exp=Math.max(H.minHp,Math.round(tot*qn(u)/sq))*S; if(u.maxHp!==exp) out.bad.push(g.id+":"+u.key+" hp "+u.maxHp+"≠"+exp+" (q "+qn(u)+"/"+sq+")"); }
     if(g.id==="defamation-truth") out.dt=en.map(u=>({key:u.key,q:qn(u),hp:u.maxHp,st:u.maxStagger,leader:u.leader}));
@@ -227,7 +228,7 @@ const bal=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi, C=G.engine.
       if(d.unit[0]!=="e"||!H) continue; H.r.push(d.hp/mx[d.unit]); if(b>=mx[d.unit]){ H.fullN++; if(d.hp>=mx[d.unit]) H.fullK++; } } };
   const party0=(s.party||[]).slice(); G.libs.setParty(s,["kyu"]);
   function run(acc,seed,H){ const rng=mul(seed), R=[];
-    for(const g of G.data.WEAK_POINTS) for(let i=0;i<20;i++){ A.create(g.id,{rng}); const m=A.mb; let n=0;
+    for(const g of G.data.WEAK_POINTS.filter(g=>!g.boss&&A.questionCount(g.id)<20)) for(let i=0;i<20;i++){ A.create(g.id,{rng});   /* 보스·고난이도(문제 20개 이상)는 한 방 비율이 낮은 게 정상(2026-12-02) → 따로 npm run sim */ const m=A.mb; let n=0;
       while(!m.outcome&&n<40){ n++; A.answer(rng()<acc); const B=m.battle, en=B.units.filter(u=>u.side==="enemy"&&u.hp>0);
         for(const u of B.units.filter(u=>u.side==="ally"&&u.hp>0)) u.dice.forEach((d,k)=>{ const h=A.hand(u.id).filter(c=>A.usable(u.id,c).usable).sort((x,y)=>score(y)-score(x)); if(!h.length) return;
           let t=null; for(const e of en) e.dice.forEach((ed,j)=>{ if(!t&&ed.target&&ed.target.unit===u.id&&ed.target.die===k) t={unit:e.id,die:j}; }); for(const e of en) e.dice.forEach((ed,j)=>{ if(!t&&ed.target&&ed.target.unit===u.id) t={unit:e.id,die:j}; });
@@ -242,7 +243,7 @@ const bal=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi, C=G.engine.
   for(const id of ["kyu","lib2","lib3"]){ const L=G.gifts.libOf(s,id); gift0[id]=JSON.stringify(L.gifts); L.gifts.owned=Object.values(GS); L.gifts.equipped={...GS}; }
   out.giftHp=A.libMods("kyu").hp;
   G.libs.setParty(s,["kyu","lib2","lib3"]); { const runL=(acc,seed,H)=>{ const rng=mul(seed), R=[];
-    for(const g of G.data.WEAK_POINTS) for(let i=0;i<36;i++){ A.create(g.id,{rng});   /* 36판×손님: 표본이 작으면 30% 승률이 경계(0.35) 근처에서 흔들림 */ const m=A.mb; let n=0;
+    for(const g of G.data.WEAK_POINTS.filter(g=>!g.boss)) for(let i=0;i<36;i++){ A.create(g.id,{rng});   /* 36판×손님: 표본이 작으면 30% 승률이 경계(0.35) 근처에서 흔들림 */ const m=A.mb; let n=0;
       while(!m.outcome&&n<40){ n++; A.answer(rng()<acc); const B=m.battle, en=B.units.filter(u=>u.side==="enemy"&&u.hp>0);
         for(const u of B.units.filter(u=>u.side==="ally"&&u.hp>0)) u.dice.forEach((d,k)=>{ const h=A.hand(u.id).filter(c=>A.usable(u.id,c).usable).sort((x,y)=>score(y)-score(x)); if(!h.length) return;
           let t=null; for(const e of en) e.dice.forEach((ed,j)=>{ if(!t&&ed.target&&ed.target.unit===u.id&&ed.target.die===k) t={unit:e.id,die:j}; }); for(const e of en) e.dice.forEach((ed,j)=>{ if(!t&&ed.target&&ed.target.unit===u.id) t={unit:e.id,die:j}; });

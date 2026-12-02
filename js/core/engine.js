@@ -175,7 +175,12 @@ const GUEST_COMBAT={
     pages:[{name:"구호를 외치는 깃발",dice:[{type:"타격",min:2,max:5}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."},
       {name:"멈춰 선 작업장",dice:[{type:"방어",min:3,max:6},{type:"참격",min:2,max:4}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."},
       {name:"굳게 닫힌 철문",dice:[{type:"관통",min:2,max:5},{type:"회피",min:3,max:5}],fx:[{on:"use",give:"bind",n:1}],text:"[사용 시] 다음 막 속박 1."}],
-    big:{name:"쟁의와 폐쇄의 대치",dice:[{type:"타격",min:7,max:11},{type:"관통",min:3,max:6}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."}}
+    big:{name:"쟁의와 폐쇄의 대치",dice:[{type:"타격",min:7,max:11},{type:"관통",min:3,max:6}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."}},
+  "business-boss":{names:["보호가치의 군주","위계와 위력의 쌍두","쟁의의 철문"],bigName:"업무방해죄의 대심판",atk:"관통",alt:"타격",
+    pages:[{name:"보호가치를 묻는 왕관",dice:[{type:"참격",min:2,max:5}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."},
+      {name:"속임과 압박의 두 얼굴",dice:[{type:"방어",min:3,max:6},{type:"타격",min:2,max:5}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."},
+      {name:"닫힌 철문의 파수",dice:[{type:"관통",min:2,max:5},{type:"회피",min:3,max:5}],fx:[{on:"use",give:"bind",n:1}],text:"[사용 시] 다음 막 속박 1."}],
+    big:{name:"업무방해죄의 대심판",dice:[{type:"타격",min:7,max:11},{type:"참격",min:3,max:6}],fx:[{on:"hit",give:"bleed",n:2}],text:"[적중] 출혈 2."}}
 };
 const GUEST_SCALE=[0,1,1.2,1.45];
 function guestCombat(g){
@@ -325,6 +330,12 @@ const KEY_QUESTIONS={
       options:["서면 신고 의무를 지키지 않은 쟁의는 과태료와 별개로 업무방해죄도 당연히 성립한다","찬반투표를 위한 작업 중단은 업무방해죄가 성립한다","구조조정에 반대하는 목적의 쟁의는 업무방해죄가 성립한다","현재 판례는 쟁의행위를 구성요건에는 해당하지만 위법성이 조각된다고 본다"],correctIndex:2},
     {id:"business-dispute-k1",type:"short",hard:true,prompt:"쟁의에 대항한 적법한 직장폐쇄 뒤, 퇴거 요청에 불응하면 (    )죄, 침입하면 주거침입죄가 성립한다.",
       answer:"퇴거불응",accept:["퇴거불응죄","퇴거 불응","퇴거 불응죄"]}
+  ],
+  "business-boss":[
+    {id:"business-boss-k0",type:"mc",hard:true,prompt:"업무방해죄가 성립하는 것끼리 묶은 것은? ① 대여 계약이 만료된 자영업을 방해 ② 우리나라 공무를 위계로 방해 ③ 구조조정에 반대하는 목적의 쟁의 ④ 찬반투표를 위한 작업 중단",
+      options:["①③","①②","②④","③④"],correctIndex:0},
+    {id:"business-boss-k1",type:"short",hard:true,prompt:"업무방해죄의 ‘업무’로 보호받으려면 (    )가 있어야 하며, 성매매 알선처럼 형사법을 어긴 업무에는 이것이 없다.",
+      answer:"보호가치",accept:["보호 가치"]}
   ]
 };
 function keyQsOf(g){

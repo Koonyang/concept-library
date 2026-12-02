@@ -116,6 +116,14 @@ assets/models/characters/  KayKit Adventurers 5종 + anims.glb (tools/assets/bui
 - `buildTheater(world, T, accent, shelves)` 를 `setFloor` 가 부른다: 책장 부품(InstancedMesh 1)·마루 이음 줄·풋라이트(각 InstancedMesh)·조명 웅덩이·프로시니엄 기둥 둘·커튼 둘·휘장. 색은 `moods.js` 의 `curtain`·`column`·`foot`·`spot`.
 - 그리기 호출 ≤45, 삼각형 ≤3만(테스트). 공유 단위 상자는 `userData.keep` 이라 층을 바꿀 때 안 지운다.
 
+## 7-5. 전설(L) 등급·보스·손패 (2026-12-02)
+- 등급 색: N 갈색 · R 파랑 · SR 보라 · SSR 진한 자주 · **L 전설 노랑**(`--legend`). 손패 카드는 양피지(접힌 모서리·위쪽 띠 없음), 희귀도는 왼쪽 제본 색. L 카드는 금빛 맥동 + 빛이 훑고 지나감.
+- 무대: `TIERS`에 L(rank 4) — SSR 연출보다 더 어둡게(0.8)·더 느리게(0.25배) + 금빛 불꽃 + 책장 전용 연출 `LEGEND_FX[pageId]`(없으면 판결 기둥). `debug.legend` 는 발동 횟수.
+- 전설 장서복(`rarity:"L"`)을 입은 사서: `lookOf` 가 `aura:"gold"` → `attachAura`(발밑 금빛 고리 + 몸을 감고 오르는 금 조각). `debug.auras`.
+- 손패: 꾹 누르기(0.42초) = `#card-detail`(이름·등급·비용·주사위·효과 전문·플레이버), 떼면 닫힘·고르지 않음. 주사위 3개 이상 카드(`.many`)는 글자를 줄이고 기믹 줄은 상세로.
+- 주사위 연결 표시: 고른 내 주사위를 노리는 적 주사위 / 정보창을 연 적 주사위가 노리는 내 주사위 = `.linked`(파랑 `--link`).
+- 접대 화면 보스 카드: `.guest-card.boss`(잠김 `.locked` = 점선·흑백 표지·"봉인"), 합쳐진 하위 손님 카드는 `.merged`.
+
 ## 8. 남은 일
 - 장서복 복장 6벌(`KEY_PAGES[].look`, novice 는 기본 모습) 첫 판. 등 소품은 정면에서 잘 안 보여 조정 필요(9절).
 - 덱 프리셋은 하나만 쓴다(여러 개는 큐 양에게 물어볼 것).

@@ -320,6 +320,46 @@ const WEAK_POINTS = [
       { key:"business-dispute-stoppage", name:"멈춰 선 작업장", topic:"성립하지 않는 쟁의와 판례의 변화", model:"robot_walker", q:["business-dispute-q4","business-dispute-q5","business-dispute-q6","business-dispute-q7","business-dispute-q8","business-dispute-q9","business-dispute-q10"] },
       { key:"business-dispute-gate", name:"굳게 닫힌 철문", topic:"직장폐쇄와 퇴거·침입", model:"mech_heavy", q:["business-dispute-q11","business-dispute-q12","business-dispute-q13"] }
     ]
+  },
+  /* 보스(2026-12-02 큐 양): 업무방해죄 파트 손님들의 책(책장·장서복)을 모두 모으면 책이 합쳐져 열린다. 전 범위를 변형해서 묻는다.
+     boss.parts = 하위 손님 id. 기프트는 하위 손님 기프트가 각자 원래 확률로 나온다(api.js battleSettle). 책에서는 전설(L) 책장·장서복만 나온다 */
+  {
+    id:"business-boss", floorId:"criminal-law", concept:"업무방해죄의 대서고", subject:"형법", weakness:2, archetype:"mage", palette:"amber", accessory:"orb", book:7,
+    boss:{ parts:["business-value","business-means","business-dispute"], title:"업무방해죄" }, enemyHpMul:0.65,
+    sourceNote:"형법 · 업무방해죄 요건 1~4 총정리 (보스)",
+    explanation:"업무는 보호가치가 있어야 하고(형사법을 어긴 업무는 보호받지 못함, 계약 만료·고용된 의료인은 보호), 위력으로 공무를 방해해도 업무방해죄는 아닙니다. 위계는 상대를 속여 판단을 그르치게 하는 것으로, 우리 공무·국립대학은 공무방해, 외국 공무·사립대학은 업무방해입니다. 위력은 압박의 강도와 관계로 판단합니다. 쟁의행위는 목적·절차를 어기면(구조조정 반대, 찬반투표·조정신청 없음) 업무방해죄가 성립하고, 찬반투표를 위한 작업 중단과 서면 신고 위반(과태료)은 성립하지 않습니다. 적법한 직장폐쇄 뒤 퇴거 불응은 퇴거불응죄, 침입은 주거침입죄입니다.",
+    questions:[
+      { id:"business-boss-q0", type:"mc", prompt:"다음 중 업무방해죄의 ‘업무’로 보호받지 못하는 것은?", options:["대여 계약이 만료된 자영업","공유수면 허가는 없지만 선착장 점유가 허가된 자영업","성매매 알선 업무","의료자격 없는 자에게 고용된 의료인의 의료행위"], correctIndex:2 },
+      { id:"business-boss-q1", type:"ox", prompt:"자격 없는 자의 공인중개 업무는 보호가치가 없어, 이를 방해해도 업무방해죄가 성립하지 않는다.", options:["O","X"], correctIndex:0 },
+      { id:"business-boss-q2", type:"mc", prompt:"의료자격 없는 甲 본인의 의료행위와, 甲에게 고용된 의사 乙의 의료행위를 각각 방해했다. 업무방해죄가 성립하는 쪽은?", options:["甲의 의료행위만","乙의 의료행위만","甲과 乙 모두","둘 다 성립하지 않음"], correctIndex:1 },
+      { id:"business-boss-q3", type:"short", prompt:"직무 집행이 정지된 자의 직무는 (    )가 없어, 방해해도 업무방해죄가 성립하지 않는다.", answer:"보호가치", accept:["보호 가치"] },
+      { id:"business-boss-q4", type:"ox", prompt:"공유수면 사용 허가를 받지 못했다면, 선착장 점유가 허가된 자영업을 방해해도 업무방해죄는 성립하지 않는다.", options:["O","X"], correctIndex:1 },
+      { id:"business-boss-q5", type:"mc", prompt:"업무방해죄와 공무에 관한 설명으로 옳은 것은?", options:["위력으로 공무를 방해하면 판례상 업무방해죄가 성립한다","위력으로 공무를 방해해도 판례는 업무방해죄를 인정하지 않는다","우리나라 공무를 위계로 방해하면 업무방해죄가 성립한다","공무는 언제나 업무방해죄의 업무에 포함된다"], correctIndex:1 },
+      { id:"business-boss-q6", type:"ox", prompt:"판례: 대여 계약이 끝난 뒤에도 영업을 계속하던 자영업을 방해한 경우 업무방해죄가 성립한다.", options:["O","X"], correctIndex:0 },
+      { id:"business-boss-q7", type:"ox", prompt:"업무의 기초가 된 계약이 적법하지 않다면, 형사법을 어기지 않은 업무라도 업무방해죄의 업무가 될 수 없다.", options:["O","X"], correctIndex:1 },
+      { id:"business-boss-q8", type:"mc", prompt:"다음 중 위계에 의한 업무방해죄가 성립하지 않는 것은?", options:["미국 비자 발급(외국 공무)을 위해 허위 사실을 꾸며 보고한 경우","삼성전자 톨게이트 성능평가를 조작한 경우","족집게 강사가 순수하게 예상문제를 적중시킨 경우","논문에 공동저자를 끼워 넣어 부교수 임용 심사를 속인 경우"], correctIndex:2 },
+      { id:"business-boss-q9", type:"ox", prompt:"대학 업무를 위계로 조작한 경우, 국립대학이라면 업무방해죄가 아니라 공무방해로 다룬다.", options:["O","X"], correctIndex:0 },
+      { id:"business-boss-q10", type:"short", prompt:"위계는 상대를 (    ) 판단을 그르치게 하는 방법이다.", answer:"속여", accept:["속여서"] },
+      { id:"business-boss-q11", type:"ox", prompt:"해임에 대한 압박과 욕설만 있었던 경우에는 위력에 의한 업무방해죄가 성립하지 않는다.", options:["O","X"], correctIndex:0 },
+      { id:"business-boss-q12", type:"mc", prompt:"다음 중 위력에 의한 업무방해죄가 성립하는 것은?", options:["해임 압박과 욕설만 있었던 경우","업무가 불가능할 정도의 전화 테러로 채무 이행을 종용한 경우","휴원 기간을 연장한 경우(2010도9186)","실질적 압박이 없는 상사의 심리적 부담"], correctIndex:1 },
+      { id:"business-boss-q13", type:"short", prompt:"전자투표에 쓰인 컴퓨터는 업무방해의 (    )일 뿐이므로, 컴퓨터 등 장애업무방해죄로 바뀌지 않는다.", answer:"수단", accept:["수단일뿐"] },
+      { id:"business-boss-q14", type:"ox", prompt:"그러한 조작이 없었더라도 자격이 충분했다는 사정만으로는 위계에 의한 업무방해죄의 성립이 부정되지 않는다.", options:["O","X"], correctIndex:0 },
+      { id:"business-boss-q15", type:"ox", prompt:"위력에 의한 업무방해를 판단할 때 피고인과 피해자의 관계는 고려하지 않고 압박의 강도만 본다.", options:["O","X"], correctIndex:1 },
+      { id:"business-boss-q16", type:"mc", prompt:"다음 중 업무방해죄가 성립하지 않는 쟁의행위는?", options:["구조조정에 반대하는 목적의 쟁의","찬반투표를 거치지 않은 쟁의","서면 신고 의무를 지키지 않은 쟁의","노동쟁의 조정신청 없이 한 쟁의"], correctIndex:2 },
+      { id:"business-boss-q17", type:"ox", prompt:"구조조정에 반대하는 목적의 쟁의는 업무방해죄가 성립하지 않는다.", options:["O","X"], correctIndex:1 },
+      { id:"business-boss-q18", type:"ox", prompt:"판례: 찬반투표를 하려고 작업을 잠시 멈춘 경우 업무방해죄가 성립한다.", options:["O","X"], correctIndex:1 },
+      { id:"business-boss-q19", type:"short", prompt:"서면 신고 의무를 지키지 않은 쟁의는 업무방해죄가 아니라 (    )로 따로 제재한다.", answer:"과태료", accept:["과태료처분"] },
+      { id:"business-boss-q20", type:"mc", prompt:"과거 판례가 쟁의행위를 무죄로 본 이유는?", options:["업무방해죄의 구성요건에 해당하지 않아서","위력에 해당하지만 위법성이 조각되어서","책임이 조각되어서","처벌 규정이 없어서"], correctIndex:1 },
+      { id:"business-boss-q21", type:"ox", prompt:"현재 판례는 무죄가 되는 쟁의행위를 ‘구성요건에는 해당하지만 위법성이 조각되는 것’으로 본다.", options:["O","X"], correctIndex:1 },
+      { id:"business-boss-q22", type:"mc", prompt:"쟁의에 대항한 적법한 직장폐쇄 뒤의 행위와 성립하는 죄를 바르게 이은 것은?", options:["퇴거 요청에 불응 — 퇴거불응죄","사업장에 침입 — 퇴거불응죄","퇴거 요청에 불응 — 주거침입죄","사업장에 침입 — 업무방해죄"], correctIndex:0 },
+      { id:"business-boss-q23", type:"ox", prompt:"적법한 직장폐쇄 뒤 사업장에 침입한 경우에는 퇴거불응죄가 성립한다.", options:["O","X"], correctIndex:1 },
+      { id:"business-boss-q24", type:"mc", prompt:"다음 중 옳은 설명은?", options:["위력으로 공무를 방해하면 판례상 업무방해죄가 성립한다","서면 신고를 하지 않은 쟁의는 업무방해죄가 성립한다","적법한 직장폐쇄 뒤 사업장에 침입하면 주거침입죄가 성립한다","은행 직원이 추궁할 권한이 없어도 송금 사유를 속이면 위계가 된다"], correctIndex:2 }
+    ],
+    enemies:[
+      { key:"business-boss-crown", name:"보호가치의 군주", topic:"업무의 보호가치와 공무", leader:true, model:"dragon", q:["business-boss-q0","business-boss-q1","business-boss-q2","business-boss-q3","business-boss-q4","business-boss-q5","business-boss-q6","business-boss-q7","business-boss-k0","business-boss-k1"] },
+      { key:"business-boss-twin", name:"위계와 위력의 쌍두", topic:"위계와 위력", model:"wyvern", q:["business-boss-q8","business-boss-q9","business-boss-q10","business-boss-q11","business-boss-q12","business-boss-q13","business-boss-q14","business-boss-q15","business-boss-q24"] },
+      { key:"business-boss-gate", name:"쟁의의 철문", topic:"쟁의행위와 직장폐쇄", model:"robot_large", q:["business-boss-q16","business-boss-q17","business-boss-q18","business-boss-q19","business-boss-q20","business-boss-q21","business-boss-q22","business-boss-q23"] }
+    ]
   }
 ];
 
@@ -578,7 +618,12 @@ const COMBAT_PAGES = [
   {id:"mediation-filing",name:"조정신청서",cost:1,emotion:0,dice:[{type:"참격",min:3,max:6}],text:"[적중] 다음 막 무방비 1.",rarity:"R",floorId:"criminal-law",subject:"형법",sourceGuest:"business-dispute",
     fx:[{on:"hit",give:"frag",n:1}],flavor:"조정신청도 없이 시작한 쟁의는 보호받지 못한다."},
   {id:"closed-gate",name:"닫힌 철문 앞에서",cost:2,emotion:1,dice:[{type:"타격",min:3,max:6},{type:"관통",min:2,max:4}],text:"[적중] 출혈 1.",rarity:"SR",floorId:"criminal-law",subject:"형법",sourceGuest:"business-dispute",
-    fx:[{on:"hit",give:"bleed",n:1}],flavor:"문이 적법하게 닫혔다면, 안으로 들어가는 순간 침입이 된다."}
+    fx:[{on:"hit",give:"bleed",n:1}],flavor:"문이 적법하게 닫혔다면, 안으로 들어가는 순간 침입이 된다."},
+  /* 전설(L) 책장 — 업무방해죄 보스 책에서만 나온다. 전용 연출은 js/stage/fx.js LEGEND_FX */
+  {id:"obstruction-verdict",name:"업무방해죄의 판결",cost:3,emotion:3,dice:[{type:"참격",min:8,max:13},{type:"관통",min:6,max:10}],text:"[적중] 출혈 2, 다음 막 허약 1.",rarity:"L",floorId:"criminal-law",subject:"형법",sourceGuest:"business-boss",
+    fx:[{on:"hit",give:"bleed",n:2},{on:"hit",give:"feeble",n:1}],flavor:"보호가치, 위계와 위력, 쟁의의 정당성. 세 줄을 모두 읽은 자만이 선고할 수 있다."},
+  {id:"three-seals",name:"세 갈래의 봉인",cost:2,emotion:2,dice:[{type:"방어",min:6,max:10},{type:"회피",min:6,max:9},{type:"타격",min:4,max:7}],text:"[합 승리] 다음 막 보호 2. [사용 시] 빛 1 회복.",rarity:"L",floorId:"criminal-law",subject:"형법",sourceGuest:"business-boss",
+    fx:[{on:"win",give:"prot",n:2,to:"self"},{on:"use",light:1}],flavor:"보호받지 못할 업무, 속임과 압박, 선을 넘은 쟁의. 세 봉인이 하나로 닫힌다."}
 ];
 
 /* look: 3D 복장(선택, docs/ui.md 9절). 장서복은 옷만 바꾼다 — 사서 얼굴·머리·다리는 그대로.
@@ -596,7 +641,9 @@ const KEY_PAGES = [
   {id:"protection-coat",name:"보호가치의 장서복",text:"보호받을 업무만 입는다. 최대 체력 +10.",perk:"hp10",coat:8,look:{top:"Knight",cloth:"#7f93aa",body:"#4a5a6a",hide:["hat","cape"],props:[{name:"gear",bone:"back",scale:0.45,pos:[0.3,0.4,-0.2]}]}},
   {id:"bid-coat",name:"공정한 입찰의 장서복",text:"공정을 해치지 않으면 죄가 되지 않는다. 접대 시작 빛 +1.",perk:"light",coat:9,look:{top:"Mage",cloth:"#8a6ab8",body:"#5a4a7a",hide:["cape"],props:[{name:"chain",bone:"back",scale:0.45,pos:[0.3,0.4,-0.2]}]}},
   {id:"deception-coat",name:"위계와 위력의 장서복",text:"속임과 압박을 가려낸다. 감정 단계 1로 시작.",perk:"emotion",coat:10,look:{top:"Rogue",cloth:"#3a9a96",body:"#2a6a68",hide:["hat"],props:[{name:"mirror",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}},
-  {id:"dispute-coat",name:"쟁의 현장의 장서복",text:"정당성의 선을 가려낸다. 흐트러짐 피해 +10%.",perk:"stagger10",coat:11,look:{top:"Barbarian",cloth:"#b0583a",body:"#6a3a28",hide:["hat","cape"],props:[{name:"banner",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}}
+  {id:"dispute-coat",name:"쟁의 현장의 장서복",text:"정당성의 선을 가려낸다. 흐트러짐 피해 +10%.",perk:"stagger10",coat:11,look:{top:"Barbarian",cloth:"#b0583a",body:"#6a3a28",hide:["hat","cape"],props:[{name:"banner",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}},
+  /* 전설(L) 장서복: 업무방해죄 보스 책에서만. perk "legend" = 시작 빛 +1 · 감정 단계 1로 시작 · 최대 체력 +10. 무대에서 금빛 오라(js/stage/stage.js attachAura) */
+  {id:"obstruction-robe",name:"업무방해죄 대법정의 법복",text:"세 갈래를 모두 읽은 자의 옷. 접대 시작 빛 +1, 감정 단계 1로 시작, 최대 체력 +10.",perk:"legend",rarity:"L",coat:12,look:{top:"Mage",cloth:"#ffd35a",body:"#c99a2e",hide:["hat","cape"],show:["Mage_Cape"],props:[{name:"scales",bone:"back",scale:0.4,pos:[0.28,0.42,-0.22]}]}}
 ];
 
 /* 책 소각 풀 — 모든 비기본 책장/핵심 책장은 최소 한 손님의 책에서 나온다 (acqAudit가 검사) */
@@ -616,13 +663,14 @@ const BOOK_POOLS = {
   "business-value":[{k:"page",id:"protection-value",w:10},{k:"page",id:"criminal-law-line",w:10},{k:"page",id:"public-duty-line",w:6},{k:"key",id:"protection-coat",w:4}],
   "credit-bid":[{k:"page",id:"payment-ability",w:10},{k:"page",id:"password-lock",w:10},{k:"page",id:"bid-collusion",w:6},{k:"key",id:"bid-coat",w:4}],
   "business-means":[{k:"page",id:"false-paperwork",w:10},{k:"page",id:"screening-gap",w:10},{k:"page",id:"pressure-intensity",w:6},{k:"key",id:"deception-coat",w:4}],
-  "business-dispute":[{k:"page",id:"ballot-pause",w:10},{k:"page",id:"mediation-filing",w:10},{k:"page",id:"closed-gate",w:6},{k:"key",id:"dispute-coat",w:4}]
+  "business-dispute":[{k:"page",id:"ballot-pause",w:10},{k:"page",id:"mediation-filing",w:10},{k:"page",id:"closed-gate",w:6},{k:"key",id:"dispute-coat",w:4}],
+  "business-boss":[{k:"page",id:"obstruction-verdict",w:10},{k:"page",id:"three-seals",w:10},{k:"key",id:"obstruction-robe",w:8}]
 };
 const BOOK_RULES = { recallOne:0.65, firstClear:1, pityGuarantee:2, newMul:3, dupMul:0.5, burnDraws:1 };
 const DECK_MAX_COPIES = 2;
 
 const SLOTS = ["책갈피","장식","깃펜","동반자","서고","호칭"];
-const RARITY_ORDER = ["N","R","SR","SSR"];
+const RARITY_ORDER = ["N","R","SR","SSR","L"];   /* L = 전설(노랑), 보스 책에서만 */
 const THEMES = [
   ...["잉크","양피지","양초","먼지","창가","인덱스","제본","쪽수"].map(theme=>({theme,rarity:"N"})),
   ...["금박","심야","먹물","단풍","바다","서리"].map(theme=>({theme,rarity:"R"})),
@@ -832,15 +880,18 @@ function bonusLabel(t){
   if(t.sets) parts.push("세트 "+t.sets+"개 활성");
   return parts.length?parts.join(" · "):"아직 누적된 효과가 없습니다.";
 }
+/* 장서복 perk 한 개가 효과를 여럿 가질 수 있다: "legend"(전설) = light + emotion + hp10 */
+const PERK_PARTS={legend:["light","emotion","hp10"]};
+const perkHas=(p,k)=>p===k||(PERK_PARTS[p]||[]).includes(k);
 function withKeyMods(t,s){
   const p=keyPerk(s).perk, o=Object.assign({},t);
-  if(p==="hp10") o.hp=(o.hp||0)+10;
+  if(perkHas(p,"hp10")) o.hp=(o.hp||0)+10;
   if(p==="stagger10") o.staggerPct=Math.round(((o.staggerPct||0)+0.10)*1000)/1000;
   return o;
 }
 function effectiveMaxHp(s){ return COMBAT.playerStartHp+withKeyMods(giftTotals(s),s).hp; }
-function startLight(s){ return Math.min(COMBAT.maxLightCap, COMBAT.baseLight+(keyPerk(s).perk==="light"?1:0)+giftTotals(s).startLight); }
-function startEmotion(s){ return (keyPerk(s).perk==="emotion"?1:0)+giftTotals(s).startEmotion; }
+function startLight(s){ return Math.min(COMBAT.maxLightCap, COMBAT.baseLight+(perkHas(keyPerk(s).perk,"light")?1:0)+giftTotals(s).startLight); }
+function startEmotion(s){ return (perkHas(keyPerk(s).perk,"emotion")?1:0)+giftTotals(s).startEmotion; }
 function lightRegen(s){ return COMBAT.lightPerTurn+(keyPerk(s).perk==="recover"?1:0)+giftTotals(s).lightRegen; }
 function weaknessLabel(w){ return w===1?"낮음":w===2?"보통":"높음"; }
 /*ENGINE-START*/

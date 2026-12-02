@@ -47,7 +47,7 @@ const r=await p.evaluate(()=>{
   out.moonPhase=G.moon.state.phase; G.moon.skipReplay(); out.moonDone=G.moon.state.phase; out.moonSave=G.save.moon;
   return out;
 });
-ok(r.data.join()==="4,15,51,11,45","데이터 개수 (층 4·손님 15·책장 51·핵심 책장 11·기프트 45)",r.data);
+ok(r.data.join()==="4,17,56,13,48","데이터 개수 (층 4·손님 17·책장 56·핵심 책장 13·기프트 48)",r.data);
 ok(r.cover==="assets/books/book-7.webp","책 표지 경로 (guest.book)",r.cover);
 ok(r.begin&&r.phase0==="question"&&r.q&&r.early===null,"접대 시작: 1막 문제 단계, 문제 전에는 개막 안 됨",r);
 ok(r.outcome==="win"&&r.scenes>0,"정답만 내면 이긴다",{o:r.outcome,s:r.scenes});
@@ -153,4 +153,28 @@ ok(errs.length===0,"오류 없음",errs);
   ok(r.bad.every(x=>x===false)&&r.badUntouched,"이상한·잘린 코드는 거절하고 저장은 그대로",r);
   ok(r.apply&&r.now==="beccaria,marker-x"&&r.book===3&&r.backup&&r.frozen===r.now,"가져오기 적용: 저장 교체 + 이전 저장 백업 + 메모리가 덮어쓰지 않음",r); }
 await p.goto(BASE);   /* 가져온 뒤엔 저장을 얼려 두므로 다음 검사를 위해 새로 연다 */
+/* 보스(2026-12-02): 하위 손님 책을 다 모으기 전엔 잠김 → 마지막 소각으로 합쳐져 열림 · 기프트는 하위 손님마다 · 전설 장서복 perk */
+await p.evaluate(()=>localStorage.clear()); await p.goto(BASE); await p.waitForFunction(()=>window.Game&&window.__studyGame);
+{ const r=await p.evaluate(()=>{ const G=Game, s=G.save, o={}, P=["business-value","business-means","business-dispute"];
+    o.parts=G.boss.parts("business-boss").map(x=>x.id).join(); o.locked=!G.boss.open("business-boss"); o.beginLocked=G.battle.begin("business-boss").ok;
+    o.next=(G.battle.nextGuest("business-dispute")||{}).id;
+    /* 마지막 하나(쟁의 장서복)만 빼고 다 모음 → 쟁의 책 1권 소각(남은 건 장서복뿐) */
+    for(const p of P) for(const e of G.data.BOOK_POOLS[p]){ if(p==="business-dispute"&&e.k==="key") continue; if(e.k==="page"){ s.pageCounts={...(s.pageCounts||{}),[e.id]:2}; if(!s.unlockedPageIds.includes(e.id)) s.unlockedPageIds.push(e.id); } else s.unlockedKeyIds.push(e.id); }
+    s.bookCounts={...s.bookCounts,"business-dispute":2,"business-value":1}; o.stillLocked=!G.boss.open("business-boss");
+    const br=G.books.burn("business-dispute",1); o.merged=(br.merged||[]).map(m=>m.id).join(); o.open=G.boss.open("business-boss"); o.partBooks=[G.books.count("business-dispute"),G.books.count("business-value")];
+    o.bossPool=G.data.BOOK_POOLS["business-boss"].map(e=>((e.k==="page"?G.data.PAGE_BY[e.id]:G.data.KEY_BY[e.id])||{}).rarity).join();
+    /* 이기면 하위 손님 3곳의 기프트를 각각 굴린다(사서 1명 → 3번) */
+    const st=G.battle.begin("business-boss"); o.begin=st.ok; let n=0;
+    __studyGame.battleApi.mb.outcome="win"; o.win=G.battle.outcome;   /* 승리 정산만 본다 */
+    const res=G.battle.settle(); o.giftLib=(G.battle.reception&&G.battle.reception.droppedGift||[]).length;
+    G.battle.leave();
+    /* 전설 장서복: 빛 +1 · 감정 1 · 체력 +10 */
+    s.unlockedKeyIds.push("obstruction-robe"); const L=__studyGame.libs; G.libs.equipKey("obstruction-robe");
+    o.perk={hp:__studyGame.gifts.withKeyMods({},s).hp};
+    return o; });
+  ok(r.parts==="business-value,business-means,business-dispute"&&r.locked&&r.beginLocked===false&&r.next!=="business-boss","보스: 하위 손님 책을 다 모으기 전엔 잠김(접대·다음 손님에서 빠짐)",r);
+  ok(r.stillLocked&&r.merged==="business-boss"&&r.open&&r.partBooks.join()==="0,0","보스: 마지막 소각으로 책이 합쳐져 열리고 하위 손님 책은 0권",r);
+  ok(r.bossPool==="L,L,L","보스 책에서는 전설(L)만",r);
+  ok(r.begin&&r.win==="win"&&r.giftLib===3,"보스를 이기면 하위 손님 3곳의 기프트를 각각 굴림(사서 1명 → 3번)",r);
+  ok(r.perk.hp===10,"전설 장서복: 최대 체력 +10",r); }
 console.log("fails",fails); await b.close(); server.close(); process.exit(fails?1:0);

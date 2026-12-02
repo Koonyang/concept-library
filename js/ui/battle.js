@@ -210,7 +210,8 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
       const dice = (c.dice || []).map(d => { const ko = d.ko || TYPE_KO[d.type] || d.type; return `<span class="t-${ko}">${ko} ${d.min}~${d.max}</span>`; }).join("");
       const dis = c.usable === false ? " disabled" : "", s = selCard === cid ? " sel" : "";
       const tag = fxTag(P);
-      return `<button type="button" class="card r-${P.rarity || "N"}${dis}${s}${tag ? " gimmick" : ""}" data-card="${esc(cid)}" data-k="${k}" title="${esc(c.text)}"><span class="nm">${esc(c.name)}</span><span class="dice">${dice}${tag ? `<em class="fx">${esc(tag)}</em>` : ""}</span>
+      const many = (c.dice || []).length >= 3;   /* 주사위 3개 이상: 글자를 줄이고 기믹 줄은 꾹 누르기 상세로 */
+      return `<button type="button" class="card r-${P.rarity || "N"}${dis}${s}${tag ? " gimmick" : ""}${many ? " many" : ""}" data-card="${esc(cid)}" data-k="${k}" title="${esc(c.text)}"><span class="nm">${esc(c.name)}</span><span class="dice">${dice}${tag && !many ? `<em class="fx">${esc(tag)}</em>` : ""}</span>
         <span class="cost"><span>빛 ${c.cost}</span><span>${c.emotionReq ? "감정 " + c.emotionReq : ""}</span></span></button>`; }).join("");
   }
 

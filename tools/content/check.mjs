@@ -24,7 +24,7 @@ const PALETTE = ["amber", "steel", "violet", "rust", "verdant", "bone", "crimson
 const ACCESSORY = ["lantern", "chain", "hourglass", "quill", "mirror", "watch", "banner", "gear", "cage", "orb"];
 const PROP_KIT = ["scales", "candles", "hourglass", "globe", "clock", "bookpile", "scroll", "lantern", "chain", "quill", "mirror", "watch", "banner", "gear", "cage", "orb"];
 const DIE = ["참격", "관통", "타격", "방어", "회피"];
-const PERK = ["none", "light", "emotion", "recover", "hp10", "stagger10"];
+const PERK = ["none", "light", "emotion", "recover", "hp10", "stagger10", "legend"];   /* legend = 전설 장서복(보스 책) */
 const BONES = ["head", "back", "hand.l", "hand.r"];
 const BODIES = ["human", "machine", "puppet"];
 
@@ -111,7 +111,8 @@ for (const g of guests) {
     if (p.floorId !== g.floorId) bad(P, `floorId "${p.floorId}" ≠ 손님 층`);
     if (!(p.cost >= 0) || !Array.isArray(p.dice) || !p.dice.length) bad(P, "cost·dice 확인");
     (p.dice || []).forEach(d => { if (!DIE.includes(d.type)) bad(P, `주사위 type "${d.type}"`); if (!(d.min >= 1 && d.max >= d.min)) bad(P, `주사위 ${d.min}~${d.max}`); });
-    if (!["N", "R", "SR", "SSR"].includes(p.rarity)) warn(P, `rarity "${p.rarity}"`);
+    if (!["N", "R", "SR", "SSR", "L"].includes(p.rarity)) warn(P, `rarity "${p.rarity}"`);
+    if ((p.rarity === "L") !== !!g.boss) warn(P, p.rarity === "L" ? "전설(L) 책장은 보스 책에서만" : "보스 책에는 전설(L) 책장만");
   }
   for (const e of (pool || []).filter(e => e.k === "key")) {
     const k = D.KEY_PAGES.find(k => k.id === e.id); if (!k) continue;
@@ -125,7 +126,11 @@ for (const g of guests) {
     }
   }
   const gifts = D.EGO_GIFTS.filter(x => x.guestId === g.id);
-  if (gifts.length !== 3) warn(W, `에고 기프트 ${gifts.length}개 (보통 3개)`);
+  if (g.boss) {   /* 보스: 하위 손님들의 책이 합쳐져 열린다. 기프트는 하위 손님 것이 나온다(자기 기프트 없음) */
+    const parts = g.boss.parts || []; if (parts.length < 2) bad(W, "boss.parts 는 하위 손님 2명 이상");
+    parts.forEach(id => { const pg = D.WEAK_POINTS.find(x => x.id === id); if (!pg) bad(W, `boss.parts "${id}" 손님 없음`); else if (pg.floorId !== g.floorId) warn(W, `boss.parts "${id}" 다른 층`); });
+    if (gifts.length) warn(W, "보스는 자기 기프트 없이 하위 손님 기프트를 쓴다");
+  } else if (gifts.length !== 3) warn(W, `에고 기프트 ${gifts.length}개 (보통 3개)`);
   gifts.forEach(x => { if (!D.EGO_GIFT_RULES.slots.includes(x.slot)) bad(`${W} 기프트 ${x.id}`, `slot "${x.slot}"`); });
   dup(gifts.map(x => x.slot), `${W} 기프트 부위`);
 }

@@ -39,6 +39,7 @@ export function lookOf(unit, guest, keyPage) {
     const id = unit.libId || "kyu";
     const base = { model: LIB_MODEL[id] || "Mage", palette: PALETTES[LIB_PALETTE[id]] || PALETTES.teal, accessory: null, scale: 1.0, librarian: true };
     const kp = keyPage === undefined ? keyPageOf(id) : keyPage, L = kp && kp.look;
+    if (kp && kp.rarity === "L") base.aura = "gold";   /* 전설 장서복: 금빛 오라(stage.js attachAura) */
     if (!L || typeof L !== "object") return base;
     /* 장서복은 옷만 바꾼다: 사서의 몸(얼굴·머리) 모델은 그대로, 상의(top)만 다른 모델에서 빌림 */
     if (L.model) console.warn("[stage] 장서복 look.model 은 더 쓰지 않음(얼굴이 바뀜) — top 을 쓰세요:", L.model);

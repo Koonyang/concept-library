@@ -13,6 +13,18 @@ const starsTxt = n => n > 0 ? "★".repeat(n) + "☆".repeat(3 - n) : "";
 const masteryOf = id => { try { return G().mastery(id); } catch (e) { return { stars: 0, dueNow: false }; } };
 const done = g => G().save.conqueredIds.includes(g.id);
 
+/* 보스 카드(2026-12-02): 하위 손님 책을 모두 모으기 전엔 잠김(각 책 완성 여부 ●/○), 열리면 금빛 */
+function bossCard(g, ready) {
+  const B = G().boss, open = B.open(g.id), parts = B.parts(g.id), n = parts.filter(p => p.maxed).length, isDone = done(g), m = g._m || { stars: 0 };
+  const sub = open ? `${gotDots(g.id)}${isDone ? "책이 됨 · 회상" : "합쳐진 책 · 보스"}`
+    : `<span class="got" aria-label="책 ${n}/${parts.length} 완성">${parts.map(p => p.maxed ? "●" : "○").join("")}</span> · ${esc(parts.filter(p => !p.maxed).map(p => p.concept.replace(/^업무방해죄(와|의)\s*/, "")).join("·"))} 책을 다 모으면 열림`;
+  return `<button type="button" class="guest-card boss${open ? "" : " locked"}${isDone ? " done" : ""}" data-guest="${g.id}"${ready && open ? "" : " disabled"}>
+    <img class="cover" src="${coverUrl(g)}" alt="" width="44" height="56" loading="lazy">
+    <span class="boss-tag">${open ? "보스" : "봉인"}</span>
+    <span class="txt"><span class="nm">${esc(open ? g.concept : (g.boss.title || "") + " · 봉인된 책")}${m.stars ? ` <span class="stars" aria-label="숙달 ${m.stars}">${starsTxt(m.stars)}</span>` : ""}</span><span class="sub">${sub}</span></span>
+    ${open && G().books.shown(g.id) ? `<span class="books num">${G().books.shown(g.id)}<small>권</small></span>` : ""}</button>`;
+}
+
 /* ---------- 층 고르기 ---------- */
 export function renderFloors(root, nav) {
   const D = G().data;
@@ -41,10 +53,12 @@ export function renderGuests(root, floorId, nav) {
     <header class="lobby-head"><button id="btn-back" type="button" aria-label="층으로">←</button><div><h1>${esc(f.name)}</h1><p>${esc(f.subject)}</p></div></header>
     ${ready ? "" : `<p class="notice">책장이 ${D.DECK_MIN}장 이상 있어야 접대할 수 있어</p>`}
     <div class="guest-grid">${gs.map(g => { const b = G().books.shown(g.id), isDone = done(g);
-      return `<button type="button" class="guest-card${isDone ? " done" : ""}${g._m.stars ? " starred" : ""}" data-guest="${g.id}"${ready ? "" : " disabled"}>
+      if (g.boss) return bossCard(g, ready);
+      const merged = G().boss && (() => { const bo = G().boss.of(g.id); return bo && G().boss.open(bo.id); })();
+      return `<button type="button" class="guest-card${isDone ? " done" : ""}${g._m.stars ? " starred" : ""}${merged ? " merged" : ""}" data-guest="${g.id}"${ready ? "" : " disabled"}>
         <img class="cover" src="${coverUrl(g)}" alt="" width="44" height="56" loading="lazy">
         ${g._m.dueNow ? `<span class="revisit">다시 찾아옴</span>` : ""}
-        <span class="txt"><span class="nm">${esc(g.concept)}${g._m.stars ? ` <span class="stars" aria-label="숙달 ${g._m.stars}">${starsTxt(g._m.stars)}</span>` : ""}</span><span class="sub">${gotDots(g.id)}${isDone ? "책이 됨 · 회상" : "새 손님"}</span></span>
+        <span class="txt"><span class="nm">${esc(g.concept)}${g._m.stars ? ` <span class="stars" aria-label="숙달 ${g._m.stars}">${starsTxt(g._m.stars)}</span>` : ""}</span><span class="sub">${merged ? `<span class="got">보스 책으로 합쳐짐</span> · ` : gotDots(g.id)}${isDone ? "책이 됨 · 회상" : "새 손님"}</span></span>
         ${b ? `<span class="books num">${b}<small>권</small></span>` : ""}</button>`; }).join("")}</div>`;
   root.querySelector("#btn-back").addEventListener("click", () => nav.floors());
   root.querySelector(".guest-grid").addEventListener("click", e => { const c = e.target.closest(".guest-card"); if (c && !c.disabled) nav.battle(c.dataset.guest); });

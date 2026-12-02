@@ -10,6 +10,7 @@ function beginBattle(guestId,o){
   o=o||{};
   ensureDecks(save);
   if(!isDeckReady(save)) return {ok:false,why:`책장을 ${DECK_MIN}장 이상 장착해야 접대할 수 있습니다`};
+  if(!bossOpen(save,guestId)) return {ok:false,why:"아직 하위 손님들의 책을 모두 모으지 못했다"};
   mb=mbCreate(guestId,o); if(!mb) return {ok:false,why:"없는 손님"};
   if(o.rng) mb.rng=o.rng;
   reception={guestId,multi:true,isRecall:mb.isRecall,librarianIds:mbSide("ally").map(u=>u.libId),sessionCorrect:0,sessionTotal:0,
@@ -38,7 +39,9 @@ function battleSettle(){
   if(won){
     const libIds=rec.librarianIds||[save.activeLibrarianId||LIB_DEFAULT_ID];
     const moon=moonBonus(save, todaySeoul());
-    drops=libIds.map(id=>rollEgoGift(guest,!!rec.isRecall,id,moon,revisit));
+    /* 보스: 하위 손님 기프트가 각자 원래 확률로(하위 손님 풀마다 한 번씩 굴림, 천장도 그 손님 것) */
+    const giftGuests=guest.boss?bossParts(guest).map(id=>GUEST_BY[id]).filter(Boolean):[guest];
+    drops=libIds.flatMap(id=>giftGuests.map(g=>rollEgoGift(g,!!rec.isRecall,id,moon,revisit)));
     rec.droppedGift=drops;
   }
   save.hp=effectiveMaxHp(save);
@@ -52,7 +55,7 @@ function battleSettle(){
 function battleLeave(){ mb=null; reception=null; }
 /* 다음에 싸울 손님(같은 층에서 아직 책이 안 된 손님 → 아무 층) */
 function nextGuestAfter(guestId){
-  const cur=GUEST_BY[guestId], open=x=>!save.conqueredIds.includes(x.id);
+  const cur=GUEST_BY[guestId], open=x=>!save.conqueredIds.includes(x.id)&&bossOpen(save,x.id);
   return WEAK_POINTS.find(x=>open(x)&&cur&&x.floorId===cur.floorId)||WEAK_POINTS.find(open)||null;
 }
 
@@ -80,6 +83,7 @@ function battleStepEnd(R){ const ev=mbResolveEnd(R); if(mb&&!mb.outcome) mbStart
 /* 책을 times 권 태운다. {ok, n, cards:[{k,id,name,n,isNew}], why} */
 function burnBooks(gid,times){
   if(!BOOK_POOLS[gid]||bookCount(save,gid)<1) return {ok:false,n:0,cards:[],why:"소각할 책이 없다"};
+  const shut=WEAK_POINTS.filter(g=>g.boss&&!bossOpen(save,g.id));
   const cards=[]; let n=0, fail="";
   while(n<(times||1)&&bookCount(save,gid)>0){
     const r=burnBookOnce(save,gid);
@@ -90,8 +94,10 @@ function burnBooks(gid,times){
     c.n++; if(r.isNew) c.isNew=true;
   }
   if(!n) return {ok:false,n:0,cards,why:fail||"소각할 책이 없다"};
+  /* 이번 소각으로 보스가 열렸으면: 하위 손님 책은 합쳐져 사라진다(남은 권수 0) */
+  const merged=shut.filter(g=>bossOpen(save,g.id)).map(g=>{ bossParts(g).forEach(p=>{ save.bookCounts={...save.bookCounts,[p]:0}; }); return {id:g.id,concept:g.concept,title:(g.boss&&g.boss.title)||g.concept}; });
   persist();
-  return {ok:true,n,cards};
+  return {ok:true,n,cards,merged};
 }
 function heldBooks(){ return WEAK_POINTS.filter(g=>shownBookCount(save,g.id)>0); }
 
@@ -146,7 +152,8 @@ const Game={
   get save(){ return save; },
   data:{FLOORS,WEAK_POINTS,GUEST_BY,COMBAT_PAGES,PAGE_BY,KEY_PAGES,KEY_BY,EGO_GIFTS,EGO_BY,KEY_QUESTIONS,BOOK_POOLS,COSMETIC_ITEMS,
     floorStage,DECK_MIN,DECK_MAX,DECK_MAX_COPIES,HAND_MAX,PARTY_MAX,TIER,TIER_ORDER,ATK_TYPES,BOOK_COVER_N,bookCoverIndex,bookCoverSrc},
-  mastery:gid=>masteryOf(gid),   /* {stars 0~3, due, dueNow} 손님 숙달 별·다시 찾아옴 */
+  mastery:gid=>masteryOf(gid),
+  boss:{open:gid=>bossOpen(save,gid),of:gid=>bossOf(gid),parts:gid=>bossParts(GUEST_BY[gid]).map(id=>({id,concept:(GUEST_BY[id]||{}).concept,maxed:bookMaxed(save,id)}))},   /* {stars 0~3, due, dueNow} 손님 숙달 별·다시 찾아옴 */
   battle:{
     combo:()=>mb?(mb.combo||0):0,   /* 연속 정답 콤보 */
     begin:beginBattle, answer:mbAnswer, assign:mbAssign, unassign:mbUnassign, target:mbTarget, plan:mbPlan, ready:mbReady, untargeted:mbUntargeted, resolve:battleResolve, stepBegin:()=>(mb?mbResolveBegin():null), stepNext:R=>mbResolveNext(R), stepEnd:battleStepEnd, settle:battleSettle, leave:battleLeave,

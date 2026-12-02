@@ -89,12 +89,12 @@ function mbEmit(name,payload){ for(const f of MB_HOOKS[name]||[]){ try{ f(mb,pay
 function libPerk(libId){ return (libsKeyOf(save,libId)||KEY_PAGES[0]).perk; }
 function libMods(libId){
   const t=Object.assign({},giftTotals(save,libId)), p=libPerk(libId);
-  if(p==="hp10") t.hp=(t.hp||0)+10;
+  if(perkHas(p,"hp10")) t.hp=(t.hp||0)+10;
   if(p==="stagger10") t.staggerPct=Math.round(((t.staggerPct||0)+0.10)*1000)/1000;
   return t;
 }
-function libStartLight(id){ return Math.min(COMBAT.maxLightCap, COMBAT.baseLight+(libPerk(id)==="light"?1:0)+giftTotals(save,id).startLight); }
-function libStartEmotion(id){ return Math.min(COMBAT.emotionMax,(libPerk(id)==="emotion"?1:0)+giftTotals(save,id).startEmotion); }
+function libStartLight(id){ return Math.min(COMBAT.maxLightCap, COMBAT.baseLight+(perkHas(libPerk(id),"light")?1:0)+giftTotals(save,id).startLight); }
+function libStartEmotion(id){ return Math.min(COMBAT.emotionMax,(perkHas(libPerk(id),"emotion")?1:0)+giftTotals(save,id).startEmotion); }
 function libLightRegen(id){ return COMBAT.lightPerTurn+(libPerk(id)==="recover"?1:0)+giftTotals(save,id).lightRegen; }
 /* 사서의 덱: deckId가 가리키는 덱(6장 이상), 없으면 큐 양의 현재 덱을 복사해서 쓴다 (저장은 바꾸지 않음) */
 function libDeckIds(id){
@@ -108,7 +108,7 @@ function mbQuestionCount(guest){ return Math.max(1,Object.keys(mbQuestionPool(gu
 function mbFloorIdx(guest){ const i=FLOORS.findIndex(f=>f.id===guest.floorId); return i<0?0:i; }
 function mbEnemyHpTotal(guest,nParty){
   const H=MB.HP, w=guest.weakness||1, n=Math.max(1,Math.min(H.party.length,nParty||1));
-  return Math.round((H.enemyHpPerQ[w]||H.enemyHpPerQ[1])*mbQuestionCount(guest)*H.party[n-1]*(1+H.floorStep*mbFloorIdx(guest)));
+  return Math.round((H.enemyHpPerQ[w]||H.enemyHpPerQ[1])*mbQuestionCount(guest)*H.party[n-1]*(1+H.floorStep*mbFloorIdx(guest))*(guest.enemyHpMul||1));   /* enemyHpMul: 문제가 아주 많은 보스의 판 길이 맞춤 */
 }
 /* 적 한 명의 몫 = 그 적이 맡은 문제 수(e.q, 최소 1). ordered 가 없으면 손님 데이터(상한 전) 기준 */
 function mbEnemyQ(e){ return Math.max(1,((e&&e.q)||[]).length); }
@@ -146,8 +146,8 @@ function enemyStats(guest,e,idx,ctx){
          7) 그래도 없으면 공격 ≥ 0.75 → basic, 아니면 knowledge */
 const ENEMY_BODY={};
 for(const [b,ks] of Object.entries({
-  human:["beccaria-author","beccaria-no-revenge","tc-scale-knight","bentham-preacher","bentham-warden","legality-gatekeeper","legality-whim-judge","deterrence-brakeman","limits-article-ten","meta-scribe","defamation-advocate","defamation-accuser","insult-curser","insult-megaphone","business-value-force","business-value-shop","credit-bid-colluder","business-means-impostor","business-dispute-banner","business-dispute-stoppage"],
-  machine:["tc-fine-collector","bentham-accountant","deterrence-tracker","limits-dim-lobe","pomodoro-clockwork","pomodoro-intruder","recall-echo","spaced-sentinel","meta-mirror","credit-bid-server","business-means-caller","business-dispute-gate"],
+  human:["beccaria-author","beccaria-no-revenge","tc-scale-knight","bentham-preacher","bentham-warden","legality-gatekeeper","legality-whim-judge","deterrence-brakeman","limits-article-ten","meta-scribe","defamation-advocate","defamation-accuser","insult-curser","insult-megaphone","business-value-force","business-value-shop","credit-bid-colluder","business-means-impostor","business-dispute-banner","business-dispute-stoppage","business-boss-crown","business-boss-twin"],
+  machine:["tc-fine-collector","bentham-accountant","deterrence-tracker","limits-dim-lobe","pomodoro-clockwork","pomodoro-intruder","recall-echo","spaced-sentinel","meta-mirror","credit-bid-server","business-means-caller","business-dispute-gate","business-boss-gate"],
   puppet:["beccaria-rack-ghost","tc-harshness","deterrence-same-price","limits-shadow","recall-reread","spaced-cram-night","defamation-rumormonger","insult-crowd","business-value-broker","credit-bid-rumor","business-means-checkpoint"]})) for(const k of ks) ENEMY_BODY[k]=b;
 const MB_ARCH_FORM={fixer:"basic",knight:"basic",beast:"basic",scholar:"knowledge",mage:"knowledge",puppet:"ritual"};
 const MB_BODIES=["human","machine","puppet"], MB_FLOOR_BODY={crime:"human","criminal-law":"human",cognition:"machine",memory:"puppet"};
