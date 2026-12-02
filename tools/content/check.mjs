@@ -1,10 +1,12 @@
 // 학습 데이터 빠른 검사: npm run check:content [손님id...]
 // 브라우저 없이 js/core/*.js 를 읽어 손님·문제·적·책장·장서복·기프트 규칙을 확인한다(몇 초).
 // 손님 id 를 주면 그 손님만 자세히, 없으면 전부. 틀린 곳만 한 줄씩 출력하고, 있으면 종료 코드 1.
+// 사서 책장 세기 검수(tools/content/page-power.mjs)도 함께 한다. --pages(npm run check:pages)면 세기 표만 출력.
 import vm from "node:vm";
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { auditPages, report as pageReport } from "./page-power.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const store = {};
@@ -31,7 +33,8 @@ const BODIES = ["human", "machine", "puppet"];
 const errs = [], warns = [];
 const bad = (where, msg) => errs.push(`✗ ${where}: ${msg}`);
 const warn = (where, msg) => warns.push(`△ ${where}: ${msg}`);
-const only = process.argv.slice(2);
+const flags = process.argv.slice(2).filter(a => a.startsWith("--")), only = process.argv.slice(2).filter(a => !a.startsWith("--"));
+if (flags.includes("--pages")) { console.log(pageReport(D.COMBAT_PAGES)); process.exit(0); }
 const guests = only.length ? D.WEAK_POINTS.filter(g => only.includes(g.id)) : D.WEAK_POINTS;
 only.filter(id => !D.WEAK_POINTS.some(g => g.id === id)).forEach(id => bad(id, "WEAK_POINTS에 없는 손님"));
 
@@ -139,6 +142,9 @@ for (const g of guests) {
 /* 고아 책장·장서복 (save.js acqAudit) */
 const a = D.acqAudit();
 a.orphans.forEach(o => bad("acqAudit", `어느 손님 풀에도 없는 ${o}`)); a.bad.forEach(o => bad("acqAudit", `풀의 잘못된 항목 ${o}`));
+
+/* 책장 세기·인플레 (page-power.mjs) */
+{ const pa = auditPages(D.COMBAT_PAGES, only); pa.errs.forEach(([w, m]) => bad(w, m)); pa.warns.forEach(([w, m]) => warn(w, m)); }
 
 warns.forEach(w => console.log(w)); errs.forEach(e => console.log(e));
 console.log(`\n손님 ${guests.length}명 검사 · 오류 ${errs.length} · 주의 ${warns.length}`);

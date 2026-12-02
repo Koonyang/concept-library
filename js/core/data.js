@@ -588,8 +588,8 @@ const COMBAT_PAGES = [
     fx:[{on:"hit",give:"bleed",n:2}],flavor:"한 번 그은 붉은 줄은 페이지를 넘겨도 번져 있다."},
   {id:"frozen-gaze",name:"얼어붙은 시선",cost:2,emotion:1,dice:[{type:"타격",min:3,max:6}],text:"[적중] 다음 막 마비 1.",rarity:"R",floorId:"criminal-law",subject:"형법",sourceGuest:"insult",
     fx:[{on:"hit",give:"para",n:1}],flavor:"안다고 믿는 순간, 생각은 그 자리에 굳는다."},
-  {id:"speed-reading",name:"속독",cost:0,emotion:0,dice:[{type:"회피",min:2,max:5}],text:"[사용 시] 다음 막 신속 2.",rarity:"R",floorId:"criminal-law",subject:"형법",sourceGuest:"insult",
-    fx:[{on:"use",give:"haste",n:2,to:"self"}],flavor:"훑어 읽으면 빨라진다. 다만 남는 것은 적다."},
+  {id:"speed-reading",name:"속독",cost:0,emotion:0,dice:[{type:"회피",min:2,max:4}],text:"[사용 시] 다음 막 신속 1.",rarity:"R",floorId:"criminal-law",subject:"형법",sourceGuest:"insult",
+    fx:[{on:"use",give:"haste",n:1,to:"self"}],flavor:"훑어 읽으면 빨라진다. 다만 남는 것은 적다."},
   {id:"footnote-snare",name:"발목 잡는 각주",cost:1,emotion:0,dice:[{type:"관통",min:2,max:5}],text:"[적중] 다음 막 속박 2.",rarity:"R",floorId:"criminal-law",subject:"형법",sourceGuest:"insult",
     fx:[{on:"hit",give:"bind",n:2}],flavor:"본문을 읽다 각주에 걸리면, 다음 줄로 넘어가는 발이 무거워진다."},
   /* 업무방해죄·신용·입찰(11/30) 책에서 나오는 책장 */
@@ -601,9 +601,9 @@ const COMBAT_PAGES = [
     power:{when:"foeBleed",add:3},flavor:"위력으로 공무를 방해해도 업무방해죄는 아니다. 업무와 공무 사이에는 선이 그어져 있다."},
   {id:"payment-ability",name:"지불 능력",cost:1,emotion:0,dice:[{type:"관통",min:3,max:6}],text:"[적중] 다음 막 무방비 1.",rarity:"R",floorId:"criminal-law",subject:"형법",sourceGuest:"credit-bid",
     fx:[{on:"hit",give:"frag",n:1}],flavor:"신용이란 지불 의사와 지불 능력뿐. 품질도 가격도 그 자리에 끼지 못한다."},
-  {id:"password-lock",name:"비밀번호의 잠금",cost:1,emotion:0,dice:[{type:"방어",min:3,max:7},{type:"관통",min:2,max:4}],text:"[합 승리] 다음 막 속박 1.",rarity:"R",floorId:"criminal-law",subject:"형법",sourceGuest:"credit-bid",
+  {id:"password-lock",name:"비밀번호의 잠금",cost:2,emotion:1,dice:[{type:"방어",min:3,max:6},{type:"관통",min:2,max:4}],text:"[합 승리] 다음 막 속박 1.",rarity:"R",floorId:"criminal-law",subject:"형법",sourceGuest:"credit-bid",
     fx:[{on:"win",give:"bind",n:1}],flavor:"비밀번호를 걸고 바꾸는 순간 공용 PC는 잠긴다. 알려 주지 않는 것과는 다른 일이다."},
-  {id:"bid-collusion",name:"담합의 그물",cost:2,emotion:1,dice:[{type:"타격",min:3,max:6},{type:"타격",min:2,max:4}],text:"[사용 시] 다음 막 신속 1.",rarity:"SR",floorId:"criminal-law",subject:"형법",sourceGuest:"credit-bid",
+  {id:"bid-collusion",name:"담합의 그물",cost:2,emotion:2,dice:[{type:"타격",min:3,max:6},{type:"타격",min:2,max:4}],text:"[사용 시] 다음 막 신속 1.",rarity:"SR",floorId:"criminal-law",subject:"형법",sourceGuest:"credit-bid",
     fx:[{on:"use",give:"haste",n:1,to:"self"}],flavor:"전원이든 일부든, 입찰의 공정에 닿아야 담합은 죄가 된다."},
   /* 업무방해죄 위계·위력(12/01) 책에서 나오는 책장 */
   {id:"false-paperwork",name:"꾸며진 서류",cost:1,emotion:0,dice:[{type:"참격",min:3,max:6}],text:"[적중] 다음 막 허약 1.",rarity:"R",floorId:"criminal-law",subject:"형법",sourceGuest:"business-means",
@@ -620,11 +620,11 @@ const COMBAT_PAGES = [
   {id:"closed-gate",name:"닫힌 철문 앞에서",cost:2,emotion:1,dice:[{type:"타격",min:3,max:6},{type:"관통",min:2,max:4}],text:"[적중] 출혈 1.",rarity:"SR",floorId:"criminal-law",subject:"형법",sourceGuest:"business-dispute",
     fx:[{on:"hit",give:"bleed",n:1}],flavor:"문이 적법하게 닫혔다면, 안으로 들어가는 순간 침입이 된다."},
   /* 업무방해죄 보스 책에서 나오는 책장 (2026-12-02 큐 양): 전설(L)은 단 1장, 나머지는 준수한 등급. 전설은 필살기가 아니라 "낮은 비용으로 2빛급 효과"로 설계 */
-  {id:"three-seals",name:"세 갈래의 봉인",cost:1,emotion:3,dice:[{type:"참격",min:3,max:6},{type:"방어",min:3,max:6},{type:"회피",min:3,max:5}],text:"[합 승리] 다음 막 보호 1.",rarity:"L",floorId:"criminal-law",subject:"형법",sourceGuest:"business-boss",
+  {id:"three-seals",name:"세 갈래의 봉인",cost:1,emotion:3,dice:[{type:"참격",min:2,max:4},{type:"방어",min:2,max:5},{type:"회피",min:2,max:4}],text:"[합 승리] 다음 막 보호 1.",rarity:"L",floorId:"criminal-law",subject:"형법",sourceGuest:"business-boss",
     fx:[{on:"win",give:"prot",n:1,to:"self"}],flavor:"보호받지 못할 업무, 속임과 압박, 선을 넘은 쟁의. 세 봉인이 한 장에 닫힌다."},
-  {id:"protected-work",name:"보호받는 업무",cost:2,emotion:1,dice:[{type:"방어",min:4,max:7},{type:"타격",min:3,max:5}],text:"[합 승리] 다음 막 보호 1.",rarity:"SR",floorId:"criminal-law",subject:"형법",sourceGuest:"business-boss",
+  {id:"protected-work",name:"보호받는 업무",cost:2,emotion:2,dice:[{type:"방어",min:3,max:6},{type:"타격",min:3,max:5}],text:"[합 승리] 다음 막 보호 1.",rarity:"SR",floorId:"criminal-law",subject:"형법",sourceGuest:"business-boss",
     fx:[{on:"win",give:"prot",n:1,to:"self"}],flavor:"계약이 만료되어도, 형사법을 어기지 않은 업무라면 지켜 준다."},
-  {id:"deceit-and-pressure",name:"속임과 압박의 이중주",cost:2,emotion:1,dice:[{type:"참격",min:3,max:6},{type:"관통",min:3,max:5}],text:"[적중] 다음 막 허약 1.",rarity:"SR",floorId:"criminal-law",subject:"형법",sourceGuest:"business-boss",
+  {id:"deceit-and-pressure",name:"속임과 압박의 이중주",cost:2,emotion:2,dice:[{type:"참격",min:3,max:6},{type:"관통",min:2,max:5}],text:"[적중] 다음 막 허약 1.",rarity:"SR",floorId:"criminal-law",subject:"형법",sourceGuest:"business-boss",
     fx:[{on:"hit",give:"feeble",n:1}],flavor:"속여서 판단을 그르치는 것과 눌러서 자유를 제압하는 것, 두 줄은 다르다."},
   {id:"justified-threshold",name:"정당성의 문턱",cost:1,emotion:0,dice:[{type:"타격",min:3,max:6}],text:"[적중] 다음 막 무방비 1.",rarity:"R",floorId:"criminal-law",subject:"형법",sourceGuest:"business-boss",
     fx:[{on:"hit",give:"frag",n:1}],flavor:"목적과 절차, 문턱 하나만 넘어도 쟁의는 죄가 된다."}

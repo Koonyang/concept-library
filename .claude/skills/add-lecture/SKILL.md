@@ -72,7 +72,8 @@ description: 큐 양이 준 인강·강의 노트(텍스트, 사진, PDF)를 읽
 // 6) EGO_GIFTS — slot: 머리 눈 얼굴 목 가슴 손 등 발. perk는 단위 1개: {hp:1} | {staggerPct:1} | {dmgPct:1} (1단위 = EGO_GIFT_RULES.unit)
 { id:"<gift>", guestId:"<guest>", name:"…", slot:"머리", art:"scale", text:"<개념과 이어지는 한 줄>", perk:{ hp:1 } },
 
-// 7) COMBAT_PAGES — rarity N/R/SR/SSR, 주사위 type 참격 관통 타격 방어 회피. 비용·주사위는 같은 층 책장 수준으로
+// 7) COMBAT_PAGES — rarity N/R/SR/SSR, 주사위 type 참격 관통 타격 방어 회피. 비용·주사위는 같은 층 책장 수준으로(세기 검수: 5절 1번)
+//    기준점(세기 ~1.0~1.15): R 비용1·감정0 주사위 하나 3~6(+작은 효과) / R 비용2·감정1 하나 5~8 / SR 비용2·감정2 주사위 둘 / SR·SSR 비용3·감정3
 {id:"<page>",name:"…",cost:1,emotion:0,dice:[{type:"방어",min:4,max:8}],text:"…",rarity:"R",floorId:"<floor>",subject:"<과목>",sourceGuest:"<guest>",flavor:"…"},
 
 // 8) KEY_PAGES — perk: light(시작 빛+1) emotion(감정1로 시작) recover(매 턴 빛+1) hp10 stagger10. coat는 마지막 번호+1
@@ -101,6 +102,8 @@ description: 큐 양이 준 인강·강의 노트(텍스트, 사진, PDF)를 읽
 
 ## 5. 검사 (이 순서, 앞 단계가 통과해야 다음)
 1. `npm run check:content <guest>` — 몇 초. ✗ 줄을 전부 고칠 때까지 반복. △는 의도한 것인지 확인.
+   **책장 세기 검수**도 여기서 같이 나온다(✗ 세기 > 1.35, 전설 > 1.60, 손님 평균이 앞선 손님들보다 +0.30 넘게 오름). 전체 표는 `npm run check:pages`.
+   새 책장은 같은 비용·감정·등급의 기존 책장 세기(보통 0.9~1.15)에 맞춘다. 비용 1·감정 0에 주사위 둘 같은 "싼데 센" 책장을 피한다. 식·기준은 `docs/battle.md` 6-1.
 2. `npm run check:content` — 전체(고아 책장·장서복, id 중복).
 3. `GUESTS=<guest> N=100 npm run sim` — 승률이 같은 `weakness` 손님들과 비슷한지. 크게 어긋나면 문제 수 배분이나 책장 수치를 조정하고 보고.
 4. `node tests/run.mjs core mbdata library` — 브라우저 테스트(몇 분). 실패하면 로그 `shots/test-logs/`.

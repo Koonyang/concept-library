@@ -8,6 +8,7 @@
      HPO       MB 덮어쓰기 JSON. MB.HP 키 + DICE / PACE / WRONG. 예) HPO='{"enemyHpPerQ":{"1":4.2,"2":4.2,"3":4.6},"allyParty":[1,1.3,1.6]}'
      GUESTS    손님 id 쉼표 목록 (기본 전부)
      OUT       원자료 JSON 저장 경로 (선택)
+     DECK      사서 덱 덮어쓰기(책장 id 쉼표 목록, 같은 id 두 번 = 2장). 책장 세기 검수: 기본 6장 덱 vs 새 책장을 2장 넣은 덱의 승률 비교 (docs/battle.md 6절)
    표: 승률 / 평균 막 / 막÷문제 수 중앙값 / 막÷문제 수가 0.8~1.2 인 판 비율 / 60막 넘어 미결 비율 /
        한 방 중앙(사서가 적을 때린 체력 피해 하나 ÷ 그 적 최대 체력의 중앙값) / 꽉 찬 적 한 방 사망%(체력이 가득한 적을 때린 한 방 중 그 한 방에 쓰러진 비율),
        그리고 정답률 70% 손님별 막 수·승률 */
@@ -20,7 +21,7 @@ await new Promise(r=>server.listen(0,"127.0.0.1",r));
 const b=await launchBrowser(chromium,{args:["--no-sandbox"],headless:true});
 const p=await b.newPage(); p.on("pageerror",e=>console.log("ERR",String(e)));
 await p.goto("http://127.0.0.1:"+server.address().port+"/?multi=1");await p.waitForFunction(()=>window.__studyGame&&__studyGame.battleApi);
-const res=await p.evaluate(({N,HPO,CFG,GUESTS})=>{
+const res=await p.evaluate(({N,HPO,CFG,GUESTS,DECK})=>{
   const G=__studyGame, A=G.battleApi, s=G.save; if(HPO&&A.MB.HP) for(const k in HPO){ if(k==="DICE") Object.assign(A.MB.DICE,HPO[k]); else if(k==="PACE") Object.assign(A.MB.PACE,HPO[k]); else if(k==="WRONG") Object.assign(A.MB.WRONG,HPO[k]); else A.MB.HP[k]=HPO[k]; }
   function mul(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
   const KEYS=["novice","reading-room","midnight","archivist","classical-robe","panopticon-coat","truth-robe","pad8","pad9","pad10"];
@@ -28,6 +29,7 @@ const res=await p.evaluate(({N,HPO,CFG,GUESTS})=>{
   const score=cid=>{ const P=A.cardOf(cid); if(!P||!P.dice) return 0; return P.dice.reduce((t,d)=>t+((d.min+d.max)/2)*(d.type==="방어"||d.type==="회피"?0.6:1),0); };
   function battle(gid,acc,lv,party,rng){
     const GS={0:{},4:{머리:"fading-ribbon",눈:"recall-lens",손:"sand-heart",발:"blind-spot-pin"},8:{손:"sand-heart",가슴:"cycle-crest",목:"short-rest-charm",눈:"recall-lens",얼굴:"underlined-mark",등:"interval-gear",머리:"fading-ribbon",발:"blind-spot-pin"}}[lv]||{};
+    if(DECK){ s.decks=[{id:"deck-sim",name:"sim",pageIds:DECK.slice()}]; s.activeDeckId="deck-sim"; for(const L of Object.values(s.librarians||{})) if(L&&typeof L==="object") L.deckId=null; }
     s.unlockedKeyIds=KEYS.slice(0,party===1?1:party===2?5:10); G.libs.sync(s);
     if(party>=2) G.libs.equipKey(s,"lib2","archivist"); if(party>=3) G.libs.equipKey(s,"lib3","classical-robe");
     for(const id of ["kyu","lib2","lib3"]){ const L=G.gifts.libOf(s,id); L.gifts.owned=Object.values(GS); L.gifts.equipped={...GS}; }
@@ -75,7 +77,7 @@ const res=await p.evaluate(({N,HPO,CFG,GUESTS})=>{
   }
   Object.assign(s,JSON.parse(save0));
   return out;
-},{N,HPO:process.env.HPO?JSON.parse(process.env.HPO):null,CFG:process.env.CFG?JSON.parse(process.env.CFG):null,GUESTS:process.env.GUESTS?process.env.GUESTS.split(","):null});
+},{N,HPO:process.env.HPO?JSON.parse(process.env.HPO):null,CFG:process.env.CFG?JSON.parse(process.env.CFG):null,GUESTS:process.env.GUESTS?process.env.GUESTS.split(","):null,DECK:process.env.DECK?process.env.DECK.split(","):null});
 await b.close(); server.close();
 if(process.env.OUT) writeFileSync(process.env.OUT,JSON.stringify(res));
 const hitsRaw=res.map(x=>{ const h=x.hitsRaw; delete x.hitsRaw; return h; });
