@@ -105,11 +105,13 @@ const FLOORS = [
 사서가 덱에 넣는 카드입니다. **이미 있는 책장 내용은 고치지 마세요.** 새 손님용으로만 새 항목을 추가합니다.
 
 ```js
-{id:"reasonable-belief", name:"상당한 이유", cost:2, emotion:0,
+{id:"reasonable-belief", name:"상당한 이유", cost:1, emotion:0,
  dice:[{type:"방어",min:4,max:8}],
  text:"…", rarity:"R", floorId:"criminal-law", subject:"형법",
  sourceGuest:"defamation-truth", flavor:"…"}
 ```
+
+**세기 예산(인플레 관리, 2026-12-02):** 새 책장 수치는 비용·감정·등급에 맞는 세기로 정한다. 목표·기준점·피할 패턴은 스킬 `.claude/skills/add-lecture/SKILL.md` 1-1절, 식은 `docs/battle.md` 6-1, 확인은 `npm run check:pages`·`npm run check:content`(1.35 넘으면 ✗).
 
 주사위 `type`은 `참격` `관통` `타격` `방어` `회피`. 기본 책장은 `starter:true`이고 `floorId:null`입니다. `acqAudit()`는 기본이 아닌 책장·장서복이 적어도 한 손님의 `BOOK_POOLS`에 있는지, 풀의 `id`가 실존하는지를 검사합니다.
 
