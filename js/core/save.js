@@ -11,6 +11,9 @@ function bookMaxed(s,gid){ const l=BOOK_POOLS[gid]; return !!l&&l.every(e=>{ con
 /* 보스(2026-12-02): 하위 손님(boss.parts) 책의 책장·장서복을 모두 모으면 그 책들이 합쳐져 보스 손님이 열린다 */
 function bossParts(g){ return (g&&g.boss&&g.boss.parts)||[]; }
 function bossOpen(s,gid){ const g=GUEST_BY[gid]; return !g||!g.boss||g.boss.parts.every(p=>bookMaxed(s,p)); }
+/* 보스가 목록에 나타났나: 조건 충족 + 합쳐짐 연출을 본 뒤. 조건은 맞는데 연출 전이면 pending (접대 화면에서 연출 후 나타남) */
+function bossShown(s,gid){ return bossOpen(s,gid)&&!!(s.bossMerged&&s.bossMerged[gid]); }
+function bossPending(s,gid){ const g=GUEST_BY[gid]; return !!(g&&g.boss)&&bossOpen(s,gid)&&!(s.bossMerged&&s.bossMerged[gid]); }
 function bossOf(gid){ return WEAK_POINTS.find(b=>bossParts(b).includes(gid))||null; }
 function shownBookCount(s,gid){ return bookMaxed(s,gid)?0:bookCount(s,gid); }
 function totalBooks(s){ return Object.keys(s.bookCounts||{}).reduce((a,g)=>a+shownBookCount(s,g),0); }
@@ -90,7 +93,7 @@ function defaultSave(){
     muted:false, sfxMuted:false, bgmMuted:true,
     decks:[], activeDeckId:"deck-1",
     librarians:{[LIB_DEFAULT_ID]:mkLibrarian(LIB_DEFAULT_ID,"큐 양")}, activeLibrarianId:LIB_DEFAULT_ID, libV:2, party:[LIB_DEFAULT_ID],
-    recallStats:{}, mastery:{},
+    recallStats:{}, mastery:{}, bossMerged:{},
     moon:null, moonChunk:0, moonShards:[]
   };
 }
@@ -108,6 +111,7 @@ function loadSave(){
       if(!r.libV||!r.librarians) migrateLibrarians(s,r);
       sanitizeLibrarians(s);
       s.recallStats=r.recallStats&&typeof r.recallStats==="object"?r.recallStats:{};
+      s.bossMerged=r.bossMerged&&typeof r.bossMerged==="object"&&!Array.isArray(r.bossMerged)?r.bossMerged:{};   /* 보스 합쳐짐 연출을 이미 본 보스 id */
       s.sfxMuted = r.sfxMuted!=null ? !!r.sfxMuted : !!r.muted;
       s.bgmMuted = r.bgmMuted!=null ? !!r.bgmMuted : true;
       s.bookCounts=r.bookCounts&&typeof r.bookCounts==="object"?r.bookCounts:{};

@@ -298,3 +298,83 @@ function legendSeals(fx, pos, color = LEGEND_GOLD) {
 }
 export const LEGEND_FX = { "three-seals": legendSeals };   /* 새 전설 책장은 여기에 전용 연출을 등록(없으면 legendVerdict) */
 export function legendFx(fx, cardId, pos) { (LEGEND_FX[cardId] || legendVerdict)(fx, pos); }
+
+/* ---------- 보스 책 합쳐짐 연출 (2026-12-02 큐 양) ----------
+   하위 손님 책 셋이 나란히 떠올라 펼쳐지고 → 책장(낱장)이 날아올라 가운데로 소용돌이쳐 모이며 → 번쩍 → 한 권의 보스 책이 나타난다.
+   covers = 하위 책 표지 url 들, bossUrl = 보스 책 표지. set(k:0→1) 로 진행, end() 로 치움. */
+export const MERGE_MS = 3600;
+export function mergeBooks(fx, pos, covers, bossUrl) {
+  const g = new THREE.Group(); g.position.copy(pos);
+  const gold = new THREE.Color(0xffd24a), white = new THREE.Color(0xffffff);
+  const sm = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+  const coverGeo = new THREE.BoxGeometry(0.62, 0.1, 0.8), pageGeo = new THREE.BoxGeometry(0.56, 0.08, 0.74), mats = [];
+  const mk = (o) => { const m = new THREE.MeshStandardMaterial({ transparent: true, ...o }); mats.push(m); return m; };
+  const N = Math.max(1, covers.length), books = [];
+  for (let i = 0; i < N; i++) {
+    const root = new THREE.Group(), body = new THREE.Group(); root.add(body); body.rotation.x = 1.15;
+    const side = mk({ color: 0x5a3a28, flatShading: true, emissive: gold, emissiveIntensity: 0 }), top = mk({ color: 0xffffff, map: coverTex(covers[i]), emissive: gold, emissiveIntensity: 0.1 });
+    const pages = new THREE.Mesh(pageGeo, mk({ color: 0xefe6cf, emissive: gold, emissiveIntensity: 0 })); pages.position.set(0.02, 0.005, 0);
+    const lid = new THREE.Group(); lid.position.x = -0.31;                       /* 등(왼쪽 가장자리)을 축으로 표지가 열린다 */
+    const cover = new THREE.Mesh(coverGeo, [side, side, top, side, side, side]); cover.position.x = 0.31; lid.add(cover);
+    body.add(pages, lid); root.visible = false; g.add(root);
+    books.push({ root, body, lid, side, top, pages, x: (i - (N - 1) / 2) * 1.35, y: 0 });
+  }
+  /* 낱장: 책마다 여러 장이 펼친 책에서 솟아올라 가운데로 소용돌이 */
+  const PER = 14, paperGeo = new THREE.PlaneGeometry(0.17, 0.23), tints = [0xf3ead2, 0xe6d6b0, 0xfff6e0], papers = [];
+  const paperMats = tints.map(c => new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide, transparent: true, emissive: gold, emissiveIntensity: 0.2, depthWrite: false }));
+  for (let b = 0; b < N; b++) for (let i = 0; i < PER; i++) {
+    const m = new THREE.Mesh(paperGeo, paperMats[(b + i) % 3]); m.visible = false; g.add(m); const r = Math.random;
+    papers.push({ m, b, t0: 0.30 + (i / PER) * 0.2 + r() * 0.03, life: 0.34, ph: r() * 6.28, lift: 0.8 + r() * 0.9, side: r() < 0.5 ? -1 : 1, spin: [(r() - 0.5) * 12, (r() - 0.5) * 10, (r() - 0.5) * 12], turns: 1.2 + r() * 0.8 });
+  }
+  /* 합쳐진 보스 책 */
+  const bside = mk({ color: 0x4a3a1c, flatShading: true, emissive: gold, emissiveIntensity: 0.4 }), btop = mk({ color: 0xffffff, map: coverTex(bossUrl), emissive: gold, emissiveIntensity: 0.25 });
+  const boss = new THREE.Group(), bbody = new THREE.Group(); bbody.rotation.x = 1.15; boss.add(bbody);
+  const bcover = new THREE.Mesh(coverGeo, [bside, bside, btop, bside, bside, bside]), bpages = new THREE.Mesh(pageGeo, mk({ color: 0xefe6cf, emissive: gold, emissiveIntensity: 0.5 })); bpages.position.set(0.02, 0.005, 0);
+  bbody.add(bpages, bcover); boss.visible = false; boss.scale.setScalar(0.001); g.add(boss);
+  const haloMat = new THREE.SpriteMaterial({ map: glowTex(), color: gold, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+  const halo = new THREE.Sprite(haloMat); halo.position.z = -0.15; g.add(halo);
+  const ringMat = new THREE.MeshBasicMaterial({ color: gold, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }), ringGeo = new THREE.TorusGeometry(0.6, 0.035, 4, 40);
+  const ring = new THREE.Mesh(ringGeo, ringMat); ring.visible = false; g.add(ring);
+  let L = borrow(fx, 0xffd24a, 6, pos.clone().add(new THREE.Vector3(0, 0, 0.7)));
+  const info = { phase: "", papers: 0, books: N };
+  function set(k) {
+    const appear = sm(k / 0.18), open = sm((k - 0.18) / 0.16), gather = sm((k - 0.56) / 0.2), flash = sm((k - 0.78) / 0.05) * (1 - sm((k - 0.83) / 0.12));
+    info.phase = k < 0.18 ? "rise" : k < 0.34 ? "open" : k < 0.78 ? "swirl" : k < 0.84 ? "flash" : "boss";
+    books.forEach((B, i) => {
+      const shrink = sm((k - 0.6) / 0.18), pull = gather;                          /* 소용돌이가 끝날 무렵 책 껍데기도 빨려 든다 */
+      B.root.visible = k > 0.001 && shrink < 1;
+      B.root.position.set(B.x * (1 - pull), 0.15 * Math.sin(k * 6 + i) - 0.35 * (1 - appear) + 0.2 * pull, 0);
+      B.root.scale.setScalar(Math.max(0.001, 1.1 * (0.55 + 0.45 * appear) * (1 - shrink)));
+      B.body.rotation.set(1.15 - 0.25 * open, Math.sin(k * 4 + i) * 0.2 + pull * (3 + i), 0);
+      B.lid.rotation.z = open * 2.55;                                                  /* 펼쳐짐 */
+      const op = appear * (1 - sm((k - 0.7) / 0.1));
+      [B.side, B.top, B.pages.material].forEach(m => { m.opacity = op; }); B.pages.material.emissiveIntensity = 0.05 + open * 0.22; B.top.emissiveIntensity = 0.1 + open * 0.3;
+    });
+    let live = 0;
+    for (const P of papers) {
+      const s = (k - P.t0) / P.life;
+      if (s <= 0 || s >= 1) { P.m.visible = false; continue; }
+      P.m.visible = true; live++;
+      const e = s * s * (3 - 2 * s), B = books[P.b], a = P.ph + s * P.turns * Math.PI * 2 * P.side, r = (1 - e) * (0.7 + P.lift * 0.35);
+      P.m.position.set(B.x * (1 - e) + Math.cos(a) * r, 0.1 + P.lift * Math.sin(Math.min(1, s * 1.4) * Math.PI) * 0.9 * (1 - e * 0.6) + Math.sin(a) * r * 0.5, 0.1 + Math.sin(a) * 0.3 * (1 - e));
+      P.m.rotation.set(P.spin[0] * s, P.spin[1] * s, P.spin[2] * s);
+      P.m.scale.setScalar(0.8 * (1 - sm((s - 0.75) / 0.25)) + 0.2);
+    }
+    paperMats.forEach(m => { m.opacity = sm((k - 0.3) / 0.04) * (1 - sm((k - 0.74) / 0.06)); m.emissiveIntensity = 0.2 + gather * 0.9; });
+    info.papers = live;
+    /* 보스 책: 번쩍 뒤 커지며 돌아 정면으로 */
+    const bk = sm((k - 0.78) / 0.14);
+    boss.visible = bk > 0.001; boss.scale.setScalar(Math.max(0.001, 1.45 * bk * (1 + 0.12 * Math.sin(bk * Math.PI))));
+    boss.position.set(0, 0.1 + 0.08 * Math.sin(k * 7), 0); bbody.rotation.set(1.15, (1 - bk) * 6.3 + Math.sin(k * 3) * 0.1, 0);
+    bside.opacity = btop.opacity = bpages.material.opacity = bk * (1 - sm((k - 0.96) / 0.04));
+    halo.scale.setScalar(1.2 + flash * 2.6 + bk * 0.8); haloMat.opacity = Math.min(1, 0.55 * gather * (1 - bk) + flash + 0.45 * bk * (1 - sm((k - 0.94) / 0.06)));
+    ring.visible = k > 0.8 && k < 0.98; const rk = sm((k - 0.8) / 0.18); ring.scale.setScalar(0.6 + rk * 3.2); ring.rotation.x = 1.15; ringMat.opacity = 0.9 * (1 - rk);
+    if (L) L.intensity = 0.4 + gather * 2.2 + flash * 6 + bk * 1.5 * (1 - sm((k - 0.94) / 0.06));
+  }
+  const entry = fx.add(g, Infinity, () => {}, () => {
+    coverGeo.dispose(); pageGeo.dispose(); paperGeo.dispose(); ringGeo.dispose(); mats.forEach(m => m.dispose()); paperMats.forEach(m => m.dispose()); haloMat.dispose(); ringMat.dispose();
+    if (L) { L.release(); L = null; }
+  });
+  set(0);
+  return { group: g, info, set, end() { fx.kill(entry); } };
+}

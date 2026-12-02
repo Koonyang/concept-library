@@ -123,6 +123,7 @@ assets/models/characters/  KayKit Adventurers 5종 + anims.glb (tools/assets/bui
 - 손패: 꾹 누르기(0.42초) = `#card-detail`(이름·등급·비용·주사위·효과 전문·플레이버), 떼면 닫힘·고르지 않음. 주사위 3개 이상 카드(`.many`)는 글자를 줄이고 기믹 줄은 상세로.
 - 주사위 연결 표시: 고른 내 주사위를 노리는 적 주사위 / 정보창을 연 적 주사위가 노리는 내 주사위 = `.linked`(파랑 `--link`).
 - 손님 정보 탭(`.guest-detail`, screens.js `renderGuests` 안): 손님 카드를 누르면 같은 자리(오른쪽 열, 세로는 아래 64vh)에 정보 탭 → [접대 시작]. 보스는 "합쳐진 책" 서랍 행으로 하위 손님 탭을 연다(← 로 보스에 돌아옴).
+- 보스 책 합쳐짐 연출(`stage.mergeBooks({covers, boss})`, fx.js `mergeBooks`, 3.6초): 하위 책 셋이 떠올라 표지가 열리고 → 낱장이 소용돌이치며 가운데로 → 번쩍 → 보스 책. 탭 = 건너뛰기(`#merge-skip`). `debug.merge.phase`(rise·open·swirl·flash·boss), `debug.merges`.
 - 접대 화면 보스 카드: `.guest-card.boss`(잠김 `.locked` = 점선·흑백 표지·"봉인"), 합쳐진 하위 손님 카드는 `.merged`.
 
 ## 8. 남은 일

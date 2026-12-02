@@ -15,15 +15,13 @@ const masteryOf = id => { try { return G().mastery(id); } catch (e) { return { s
 const done = g => G().save.conqueredIds.includes(g.id);
 
 /* 보스 카드(2026-12-02): 하위 손님 책을 모두 모으기 전엔 잠김(각 책 완성 여부 ●/○), 열리면 금빛 */
-function bossCard(g, ready) {
-  const B = G().boss, open = B.open(g.id), parts = B.parts(g.id), n = parts.filter(p => p.maxed).length, isDone = done(g), m = g._m || { stars: 0 };
-  const sub = open ? `${gotDots(g.id)}${isDone ? "책이 됨 · 회상" : "합쳐진 책 · 보스"}`
-    : `<span class="got" aria-label="책 ${n}/${parts.length} 완성">${parts.map(p => p.maxed ? "●" : "○").join("")}</span> · ${esc(parts.filter(p => !p.maxed).map(p => p.concept.replace(/^업무방해죄(와|의)\s*/, "")).join("·"))} 책을 다 모으면 열림`;
-  return `<button type="button" class="guest-card boss${open ? "" : " locked"}${isDone ? " done" : ""}" data-guest="${g.id}">
+function bossCard(g, ready, fresh) {
+  const isDone = done(g), m = g._m || { stars: 0 }, b = G().books.shown(g.id);
+  return `<button type="button" class="guest-card boss${isDone ? " done" : ""}${fresh ? " fresh" : ""}" data-guest="${g.id}">
     <img class="cover" src="${coverUrl(g)}" alt="" width="44" height="56" loading="lazy">
-    <span class="boss-tag">${open ? "보스" : "봉인"}</span>
-    <span class="txt"><span class="nm">${esc(open ? g.concept : (g.boss.title || "") + " · 봉인된 책")}${m.stars ? ` <span class="stars" aria-label="숙달 ${m.stars}">${starsTxt(m.stars)}</span>` : ""}</span><span class="sub">${sub}</span></span>
-    ${open && G().books.shown(g.id) ? `<span class="books num">${G().books.shown(g.id)}<small>권</small></span>` : ""}</button>`;
+    <span class="boss-tag">보스</span>
+    <span class="txt"><span class="nm">${esc(g.concept)}${m.stars ? ` <span class="stars" aria-label="숙달 ${m.stars}">${starsTxt(m.stars)}</span>` : ""}</span><span class="sub">${gotDots(g.id)}${isDone ? "책이 됨 · 회상" : "합쳐진 책 · 보스"}</span></span>
+    ${b ? `<span class="books num">${b}<small>권</small></span>` : ""}</button>`;
 }
 
 /* ---------- 층 고르기 ---------- */
@@ -50,18 +48,20 @@ export function renderFloors(root, nav) {
 const TIER_X = t => (G().data.TIER || {})[t];
 const rchip = (type, tier) => `<span class="rchip" data-t="${tier}">${type} <b>×${TIER_X(tier)}</b><i>${tier}</i></span>`;
 const guestById = id => G().data.GUEST_BY[id];
-export function renderGuests(root, floorId, nav, openId) {
+export function renderGuests(root, floorId, nav, openId, stage) {
   const D = G().data, f = D.FLOORS.find(x => x.id === floorId), st = D.floorStage(floorId), ready = G().deck.ready();
   root.dataset.screen = "guests"; root.style.setProperty("--accent", st.accent);
   /* 다시 찾아온 손님을 앞으로(그 안에서는 원래 순서). 보스의 하위 손님은 목록에서 뺀다 */
-  const gs = guestsOf(floorId).filter(g => !(G().boss && G().boss.of(g.id))).map((g, i) => ({ g, i, m: masteryOf(g.id) })).sort((a, b) => (b.m.dueNow - a.m.dueNow) || a.i - b.i).map(x => Object.assign(x.g, { _m: x.m }));
+  /* 보스가 잠겨 있는 동안(또는 합쳐짐 연출 전)엔 하위 손님 셋이 그대로 목록에 나오고 보스는 안 보인다. 연출 뒤엔 보스만 나오고 하위 손님은 서랍으로 */
+  const shown = g => G().boss.shown(g.id);
+  const gs = guestsOf(floorId).filter(g => g.boss ? shown(g) : !(G().boss.of(g.id) && shown(G().boss.of(g.id)))).map((g, i) => ({ g, i, m: masteryOf(g.id) })).sort((a, b) => (b.m.dueNow - a.m.dueNow) || a.i - b.i).map(x => Object.assign(x.g, { _m: x.m }));
   let view = openId && guestById(openId) ? { id: openId, from: null } : null;
   const head = back => `<header class="lobby-head"><button id="btn-back" type="button" aria-label="${back}">←</button><div><h1>${esc(f.name)}</h1><p>${esc(f.subject)}</p></div></header>`;
 
-  function drawList() {
-    root.innerHTML = `${head("층으로")}
+  function drawList(fresh) {
+    root.innerHTML = `${head("층으로")}${fresh ? `<p class="merge-banner">책 세 권이 합쳐져 「${esc(fresh.concept)}」 보스가 나타났어</p>` : ""}
       ${ready ? "" : `<p class="notice">책장이 ${D.DECK_MIN}장 이상 있어야 접대할 수 있어</p>`}
-      <div class="guest-grid">${gs.map(g => g.boss ? bossCard(g, ready) : guestCard(g, ready)).join("")}</div>`;
+      <div class="guest-grid">${gs.map(g => g.boss ? bossCard(g, ready, fresh && fresh.id === g.id) : guestCard(g, ready)).join("")}</div>`;
     root.querySelector("#btn-back").addEventListener("click", () => nav.floors());
     root.querySelector(".guest-grid").addEventListener("click", e => { const c = e.target.closest(".guest-card"); if (c) { view = { id: c.dataset.guest, from: null }; sfx.tap(); draw(); } });
   }
@@ -104,7 +104,20 @@ export function renderGuests(root, floorId, nav, openId) {
     root.querySelectorAll(".drawer-row").forEach(r => r.addEventListener("click", () => { view = { id: r.dataset.part, from: view.id }; draw(); }));
   }
   function draw() { view ? drawDetail() : drawList(); }
-  draw();
+  /* 조건이 갖춰졌는데 아직 못 본 보스: 책 셋이 펼쳐져 낱장이 합쳐지고 한 권의 보스 책이 되는 연출 → 보스가 목록에 나타난다(한 번만) */
+  const pend = guestsOf(floorId).find(g => g.boss && G().boss.pending(g.id));
+  if (pend && !view) mergeScene(pend); else draw();
+  async function mergeScene(boss) {
+    const abs = g => new URL(coverUrl(g), document.baseURI).href;
+    root.innerHTML = `${head("층으로")}<div id="merge-skip"><span class="hint">탭: 건너뛰기</span></div>`;
+    root.querySelector("#btn-back").addEventListener("click", () => nav.floors());
+    root.querySelector("#merge-skip").addEventListener("pointerdown", () => stage && stage.finishNow && stage.finishNow());
+    if (stage && stage.mergeBooks) { sfx.book && sfx.book(); try { await stage.mergeBooks({ covers: G().boss.parts(boss.id).map(p => abs(guestById(p.id))), boss: abs(boss) }); } catch (e) { console.warn("[guests] 합쳐짐 연출 오류", e); } }
+    if (!root.isConnected || root.dataset.screen !== "guests") return;
+    G().boss.markMerged(boss.id);
+    const gsNow = guestsOf(floorId).filter(g => g.boss ? shown(g) : !(G().boss.of(g.id) && shown(G().boss.of(g.id)))).map((g, i) => ({ g, i, m: masteryOf(g.id) })).map(x => Object.assign(x.g, { _m: x.m }));
+    gs.length = 0; gs.push(...gsNow); drawList(boss);
+  }
 }
 
 /* ---------- 결과 (80% 이상 불투명한 검은 화면) ---------- */

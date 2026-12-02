@@ -68,7 +68,7 @@ function paneBooks(pane, ctx) {
     const box = document.createElement("div"); box.id = "burn-result";
     box.innerHTML = `<div class="rcard"><p class="eyebrow">「${esc(g.concept)}」 ${r.n}권 소각</p><ul>${r.cards.map(c => `<li class="burn-get${c.isNew ? " new" : ""}${(((c.k === "page" ? D.PAGE_BY[c.id] : D.KEY_BY[c.id]) || {}).rarity) === "L" ? " legend" : ""}">
       <span class="k">${c.k === "page" ? "책장" : "장서복"}</span><b>${esc(c.name)}</b>${c.n > 1 ? `<span class="num">×${c.n}</span>` : ""}${c.isNew ? `<em>NEW</em>` : ""}</li>`).join("")}</ul>
-      ${(r.merged || []).map(m => `<p class="merge-note">책이 합쳐졌다 · 「${esc(m.concept)}」 보스가 ${esc((D.FLOORS.find(f => f.id === (D.GUEST_BY[m.id] || {}).floorId) || {}).name || "층")}에 나타났어</p>`).join("")}
+      ${(r.merged || []).map(m => `<p class="merge-note">세 권의 책이 모두 찼어 · ${esc((D.FLOORS.find(f => f.id === (D.GUEST_BY[m.id] || {}).floorId) || {}).name || "층")}에 가면 책들이 합쳐져 「${esc(m.concept)}」 보스가 나타나</p>`).join("")}
       <button type="button" id="burn-ok" class="primary">확인</button></div>`;
     ctx.root.appendChild(box);
     box.querySelector("#burn-ok").addEventListener("click", () => { box.remove(); keepScroll(pane, () => paneBooks(pane, ctx)); });

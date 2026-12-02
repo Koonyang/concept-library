@@ -6,6 +6,7 @@
      S.play(ev, opts)       교환 연출 → Promise (Task 5)
      S.showLibrarian(libId) 유닛 없이 그 사서 한 명만 가운데에 세움(장착 장서복 복장 반영) → Promise
      S.cheer()              서 있는 사서가 Cheer 한 번 → Promise
+     S.mergeBooks({covers:[url…], boss:url, fast}) 보스 책 합쳐짐: 하위 책 셋이 펼쳐지고 낱장이 소용돌이쳐 한 권의 보스 책이 됨(3.6초, fast 1.1초) → Promise
      S.burnBook({cover, n, fast}) 도서관 책 소각: 사서 앞에서 책이 빛나다 낱장으로 흩날리며 사라짐(1.4초, fast 0.4초) → Promise
      S.wrongBonk(ids?)      오답: 살아 있는 사서(ids, 없으면 전부) 머리에 작은 책이 떨어져 콩 → 움찔·짧은 흔들림(0.6초) → Promise
      S.sceneEnd({fast})     막 끝: 합 치러 나간 유닛을 제자리로 되돌리고 카메라를 원래대로 → Promise (fast·건너뛰기는 바로)
@@ -16,7 +17,7 @@ import { buildProp } from "./props.js";
 import { loadCharacters, loadMonsters, makeFigure } from "./characters.js";
 import { buildTheater } from "./theater.js";
 import { lookOf, MAGIC_MODELS } from "./looks.js";
-import { CUSTOM_FX, registerFx, TIERS, tierRank, burst, flash, ring, fragments, dropBook, burnBook as burnBookFx, bonkBook, BONK_HIT_AT, typeFx, preloadCover, legendFx, LEGEND_GOLD } from "./fx.js";
+import { CUSTOM_FX, registerFx, TIERS, tierRank, burst, flash, ring, fragments, dropBook, burnBook as burnBookFx, bonkBook, BONK_HIT_AT, typeFx, preloadCover, legendFx, LEGEND_GOLD, mergeBooks as mergeBooksFx, MERGE_MS } from "./fx.js";
 export { registerFx };
 
 const PIXEL_RATIO_MAX = 1.5;
@@ -52,7 +53,7 @@ const ATTACK_ANIM = { 참격: "1H_Melee_Attack_Slice_Diagonal", 관통: "1H_Mele
 
 function nullStage() {
   const done = () => Promise.resolve();
-  return { ok: false, setFloor() {}, resize() {}, setUnits: done, sceneEnd: done, showLibrarian: done, cheer: done, play: done, burnBook: done, wrongBonk: done, finishNow() {}, syncUnits() {}, setStaggered() {}, unitPoint: () => null, setArrows() {}, flashUnit: () => false, figure: () => null, timeScale: () => 1,
+  return { ok: false, setFloor() {}, resize() {}, setUnits: done, sceneEnd: done, showLibrarian: done, cheer: done, play: done, burnBook: done, mergeBooks: done, wrongBonk: done, finishNow() {}, syncUnits() {}, setStaggered() {}, unitPoint: () => null, setArrows() {}, flashUnit: () => false, figure: () => null, timeScale: () => 1,
     ring: () => null, onFrame() {}, dispose() {}, debug: { mood: null, props: [], frames: 0 } };
 }
 
@@ -639,7 +640,7 @@ export async function createStage(canvas) {
     finally { back.forEach(f => { f.F.obj.position.copy(f.home); f.F.obj.rotation.y = f.homeRy; if (!f.dead && f.F.current !== "Cheer") f.F.act("Idle", { fadeMs: 120 }); });
       if (sceneTok === tok) sceneTok = null; }
   }
-  function finishNow() { for (const tok of [current, burnTok, bonkTok]) { if (!tok) continue; tok.abort = true; for (const w of [...tok.waits]) w(); } }
+  function finishNow() { for (const tok of [current, burnTok, mergeTok, bonkTok]) { if (!tok) continue; tok.abort = true; for (const w of [...tok.waits]) w(); } }
 
   /* ---------- 도서관 책 소각 ---------- */
   /* 사서 앞 공중, 상반신 높이. 가로는 사서(x=-2.6) 조금 오른쪽 앞, 세로는 가운데 */
@@ -659,6 +660,20 @@ export async function createStage(canvas) {
     try { await tween(tok, tok.fast ? BURN_FAST_MS : BURN_MS, k => B.set(k)); }
     finally { B.end(); if (burnTok === tok) burnTok = null; B.info.papers = 0; }
     cheer();
+  }
+  /* ---------- 보스 책 합쳐짐 (접대 화면) ---------- */
+  let mergeTok = null;
+  function mergePoint() {
+    const w = canvas.clientWidth || canvas.width, h = canvas.clientHeight || canvas.height, wide = w / h >= 1;
+    return new THREE.Vector3(wide ? -1.35 : 0, wide ? 1.35 : 2.0, 1.4);   /* 가로: 오른쪽 목록 때문에 왼쪽으로 */
+  }
+  async function mergeBooks(o = {}) {
+    if (mergeTok) finishNow();
+    const tok = mergeTok = { abort: false, fast: !!o.fast, waits: new Set() };
+    const B = mergeBooksFx(fx, mergePoint(), o.covers || [], o.boss || null);
+    debug.merge = B.info; debug.merges = (debug.merges || 0) + 1;
+    try { await tween(tok, tok.fast ? 1100 : MERGE_MS, k => B.set(k)); }
+    finally { B.end(); if (mergeTok === tok) mergeTok = null; B.info.papers = 0; }
   }
   /* ---------- 오답 연출 ---------- */
   /* 머리 위에서 책이 떨어져 콩(맞는 순간 Hit_A·흔들림) → 옆으로 튕겨 사라짐. 입력은 막지 않는다(UI 가 기다리지 않아도 됨).
@@ -715,7 +730,7 @@ export async function createStage(canvas) {
     setFloor, resize,
     timeScale: () => time.scale,
     setUnits, showLibrarian, cheer, unitPoint, setArrows, flashUnit, ring: ringInfo, figure: id => (figures.get(id) || {}).F || null, figures,
-    play, finishNow, sceneEnd, burnBook, wrongBonk, setStaggered, syncUnits, fx,
+    play, finishNow, sceneEnd, burnBook, mergeBooks, wrongBonk, setStaggered, syncUnits, fx,
     onFrame(f) { tickers.add(f); return () => tickers.delete(f); },
     dispose() { cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener("visibilitychange", wake); if (world) disposeTree(world); renderer.dispose(); },
   };

@@ -567,3 +567,11 @@ button { font: inherit; color: inherit; }
 .gd-acts { display: flex; gap: 7px; flex: none; } .gd-acts button { padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--glass-hi); font-weight: 700; font-size: 12.5px; }
 .gd-acts .primary { flex: 1; border-color: var(--accent); background: color-mix(in srgb, var(--accent) 24%, var(--glass-hi)); } .gd-acts button:disabled { opacity: .5; cursor: default; }
 @media (max-aspect-ratio: 1/1) { .guest-detail { left: max(16px, env(safe-area-inset-left)); width: auto; top: auto; height: 64vh; } }
+
+/* 보스 책 합쳐짐 연출(접대 화면) */
+#merge-skip { position: absolute; inset: 0; z-index: 8; cursor: pointer; }
+#merge-skip .hint { position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); font-size: 11px; color: var(--muted); padding: 3px 10px; border-radius: 999px; background: var(--glass); }
+.merge-banner { position: absolute; left: max(16px, env(safe-area-inset-left)); top: calc(max(14px, env(safe-area-inset-top)) + 58px); margin: 0; padding: 6px 12px; border-radius: 12px; font-size: 12px; font-weight: 700; line-height: 1.35; color: #2a1d00; background: var(--legend); box-shadow: 0 0 16px var(--legend-glow); max-width: calc(100vw - min(360px, 46vw) - 48px); animation: fresh-in .5s ease-out; }
+@keyframes fresh-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+.guest-card.fresh { animation: legend-pulse 1.6s ease-in-out 3; box-shadow: 0 0 16px var(--legend-glow); }
+@media (max-aspect-ratio: 1/1) { .merge-banner { top: calc(max(14px, env(safe-area-inset-top)) + 62px); max-width: calc(100vw - 32px); } }

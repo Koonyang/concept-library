@@ -89,14 +89,23 @@ ok(errs.length===0,"오류 없음",errs);
     const c=document.querySelector('.guest-card[data-guest="beccaria"]'), sub=c.querySelector(".sub").textContent, dots=c.querySelector(".got");
     return {sub, dots:dots?dots.textContent:"", n:Game.books.pool("beccaria").length, owned:Game.books.pool("beccaria").filter(e=>e.count>0).length}; });
   ok(!/약함/.test(r.sub)&&r.dots.length===r.n&&(r.dots.match(/●/g)||[]).length===r.owned&&r.owned>=1,"손님 카드: 얻을 수 있는 책장 수만큼 ●/○, 난이도 표기 없음",r); }
-/* 2026-12-02 보스 서랍: 하위 손님은 목록에서 빠지고 보스 정보 탭 서랍에서 골라 접대한다. 잠긴 보스는 [접대] 대신 안내 */
+/* 2026-12-02 보스: 잠긴 동안엔 하위 손님 셋이 그대로 나오고 보스는 안 보인다 → 조건이 갖춰지면 책이 합쳐지는 연출 뒤 보스만 나타나고(하위 손님은 서랍으로) */
 { await p.goto(BASE); await p.waitForFunction(()=>window.__app,null,{timeout:30000});
   await p.evaluate(()=>window.__app.nav.floor("criminal-law")); await p.waitForSelector(".guest-grid");
   const l=await p.evaluate(()=>({ids:[...document.querySelectorAll(".guest-card")].map(c=>c.dataset.guest)}));
-  ok(l.ids.includes("business-boss")&&!["business-value","business-means","business-dispute"].some(x=>l.ids.includes(x))&&l.ids.includes("credit-bid"),"형법의 층 목록: 하위 손님 3명은 빠지고 보스만(신용훼손 손님은 그대로)",l);
+  ok(["business-value","business-means","business-dispute","credit-bid"].every(x=>l.ids.includes(x))&&!l.ids.includes("business-boss"),"보스가 잠긴 동안: 하위 손님 셋이 목록에 그대로, 보스는 안 보임",l);
+  await p.evaluate(()=>{ const s=Game.save; for(const pt of ["business-value","business-means","business-dispute"]) for(const e of Game.data.BOOK_POOLS[pt]){ if(e.k==="page"){ s.pageCounts={...(s.pageCounts||{}),[e.id]:2}; if(!s.unlockedPageIds.includes(e.id)) s.unlockedPageIds.push(e.id);} else if(!s.unlockedKeyIds.includes(e.id)) s.unlockedKeyIds.push(e.id); } });
+  const pend=await p.evaluate(()=>({pending:Game.boss.pending("business-boss"),shown:Game.boss.shown("business-boss")}));
+  await p.evaluate(()=>window.__app.nav.floor("criminal-law")); await p.waitForSelector("#merge-skip",{timeout:5000}).catch(()=>{});
+  const mid=await p.evaluate(()=>({scene:!!document.getElementById("merge-skip"),phase:window.__app.stage.debug.merge&&window.__app.stage.debug.merge.phase,n:window.__app.stage.debug.merges||0}));
+  await p.waitForSelector(".guest-card.boss",{timeout:30000});
+  const after=await p.evaluate(()=>({ids:[...document.querySelectorAll(".guest-card")].map(c=>c.dataset.guest),merged:!!Game.save.bossMerged["business-boss"],banner:!!document.querySelector(".merge-banner")}));
+  ok(pend.pending&&!pend.shown&&mid.scene&&mid.n>=1,"조건 충족 → 합쳐짐 연출이 먼저(보스는 아직 안 보임)",{pend,mid});
+  ok(after.ids.includes("business-boss")&&!["business-value","business-means","business-dispute"].some(x=>after.ids.includes(x))&&after.ids.includes("credit-bid")&&after.merged&&after.banner,"연출 뒤: 보스만 목록에(하위 손님은 빠짐, 신용훼손 손님은 그대로), 본 것으로 저장",after);
+  await p.evaluate(()=>window.__app.nav.floor("criminal-law")); await p.waitForSelector(".guest-grid"); ok(!(await p.$("#merge-skip")),"한 번 본 연출은 다시 안 나옴");
   await p.click('.guest-card[data-guest="business-boss"]'); await p.waitForSelector(".guest-detail.boss");
-  const d=await p.evaluate(()=>({rows:[...document.querySelectorAll(".drawer-row")].map(r=>r.dataset.part), go:document.getElementById("btn-go").disabled, txt:document.getElementById("btn-go").textContent}));
-  ok(d.rows.join()==="business-value,business-means,business-dispute"&&d.go&&/열려/.test(d.txt),"보스 정보 탭: 서랍에 하위 손님 3명, 잠겨 있으면 접대 버튼 막힘",d);
+  const d=await p.evaluate(()=>({rows:[...document.querySelectorAll(".drawer-row")].map(r=>r.dataset.part), go:document.getElementById("btn-go").disabled}));
+  ok(d.rows.join()==="business-value,business-means,business-dispute"&&!d.go,"보스 정보 탭: 서랍에 하위 손님 3명, 접대 시작 가능",d);
   await p.click('.drawer-row[data-part="business-dispute"]'); await p.waitForSelector("#btn-go");
   const q=await p.evaluate(()=>({t:document.querySelector(".gd-title h2").textContent, go:document.getElementById("btn-go").disabled}));
   ok(/쟁의/.test(q.t)&&!q.go,"서랍에서 하위 손님을 누르면 그 손님 정보 탭 → 접대 시작 가능",q);
