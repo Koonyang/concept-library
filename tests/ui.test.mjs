@@ -116,6 +116,13 @@ ok(info.includes(ed.name)&&info.includes(`${ed.min}~${ed.max}`)&&info.includes(S
 ok(await p.evaluate(()=>Game.battle.state.units.filter(u=>u.side==="ally").flatMap(u=>u.dice).every(d=>!d.card)),"정보만 보고 배정은 안 함");
 await p.mouse.click(422,330); await p.waitForTimeout(200);
 ok(!(await p.$("#enemy-info.on")),"다른 데 누르면 닫힘");
+/* 책장 꾹 누르기(2026-12-02): 누르고 있는 동안 상세(효과·플레이버), 떼면 닫히고 책장은 고르지 않음 */
+{ await go("beccaria"); await answer(true); const bb=await (await p.$("#hand .card")).boundingBox(), cid=await p.evaluate(()=>document.querySelector("#hand .card").dataset.card);
+  await p.mouse.move(bb.x+bb.width/2,bb.y+bb.height/2); await p.mouse.down(); await p.waitForTimeout(700);
+  const t=await p.evaluate(()=>{ const d=document.getElementById("card-detail"); return d.classList.contains("on")?d.textContent:""; }), fl=await p.evaluate(c=>Game.data.PAGE_BY[c].flavor,cid);
+  await p.mouse.up(); await p.waitForTimeout(150);
+  const after=await p.evaluate(()=>({on:document.getElementById("card-detail").classList.contains("on"),assigned:Game.battle.state.units.filter(u=>u.side==="ally").flatMap(u=>u.dice).some(d=>d.card)}));
+  ok(t.includes(fl)&&!after.on&&!after.assigned,"책장 꾹 누르기: 플레이버 텍스트가 보이고 떼면 닫히며 배정은 안 됨",{t:t.slice(0,80),after}); }
 /* 일방 공격 화살표는 대상 몸통으로(2026-11-23): 적 주사위 하나에 합 하나 + 같은 적 주사위를 노린 일방 공격 → 화살표 끝 = 그 적의 몸통.
    몸통 자리(enemy-target)에 끌어다 놓으면 주사위가 아니라 몸(die:null)을 노림 */
 await go("beccaria"); await answer(true);

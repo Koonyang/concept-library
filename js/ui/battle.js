@@ -25,6 +25,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
     <div id="status"><span class="scene num"></span><span class="guest"></span><span class="combo num" hidden></span><span class="msg"></span></div>
     <div id="learn" role="note"></div>
     <div id="enemy-info" role="note" aria-live="polite"></div>
+    <div id="card-detail" role="note" aria-live="polite"></div>
     <div id="clash-panel" aria-live="polite"></div>
     <div id="question" aria-live="polite"></div>
     <div id="hand" hidden><div class="info"></div><div class="cards"></div></div>
@@ -430,8 +431,27 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
   };
   root.addEventListener("pointerup", e => endDrag(e, false)); root.addEventListener("pointercancel", e => endDrag(e, true));
 
+  /* 책장 꾹 누르기(2026-12-02 큐 양): 누르고 있는 동안 이름·희귀도·주사위·부가효과 전문과 플레이버 텍스트를 보여 준다. 떼면 닫힘(고르지 않음) */
+  const detail = $("#card-detail"), RAR = { N: "일반", R: "희귀", SR: "특급", SSR: "최상급", L: "전설" };
+  let cardHold = 0, cardEat = false, cardStart = null;
+  function showCardDetail(cid) {
+    const uid = (sel && sel.unit) || (liveAllies()[0] || {}).id, c = G.battle.cardInfo(cid, uid) || {}, P = G.data.PAGE_BY[cid] || {};
+    const dice = (c.dice || []).map(d => { const ko = d.ko || TYPE_KO[d.type] || d.type; return `<span class="t-${ko}">${ko} <b class="num">${d.min}~${d.max}</b></span>`; }).join(" · ");
+    const effect = P.text || c.text || "";
+    detail.className = "on r-" + (P.rarity || "N");
+    detail.innerHTML = `<div class="ei-head"><b>${esc(c.name || P.name || "?")}</b><span class="num">빛 ${c.cost != null ? c.cost : P.cost || 0}${(c.emotionReq || P.emotionReq) ? ` · 감정 ${c.emotionReq || P.emotionReq}` : ""}</span><em>${RAR[P.rarity || "N"]}</em></div>
+      <p class="ei-dice">${dice}</p>${effect ? `<p class="ei-fx">${esc(effect)}</p>` : ""}${P.flavor ? `<p class="cd-flavor">${esc(P.flavor)}</p>` : ""}`;
+    hideInfo(); sfx.tap();
+  }
+  const hideCardDetail = () => { clearTimeout(cardHold); cardHold = 0; cardStart = null; detail.classList.remove("on"); };
+  el.hand.addEventListener("pointerdown", e => { const c = e.target.closest(".card"); if (!c || busy) return; cardStart = { x: e.clientX, y: e.clientY };
+    clearTimeout(cardHold); cardHold = setTimeout(() => { cardHold = 0; cardEat = true; showCardDetail(c.dataset.card); }, 420); });
+  el.hand.addEventListener("pointermove", e => { if (cardStart && cardHold && Math.hypot(e.clientX - cardStart.x, e.clientY - cardStart.y) > 10) hideCardDetail(); });
+  for (const ev of ["pointerup", "pointercancel", "pointerleave"]) el.hand.addEventListener(ev, () => { const was = detail.classList.contains("on"); hideCardDetail(); if (was) setTimeout(() => { cardEat = false; }, 0); else cardEat = false; });
+  el.hand.addEventListener("contextmenu", e => e.preventDefault());
   el.hand.addEventListener("click", e => {
     const c = e.target.closest(".card"); if (!c || busy) return;
+    if (cardEat) { cardEat = false; return; }
     if (c.classList.contains("disabled")) { setMsg("지금은 못 쓰는 책장이야", "", 1500); return; }
     if (!sel) sel = firstEmptyDie(); if (!sel) return;
     const cid = c.dataset.card, d = dieOf(sel.unit, sel.die); if (!d) return;
@@ -515,7 +535,18 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
   el.open.addEventListener("click", () => { sfx.tap(); runOpen(); });
 
   /* ---------- 매 프레임: 주사위·화살표를 무대 위치에 붙인다 ---------- */
-  const loop = () => { if (!alive) return; layoutTop(); placeDice(); placeStack(); placeClash(); drawArrows(); raf = requestAnimationFrame(loop); };
+  /* 연결 표시(2026-12-02 큐 양): 내 주사위를 고르면 그 주사위를 노리는 적 주사위가, 적 주사위를 고르면(정보창) 그 주사위가 노리는 내 주사위가 다른 색(.linked)으로 */
+  function markLinks() {
+    const st = B(), want = new Set();
+    if (st && !busy && st.phase === "assign" && !peek) {
+      if (sel) { const su = st.units.find(u => u.id === sel.unit);
+        if (su && su.side === "ally") for (const u of st.units) { if (u.side !== "enemy" || u.hp <= 0) continue; u.dice.forEach((d, i) => { if (d.target && d.target.unit === sel.unit && d.target.die === sel.die) want.add(dieKey(u.id, i)); }); } }
+      if (el.info.classList.contains("on")) { const eu = st.units.find(u => u.id === el.info.dataset.unit), ed = eu && eu.dice[+el.info.dataset.die];
+        if (ed && ed.target && ed.target.die != null) want.add(dieKey(ed.target.unit, ed.target.die)); }
+    }
+    for (const n of root.querySelectorAll(".speed-die[data-k]")) n.classList.toggle("linked", want.has(n.dataset.k));
+  }
+  const loop = () => { if (!alive) return; layoutTop(); placeDice(); placeStack(); placeClash(); drawArrows(); markLinks(); raf = requestAnimationFrame(loop); };
   render(); raf = requestAnimationFrame(loop);
   return { render: () => { if (alive) render(); },   /* 화면 밖(API·도구)에서 상태를 바꾼 뒤 다시 그리기 */
     unmount() { alive = false; cancelAnimationFrame(raf); if (stage.setArrows) stage.setArrows([]); clearTimeout(msgT); flashT.forEach(clearTimeout); root.innerHTML = ""; delete root.dataset.screen; } };

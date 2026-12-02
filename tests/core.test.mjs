@@ -120,11 +120,14 @@ const evr=await p.evaluate(()=>{ const E=__studyGame.engine, mk=()=>({P:E.mkUnit
   u=mk(); const s2=E.resolveScene({...o,P:u.P,G:u.G,pDice:ev,gDice:[a(9)]});
   u=mk(); const s3=E.resolveScene({...o,P:u.P,G:u.G,pDice:[a(2),...ev,a(2)],gDice:[a(1)],pHeld:1});
   u=mk(); const s4=E.resolveScene({...o,P:u.P,G:u.G,pDice:[a(2)],gDice:[{type:"회피",min:5,max:5}]});
-  return {s1:{o:s1.map(s=>s.outcome),r:s1.map(s=>s.pd.reused),held:s1.heldP},s2:{o:s2.map(s=>s.outcome),held:s2.heldP},s3:{n:s3.length,t:s3[0].pd.type,r:s3[0].pd.reused,idx:s3[0].pIdx,held:s3.heldP},s4:{held:s4.heldG}}; });
+  u=mk(); const s5=E.resolveScene({...o,P:u.P,G:u.G,pDice:ev,gDice:null});   /* 합 상대 없이 발동한 회피도 남는다 */
+  u=mk(); const s6=E.resolveScene({...o,P:u.P,G:u.G,pDice:ev,gDice:[{type:"방어",min:9,max:9}]});   /* 방어와 맞붙어 지지 않으면 남는다 */
+  return {s1:{o:s1.map(s=>s.outcome),r:s1.map(s=>s.pd.reused),held:s1.heldP},s2:{o:s2.map(s=>s.outcome),held:s2.heldP},s3:{n:s3.length,t:s3[0].pd.type,r:s3[0].pd.reused,idx:s3[0].pIdx,held:s3.heldP},s4:{held:s4.heldG},s5:s5.heldP,s6:s6.heldP}; });
 ok(JSON.stringify(evr.s1)==='{"o":["P","tie","P"],"r":[false,true,true],"held":0}',"회피: 이기고·비겨도 남아 다음 주사위와 다시 합, 끝나면 heldP=0",evr.s1);
 ok(evr.s2.o[0]==="G"&&evr.s2.held===null,"회피: 지면 깨짐(heldP null)",evr.s2);
 ok(evr.s3.n===1&&evr.s3.t==="회피"&&evr.s3.r===true&&evr.s3.idx===1&&evr.s3.held===1,"pHeld: 남은 회피 하나만으로 reused 로 시작, 책장의 다른 주사위는 다시 안 굴림",evr.s3);
 ok(evr.s4.held===0,"적 회피도 같은 규칙(heldG)",evr.s4);
+ok(evr.s5===0&&evr.s6===0,"회피: 합 상대 없이 발동하거나 방어와 맞붙어도(지지 않으면) 그 막 동안 남는다",{s5:evr.s5,s6:evr.s6});
 ok(errs.length===0,"오류 없음",errs);
 /* 적 모델 다양화: enemies[i].model 은 유닛에 실려 무대로 간다(규칙은 안 씀). 기존 적은 model=null */
 { const m=await p.evaluate(()=>{ const G=Game, g=Game.data.GUEST_BY["beccaria"], o={};

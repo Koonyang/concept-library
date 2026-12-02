@@ -294,6 +294,32 @@ const WEAK_POINTS = [
       { key:"business-means-checkpoint", name:"구멍 난 심사대", topic:"위계: 속임과 심사", model:"ghost_skull", q:["business-means-q4","business-means-q5","business-means-q6","business-means-q7","business-means-q8","business-means-q9","business-means-q10","business-means-q17"] },
       { key:"business-means-caller", name:"끊이지 않는 전화벨", topic:"위력에 의한 업무방해", model:"armored_bee", q:["business-means-q11","business-means-q12","business-means-q13","business-means-q14","business-means-q15","business-means-q18","business-means-q19"] }
     ]
+  },
+  {
+    id:"business-dispute", floorId:"criminal-law", concept:"업무방해죄와 쟁의행위", subject:"형법", weakness:2, archetype:"knight", palette:"rust", accessory:"banner", book:4,
+    sourceNote:"형법 · 업무방해죄 요건 4(쟁의행위) (12/02)",
+    explanation:"쟁의행위는 목적과 절차가 정당해야 합니다. 구조조정에 반대하는 목적의 쟁의, 찬반투표를 거치지 않은 쟁의, 노동쟁의 조정신청을 하지 않은 쟁의는 업무방해죄가 성립합니다. 반면 찬반투표를 위한 작업 중단은 성립하지 않고, 서면 신고 의무를 지키지 않은 쟁의도 과태료로 따로 제재할 뿐 업무방해죄는 성립하지 않습니다. 과거 판례는 쟁의행위를 위력에 해당하지만 위법성이 조각되어 무죄라고 보았고, 현재는 업무방해죄의 구성요건에 해당하지 않아 무죄로 봅니다. 쟁의에 대항하는 적법한 직장폐쇄 뒤에 퇴거 요청에 불응하면 퇴거불응죄, 침입하면 주거침입죄가 성립합니다.",
+    questions:[
+      { id:"business-dispute-q0", type:"mc", prompt:"쟁의행위 중 업무방해죄가 성립하는 것은?", options:["찬반투표를 위한 작업 중단","서면 신고 의무를 지키지 않은 쟁의","노동쟁의 조정신청 없이 한 쟁의","적법한 직장폐쇄에서 퇴거 요청에 불응한 경우"], correctIndex:2 },
+      { id:"business-dispute-q1", type:"ox", prompt:"판례: 구조조정에 반대하는 목적으로 쟁의를 한 경우 업무방해죄가 성립한다.", options:["O","X"], correctIndex:0 },
+      { id:"business-dispute-q2", type:"ox", prompt:"판례: 찬반투표를 거치지 않고 쟁의를 한 경우 업무방해죄가 성립한다.", options:["O","X"], correctIndex:0 },
+      { id:"business-dispute-q3", type:"ox", prompt:"판례: 노동쟁의 조정신청 없이 쟁의를 한 경우 업무방해죄가 성립한다.", options:["O","X"], correctIndex:0 },
+      { id:"business-dispute-q4", type:"mc", prompt:"쟁의행위 중 업무방해죄가 성립하지 않는 것은?", options:["구조조정에 반대하는 목적의 쟁의","찬반투표를 거치지 않은 쟁의","노동쟁의 조정신청 없이 한 쟁의","찬반투표를 위한 작업 중단"], correctIndex:3 },
+      { id:"business-dispute-q5", type:"ox", prompt:"판례: 찬반투표를 하기 위해 작업을 중단한 경우 업무방해죄가 성립한다.", options:["O","X"], correctIndex:1 },
+      { id:"business-dispute-q6", type:"ox", prompt:"판례: 서면 신고 의무를 지키지 않고 쟁의를 한 경우 업무방해죄가 성립한다.", options:["O","X"], correctIndex:1 },
+      { id:"business-dispute-q7", type:"ox", prompt:"서면 신고 의무를 어긴 쟁의는 과태료로 따로 제재할 뿐, 그것만으로 업무방해죄가 성립하지는 않는다.", options:["O","X"], correctIndex:0 },
+      { id:"business-dispute-q8", type:"mc", prompt:"무죄가 되는 쟁의행위에 대한 과거 판례의 설명은?", options:["위력에 해당하지만 위법성이 조각되어 무죄","업무방해죄의 구성요건에 해당하지 않아 무죄","구성요건에 해당하고 위법성도 있어 유죄","위력에 해당하지 않지만 책임이 조각되어 무죄"], correctIndex:0 },
+      { id:"business-dispute-q9", type:"mc", prompt:"무죄가 되는 쟁의행위에 대한 현재 판례의 설명은?", options:["위력에 해당하지만 위법성이 조각되어 무죄","업무방해죄의 구성요건에 해당하지 않아 무죄","구성요건에 해당하고 위법성도 있어 유죄","위력에 해당하지 않지만 책임이 조각되어 무죄"], correctIndex:1 },
+      { id:"business-dispute-q10", type:"short", prompt:"현재 판례는 무죄가 되는 쟁의행위를 업무방해죄의 (    )에 해당하지 않는 것으로 본다.", answer:"구성요건", accept:["구성요건에","구성 요건"] },
+      { id:"business-dispute-q11", type:"mc", prompt:"쟁의에 대항한 적법한 직장폐쇄 뒤, 퇴거 요청에 불응한 경우 성립하는 죄는?", options:["퇴거불응죄","주거침입죄","업무방해죄","재물손괴죄"], correctIndex:0 },
+      { id:"business-dispute-q12", type:"ox", prompt:"판례: 적법한 직장폐쇄 뒤 사업장에 들어간 경우 주거침입죄가 성립한다.", options:["O","X"], correctIndex:0 },
+      { id:"business-dispute-q13", type:"ox", prompt:"적법한 직장폐쇄 뒤 퇴거 요청에 불응한 경우에는 주거침입죄가 성립한다.", options:["O","X"], correctIndex:1 }
+    ],
+    enemies:[
+      { key:"business-dispute-banner", name:"구호를 외치는 깃발", topic:"쟁의의 목적과 절차", leader:true, model:"demon", q:["business-dispute-q0","business-dispute-q1","business-dispute-q2","business-dispute-q3","business-dispute-k0","business-dispute-k1"] },
+      { key:"business-dispute-stoppage", name:"멈춰 선 작업장", topic:"성립하지 않는 쟁의와 판례의 변화", model:"robot_walker", q:["business-dispute-q4","business-dispute-q5","business-dispute-q6","business-dispute-q7","business-dispute-q8","business-dispute-q9","business-dispute-q10"] },
+      { key:"business-dispute-gate", name:"굳게 닫힌 철문", topic:"직장폐쇄와 퇴거·침입", model:"mech_heavy", q:["business-dispute-q11","business-dispute-q12","business-dispute-q13"] }
+    ]
   }
 ];
 
@@ -408,7 +434,13 @@ const EGO_GIFTS = [
   { id:"review-gap-lens", guestId:"business-means", name:"심사대의 확대경", slot:"눈", art:"lens",
     text:"조작이 없었어도 자격이 충분했다는 이유로는 성립이 부정되지 않는다.", perk:{ hp:1 } },
   { id:"pressure-scale", guestId:"business-means", name:"압박의 저울", slot:"등", art:"scale",
-    text:"위력은 압박의 강도, 피고인과 피해자의 관계까지 함께 잰다.", perk:{ dmgPct:1 } }
+    text:"위력은 압박의 강도, 피고인과 피해자의 관계까지 함께 잰다.", perk:{ dmgPct:1 } },
+  { id:"ballot-tablet", guestId:"business-dispute", name:"찬반투표의 투표용지", slot:"손", art:"tablet",
+    text:"찬반투표를 위한 작업 중단은 업무방해죄가 되지 않는다.", perk:{ hp:1 } },
+  { id:"mediation-stamp", guestId:"business-dispute", name:"조정신청의 도장", slot:"가슴", art:"stamp",
+    text:"조정신청과 찬반투표를 건너뛴 쟁의는 정당성을 잃는다.", perk:{ staggerPct:1 } },
+  { id:"lockout-clasp", guestId:"business-dispute", name:"직장폐쇄의 빗장", slot:"목", art:"clasp",
+    text:"적법한 직장폐쇄 뒤의 불응은 퇴거불응, 침입은 주거침입.", perk:{ dmgPct:1 } }
 ];
 const EGO_BY = Object.fromEntries(EGO_GIFTS.map(g=>[g.id,g]));
 
@@ -539,7 +571,14 @@ const COMBAT_PAGES = [
   {id:"screening-gap",name:"구멍 난 심사",cost:1,emotion:0,dice:[{type:"방어",min:3,max:6}],text:"[합 승리] 다음 막 보호 1.",rarity:"R",floorId:"criminal-law",subject:"형법",sourceGuest:"business-means",
     fx:[{on:"win",give:"prot",n:1,to:"self"}],flavor:"추궁할 권한이 없는 자리에서는 속았다고 말할 수 없다."},
   {id:"pressure-intensity",name:"압박의 강도",cost:2,emotion:1,dice:[{type:"타격",min:3,max:6},{type:"타격",min:2,max:4}],text:"[적중] 출혈 1.",rarity:"SR",floorId:"criminal-law",subject:"형법",sourceGuest:"business-means",
-    fx:[{on:"hit",give:"bleed",n:1}],flavor:"위력은 얼마나 세게 눌렀는지, 누가 누구를 눌렀는지로 가려진다."}
+    fx:[{on:"hit",give:"bleed",n:1}],flavor:"위력은 얼마나 세게 눌렀는지, 누가 누구를 눌렀는지로 가려진다."},
+  /* 업무방해죄 쟁의행위(12/02) 책에서 나오는 책장 */
+  {id:"ballot-pause",name:"찬반투표의 한 표",cost:1,emotion:0,dice:[{type:"방어",min:3,max:6}],text:"[합 승리] 다음 막 보호 1.",rarity:"R",floorId:"criminal-law",subject:"형법",sourceGuest:"business-dispute",
+    fx:[{on:"win",give:"prot",n:1,to:"self"}],flavor:"투표를 하려고 잠시 멈춘 손은 죄가 되지 않는다."},
+  {id:"mediation-filing",name:"조정신청서",cost:1,emotion:0,dice:[{type:"참격",min:3,max:6}],text:"[적중] 다음 막 무방비 1.",rarity:"R",floorId:"criminal-law",subject:"형법",sourceGuest:"business-dispute",
+    fx:[{on:"hit",give:"frag",n:1}],flavor:"조정신청도 없이 시작한 쟁의는 보호받지 못한다."},
+  {id:"closed-gate",name:"닫힌 철문 앞에서",cost:2,emotion:1,dice:[{type:"타격",min:3,max:6},{type:"관통",min:2,max:4}],text:"[적중] 출혈 1.",rarity:"SR",floorId:"criminal-law",subject:"형법",sourceGuest:"business-dispute",
+    fx:[{on:"hit",give:"bleed",n:1}],flavor:"문이 적법하게 닫혔다면, 안으로 들어가는 순간 침입이 된다."}
 ];
 
 /* look: 3D 복장(선택, docs/ui.md 9절). 장서복은 옷만 바꾼다 — 사서 얼굴·머리·다리는 그대로.
@@ -556,7 +595,8 @@ const KEY_PAGES = [
   {id:"social-norm-coat",name:"사회상규의 장서복",text:"선을 넘지 않는 말을 입는다. 감정 단계 1로 시작.",perk:"emotion",coat:7,look:{top:"Rogue",cloth:"#b8434a",body:"#6a2a2e",hide:["hat"],props:[{name:"banner",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}},
   {id:"protection-coat",name:"보호가치의 장서복",text:"보호받을 업무만 입는다. 최대 체력 +10.",perk:"hp10",coat:8,look:{top:"Knight",cloth:"#7f93aa",body:"#4a5a6a",hide:["hat","cape"],props:[{name:"gear",bone:"back",scale:0.45,pos:[0.3,0.4,-0.2]}]}},
   {id:"bid-coat",name:"공정한 입찰의 장서복",text:"공정을 해치지 않으면 죄가 되지 않는다. 접대 시작 빛 +1.",perk:"light",coat:9,look:{top:"Mage",cloth:"#8a6ab8",body:"#5a4a7a",hide:["cape"],props:[{name:"chain",bone:"back",scale:0.45,pos:[0.3,0.4,-0.2]}]}},
-  {id:"deception-coat",name:"위계와 위력의 장서복",text:"속임과 압박을 가려낸다. 감정 단계 1로 시작.",perk:"emotion",coat:10,look:{top:"Rogue",cloth:"#3a9a96",body:"#2a6a68",hide:["hat"],props:[{name:"mirror",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}}
+  {id:"deception-coat",name:"위계와 위력의 장서복",text:"속임과 압박을 가려낸다. 감정 단계 1로 시작.",perk:"emotion",coat:10,look:{top:"Rogue",cloth:"#3a9a96",body:"#2a6a68",hide:["hat"],props:[{name:"mirror",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}},
+  {id:"dispute-coat",name:"쟁의 현장의 장서복",text:"정당성의 선을 가려낸다. 흐트러짐 피해 +10%.",perk:"stagger10",coat:11,look:{top:"Barbarian",cloth:"#b0583a",body:"#6a3a28",hide:["hat","cape"],props:[{name:"banner",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}}
 ];
 
 /* 책 소각 풀 — 모든 비기본 책장/핵심 책장은 최소 한 손님의 책에서 나온다 (acqAudit가 검사) */
@@ -575,7 +615,8 @@ const BOOK_POOLS = {
   insult:[{k:"page",id:"social-norm-shield",w:10},{k:"page",id:"press-megaphone",w:10},{k:"page",id:"singled-out",w:8},{k:"page",id:"intent-to-defame",w:6},{k:"page",id:"complaint-only",w:6},{k:"page",id:"red-underline",w:3},{k:"page",id:"frozen-gaze",w:3},{k:"page",id:"speed-reading",w:3},{k:"page",id:"footnote-snare",w:3},{k:"key",id:"social-norm-coat",w:4}],
   "business-value":[{k:"page",id:"protection-value",w:10},{k:"page",id:"criminal-law-line",w:10},{k:"page",id:"public-duty-line",w:6},{k:"key",id:"protection-coat",w:4}],
   "credit-bid":[{k:"page",id:"payment-ability",w:10},{k:"page",id:"password-lock",w:10},{k:"page",id:"bid-collusion",w:6},{k:"key",id:"bid-coat",w:4}],
-  "business-means":[{k:"page",id:"false-paperwork",w:10},{k:"page",id:"screening-gap",w:10},{k:"page",id:"pressure-intensity",w:6},{k:"key",id:"deception-coat",w:4}]
+  "business-means":[{k:"page",id:"false-paperwork",w:10},{k:"page",id:"screening-gap",w:10},{k:"page",id:"pressure-intensity",w:6},{k:"key",id:"deception-coat",w:4}],
+  "business-dispute":[{k:"page",id:"ballot-pause",w:10},{k:"page",id:"mediation-filing",w:10},{k:"page",id:"closed-gate",w:6},{k:"key",id:"dispute-coat",w:4}]
 };
 const BOOK_RULES = { recallOne:0.65, firstClear:1, pityGuarantee:2, newMul:3, dupMul:0.5, burnDraws:1 };
 const DECK_MAX_COPIES = 2;
