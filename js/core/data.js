@@ -321,7 +321,7 @@ const WEAK_POINTS = [
       { key:"business-dispute-gate", name:"굳게 닫힌 철문", topic:"직장폐쇄와 퇴거·침입", model:"mech_heavy", q:["business-dispute-q11","business-dispute-q12","business-dispute-q13"] }
     ]
   },
-  /* 보스(2026-12-02 큐 양): 업무방해죄 파트 손님들의 책(책장·장서복)을 모두 모으면 책이 합쳐져 열린다. 전 범위를 변형해서 묻는다.
+  /* 보스(2026-12-02 큐 양): 업무방해죄 파트 손님들의 책(책장·장서복)을 모두 모으면 책이 합쳐져 열린다. 전 범위를 변형해서 묻는다. 보스 책에서는 전설(L) 1장 + 준수한 등급 책장만(장서복 없음)
      boss.parts = 하위 손님 id. 기프트는 하위 손님 기프트가 각자 원래 확률로 나온다(api.js battleSettle). 책에서는 전설(L) 책장·장서복만 나온다 */
   {
     id:"business-boss", floorId:"criminal-law", concept:"업무방해죄의 대서고", subject:"형법", weakness:2, archetype:"mage", palette:"amber", accessory:"orb", book:7,
@@ -619,11 +619,15 @@ const COMBAT_PAGES = [
     fx:[{on:"hit",give:"frag",n:1}],flavor:"조정신청도 없이 시작한 쟁의는 보호받지 못한다."},
   {id:"closed-gate",name:"닫힌 철문 앞에서",cost:2,emotion:1,dice:[{type:"타격",min:3,max:6},{type:"관통",min:2,max:4}],text:"[적중] 출혈 1.",rarity:"SR",floorId:"criminal-law",subject:"형법",sourceGuest:"business-dispute",
     fx:[{on:"hit",give:"bleed",n:1}],flavor:"문이 적법하게 닫혔다면, 안으로 들어가는 순간 침입이 된다."},
-  /* 전설(L) 책장 — 업무방해죄 보스 책에서만 나온다. 전용 연출은 js/stage/fx.js LEGEND_FX */
-  {id:"obstruction-verdict",name:"업무방해죄의 판결",cost:3,emotion:3,dice:[{type:"참격",min:8,max:13},{type:"관통",min:6,max:10}],text:"[적중] 출혈 2, 다음 막 허약 1.",rarity:"L",floorId:"criminal-law",subject:"형법",sourceGuest:"business-boss",
-    fx:[{on:"hit",give:"bleed",n:2},{on:"hit",give:"feeble",n:1}],flavor:"보호가치, 위계와 위력, 쟁의의 정당성. 세 줄을 모두 읽은 자만이 선고할 수 있다."},
-  {id:"three-seals",name:"세 갈래의 봉인",cost:2,emotion:2,dice:[{type:"방어",min:6,max:10},{type:"회피",min:6,max:9},{type:"타격",min:4,max:7}],text:"[합 승리] 다음 막 보호 2. [사용 시] 빛 1 회복.",rarity:"L",floorId:"criminal-law",subject:"형법",sourceGuest:"business-boss",
-    fx:[{on:"win",give:"prot",n:2,to:"self"},{on:"use",light:1}],flavor:"보호받지 못할 업무, 속임과 압박, 선을 넘은 쟁의. 세 봉인이 하나로 닫힌다."}
+  /* 업무방해죄 보스 책에서 나오는 책장 (2026-12-02 큐 양): 전설(L)은 단 1장, 나머지는 준수한 등급. 전설은 필살기가 아니라 "낮은 비용으로 2빛급 효과"로 설계 */
+  {id:"three-seals",name:"세 갈래의 봉인",cost:1,emotion:3,dice:[{type:"참격",min:3,max:6},{type:"방어",min:3,max:6},{type:"회피",min:3,max:5}],text:"[합 승리] 다음 막 보호 1.",rarity:"L",floorId:"criminal-law",subject:"형법",sourceGuest:"business-boss",
+    fx:[{on:"win",give:"prot",n:1,to:"self"}],flavor:"보호받지 못할 업무, 속임과 압박, 선을 넘은 쟁의. 세 봉인이 한 장에 닫힌다."},
+  {id:"protected-work",name:"보호받는 업무",cost:2,emotion:1,dice:[{type:"방어",min:4,max:7},{type:"타격",min:3,max:5}],text:"[합 승리] 다음 막 보호 1.",rarity:"SR",floorId:"criminal-law",subject:"형법",sourceGuest:"business-boss",
+    fx:[{on:"win",give:"prot",n:1,to:"self"}],flavor:"계약이 만료되어도, 형사법을 어기지 않은 업무라면 지켜 준다."},
+  {id:"deceit-and-pressure",name:"속임과 압박의 이중주",cost:2,emotion:1,dice:[{type:"참격",min:3,max:6},{type:"관통",min:3,max:5}],text:"[적중] 다음 막 허약 1.",rarity:"SR",floorId:"criminal-law",subject:"형법",sourceGuest:"business-boss",
+    fx:[{on:"hit",give:"feeble",n:1}],flavor:"속여서 판단을 그르치는 것과 눌러서 자유를 제압하는 것, 두 줄은 다르다."},
+  {id:"justified-threshold",name:"정당성의 문턱",cost:1,emotion:0,dice:[{type:"타격",min:3,max:6}],text:"[적중] 다음 막 무방비 1.",rarity:"R",floorId:"criminal-law",subject:"형법",sourceGuest:"business-boss",
+    fx:[{on:"hit",give:"frag",n:1}],flavor:"목적과 절차, 문턱 하나만 넘어도 쟁의는 죄가 된다."}
 ];
 
 /* look: 3D 복장(선택, docs/ui.md 9절). 장서복은 옷만 바꾼다 — 사서 얼굴·머리·다리는 그대로.
@@ -641,9 +645,7 @@ const KEY_PAGES = [
   {id:"protection-coat",name:"보호가치의 장서복",text:"보호받을 업무만 입는다. 최대 체력 +10.",perk:"hp10",coat:8,look:{top:"Knight",cloth:"#7f93aa",body:"#4a5a6a",hide:["hat","cape"],props:[{name:"gear",bone:"back",scale:0.45,pos:[0.3,0.4,-0.2]}]}},
   {id:"bid-coat",name:"공정한 입찰의 장서복",text:"공정을 해치지 않으면 죄가 되지 않는다. 접대 시작 빛 +1.",perk:"light",coat:9,look:{top:"Mage",cloth:"#8a6ab8",body:"#5a4a7a",hide:["cape"],props:[{name:"chain",bone:"back",scale:0.45,pos:[0.3,0.4,-0.2]}]}},
   {id:"deception-coat",name:"위계와 위력의 장서복",text:"속임과 압박을 가려낸다. 감정 단계 1로 시작.",perk:"emotion",coat:10,look:{top:"Rogue",cloth:"#3a9a96",body:"#2a6a68",hide:["hat"],props:[{name:"mirror",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}},
-  {id:"dispute-coat",name:"쟁의 현장의 장서복",text:"정당성의 선을 가려낸다. 흐트러짐 피해 +10%.",perk:"stagger10",coat:11,look:{top:"Barbarian",cloth:"#b0583a",body:"#6a3a28",hide:["hat","cape"],props:[{name:"banner",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}},
-  /* 전설(L) 장서복: 업무방해죄 보스 책에서만. perk "legend" = 시작 빛 +1 · 감정 단계 1로 시작 · 최대 체력 +10. 무대에서 금빛 오라(js/stage/stage.js attachAura) */
-  {id:"obstruction-robe",name:"업무방해죄 대법정의 법복",text:"세 갈래를 모두 읽은 자의 옷. 접대 시작 빛 +1, 감정 단계 1로 시작, 최대 체력 +10.",perk:"legend",rarity:"L",coat:12,look:{top:"Mage",cloth:"#ffd35a",body:"#c99a2e",hide:["hat","cape"],show:["Mage_Cape"],props:[{name:"scales",bone:"back",scale:0.4,pos:[0.28,0.42,-0.22]}]}}
+  {id:"dispute-coat",name:"쟁의 현장의 장서복",text:"정당성의 선을 가려낸다. 흐트러짐 피해 +10%.",perk:"stagger10",coat:11,look:{top:"Barbarian",cloth:"#b0583a",body:"#6a3a28",hide:["hat","cape"],props:[{name:"banner",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}}
 ];
 
 /* 책 소각 풀 — 모든 비기본 책장/핵심 책장은 최소 한 손님의 책에서 나온다 (acqAudit가 검사) */
@@ -664,7 +666,7 @@ const BOOK_POOLS = {
   "credit-bid":[{k:"page",id:"payment-ability",w:10},{k:"page",id:"password-lock",w:10},{k:"page",id:"bid-collusion",w:6},{k:"key",id:"bid-coat",w:4}],
   "business-means":[{k:"page",id:"false-paperwork",w:10},{k:"page",id:"screening-gap",w:10},{k:"page",id:"pressure-intensity",w:6},{k:"key",id:"deception-coat",w:4}],
   "business-dispute":[{k:"page",id:"ballot-pause",w:10},{k:"page",id:"mediation-filing",w:10},{k:"page",id:"closed-gate",w:6},{k:"key",id:"dispute-coat",w:4}],
-  "business-boss":[{k:"page",id:"obstruction-verdict",w:10},{k:"page",id:"three-seals",w:10},{k:"key",id:"obstruction-robe",w:8}]
+  "business-boss":[{k:"page",id:"three-seals",w:4},{k:"page",id:"protected-work",w:10},{k:"page",id:"deceit-and-pressure",w:10},{k:"page",id:"justified-threshold",w:8}]
 };
 const BOOK_RULES = { recallOne:0.65, firstClear:1, pityGuarantee:2, newMul:3, dupMul:0.5, burnDraws:1 };
 const DECK_MAX_COPIES = 2;

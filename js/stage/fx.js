@@ -296,5 +296,5 @@ function legendSeals(fx, pos, color = LEGEND_GOLD) {
     mat.opacity = k < 0.7 ? 0.9 : 0.9 * (1 - (k - 0.7) / 0.3); if (L) L.intensity = (0.5 + pop * 6) * (1 - pop * 0.7);
   }, () => { geo.dispose(); core.geometry.dispose(); mat.dispose(); L && L.release(); });
 }
-export const LEGEND_FX = { "obstruction-verdict": legendVerdict, "three-seals": legendSeals };
+export const LEGEND_FX = { "three-seals": legendSeals };   /* 새 전설 책장은 여기에 전용 연출을 등록(없으면 legendVerdict) */
 export function legendFx(fx, cardId, pos) { (LEGEND_FX[cardId] || legendVerdict)(fx, pos); }

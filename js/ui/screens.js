@@ -1,4 +1,5 @@
 /* 평면 화면 3개(층 고르기·손님 고르기·결과). 각 함수는 root 를 채우고 이벤트를 붙인다. 규칙은 Game, 이동은 nav 콜백. */
+import { sfx } from "./sfx.js";
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const G = () => window.Game;
 const coverUrl = g => G().data.bookCoverSrc(g);
@@ -18,7 +19,7 @@ function bossCard(g, ready) {
   const B = G().boss, open = B.open(g.id), parts = B.parts(g.id), n = parts.filter(p => p.maxed).length, isDone = done(g), m = g._m || { stars: 0 };
   const sub = open ? `${gotDots(g.id)}${isDone ? "책이 됨 · 회상" : "합쳐진 책 · 보스"}`
     : `<span class="got" aria-label="책 ${n}/${parts.length} 완성">${parts.map(p => p.maxed ? "●" : "○").join("")}</span> · ${esc(parts.filter(p => !p.maxed).map(p => p.concept.replace(/^업무방해죄(와|의)\s*/, "")).join("·"))} 책을 다 모으면 열림`;
-  return `<button type="button" class="guest-card boss${open ? "" : " locked"}${isDone ? " done" : ""}" data-guest="${g.id}"${ready && open ? "" : " disabled"}>
+  return `<button type="button" class="guest-card boss${open ? "" : " locked"}${isDone ? " done" : ""}" data-guest="${g.id}">
     <img class="cover" src="${coverUrl(g)}" alt="" width="44" height="56" loading="lazy">
     <span class="boss-tag">${open ? "보스" : "봉인"}</span>
     <span class="txt"><span class="nm">${esc(open ? g.concept : (g.boss.title || "") + " · 봉인된 책")}${m.stars ? ` <span class="stars" aria-label="숙달 ${m.stars}">${starsTxt(m.stars)}</span>` : ""}</span><span class="sub">${sub}</span></span>
@@ -44,24 +45,66 @@ export function renderFloors(root, nav) {
 }
 
 /* ---------- 손님 고르기 ---------- */
-export function renderGuests(root, floorId, nav) {
+/* 손님을 누르면 바로 시작하지 않고 손님 정보 탭(적 무리·문항·내성·보상)을 먼저 연다(2026-12-02 큐 양). 거기서 [접대 시작].
+   보스의 하위 손님은 목록에서 빠지고, 보스 정보 탭 아래 "서랍"에 모여 거기서 고르면 그 손님 정보 탭이 열린다. */
+const TIER_X = t => (G().data.TIER || {})[t];
+const rchip = (type, tier) => `<span class="rchip" data-t="${tier}">${type} <b>×${TIER_X(tier)}</b><i>${tier}</i></span>`;
+const guestById = id => G().data.GUEST_BY[id];
+export function renderGuests(root, floorId, nav, openId) {
   const D = G().data, f = D.FLOORS.find(x => x.id === floorId), st = D.floorStage(floorId), ready = G().deck.ready();
   root.dataset.screen = "guests"; root.style.setProperty("--accent", st.accent);
-  /* 다시 찾아온 손님을 앞으로(그 안에서는 원래 순서) */
-  const gs = guestsOf(floorId).map((g, i) => ({ g, i, m: masteryOf(g.id) })).sort((a, b) => (b.m.dueNow - a.m.dueNow) || a.i - b.i).map(x => Object.assign(x.g, { _m: x.m }));
-  root.innerHTML = `
-    <header class="lobby-head"><button id="btn-back" type="button" aria-label="층으로">←</button><div><h1>${esc(f.name)}</h1><p>${esc(f.subject)}</p></div></header>
-    ${ready ? "" : `<p class="notice">책장이 ${D.DECK_MIN}장 이상 있어야 접대할 수 있어</p>`}
-    <div class="guest-grid">${gs.map(g => { const b = G().books.shown(g.id), isDone = done(g);
-      if (g.boss) return bossCard(g, ready);
-      const merged = G().boss && (() => { const bo = G().boss.of(g.id); return bo && G().boss.open(bo.id); })();
-      return `<button type="button" class="guest-card${isDone ? " done" : ""}${g._m.stars ? " starred" : ""}${merged ? " merged" : ""}" data-guest="${g.id}"${ready ? "" : " disabled"}>
-        <img class="cover" src="${coverUrl(g)}" alt="" width="44" height="56" loading="lazy">
-        ${g._m.dueNow ? `<span class="revisit">다시 찾아옴</span>` : ""}
-        <span class="txt"><span class="nm">${esc(g.concept)}${g._m.stars ? ` <span class="stars" aria-label="숙달 ${g._m.stars}">${starsTxt(g._m.stars)}</span>` : ""}</span><span class="sub">${merged ? `<span class="got">보스 책으로 합쳐짐</span> · ` : gotDots(g.id)}${isDone ? "책이 됨 · 회상" : "새 손님"}</span></span>
-        ${b ? `<span class="books num">${b}<small>권</small></span>` : ""}</button>`; }).join("")}</div>`;
-  root.querySelector("#btn-back").addEventListener("click", () => nav.floors());
-  root.querySelector(".guest-grid").addEventListener("click", e => { const c = e.target.closest(".guest-card"); if (c && !c.disabled) nav.battle(c.dataset.guest); });
+  /* 다시 찾아온 손님을 앞으로(그 안에서는 원래 순서). 보스의 하위 손님은 목록에서 뺀다 */
+  const gs = guestsOf(floorId).filter(g => !(G().boss && G().boss.of(g.id))).map((g, i) => ({ g, i, m: masteryOf(g.id) })).sort((a, b) => (b.m.dueNow - a.m.dueNow) || a.i - b.i).map(x => Object.assign(x.g, { _m: x.m }));
+  let view = openId && guestById(openId) ? { id: openId, from: null } : null;
+  const head = back => `<header class="lobby-head"><button id="btn-back" type="button" aria-label="${back}">←</button><div><h1>${esc(f.name)}</h1><p>${esc(f.subject)}</p></div></header>`;
+
+  function drawList() {
+    root.innerHTML = `${head("층으로")}
+      ${ready ? "" : `<p class="notice">책장이 ${D.DECK_MIN}장 이상 있어야 접대할 수 있어</p>`}
+      <div class="guest-grid">${gs.map(g => g.boss ? bossCard(g, ready) : guestCard(g, ready)).join("")}</div>`;
+    root.querySelector("#btn-back").addEventListener("click", () => nav.floors());
+    root.querySelector(".guest-grid").addEventListener("click", e => { const c = e.target.closest(".guest-card"); if (c) { view = { id: c.dataset.guest, from: null }; sfx.tap(); draw(); } });
+  }
+  function guestCard(g, ready) {
+    const b = G().books.shown(g.id), isDone = done(g);
+    return `<button type="button" class="guest-card${isDone ? " done" : ""}${g._m.stars ? " starred" : ""}" data-guest="${g.id}">
+      <img class="cover" src="${coverUrl(g)}" alt="" width="44" height="56" loading="lazy">
+      ${g._m.dueNow ? `<span class="revisit">다시 찾아옴</span>` : ""}
+      <span class="txt"><span class="nm">${esc(g.concept)}${g._m.stars ? ` <span class="stars" aria-label="숙달 ${g._m.stars}">${starsTxt(g._m.stars)}</span>` : ""}</span><span class="sub">${gotDots(g.id)}${isDone ? "책이 됨 · 회상" : "새 손님"}</span></span>
+      ${b ? `<span class="books num">${b}<small>권</small></span>` : ""}</button>`;
+  }
+  /* 정보 탭 */
+  function drawDetail() {
+    const g = guestById(view.id), I = G().guestInfo(view.id), m = masteryOf(g.id), isDone = done(g), isBoss = !!g.boss;
+    const open = !isBoss || G().boss.open(g.id), pool = (() => { try { return G().books.pool(g.id) || []; } catch (e) { return []; } })();
+    const poolTx = pool.map(e => { const own = e.count >= e.cap, P = e.k === "page" ? D.PAGE_BY[e.id] : D.KEY_BY[e.id], leg = P && P.rarity === "L";
+      return `<span class="pl${own ? " own" : e.count > 0 ? " half" : ""}${leg ? " legend" : ""}">${own ? "●" : e.count > 0 ? "◐" : "○"} ${esc(P ? P.name : e.id)}</span>`; }).join("");
+    const parts = isBoss ? G().boss.parts(g.id) : [];
+    root.innerHTML = `${head(view.from ? "보스로" : "손님 목록으로")}
+      <div class="guest-detail${isBoss ? " boss" : ""}">
+        <div class="gd-top"><img class="cover" src="${coverUrl(g)}" alt="" width="54" height="69">
+          <div class="gd-title"><h2>${esc(g.concept)}${m.stars ? ` <span class="stars" aria-label="숙달 ${m.stars}">${starsTxt(m.stars)}</span>` : ""}</h2>
+            <p class="sub">${esc(g.subject)}${I.sourceNote ? " · " + esc(I.sourceNote) : ""}</p>
+            <p class="chips"><span>문항 <b class="num">${I.questions}</b></span><span>핵심 <b class="num">${I.keyQuestions}</b></span><span>적 <b class="num">${I.enemies.length}</b>명</span>${isBoss ? `<span class="bossflag">보스</span>` : ""}${isDone ? `<span>책이 됨</span>` : ""}</p></div></div>
+        <div class="gd-scroll">
+          <section><h3>내성 <small>체력 피해 배율 · 흐트러지면 모두 치명</small></h3><div class="rrow">${Object.entries(I.resist.hp).map(([t, k]) => rchip(t, k)).join("")}</div></section>
+          <section><h3>적 무리</h3><ul class="foes">${I.enemies.map(e => `<li${e.leader ? ' class="lead"' : ""}><b>${esc(e.name)}</b>${e.leader ? `<em>우두머리</em>` : ""}<span>${esc(e.topic || "")} · ${e.questions}문항</span></li>`).join("")}</ul>${I.big ? `<p class="mini">큰 공격 ★ 「${esc(I.big)}」</p>` : ""}</section>
+          ${isBoss ? `<section class="drawer"><h3>합쳐진 책 <small>${open ? "이전 손님도 다시 접대할 수 있어" : "모두 모으면 보스가 열려"}</small></h3>
+            ${parts.map(p => { const pg = guestById(p.id), pm = masteryOf(p.id);
+              return `<button type="button" class="drawer-row${p.maxed ? " maxed" : ""}" data-part="${p.id}"><img src="${coverUrl(pg)}" alt="" width="22" height="28"><span class="nm">${esc(pg.concept)}${pm.stars ? ` <span class="stars">${starsTxt(pm.stars)}</span>` : ""}</span><span class="st">${p.maxed ? "책 완성" : gotDots(p.id).replace(/ · $/, "")}</span></button>`; }).join("")}</section>` : ""}
+          <section><h3>보상 <small>책을 소각하면 이 중 하나</small></h3><p class="pool-tx">${poolTx || "—"}</p>${I.gifts ? `<p class="mini">에고 기프트 ${I.gifts}종이 나올 수 있어</p>` : isBoss ? `<p class="mini">하위 손님들의 에고 기프트가 각자 원래 확률로 나와</p>` : ""}</section>
+          <p class="expl">${esc(I.explanation)}</p>
+        </div>
+        <div class="gd-acts"><button type="button" id="btn-deck">덱 편성</button>
+          <button type="button" id="btn-go" class="primary"${ready && open ? "" : " disabled"}>${!open ? "하위 손님 책을 모두 모으면 열려" : isDone ? "회상 시작" : "접대 시작"}</button></div>
+      </div>`;
+    root.querySelector("#btn-back").addEventListener("click", () => { view = view.from ? { id: view.from, from: null } : null; draw(); });
+    root.querySelector("#btn-go").addEventListener("click", () => nav.battle(view.id));
+    root.querySelector("#btn-deck").addEventListener("click", () => nav.library("deck"));
+    root.querySelectorAll(".drawer-row").forEach(r => r.addEventListener("click", () => { view = { id: r.dataset.part, from: view.id }; draw(); }));
+  }
+  function draw() { view ? drawDetail() : drawList(); }
+  draw();
 }
 
 /* ---------- 결과 (80% 이상 불투명한 검은 화면) ---------- */

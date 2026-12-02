@@ -25,7 +25,7 @@ ok(!(await p.$("#nav-drawer.open")),"서랍 밖을 누르면 닫힘");
 await openNav(); await p.click('.nav-item[data-go="floors"]'); await p.waitForSelector('#ui[data-screen="floors"]');
 await p.click('.floor-card[data-floor="memory"]'); await p.waitForSelector('#ui[data-screen="guests"]');
 ok(!!(await p.$("#nav-bm")),"손님 화면에도 서랍 버튼");
-await p.click('.guest-card[data-guest="pomodoro"]'); await p.waitForSelector('#ui[data-screen="battle"]');
+await p.click('.guest-card[data-guest="pomodoro"]'); await p.waitForSelector("#btn-go"); await p.click("#btn-go"); await p.waitForSelector('#ui[data-screen="battle"]');
 ok(!(await p.$("#nav-bm"))&&!(await p.$("#btn-set")),"전투 화면엔 서랍·설정 없음");
 /* ---------- Task 2: 책 탭 ---------- */
 const lib=async(tab)=>{ await home(); await openNav(); await p.click('.nav-item[data-go="library"]'); await p.waitForSelector('#ui[data-screen="library"]'); if(tab){ await p.click(`.lib-tab[data-tab="${tab}"]`); await p.waitForSelector(`.lib-tab[data-tab="${tab}"].on`); } };
@@ -55,7 +55,8 @@ ok(!!(await p.$("#deck-count.warn")),"6장 미만이면 경고");
 await p.click('.chip[data-f="type"][data-v="방어"]'); const types=await p.$$eval("#deck-pool .pool-card",e=>e.map(x=>x.dataset.types));
 ok(types.length>0&&types.every(t=>t.includes("방어")),"종류 필터",{n:types.length});
 await openNav(); await p.click('.nav-item[data-go="floors"]'); await p.click('.floor-card[data-floor="memory"]'); await p.waitForSelector('#ui[data-screen="guests"]');
-ok(await p.$eval('.guest-card[data-guest="pomodoro"]',e=>e.disabled),"덱 5장이면 접대 버튼 막힘");
+await p.click('.guest-card[data-guest="pomodoro"]'); await p.waitForSelector("#btn-go");
+ok(await p.$eval("#btn-go",e=>e.disabled),"덱 5장이면 [접대 시작] 막힘");
 await p.evaluate(()=>{ __studyGame.setDeckPages(Game.deck.owned().slice(0,8)); });
 /* ---------- Task 4: 사서·기프트 ---------- */
 await p.evaluate(()=>{ const s=__studyGame.save; s.unlockedKeyIds=["novice","reading-room"]; __studyGame.libs.sync(s); Game.persist(); });

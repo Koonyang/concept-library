@@ -47,7 +47,7 @@ const r=await p.evaluate(()=>{
   out.moonPhase=G.moon.state.phase; G.moon.skipReplay(); out.moonDone=G.moon.state.phase; out.moonSave=G.save.moon;
   return out;
 });
-ok(r.data.join()==="4,17,56,13,48","데이터 개수 (층 4·손님 17·책장 56·핵심 책장 13·기프트 48)",r.data);
+ok(r.data.join()==="4,17,58,12,48","데이터 개수 (층 4·손님 17·책장 58·핵심 책장 12·기프트 48)",r.data);
 ok(r.cover==="assets/books/book-7.webp","책 표지 경로 (guest.book)",r.cover);
 ok(r.begin&&r.phase0==="question"&&r.q&&r.early===null,"접대 시작: 1막 문제 단계, 문제 전에는 개막 안 됨",r);
 ok(r.outcome==="win"&&r.scenes>0,"정답만 내면 이긴다",{o:r.outcome,s:r.scenes});
@@ -162,19 +162,18 @@ await p.evaluate(()=>localStorage.clear()); await p.goto(BASE); await p.waitForF
     for(const p of P) for(const e of G.data.BOOK_POOLS[p]){ if(p==="business-dispute"&&e.k==="key") continue; if(e.k==="page"){ s.pageCounts={...(s.pageCounts||{}),[e.id]:2}; if(!s.unlockedPageIds.includes(e.id)) s.unlockedPageIds.push(e.id); } else s.unlockedKeyIds.push(e.id); }
     s.bookCounts={...s.bookCounts,"business-dispute":2,"business-value":1}; o.stillLocked=!G.boss.open("business-boss");
     const br=G.books.burn("business-dispute",1); o.merged=(br.merged||[]).map(m=>m.id).join(); o.open=G.boss.open("business-boss"); o.partBooks=[G.books.count("business-dispute"),G.books.count("business-value")];
-    o.bossPool=G.data.BOOK_POOLS["business-boss"].map(e=>((e.k==="page"?G.data.PAGE_BY[e.id]:G.data.KEY_BY[e.id])||{}).rarity).join();
+    o.bossPool=G.data.BOOK_POOLS["business-boss"].map(e=>e.k+":"+((e.k==="page"?G.data.PAGE_BY[e.id]:G.data.KEY_BY[e.id])||{}).rarity).join();
     /* 이기면 하위 손님 3곳의 기프트를 각각 굴린다(사서 1명 → 3번) */
     const st=G.battle.begin("business-boss"); o.begin=st.ok; let n=0;
     __studyGame.battleApi.mb.outcome="win"; o.win=G.battle.outcome;   /* 승리 정산만 본다 */
     const res=G.battle.settle(); o.giftLib=(G.battle.reception&&G.battle.reception.droppedGift||[]).length;
     G.battle.leave();
-    /* 전설 장서복: 빛 +1 · 감정 1 · 체력 +10 */
-    s.unlockedKeyIds.push("obstruction-robe"); const L=__studyGame.libs; G.libs.equipKey("obstruction-robe");
-    o.perk={hp:__studyGame.gifts.withKeyMods({},s).hp};
+    o.info=G.guestInfo("business-boss"); o.infoPart=G.guestInfo("business-dispute");
     return o; });
   ok(r.parts==="business-value,business-means,business-dispute"&&r.locked&&r.beginLocked===false&&r.next!=="business-boss","보스: 하위 손님 책을 다 모으기 전엔 잠김(접대·다음 손님에서 빠짐)",r);
   ok(r.stillLocked&&r.merged==="business-boss"&&r.open&&r.partBooks.join()==="0,0","보스: 마지막 소각으로 책이 합쳐져 열리고 하위 손님 책은 0권",r);
-  ok(r.bossPool==="L,L,L","보스 책에서는 전설(L)만",r);
+  { const L=r.bossPool.split(",").filter(x=>x.endsWith(":L")).length; ok(L===1&&!/key:/.test(r.bossPool)&&r.bossPool.split(",").length>=3,"보스 책: 전설(L)은 책장 1장뿐, 장서복 없음, 나머지는 준수한 등급 책장",r.bossPool); }
+  ok(r.info&&r.info.enemies.length===3&&r.info.questions===27&&r.info.boss&&["참격","관통","타격"].every(t=>r.info.resist.hp[t])&&r.infoPart.enemies.length===3,"Game.guestInfo: 적 무리·문항 수·내성",r.info);
   ok(r.begin&&r.win==="win"&&r.giftLib===3,"보스를 이기면 하위 손님 3곳의 기프트를 각각 굴림(사서 1명 → 3번)",r);
-  ok(r.perk.hp===10,"전설 장서복: 최대 체력 +10",r); }
+ }
 console.log("fails",fails); await b.close(); server.close(); process.exit(fails?1:0);

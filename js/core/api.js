@@ -99,6 +99,16 @@ function burnBooks(gid,times){
   persist();
   return {ok:true,n,cards,merged};
 }
+/* 손님 정보 탭(2026-12-02 큐 양: 선택하면 바로 시작하지 않고 정보를 먼저): 적 무리·문항 수·내성(체력 저항 배율)·큰 공격 */
+function guestInfo(gid){
+  const g=GUEST_BY[gid]; if(!g) return null;
+  const kit=guestCombat(g), cap=mbEnemyCap(g), en=(g.enemies||[]), ks=keyQsOf(g);
+  return {id:g.id,concept:g.concept,subject:g.subject,sourceNote:g.sourceNote||"",explanation:g.explanation,
+    questions:(g.questions||[]).length+ks.length,keyQuestions:ks.length,
+    enemies:en.slice(0,cap).map(e=>({key:e.key,name:e.name,topic:e.topic,leader:!!e.leader,questions:(e.q||[]).length})),enemyTotal:en.length,
+    resist:{hp:Object.fromEntries(ATK_TYPES.map(t=>[t,(kit.resist.hp&&kit.resist.hp[t])||"보통"])),st:Object.fromEntries(ATK_TYPES.map(t=>[t,(kit.resist.st&&kit.resist.st[t])||"보통"]))},
+    big:kit.big?kit.big.name:"",gifts:EGO_GIFTS.filter(x=>x.guestId===g.id).length,boss:!!g.boss};
+}
 function heldBooks(){ return WEAK_POINTS.filter(g=>shownBookCount(save,g.id)>0); }
 
 /* ---------- 덱 편성 ---------- */
@@ -153,6 +163,7 @@ const Game={
   data:{FLOORS,WEAK_POINTS,GUEST_BY,COMBAT_PAGES,PAGE_BY,KEY_PAGES,KEY_BY,EGO_GIFTS,EGO_BY,KEY_QUESTIONS,BOOK_POOLS,COSMETIC_ITEMS,
     floorStage,DECK_MIN,DECK_MAX,DECK_MAX_COPIES,HAND_MAX,PARTY_MAX,TIER,TIER_ORDER,ATK_TYPES,BOOK_COVER_N,bookCoverIndex,bookCoverSrc},
   mastery:gid=>masteryOf(gid),
+  guestInfo,
   boss:{open:gid=>bossOpen(save,gid),of:gid=>bossOf(gid),parts:gid=>bossParts(GUEST_BY[gid]).map(id=>({id,concept:(GUEST_BY[id]||{}).concept,maxed:bookMaxed(save,id)}))},   /* {stars 0~3, due, dueNow} 손님 숙달 별·다시 찾아옴 */
   battle:{
     combo:()=>mb?(mb.combo||0):0,   /* 연속 정답 콤보 */

@@ -25,7 +25,12 @@ await p.waitForSelector('#ui[data-screen="guests"]');
 const nGuests=await p.$$eval(".guest-card",e=>e.length);
 ok(nGuests===6,"범죄학 층 손님 6명",{nGuests});
 ok(await p.evaluate(()=>window.__app.stage.debug.mood)==="lamp","범죄학 층 → 등불 무대");
-await p.click('.guest-card[data-guest="beccaria"]');
+/* 2026-12-02: 손님을 누르면 바로 시작하지 않고 정보 탭(적 무리·문항·내성·보상) → [접대 시작] */
+await p.click('.guest-card[data-guest="beccaria"]'); await p.waitForSelector(".guest-detail");
+{ const d=await p.evaluate(()=>{ const t=document.querySelector(".guest-detail"); return {txt:t.textContent, foes:t.querySelectorAll(".foes li").length, chips:[...t.querySelectorAll(".rchip")].length, battle:document.querySelector('#ui[data-screen="battle"]')!==null, go:document.getElementById("btn-go").textContent}; });
+  ok(!d.battle&&d.foes===Game.guestInfo("beccaria").enemies.length&&d.chips===3&&/문항/.test(d.txt)&&/내성/.test(d.txt)&&/접대 시작/.test(d.go),"손님 선택 → 정보 탭(적 무리·내성 3종·문항), 아직 전투 아님",{foes:d.foes,chips:d.chips,go:d.go}); }
+await p.click("#btn-back"); await p.waitForSelector(".guest-grid"); await p.click('.guest-card[data-guest="beccaria"]'); await p.waitForSelector("#btn-go");
+await p.click("#btn-go");
 await p.waitForSelector('#ui[data-screen="battle"]');
 /* 전투: 정답 → 배정 → 개막 반복 (길게 눌러 연출 건너뛰기) */
 let scenes=0;
@@ -84,6 +89,18 @@ ok(errs.length===0,"오류 없음",errs);
     const c=document.querySelector('.guest-card[data-guest="beccaria"]'), sub=c.querySelector(".sub").textContent, dots=c.querySelector(".got");
     return {sub, dots:dots?dots.textContent:"", n:Game.books.pool("beccaria").length, owned:Game.books.pool("beccaria").filter(e=>e.count>0).length}; });
   ok(!/약함/.test(r.sub)&&r.dots.length===r.n&&(r.dots.match(/●/g)||[]).length===r.owned&&r.owned>=1,"손님 카드: 얻을 수 있는 책장 수만큼 ●/○, 난이도 표기 없음",r); }
+/* 2026-12-02 보스 서랍: 하위 손님은 목록에서 빠지고 보스 정보 탭 서랍에서 골라 접대한다. 잠긴 보스는 [접대] 대신 안내 */
+{ await p.goto(BASE); await p.waitForFunction(()=>window.__app,null,{timeout:30000});
+  await p.evaluate(()=>window.__app.nav.floor("criminal-law")); await p.waitForSelector(".guest-grid");
+  const l=await p.evaluate(()=>({ids:[...document.querySelectorAll(".guest-card")].map(c=>c.dataset.guest)}));
+  ok(l.ids.includes("business-boss")&&!["business-value","business-means","business-dispute"].some(x=>l.ids.includes(x))&&l.ids.includes("credit-bid"),"형법의 층 목록: 하위 손님 3명은 빠지고 보스만(신용훼손 손님은 그대로)",l);
+  await p.click('.guest-card[data-guest="business-boss"]'); await p.waitForSelector(".guest-detail.boss");
+  const d=await p.evaluate(()=>({rows:[...document.querySelectorAll(".drawer-row")].map(r=>r.dataset.part), go:document.getElementById("btn-go").disabled, txt:document.getElementById("btn-go").textContent}));
+  ok(d.rows.join()==="business-value,business-means,business-dispute"&&d.go&&/열려/.test(d.txt),"보스 정보 탭: 서랍에 하위 손님 3명, 잠겨 있으면 접대 버튼 막힘",d);
+  await p.click('.drawer-row[data-part="business-dispute"]'); await p.waitForSelector("#btn-go");
+  const q=await p.evaluate(()=>({t:document.querySelector(".gd-title h2").textContent, go:document.getElementById("btn-go").disabled}));
+  ok(/쟁의/.test(q.t)&&!q.go,"서랍에서 하위 손님을 누르면 그 손님 정보 탭 → 접대 시작 가능",q);
+  await p.click("#btn-back"); await p.waitForSelector(".guest-detail.boss"); ok(true,"하위 손님 정보 탭 ← 보스로 돌아감"); }
 /* 2026-12-01 설정 → 저장 옮기기(화면 안에서, 팝업 없이): 내보내기 코드를 다른 기기(빈 저장)에서 가져오면 이어진다 */
 { await p.goto(BASE); await p.waitForFunction(()=>window.__app,null,{timeout:30000});
   const code=await p.evaluate(async()=>{ Game.save.conqueredIds=["beccaria","marker-y"]; Game.persist(); document.getElementById("btn-set").click(); await new Promise(r=>setTimeout(r,100));

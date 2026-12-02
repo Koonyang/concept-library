@@ -103,7 +103,8 @@ for (const g of guests) {
   if (!pool || !pool.length) bad(W, "BOOK_POOLS 없음");
   else {
     pool.forEach(e => { if (!["page", "key"].includes(e.k)) bad(W, `풀 항목 k "${e.k}"`); if (!(e.w > 0)) bad(W, `풀 ${e.id} 가중치 w`); });
-    if (!pool.some(e => e.k === "key")) bad(W, "풀에 장서복(k:\"key\")이 없음");
+    if (!g.boss && !pool.some(e => e.k === "key")) bad(W, "풀에 장서복(k:\"key\")이 없음");
+    if (g.boss) { const L = pool.filter(e => e.k === "page" && (D.COMBAT_PAGES.find(p => p.id === e.id) || {}).rarity === "L").length; if (L !== 1) bad(W, `보스 풀의 전설(L) 책장은 정확히 1장 (지금 ${L})`); if (pool.some(e => e.k === "key")) warn(W, "보스 풀에 장서복 — 전설은 장서복 또는 책장 둘 중 하나만"); }
   }
   for (const p of D.COMBAT_PAGES.filter(p => p.sourceGuest === g.id)) {
     const P = `${W} 책장 ${p.id}`;
@@ -112,7 +113,7 @@ for (const g of guests) {
     if (!(p.cost >= 0) || !Array.isArray(p.dice) || !p.dice.length) bad(P, "cost·dice 확인");
     (p.dice || []).forEach(d => { if (!DIE.includes(d.type)) bad(P, `주사위 type "${d.type}"`); if (!(d.min >= 1 && d.max >= d.min)) bad(P, `주사위 ${d.min}~${d.max}`); });
     if (!["N", "R", "SR", "SSR", "L"].includes(p.rarity)) warn(P, `rarity "${p.rarity}"`);
-    if ((p.rarity === "L") !== !!g.boss) warn(P, p.rarity === "L" ? "전설(L) 책장은 보스 책에서만" : "보스 책에는 전설(L) 책장만");
+    if (p.rarity === "L" && !g.boss) warn(P, "전설(L) 책장은 보스 책에서만");
   }
   for (const e of (pool || []).filter(e => e.k === "key")) {
     const k = D.KEY_PAGES.find(k => k.id === e.id); if (!k) continue;
