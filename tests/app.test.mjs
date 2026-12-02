@@ -27,8 +27,8 @@ ok(nGuests===6,"범죄학 층 손님 6명",{nGuests});
 ok(await p.evaluate(()=>window.__app.stage.debug.mood)==="lamp","범죄학 층 → 등불 무대");
 /* 2026-12-02: 손님을 누르면 바로 시작하지 않고 정보 탭(적 무리·문항·내성·보상) → [접대 시작] */
 await p.click('.guest-card[data-guest="beccaria"]'); await p.waitForSelector(".guest-detail");
-{ const d=await p.evaluate(()=>{ const t=document.querySelector(".guest-detail"); return {txt:t.textContent, foes:t.querySelectorAll(".foes li").length, chips:[...t.querySelectorAll(".rchip")].length, battle:document.querySelector('#ui[data-screen="battle"]')!==null, go:document.getElementById("btn-go").textContent}; });
-  ok(!d.battle&&d.foes===Game.guestInfo("beccaria").enemies.length&&d.chips===3&&/문항/.test(d.txt)&&/내성/.test(d.txt)&&/접대 시작/.test(d.go),"손님 선택 → 정보 탭(적 무리·내성 3종·문항), 아직 전투 아님",{foes:d.foes,chips:d.chips,go:d.go}); }
+{ const d=await p.evaluate(()=>{ const t=document.querySelector(".guest-detail"); return {n:Game.guestInfo("beccaria").enemies.length, txt:t.textContent, foes:t.querySelectorAll(".foes li").length, chips:[...t.querySelectorAll(".rchip")].length, battle:document.querySelector('#ui[data-screen="battle"]')!==null, go:document.getElementById("btn-go").textContent}; });
+  ok(!d.battle&&d.foes===d.n&&d.chips===3&&/문항/.test(d.txt)&&/내성/.test(d.txt)&&/접대 시작/.test(d.go),"손님 선택 → 정보 탭(적 무리·내성 3종·문항), 아직 전투 아님",{foes:d.foes,chips:d.chips,go:d.go}); }
 await p.click("#btn-back"); await p.waitForSelector(".guest-grid"); await p.click('.guest-card[data-guest="beccaria"]'); await p.waitForSelector("#btn-go");
 await p.click("#btn-go");
 await p.waitForSelector('#ui[data-screen="battle"]');
