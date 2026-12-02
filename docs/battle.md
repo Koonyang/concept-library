@@ -11,7 +11,7 @@
 | 정답 흐트러짐 배율 | 정답이면 사서→적 흐트러짐 피해 ×1.25(핵심 ×1.75). 적→사서는 ×1. 1:1·다대다 같음 | `COMBAT.correctStagger`, `COMBAT.keyCorrectStagger`, `resolveScene`(stMul) |
 | 적 최대 3명 | 기본 `MB.ENEMY_MAX`=3. `guest.enemyMax`(1~5) 또는 `guest.manyEnemies===true`(→`MB.maxEnemies` 5)만 예외. 넘치면 우두머리는 남기고 나머지를 앞에서부터. 빠진 적의 문제는 남은 적에게 | `mbEnemyCap`, `mbCreate` |
 | 기믹 추가 유닛(예정) | 분신·소환은 `gimmick.extraUnits`, 각 유닛 `parentId`(본체 id)로 연결. 상태판은 본체 줄에만 표기 | `mbParentId`, `mbGimmickExtras`, `mbIsExtraUnit`, `mbExtrasOf` |
-| 문제 순서 | 처음엔 모든 문제를 한 번씩(살아 있는 적의 문제 먼저, 죽은 적의 문제는 산 적이 대신 냄) → 그다음 틀린 문제부터(틀린 순서) → 나머지 순환. 바로 앞 막과 같은 문제 반복 없음 | `mbNextQid`, `mbQOwner`, `mbPickQuestion`, `mb.qs` |
+| 문제 순서 | 처음엔 모든 문제를 한 번씩(살아 있는 적의 문제 먼저·그 안에서는 무작위(2026-12-02), 죽은 적의 문제는 산 적이 대신 냄) → 그다음 틀린 문제부터(틀린 순서) → 나머지 순환. 바로 앞 막과 같은 문제 반복 없음. 일반 객관식 보기는 매번 섞고 `alt`(바꿔 쓴 판)가 있으면 하나를 고름(`docs/content.md` 5절) | `mbNextQid`, `mbQOwner`, `mbPickQuestion`, `mbPrepQ`, `mbQVariant`, `mb.qs` |
 | 오답 막 벌점 | 다대다 전용. 오답 막에 사서가 받는 피해 체력 ×`MB.WRONG.hp`(2.3), 흐트러짐 ×`MB.WRONG.st`(2). `COMBAT.pct` 는 건드리지 않음 | `MB.WRONG`, `resolveScene`(pTaken) |
 | 레벨 없음 | 사서 레벨·경험치 제거. 성장은 책장·핵심 책장(장서복)·기프트만. 1:1 사서 HP 100·흐트러짐 26 고정(+기프트·장서복) | `COMBAT.playerStartHp`, `COMBAT.playerStagger`, `playerStaggerMax`, `effectiveMaxHp` |
 | PACE 꺼짐 | 판 길이 보정 hold(우두머리 버팀)·drain(양쪽 체력 감소)는 따로 켜는 스위치, 둘 다 기본 `false`. 밸런스는 HP만으로 | `MB.PACE`, `mbPaceHold`, `mbPaceDrain` |
@@ -158,6 +158,10 @@
 - 키 `SAVE_KEY` = `"concept-library-game-v1"`(바꾸지 않음), 기본값 `defaultSave`, 불러오기 `loadSave`, 쓰기 `persist`.
 - `saveV: 2` — 사서 레벨 제거. `loadSave` 가 예전 `level`, `xp`, `exp`, `maxHp` 를 **변환 없이 삭제**하고 `saveV=2`. 다른 진행(정복, 책, 기프트, 장서복 등)은 그대로.
 - 그 밖의 버전 필드: `acqV`(책 획득, `migrateAcq`), `libV`(사서별 기프트, `migrateLibrarians`/`sanitizeLibrarians`). 다대다 끄기 `multiBattle:false`.
+- **플레이 기록 `playLog`**(2026-12-02): 접대 한 판 = 한 줄, 최근 `PLAYLOG_MAX`(300)판. `battleSettle` 이 승·패를, `battleLeave` 가 도중에 나간 판(문제를 하나라도 푼 판)을 `mbPlayRecord` 로 적는다.
+  한 줄 = `{v:1, at, end, g:손님, r:"win"|"lose"|"quit", re:재방문, sc:막 수, n:사서 수, hp:사서 남은 체력 %, ehp:적 남은 체력 %, a:[[문제id, 정답, 핵심, 바꾼판], …](낸 순서), p:{책장id:쓴 횟수}, deck:[[사서별 덱]], ms:[숙달 전,후], gift}`.
+  쓴 책장은 막 풀기 시작(`mbResolveBegin`)에 배치된 책장으로 센다. 화면: 설정 → [플레이 기록] → 복사(`Game.exportPlayLog()`, `Game.playLog()`).
+  분석: 복사한 글을 파일로 저장 → `npm run playlog -- <파일>`(`tools/playlog/report.mjs`: 손님별 승률·막 수·정답률, 많이 틀린 문제, 책장 사용, 실제 정답률로 시뮬과 견주는 명령 `ACC=… GUESTS=… npm run sim`).
 
 ## 6. 밸런스 기준과 최신 시뮬 결과
 기준(큐 양): 정답률 70% 사서 혼자(기프트 없음) 승률 약 75~90%, (문제 20개 이상 고난이도 손님은 60~75%, 2026-12-02), 정답률 30% 혼자 ≤36%, 사서 셋 + 기프트 보통 30% ≤36%(2026-11-25 35→36)·70% 이김, 막 수 ≈ 손님 문제 수.

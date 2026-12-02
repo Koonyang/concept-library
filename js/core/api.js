@@ -45,6 +45,7 @@ function battleSettle(){
     rec.droppedGift=drops;
   }
   save.hp=effectiveMaxHp(save);
+  mbPlayRecord(won?"win":"lose",{ms:[mastery.before,mastery.after],gift:drops.filter(d=>d&&!d.dup&&d.item).length});
   persist();
   rec.settled=true;
   rec.result={won,guestId:guest.id,isRecall:!!rec.isRecall,bookGain:won?(rec.bookGain||0):0,books:shownBookCount(save,guest.id),
@@ -52,7 +53,7 @@ function battleSettle(){
     correct:rec.sessionCorrect||0,total:rec.sessionTotal||0,explanation:guest.explanation,mastery,revisit};
   return rec.result;
 }
-function battleLeave(){ mb=null; reception=null; }
+function battleLeave(){ if(mb&&!mb.outcome&&mb.trace&&mb.trace.ans.length){ mbPlayRecord("quit"); persist(); } mb=null; reception=null; }
 /* 다음에 싸울 손님(같은 층에서 아직 책이 안 된 손님 → 아무 층) */
 function nextGuestAfter(guestId){
   const cur=GUEST_BY[guestId], open=x=>!save.conqueredIds.includes(x.id)&&bossOpen(save,x.id);
@@ -180,7 +181,7 @@ const Game={
   libs:{list:()=>libsList(save),pick:pickLibrarian,toggleParty,equipKey,equipGift,unlockedCount:()=>libUnlockedCount(save),nextAt:()=>libNextAt(save),
     keyOf:id=>libsKeyOf(save,id),giftTotals:id=>giftTotals(save,id),activeSets:id=>activeSets(save,id),bonusLabel},
   moon:MoonCore, moonBonus:()=>moonBonus(save,todaySeoul()),
-  checkShort, setAudio, persist, exportSave, importSave,
+  checkShort, setAudio, persist, exportSave, importSave, exportPlayLog, playLog:()=>(save.playLog||[]).slice(),
   reset(){ save=defaultSave(); ensureDecks(save); persist(); return save; }
 };
 window.Game=Game;
@@ -215,7 +216,7 @@ window.__studyGame={
     startScene(){ mbStartScene(); return mb.battle; }, relink:()=>mbRelink(), isClash:(u,i)=>mbIsClash(u,i),
     setRng(fn){ if(mb) mb.rng=fn; }, setNow, get reception(){ return reception; }, giftRate:(gid,isRecall)=>moonAdjustedRate(!!isRecall,{active:false},masteryOf(gid).dueNow), nextScene(){ if(!mb||mb.outcome) return null; mbStartScene(); return mb.battle; },
     setEnemyTarget(eid,k,target){ const X=mb.x[eid]; X.orig[k]=target?{unit:target.unit,die:target.die}:null; mbRelink(); },
-    hand:(uid)=>mb.x[uid].handIds, cardOf:(cid)=>mb.cards[cid]||PAGE_BY[cid]||null, internals:()=>mb.x, get mb(){ return mb; },
+    hand:(uid)=>mb.x[uid].handIds, cardOf:(cid)=>mb.cards[cid]||PAGE_BY[cid]||null, internals:()=>mb.x, prepQ:(q,isKey)=>mbPrepQ(q,!!isKey), get mb(){ return mb; },
     get outcome(){ return mb&&mb.outcome; }, get current(){ return mb&&mb.cur; },
     cardInfo:(cid,uid)=>mbCardInfo(cid,uid), settle:()=>battleSettle(),
     enemyStats, hooks:MB_HOOKS, ENEMY_STATS, MB, libMods, libStartLight, libStartEmotion, libLightRegen, libDeckIds

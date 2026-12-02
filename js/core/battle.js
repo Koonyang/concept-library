@@ -215,7 +215,7 @@ function mbCreate(guestId,o){
       light:0,maxLight:0,emotion:0,status:[],dice:[],leader:!!S.leader,body:enemyBody(guest,e),form:enemyForm(guest,e,S),model:(e&&typeof e.model==="string")?e.model:null,expr:"idle"});   /* model: 겉모습만(무대 js/stage/monsters.js), 규칙은 안 씀 */
     x[id]={cu:mkUnit(S.maxHp,S.maxStagger,S.resist),S,e,pageIdx:0,qIdx:Math.floor(rng()*Math.max(1,(e.q||[]).length)),diePages:[],orig:[]};
   });
-  const m={pace:{Q:mbQuestionCount(guest),minScene:Math.ceil(MB.PACE.minRatio*mbQuestionCount(guest)),held:0,drains:0,last:null},droppedEnemies:dropped,guestId,guest,isRecall:save.conqueredIds.includes(guest.id),combo:0,rng,x,qpool:mbQuestionPool(guest),bonus:0,cur:null,log:[],events:[],
+  const m={pace:{Q:mbQuestionCount(guest),minScene:Math.ceil(MB.PACE.minRatio*mbQuestionCount(guest)),held:0,drains:0,last:null},droppedEnemies:dropped,guestId,guest,isRecall:save.conqueredIds.includes(guest.id),combo:0,rng,trace:{at:Date.now(),ans:[],pages:{}},x,qpool:mbQuestionPool(guest),bonus:0,cur:null,log:[],events:[],
     seq:0,outcome:null,cards:{},battle:{scene:0,phase:"question",question:{fromUnit:null,id:null,answered:false,correct:null},units}};
   for(const u of units) if(u.side==="ally"){ x[u.id].log=m.log; }
   return m;
@@ -275,11 +275,27 @@ function mbStartScene(){
   B.phase="question";
   mbEmit("onSceneStart",{scene:B.scene});
 }
-function mbPrepQ(q){
-  if(!mb.isRecall||q.type!=="mc") return {...q,options:q.options?q.options.slice():undefined};
-  const sh=shuffle(q.options.map((o,i)=>({o,i})));
-  return {...q,options:sh.map(v=>v.o),correctIndex:sh.findIndex(v=>v.i===q.correctIndex)};
+/* 막 문제 꾸리기 (2026-12-02 큐 양: 다회차에도 같은 문제를 덜 겪게)
+   - 바꿔 쓴 판 q.alt=[{prompt, options?, correctIndex?, answer?, accept?}, …] 이 있으면 원래 판과 함께 그중 하나를 고른다(id·채점 기록은 같은 문제).
+   - 일반 객관식은 매번 보기를 섞는다. 핵심 문제는 전처럼 재방문 접대에서만. q.fixed===true 면 섞지 않는다(보기 순서에 뜻이 있을 때) */
+function mbQVariant(q,rng){
+  const alts=Array.isArray(q.alt)?q.alt.filter(a=>a&&typeof a==="object"):[];
+  if(!alts.length) return q;
+  const k=Math.floor((rng||Math.random)()*(alts.length+1));
+  if(!k) return {...q,variant:0};
+  const a=alts[k-1], v={...q,...a,id:q.id,type:a.type||q.type,variant:k};
+  if(v.type==="ox") v.options=["O","X"];
+  if(a.answer!=null&&!a.accept) v.accept=[];   /* 단답 정답을 바꾼 판은 원래 판의 다른 표기를 물려받지 않는다 */
+  return v;
 }
+function mbPrepQ(q,isKey){
+  const v=mbQVariant(q,mb.rng);
+  const mix=v.type==="mc"&&!v.fixed&&Array.isArray(v.options)&&(isKey?mb.isRecall:true);
+  if(!mix) return {...v,options:v.options?v.options.slice():undefined};
+  const sh=shuffleWith(v.options.map((o,i)=>({o,i})),mb.rng);
+  return {...v,options:sh.map(x=>x.o),correctIndex:sh.findIndex(x=>x.i===v.correctIndex)};
+}
+function shuffleWith(arr,rng){ const a=arr.slice(), r=rng||Math.random; for(let i=a.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 /* 막 문제 순서 (반복 없음):
    1) 손님의 모든 문제(qpool)를 한 번씩 — 살아 있는 적이 맡은 안 낸 문제를 우선(그 적이 출제),
       살아 있는 적의 몫이 다 떨어지면 쓰러진 적·주인 없는 문제를 살아 있는 적이 대신 출제.
@@ -292,8 +308,9 @@ function mbNextQid(live){
   const unasked=all.filter(id=>!Q.asked.includes(id));
   if(unasked.length){
     const own=[]; for(const u of live) for(const id of (mb.x[u.id].e.q||[])) if(unasked.includes(id)&&!own.some(o=>o.id===id)) own.push({id,u});
-    if(own.length){ const o=own[Math.floor(mb.rng()*own.length)]; const mine=(mb.x[o.u.id].e.q||[]).filter(id=>unasked.includes(id)); return {qid:mine[0],u:o.u}; }
-    return {qid:unasked[0],u:null};
+    /* 2026-12-02: 같은 적의 문제끼리도 순서를 섞는다(예전엔 그 적의 첫 문제부터 고정) */
+    if(own.length){ const o=own[Math.floor(mb.rng()*own.length)]; const mine=(mb.x[o.u.id].e.q||[]).filter(id=>unasked.includes(id)); return {qid:mine[Math.floor(mb.rng()*mine.length)],u:o.u}; }
+    return {qid:unasked[Math.floor(mb.rng()*unasked.length)],u:null};
   }
   if(!Q.round.length){
     const wrong=Q.asked.filter(id=>Q.last[id]===false).sort((a,b)=>(Q.wrongAt[a]||0)-(Q.wrongAt[b]||0));
@@ -312,7 +329,7 @@ function mbPickQuestion(){
     if(!mb.qs.asked.includes(qid)) mb.qs.asked.push(qid);
     mb.qs.prev=qid; mb.qs.n++;
   } else { u=live[Math.floor(mb.rng()*live.length)]; const qs=mb.guest.questions||[]; mb.qFallback=((mb.qFallback||0)+1); const q=qs[mb.qFallback%qs.length]; entry={q,isKey:false}; qid=q&&q.id||null; }
-  mb.cur={q:mbPrepQ(entry.q),isKey:!!entry.isKey};
+  mb.cur={q:mbPrepQ(entry.q,!!entry.isKey),isKey:!!entry.isKey};
   B.question={fromUnit:u.id,id:qid,answered:false,correct:null};
 }
 function mbCharge(u,n){
@@ -350,6 +367,7 @@ function mbAnswer(correct){
   correct=!!correct; const rec=reception, guest=mb.guest;
   B.question.answered=true; B.question.correct=correct; mb.combo=correct?(mb.combo||0)+1:0;   /* 연속 정답 콤보 */
   if(mb.qs&&B.question.id!=null){ mb.qs.last[B.question.id]=correct; if(!correct) mb.qs.wrongAt[B.question.id]=mb.qs.n; }
+  if(mb.trace) mb.trace.ans.push([B.question.id,correct?1:0,mb.cur&&mb.cur.isKey?1:0,mb.cur&&mb.cur.q&&mb.cur.q.variant||0]);   /* 플레이 기록 */
   if(rec){ rec.sessionTotal=(rec.sessionTotal||0)+1; if(correct) rec.sessionCorrect=(rec.sessionCorrect||0)+1; }
   const rst=ensureRecall(guest.id); rst.total++; if(correct) rst.correct++;
   const ps=save.conceptStats[guest.id]||{correct:0,total:0};
@@ -507,6 +525,7 @@ function mbDiceOf(u,i){ return u.side==="ally"?PAGE_BY[u.dice[i].card].dice:mb.x
 function mbResolveBegin(){
   const B=mb&&mb.battle; if(!B||B.phase!=="assign") return null;
   B.phase="resolve";
+  if(mb.trace) for(const u of mbLive("ally")) for(const d of u.dice) if(d.card) mb.trace.pages[d.card]=(mb.trace.pages[d.card]||0)+1;   /* 플레이 기록: 쓴 책장 */
   const acts=[];
   for(const u of B.units){ if(u.hp<=0||mb.x[u.id].cu.stag>0) continue; u.dice.forEach((d,i)=>{ if(d.card&&!mbIsCounter(u,i)) acts.push({u,i,d}); }); }
   acts.sort((a,b)=>b.d.speed-a.d.speed||(a.u.side===b.u.side?0:a.u.side==="ally"?-1:1)||a.u.slot-b.u.slot||a.i-b.i);
@@ -650,6 +669,15 @@ function mbResolve(){
   const R=mbResolveBegin(); if(!R) return null;
   while(mbResolveNext(R));
   return mbResolveEnd(R);
+}
+/* 플레이 기록 한 줄 만들기(접대가 끝나거나 도중에 나갈 때) */
+function mbPlayRecord(r,extra){
+  if(!mb||!mb.trace||mb.trace.logged) return null;
+  const pct=(us)=>{ const m=us.reduce((t,u)=>t+(u.maxHp||0),0); return m?Math.round(100*us.reduce((t,u)=>t+Math.max(0,u.hp),0)/m):0; };
+  const al=mbSide("ally"), en=mbSide("enemy");
+  const rec={v:1,at:mb.trace.at,end:Date.now(),g:mb.guestId,r,re:mb.isRecall?1:0,sc:mb.battle.scene||0,n:al.length,hp:pct(al),ehp:pct(en),
+    a:mb.trace.ans.slice(),p:{...mb.trace.pages},deck:al.map(u=>{ try{ return libDeckIds(u.libId).slice().sort(); }catch(e){ return []; } }),...(extra||{})};
+  mb.trace.logged=true; logPlay(rec); return rec;
 }
 function mbFinish(){
   const rec=reception, guest=mb.guest; if(!rec) return;

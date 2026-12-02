@@ -11,6 +11,7 @@
      fx:<참격|관통|타격|방어|회피>         그 종류 로우폴리 타격 이펙트를 첫 적 몸에 멈춰 세운 모습(가로만)
      finisher                            최후의 일격 충격파가 퍼지는 순간(가로만)
      transfer                            설정 → 저장 옮기기 칸(내보낸 코드 + 가져오기 확인 단계)
+     playlog                             설정 → 플레이 기록 칸(기록 2판을 넣고 [기록 복사하기]를 누른 뒤)
      guests                              손님 고르기(숙달 별·다시 찾아옴 칩)
      faces                               다섯 모델 얼굴 가까이(정면·비스듬히·옆), 실제 게임과 같은 입 메우기 적용
      deploy                              = floors library moon battle assign resolve (배포 전 확인용)
@@ -68,6 +69,12 @@ async function run(scene, w, h) {
         document.querySelector('[data-k="tx-copy"]').click(); await new Promise(r => setTimeout(r, 700));
         const out = document.getElementById("tx-out").value, ta = document.getElementById("tx-in"); ta.value = out; ta.dispatchEvent(new Event("input", { bubbles: true }));
         document.querySelector('[data-k="tx-import"]').click(); await new Promise(r => setTimeout(r, 500)); });
+    } else if (scene === "playlog") {   /* 설정 → 플레이 기록(가짜 기록 2판 → 복사 누른 뒤) */
+      await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
+      await p.evaluate(async () => { const s = __studyGame.save; s.playLog = [{ v: 1, at: Date.now(), g: "defamation-truth", r: "win", sc: 12, n: 1, hp: 60, ehp: 0, a: [["defamation-truth-q0", 1, 0, 0]], p: {} }, { v: 1, at: Date.now(), g: "insult", r: "quit", sc: 3, n: 1, hp: 80, ehp: 70, a: [], p: {} }];
+        document.getElementById("btn-set").click(); await new Promise(r => setTimeout(r, 100));
+        [...document.querySelectorAll(".set-panel button")].find(b => b.dataset.k === "log").click(); await new Promise(r => setTimeout(r, 100));
+        document.querySelector('[data-k="log-copy"]').click(); await new Promise(r => setTimeout(r, 500)); });
     } else if (scene === "guests") {   /* 손님 고르기(범죄학의 층): 한 손님은 다시 찾아옴(★1), 한 손님은 ★2, 하나는 ★3 */
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
       await p.evaluate(FLOOR => { const s = Game.save, now = Date.now(); s.conqueredIds = ["beccaria", "bentham", "deterrence", "business-value"];

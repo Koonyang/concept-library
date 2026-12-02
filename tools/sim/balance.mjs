@@ -7,6 +7,7 @@
      CFG       [[기프트 수, 사서 수], ...] (기본 [[0,1],[0,2],[0,3],[4,3]]). 기프트 0=없음, 4=사서마다 4부위(보통), 8=8부위+세트 1개
      HPO       MB 덮어쓰기 JSON. MB.HP 키 + DICE / PACE / WRONG. 예) HPO='{"enemyHpPerQ":{"1":4.2,"2":4.2,"3":4.6},"allyParty":[1,1.3,1.6]}'
      GUESTS    손님 id 쉼표 목록 (기본 전부)
+     ACC       정답률 쉼표 목록 (기본 0.3,0.7,1). 플레이 기록과 견줄 때 큐 양의 실제 정답률을 넣는다(npm run playlog 이 알려 줌)
      OUT       원자료 JSON 저장 경로 (선택)
      DECK      사서 덱 덮어쓰기(책장 id 쉼표 목록, 같은 id 두 번 = 2장). 책장 세기 검수: 기본 6장 덱 vs 새 책장을 2장 넣은 덱의 승률 비교 (docs/battle.md 6절)
    표: 승률 / 평균 막 / 막÷문제 수 중앙값 / 막÷문제 수가 0.8~1.2 인 판 비율 / 60막 넘어 미결 비율 /
@@ -21,7 +22,8 @@ await new Promise(r=>server.listen(0,"127.0.0.1",r));
 const b=await launchBrowser(chromium,{args:["--no-sandbox"],headless:true});
 const p=await b.newPage(); p.on("pageerror",e=>console.log("ERR",String(e)));
 await p.goto("http://127.0.0.1:"+server.address().port+"/?multi=1");await p.waitForFunction(()=>window.__studyGame&&__studyGame.battleApi);
-const res=await p.evaluate(({N,HPO,CFG,GUESTS,DECK})=>{
+const ACC_LIST=process.env.ACC?process.env.ACC.split(",").map(Number):[.3,.7,1], ACC_SHOW=ACC_LIST.includes(0.7)?0.7:ACC_LIST[0];
+const res=await p.evaluate(({N,HPO,CFG,GUESTS,DECK,ACC})=>{
   const G=__studyGame, A=G.battleApi, s=G.save; if(HPO&&A.MB.HP) for(const k in HPO){ if(k==="DICE") Object.assign(A.MB.DICE,HPO[k]); else if(k==="PACE") Object.assign(A.MB.PACE,HPO[k]); else if(k==="WRONG") Object.assign(A.MB.WRONG,HPO[k]); else A.MB.HP[k]=HPO[k]; }
   function mul(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
   const KEYS=["novice","reading-room","midnight","archivist","classical-robe","panopticon-coat","truth-robe","pad8","pad9","pad10"];
@@ -67,7 +69,7 @@ const res=await p.evaluate(({N,HPO,CFG,GUESTS,DECK})=>{
   const m0w=gid=>G.data.WEAK_POINTS.find(g=>g.id===gid).weakness;
   const out=[]; const save0=JSON.stringify(s);
   const guests=GUESTS||G.data.WEAK_POINTS.map(g=>g.id);
-  for(const [lv,party] of (CFG||[[0,1],[0,2],[0,3],[4,3]])) for(const acc of [.3,.7,1]) {
+  for(const [lv,party] of (CFG||[[0,1],[0,2],[0,3],[4,3]])) for(const acc of (ACC||[.3,.7,1])) {
     for(const gid of guests){ const rng=mul(gid.length*7919+lv*31+Math.round(acc*100)); const R=[];
       for(let i=0;i<N;i++) R.push(battle(gid,acc,lv,party,rng));
       const H=R.flatMap(r=>r.hits).sort((a,b)=>a-b);
@@ -77,7 +79,7 @@ const res=await p.evaluate(({N,HPO,CFG,GUESTS,DECK})=>{
   }
   Object.assign(s,JSON.parse(save0));
   return out;
-},{N,HPO:process.env.HPO?JSON.parse(process.env.HPO):null,CFG:process.env.CFG?JSON.parse(process.env.CFG):null,GUESTS:process.env.GUESTS?process.env.GUESTS.split(","):null,DECK:process.env.DECK?process.env.DECK.split(","):null});
+},{N,HPO:process.env.HPO?JSON.parse(process.env.HPO):null,CFG:process.env.CFG?JSON.parse(process.env.CFG):null,GUESTS:process.env.GUESTS?process.env.GUESTS.split(","):null,DECK:process.env.DECK?process.env.DECK.split(","):null,ACC:process.env.ACC?process.env.ACC.split(",").map(Number):null});
 await b.close(); server.close();
 if(process.env.OUT) writeFileSync(process.env.OUT,JSON.stringify(res));
 const hitsRaw=res.map(x=>{ const h=x.hitsRaw; delete x.hitsRaw; return h; });
@@ -90,6 +92,6 @@ for(const [g,n,acc] of keys){ const sel=res.map((x,i)=>[x,i]).filter(([x])=>x.lv
   const H=sel.flatMap(([,i])=>hitsRaw[i]), fN=sel.reduce((t,[x])=>t+x.hit.fullN,0), fK=sel.reduce((t,[x])=>t+x.hit.fullK,0); allHits=allHits.concat(H); allFN+=fN; allFK+=fK;
   console.log(`| ${g} | ${n} | ${pct(acc)}% | ${pct(R.filter(x=>x[0]===1).length/R.length)} | ${(R.reduce((t,x)=>t+x[1],0)/R.length).toFixed(1)} | ${med(r).toFixed(2)} | ${pct(r.filter(x=>x>=.8&&x<=1.2).length/R.length)} | ${pct(R.filter(x=>x[0]===-1).length/R.length)} | ${pct(med(H))} | ${(fN?fK/fN*100:0).toFixed(1)} | ${(H.length/R.reduce((t,x)=>t+x[1],0)).toFixed(2)} |`); }
 console.log(`\n전체 한 방 중앙 ${pct(med(allHits))}% (사분위 ${pct(allHits.slice().sort((a,b)=>a-b)[allHits.length>>2]||0)}~${pct(allHits.slice().sort((a,b)=>a-b)[(allHits.length*3)>>2]||0)}%, ${allHits.length}방) · 꽉 찬 적 한 방 사망 ${(allFN?allFK/allFN*100:0).toFixed(1)}% (${allFK}/${allFN})`);
-console.log("\n정답률 70% 손님별 (중앙 막 / 문제 수 / 승률%)");
+console.log(`\n정답률 ${Math.round(ACC_SHOW*100)}% 손님별 (중앙 막 / 문제 수 / 승률%)`);
 for(const [g,n] of [...new Set(keys.map(k=>k[0]+","+k[1]))].map(s=>s.split(",").map(Number))){
-  console.log(`기프트 ${g} · 사서 ${n}: `+res.filter(x=>x.lv===g&&x.party===n&&x.acc===0.7).map(x=>`${x.gid} ${med(x.R.map(r=>r[1]))}/${x.R[0][2]} ${pct(x.R.filter(r=>r[0]===1).length/x.R.length)}%`).join(" · ")); }
+  console.log(`기프트 ${g} · 사서 ${n}: `+res.filter(x=>x.lv===g&&x.party===n&&x.acc===ACC_SHOW).map(x=>`${x.gid} ${med(x.R.map(r=>r[1]))}/${x.R[0][2]} ${pct(x.R.filter(r=>r[0]===1).length/x.R.length)}%`).join(" · ")); }

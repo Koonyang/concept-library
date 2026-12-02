@@ -36,7 +36,16 @@ const r=await p.evaluate(()=>{
   const st=G.battle.settle(); out.settle={won:st.won,bookGain:st.bookGain,books:st.books,total:st.total,correct:st.correct};
   out.settleTwice=G.battle.settle()===st;
   out.conq=G.save.conqueredIds.slice(); out.recall=G.save.recallStats.pomodoro;
+  { const L=G.playLog(); const r=L[L.length-1]; out.plog={n:L.length,g:r&&r.g,r:r&&r.r,a:r&&r.a.length,scenes,used:r?Object.values(r.p).reduce((t,x)=>t+x,0):0,deck:r&&Array.isArray(r.deck)&&r.deck[0].length>0}; }
   G.battle.leave(); out.left=G.battle.state===null;
+  /* 도중에 나가면 "quit" 으로 한 줄, 내보내기 JSON */
+  G.battle.begin("beccaria",{rng}); G.battle.answer(false); G.battle.leave(); { const L=G.playLog(); out.quit=L[L.length-1].r+":"+L[L.length-1].g+":"+L.length; const ex=JSON.parse(G.exportPlayLog()); out.exp=ex.kind+":"+ex.log.length; }
+  /* 문제 섞기(2026-12-02): 일반 객관식 보기가 섞이고 정답 위치를 따라감, 바꿔 쓴 판 alt 를 고름 */
+  { const A=__studyGame.battleApi; A.create("defamation-truth",{}); const prep=A.prepQ; const q=G.data.WEAK_POINTS.find(g=>g.id==="defamation-truth").questions.find(q=>q.type==="mc");
+    const pos=new Set(); let okAns=true, alts=new Set();
+    for(let i=0;i<60;i++){ const v=prep(q,false); pos.add(v.correctIndex); if(v.options[v.correctIndex]!==q.options[q.correctIndex]) okAns=false;
+      const w=prep({id:"t",type:"ox",prompt:"A",options:["O","X"],correctIndex:0,alt:[{prompt:"B",correctIndex:1}]},false); alts.add(w.prompt+w.correctIndex); }
+    out.shuffle={pos:pos.size,okAns,alts:[...alts].sort().join()}; G.battle.leave(); }
   out.next=(G.battle.nextGuest("pomodoro")||{}).id;
   out.burn=G.books.burn("pomodoro",1); out.burnNone=G.books.burn("pomodoro",1);
   const pc=out.burn.cards.find(c=>c.k==="page"); const pid=pc&&pc.id; out.burnKind=out.burn.cards.map(c=>c.k); out.owned=G.deck.owned().includes(pid);
@@ -55,6 +64,9 @@ ok(r.outcome==="win"&&r.scenes>0,"정답만 내면 이긴다",{o:r.outcome,s:r.s
 ok(r.settle.won&&r.settle.bookGain===1&&r.settle.books===1&&r.settle.total===r.scenes&&r.settleTwice,"승리 정산: 첫 승리 책 1권, 정답 수 기록, 두 번 불러도 한 번만",r.settle);
 ok(r.conq.includes("pomodoro")&&r.recall&&r.recall.wins===1&&r.left,"책이 된 손님·회상 기록 저장, 떠나면 전투 비움",{c:r.conq,rc:r.recall});
 ok(r.next&&r.next!=="pomodoro","다음 손님",r.next);
+ok(r.plog&&r.plog.g==="pomodoro"&&r.plog.r==="win"&&r.plog.a===r.plog.scenes&&r.plog.used>0&&r.plog.deck,"플레이 기록: 이긴 판 한 줄(문제 수 = 막 수, 쓴 책장, 덱)",r.plog);
+ok(/^quit:beccaria:/.test(r.quit)&&r.exp==="concept-library-playlog:"+r.quit.split(":")[2],"플레이 기록: 도중에 나간 판은 quit, 내보내기 JSON",{q:r.quit,e:r.exp});
+ok(r.shuffle&&r.shuffle.pos>=3&&r.shuffle.okAns&&r.shuffle.alts==="A0,B1","문제 섞기: 일반 객관식 보기 위치가 바뀌고 정답이 따라감, alt 판을 고름",r.shuffle);
 ok(!r.newRec.isNew||(r.newRec.inNew&&r.newRec.got&&r.newRec.seen),"처음 얻은 책장 → NEW 목록·획득 시각 기록, 본 뒤엔 NEW 에서 빠짐",r.newRec);
 ok(r.burn.ok&&r.burn.n===1&&r.burnNone.ok===false&&r.owned,"책 소각 → 책장 획득, 책이 없으면 소각 안 됨",r.burn);
 ok(r.deckAdd&&r.deckLen[1]===r.deckLen[0]+1,"얻은 책장을 덱에 넣기",r.deckLen);

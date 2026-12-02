@@ -75,6 +75,19 @@ for (const g of guests) {
     else if (q.type === "ox") { if (JSON.stringify(q.options) !== '["O","X"]') bad(Q, 'ox options는 ["O","X"]'); if (![0, 1].includes(q.correctIndex)) bad(Q, "ox correctIndex 0(O)|1(X)"); }
     else if (q.type === "short") { if (!q.answer) bad(Q, "short answer 없음"); else { if (!D.checkShort(q.answer, q)) bad(Q, "answer가 checkShort를 통과 못 함"); (q.accept || []).forEach(a => D.checkShort(a, q) || bad(Q, `accept "${a}" 통과 못 함`)); } }
     else bad(Q, `type "${q.type}" (mc|ox|short)`);
+    /* 바꿔 쓴 판(2026-12-02): 접대마다 원래 판과 함께 하나를 고른다 */
+    if (q.alt != null) {
+      if (!Array.isArray(q.alt)) bad(Q, "alt 는 배열");
+      else q.alt.forEach((a, k) => {
+        const A = `${Q} alt[${k}]`, t = a.type || q.type, v = { ...q, ...a, type: t };
+        if (!a.prompt && !a.options) bad(A, "prompt 나 options 중 하나는 바꿔야 함");
+        if (a.prompt && a.prompt === q.prompt && !a.options) warn(A, "prompt 가 원래 판과 같음");
+        if (t === "mc") { if (!Array.isArray(v.options) || v.options.length !== 4) bad(A, "mc 보기는 4개"); if (!(v.correctIndex >= 0 && v.correctIndex < (v.options || []).length)) bad(A, `correctIndex ${v.correctIndex}`); if (a.options && a.correctIndex == null) warn(A, "options 를 바꿨는데 correctIndex 를 안 적음(원래 값 사용)"); }
+        else if (t === "ox") { if (![0, 1].includes(v.correctIndex)) bad(A, "ox correctIndex 0(O)|1(X)"); if (a.correctIndex == null) warn(A, "ox 바꾼 판에 correctIndex 를 적어 둘 것"); }
+        else if (t === "short") { const sv = a.answer != null && !a.accept ? { ...v, accept: [] } : v; if (!sv.answer) bad(A, "short answer 없음"); else if (!D.checkShort(sv.answer, sv)) bad(A, "answer가 checkShort를 통과 못 함"); }
+        else bad(A, `type "${t}"`);
+      });
+    }
   }
   if (qs.length) { const ox = qs.filter(q => q.type === "ox"), o = ox.filter(q => q.correctIndex === 0).length; if (ox.length >= 4 && (o === 0 || o === ox.length)) warn(W, `O/X 정답이 한쪽으로만 몰림 (O ${o} / X ${ox.length - o})`); }
 

@@ -47,7 +47,8 @@ function paintSettings(open) {
   const main = `<button type="button" data-k="bgm" aria-pressed="${bgmOn()}">배경음 ${bgmOn() ? "켜짐" : "꺼짐"}</button>
     <button type="button" data-k="sfx" aria-pressed="${!G.save.sfxMuted}">효과음 ${G.save.sfxMuted ? "꺼짐" : "켜짐"}</button>
     <button type="button" data-k="land" aria-pressed="${landOn()}">가로 고정 ${landOn() ? "켜짐" : "꺼짐"}</button>
-    <button type="button" data-k="tx">저장 옮기기</button>`;
+    <button type="button" data-k="tx">저장 옮기기</button>
+    <button type="button" data-k="log">플레이 기록</button>`;
   const tx = `<p class="tx-note">저장을 다른 브라우저·앱으로 옮겨. 홈 화면 앱은 브라우저와 저장이 따로야.</p>
     <button type="button" data-k="tx-copy">① 이 저장 복사하기</button>
     ${txOut ? `<p class="tx-note">내 저장 코드(전체 복사해서 옮겨 붙이기)</p><textarea id="tx-out" readonly rows="2" spellcheck="false">${escH(txOut)}</textarea>` : ""}
@@ -55,7 +56,14 @@ function paintSettings(open) {
     <button type="button" data-k="tx-import">${txReady ? `정복 ${txReady.conquered}명 저장으로 덮어써. 한 번 더 누르면 적용` : "가져오기"}</button>
     ${txMsg ? `<p class="tx-msg">${escH(txMsg)}</p>` : ""}
     <button type="button" data-k="tx-back">← 설정</button>`;
-  setBtn.innerHTML = `<button id="btn-set" type="button" aria-expanded="${!!open}" aria-label="설정">설정</button>${open ? `<div class="set-panel${setMode === "tx" ? " tx" : ""}">${setMode === "tx" ? tx : main}</div>` : ""}`;
+  /* 플레이 기록(2026-12-02): 접대 기록을 복사해 Claude 에게 붙여넣으면 밸런스를 실제 플레이로 본다 */
+  const nLog = (G.playLog ? G.playLog() : []).length;
+  const lg = `<p class="tx-note">접대 ${nLog}판을 기록해 뒀어(최근 300판). 복사해서 Claude에게 붙여넣으면 밸런스를 맞출 때 써.</p>
+    <button type="button" data-k="log-copy">기록 복사하기</button>
+    ${txOut && setMode === "log" ? `<textarea id="tx-out" readonly rows="2" spellcheck="false">${escH(txOut)}</textarea>` : ""}
+    ${txMsg ? `<p class="tx-msg">${escH(txMsg)}</p>` : ""}
+    <button type="button" data-k="tx-back">← 설정</button>`;
+  setBtn.innerHTML = `<button id="btn-set" type="button" aria-expanded="${!!open}" aria-label="설정">설정</button>${open ? `<div class="set-panel${setMode !== "main" ? " tx" : ""}">${setMode === "tx" ? tx : setMode === "log" ? lg : main}</div>` : ""}`;
 }
 setBtn.addEventListener("input", e => { if (e.target.id !== "tx-in") return; txIn = e.target.value; txReady = null;
   const b = setBtn.querySelector('[data-k="tx-import"]'); if (b) b.textContent = "가져오기"; });
@@ -63,8 +71,12 @@ setBtn.addEventListener("click", async e => {
   const b = e.target.closest("button"); if (!b) return;
   if (b.id === "btn-set") { paintSettings(b.getAttribute("aria-expanded") !== "true"); return; }
   const k = b.dataset.k;
-  if (k === "tx") { setMode = "tx"; txMsg = ""; txReady = null; sfx.tap(); paintSettings(true); return; }
-  if (k === "tx-back") { setMode = "main"; sfx.tap(); paintSettings(true); return; }
+  if (k === "tx") { setMode = "tx"; txMsg = ""; txOut = ""; txReady = null; sfx.tap(); paintSettings(true); return; }
+  if (k === "log") { setMode = "log"; txMsg = ""; txOut = ""; sfx.tap(); paintSettings(true); return; }
+  if (k === "log-copy") { sfx.tap(); txOut = G.exportPlayLog();
+    try { await navigator.clipboard.writeText(txOut); txMsg = "복사했어. Claude에게 그대로 붙여넣어 줘"; } catch (er) { txMsg = "자동 복사가 안 돼. 아래 칸을 길게 눌러 전체 선택 → 복사해 줘"; }
+    paintSettings(true); return; }
+  if (k === "tx-back") { txOut = ""; setMode = "main"; sfx.tap(); paintSettings(true); return; }
   if (k === "tx-copy") { sfx.tap(); txOut = await G.exportSave();
     try { await navigator.clipboard.writeText(txOut); txMsg = "복사했어. 옮길 곳의 ② 칸에 붙여넣어 줘"; } catch (er) { txMsg = "자동 복사가 안 돼. 아래 칸을 길게 눌러 전체 선택 → 복사해 줘"; }
     paintSettings(true); return; }

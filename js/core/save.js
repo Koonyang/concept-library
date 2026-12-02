@@ -98,7 +98,8 @@ function defaultSave(){
     decks:[], activeDeckId:"deck-1",
     librarians:{[LIB_DEFAULT_ID]:mkLibrarian(LIB_DEFAULT_ID,"큐 양")}, activeLibrarianId:LIB_DEFAULT_ID, libV:2, party:[LIB_DEFAULT_ID],
     recallStats:{}, mastery:{}, bossMerged:{},
-    moon:null, moonChunk:0, moonShards:[]
+    moon:null, moonChunk:0, moonShards:[],
+    playLog:[]
   };
 }
 function loadSave(){
@@ -139,6 +140,7 @@ function loadSave(){
       if(!(s.moonLast&&typeof s.moonLast==="object")) delete s.moonLast;
       /* 서고의 편린: 단어 열쇠(문자열) 목록, 중복 없이 */
       s.moonShards=Array.isArray(r.moonShards)?[...new Set(r.moonShards.filter(x=>typeof x==="string"&&x))]:[];
+      s.playLog=Array.isArray(r.playLog)?r.playLog.filter(x=>x&&typeof x==="object"&&x.g).slice(-PLAYLOG_MAX):[];   /* 플레이 기록(2026-12-02) */
       return syncLibs(ensureDecks(s));
     }
   }catch(e){}
@@ -167,6 +169,12 @@ function sanitizeLibrarians(s){
   if(!s.librarians[s.activeLibrarianId]) s.activeLibrarianId=LIB_DEFAULT_ID;
   return s;
 }
+/* ---------- 플레이 기록 (2026-12-02): 접대 한 판 = 한 줄. 밸런스를 큐 양의 실제 플레이로 보려고 쌓는다.
+   {v:1, at, g:손님id, r:"win"|"lose"|"quit", re:재방문 0|1, sc:막 수, n:사서 수, hp:사서 남은 체력 %, ehp:적 남은 체력 %,
+    a:[[문제id, 정답1|0, 핵심1|0, 바꾼판 번호], …](낸 순서), p:{책장id:쓴 횟수}, ms:[숙달 전,후], gift:얻은 기프트 수, deck:[책장id…]} */
+const PLAYLOG_MAX=300;
+function logPlay(rec){ if(!rec||!rec.g) return; save.playLog=[...(save.playLog||[]),rec].slice(-PLAYLOG_MAX); }
+function exportPlayLog(){ return JSON.stringify({kind:"concept-library-playlog",v:1,exported:new Date().toISOString(),n:(save.playLog||[]).length,log:save.playLog||[]}); }
 let saveFrozen=false;   /* 저장을 가져온 뒤 새로고침 전까지, 메모리의 옛 저장이 가져온 저장을 덮어쓰지 않게 */
 function persist(){ if(saveFrozen) return; try{ syncLibs(save); }catch(e){} try{ localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }catch(e){} }
 

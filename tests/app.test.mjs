@@ -127,4 +127,16 @@ ok(errs.length===0,"오류 없음",errs);
   await p.waitForFunction(()=>window.__app,null,{timeout:30000});
   const after=await p.evaluate(()=>Game.save.conqueredIds.join());
   ok(!empty&&/한 번 더|덮어/.test(first)&&after==="beccaria,marker-y","저장 옮기기: 붙여넣고 두 번 눌러 가져오면 새 기기에서 이어짐",{empty,first,after}); }
+/* 2026-12-02 설정 → 플레이 기록: 복사 칸에 기록 JSON(판 수 그대로) */
+{ await p.goto(BASE); await p.waitForFunction(()=>window.__app,null,{timeout:30000});
+  const r=await p.evaluate(async()=>{ Game.save.playLog=[{v:1,at:1,g:"beccaria",r:"win",sc:5,n:1,hp:50,ehp:0,a:[],p:{}},{v:1,at:2,g:"pomodoro",r:"quit",sc:1,n:1,hp:90,ehp:90,a:[],p:{}}];
+    document.getElementById("btn-set").click(); await new Promise(r=>setTimeout(r,100));
+    [...document.querySelectorAll(".set-panel button")].find(b=>b.dataset.k==="log").click(); await new Promise(r=>setTimeout(r,100));
+    const note=document.querySelector(".set-panel .tx-note").textContent;
+    document.querySelector('[data-k="log-copy"]').click(); await new Promise(r=>setTimeout(r,500));
+    const t=document.getElementById("tx-out"); let n=-1; try{ n=JSON.parse(t.value).log.length; }catch(e){}
+    document.querySelector('[data-k="tx-back"]').click(); await new Promise(r=>setTimeout(r,100));
+    [...document.querySelectorAll(".set-panel button")].find(b=>b.dataset.k==="tx").click(); await new Promise(r=>setTimeout(r,100));
+    return {note,n,leak:!!document.getElementById("tx-out")}; });
+  ok(/2판/.test(r.note)&&r.n===2&&!r.leak,"플레이 기록: 판 수 표시, 복사 칸에 기록 JSON, 저장 옮기기 칸엔 안 남음",r); }
 console.log("fails",fails); await b.close(); server.close(); process.exit(fails?1:0);

@@ -10,6 +10,7 @@
     "sfx": "NODE_USE_ENV_PROXY=1 node tools/sfx/generate.mjs",
     "check:content": "node tools/content/check.mjs",
     "check:pages": "node tools/content/check.mjs --pages",
+    "playlog": "node tools/playlog/report.mjs",
     "assets:monsters": "node tools/assets/build-monsters.mjs"
   },
   "devDependencies": {
