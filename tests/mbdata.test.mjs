@@ -236,7 +236,8 @@ const bal=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi, C=G.engine.
         resolveTrack(m,H); if(!m.outcome) A.nextScene(); }
       R.push({win:m.outcome==="win",r:n/m.pace.Q}); }
     const rs=R.map(x=>x.r).sort((a,b)=>a-b); return {n:R.length,win:+(R.filter(x=>x.win).length/R.length).toFixed(2),med:+rs[rs.length>>1].toFixed(2),band:+(rs.filter(x=>x>=0.8&&x<=1.2).length/R.length).toFixed(2)}; }
-  out.sim70=run(0.7,7,HIT); out.sim30=run(0.3,3); out.simParty=A.mb.battle.units.filter(u=>u.side==="ally").length;
+  out.sim70=run(0.7,7,HIT); run(0.7,11,HIT); run(0.7,23,HIT);   /* 한 방 중앙값은 시드 셋을 합쳐 잰다: 값이 계단처럼 띄엄띄엄이라 시드 하나면 경계에서 흔들림(2026-12-02 큐 양) */
+  out.sim30=run(0.3,3); out.simParty=A.mb.battle.units.filter(u=>u.side==="ally").length;
   /* 사서 3명(레벨 없음), 기프트 보통 수준(사서마다 4부위 착용)·핵심 책장 장착, 정답률 30% — 오답 벌점으로 대부분 진다 */
   s.unlockedKeyIds=["novice","reading-room","midnight","archivist","classical-robe","panopticon-coat","truth-robe","pad8","pad9","pad10"]; G.libs.sync(s); G.libs.equipKey(s,"lib2","archivist"); G.libs.equipKey(s,"lib3","classical-robe");
   const GS={머리:"fading-ribbon",눈:"recall-lens",손:"sand-heart",발:"blind-spot-pin"}, gift0={};
@@ -251,7 +252,7 @@ const bal=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi, C=G.engine.
         resolveTrack(m,H); if(!m.outcome) A.nextScene(); }
       R.push(m.outcome==="win"); }
     return {n:R.length,win:+(R.filter(Boolean).length/R.length).toFixed(2)}; };
-    out.sim30x3=runL(0.3,31); out.sim70x3=runL(0.7,71,HIT); }
+    out.sim30x3=runL(0.3,31); out.sim70x3=runL(0.7,71,HIT); runL(0.7,73,HIT); runL(0.7,79,HIT); }
   { const r=HIT.r.slice().sort((a,b)=>a-b); out.hit={n:r.length,med:+r[r.length>>1].toFixed(3),q1:+r[r.length>>2].toFixed(3),q3:+r[(r.length*3)>>2].toFixed(3),fullN:HIT.fullN,fullK:HIT.fullK,oneShot:+(HIT.fullK/Math.max(1,HIT.fullN)).toFixed(3)}; }
   for(const id in gift0) G.gifts.libOf(s,id).gifts=JSON.parse(gift0[id]);
   if(party0.length) G.libs.setParty(s,party0);
