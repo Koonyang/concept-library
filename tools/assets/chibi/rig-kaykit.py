@@ -109,6 +109,8 @@ if HZ is not None:
 # 팔을 T 자세로 돌려 메시를 굽는다
 bpy.context.view_layer.objects.active = arm
 bpy.ops.object.mode_set(mode="POSE")
+for pb in arm.pose.bones: pb.matrix_basis = Matrix.Identity(4)   # KayKit 기본 자세(다리 벌림 등)가 메시에 구워지지 않게
+bpy.context.view_layer.update()
 for s, sx in (("l", 1), ("r", -1)):
     for n in ("upperarm", "lowerarm", "wrist", "hand"):
         pb = arm.pose.bones[n + "." + s]; bpy.context.view_layer.update()

@@ -1,6 +1,6 @@
-# 꼬마 사서 기본 몸(키 약 0.9, z 위, 정면 -y, T 자세) → GLB
+# 꼬마 사서 기본 몸(키 약 1.3, z 위, 정면 -y, T 자세) → GLB. 치수는 dims.py
 # 기준(2026-12-03 큐 양): 매끈한 장난감 피규어풍 — 구에 가까운 큰 머리, 크고 아래쪽에 놓인 눈(굵은 윗속눈썹 선·반짝임 둘),
-# 작은 코·입, 가는 몸통, 짧은 팔과 작은 손, 다리 조금 길게, 뭉툭한 발(신발이 덮음).
+# 작은 입, 통 같은 몸통(아래로 살짝 넓어짐)·짧은 목, 곧은 다리, 손목 구분 없는 젤리 팔, 뭉툭한 발(신발이 덮음).
 import bpy, bmesh, sys, math
 from mathutils import Vector
 OUT = sys.argv[sys.argv.index("--")+1]
@@ -16,48 +16,49 @@ def srgb(h):
 SKIN, WHITE, DARK, IRIS, IRIS2, BLUSH = (mat("skin", srgb("f8dfcf")), mat("eye_white", srgb("ffffff")), mat("line", srgb("2a1a1a")),
     mat("iris", srgb("6b3a22")), mat("iris_dark", srgb("2e1610")), mat("blush", srgb("f4b3a6")))
 
-# --- 몸: 스킨 모디파이어(관절 점 + 반지름) ---
-pts, rad, edges = [], [], []
-def add(p, r): pts.append(Vector(p)); rad.append(r); return len(pts) - 1
-ip = add((0, 0, 0.215), (0.082, 0.066)); ib = add((0, 0, 0.285), (0.074, 0.06)); ic = add((0, 0, 0.36), (0.078, 0.062)); inn = add((0, 0, 0.46), (0.032, 0.032))
-edges += [(ip, ib), (ib, ic), (ic, inn)]
-for s in (1, -1):
-    hj = add((0.046 * s, 0, 0.19), (0.05, 0.052)); kn = add((0.049 * s, 0, 0.115), (0.043, 0.045)); an = add((0.05 * s, 0, 0.06), (0.038, 0.04))
-    edges += [(ip, hj), (hj, kn), (kn, an)]
-    sh = add((0.07 * s, 0, 0.385), (0.05, 0.049)); el = add((0.15 * s, 0, 0.385), (0.047, 0.046)); wr = add((0.212 * s, 0, 0.385), (0.05, 0.049))   # 팔목은 굵게 — 둥근 손과 경계 없이 이어짐(2026-12-03 큐 양: 손끝은 구 모양 그대로)
-    edges += [(ic, sh), (sh, el), (el, wr)]
-me = bpy.data.meshes.new("body"); me.from_pydata([tuple(p) for p in pts], edges, []); body = bpy.data.objects.new("body", me); bpy.context.collection.objects.link(body)
-sk = body.modifiers.new("skin", "SKIN"); sk.use_smooth_shade = True
-for i, r in enumerate(rad): body.data.skin_vertices[0].data[i].radius = r
-body.data.skin_vertices[0].data[ip].use_root = True
-sub = body.modifiers.new("sub", "SUBSURF"); sub.levels = 2
-bpy.context.view_layer.objects.active = body; body.select_set(True)
-bpy.ops.object.modifier_apply(modifier="skin"); bpy.ops.object.modifier_apply(modifier="sub")
-body.data.materials.append(SKIN)
+# --- 몸: 거리장(SDF) 한 덩어리 — 통 같은 몸통(아래로 살짝 넓어짐), 짧은 목, 곧은 다리, 손목 구분 없는 젤리 팔 ---
+import os, numpy as np
+from skimage.measure import marching_cubes
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from dims import *
 def ell(c, r, name):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=16, radius=1, location=c)
     o = bpy.context.object; o.scale = r; bpy.ops.object.transform_apply(scale=True); o.name = name; return o
-for s_ in (1, -1):
-    # 팔 = 손과 하나인 젤리 같은 통(2026-12-03 큐 양: 손목 구분 없이, 끝만 장갑처럼 둥글게). 촘촘한 공을 이어 굵기가 매끈하게 변함
-    n = 30
-    for k in range(n + 1):
-        t = k / n; x = 0.07 + (0.248 - 0.07) * t
-        r = 0.041 + 0.004 * t * t                                               # 끝으로 갈수록 아주 조금 통통(손)
-        ell((x * s_, 0, 0.385 - 0.004 * t), (r, r * (0.94 - 0.06 * t), r), "hand")   # 손 쪽은 살짝 납작(앞뒤)
-    ell((0.052 * s_, -0.02, 0.04), (0.05, 0.08, 0.046), "foot")             # 뭉툭한 발(신발이 덮음)
-for o in [o for o in bpy.context.scene.objects if o.name.startswith(("hand", "foot"))]: o.select_set(True)
-body.select_set(True); bpy.context.view_layer.objects.active = body; bpy.ops.object.join()
-# 하나로 녹여 붙이기: 복셀 리메시 → 살짝 부드럽게(이음매 없음)
+H = 0.0055; LO = np.array([-0.5, -0.2, -0.02]); NX, NY, NZ = int(1.0 / H), int(0.4 / H), int(0.95 / H)
+X, Y, Z = np.meshgrid(LO[0] + H * np.arange(NX), LO[1] + H * np.arange(NY), LO[2] + H * np.arange(NZ), indexing="ij")
+def smin(a, b, k): h = np.clip(0.5 + 0.5 * (b - a) / k, 0, 1); return b * (1 - h) + a * h - k * h * (1 - h)
+def cone(a, b, ra, rb):   # 굵기가 변하는 캡슐
+    a, b = np.array(a), np.array(b); ba = b - a; L2 = ba.dot(ba)
+    t = np.clip(((X - a[0]) * ba[0] + (Y - a[1]) * ba[1] + (Z - a[2]) * ba[2]) / L2, 0, 1)
+    return np.sqrt((X - a[0] - t * ba[0]) ** 2 + (Y - a[1] - t * ba[1]) ** 2 + (Z - a[2] - t * ba[2]) ** 2) - (ra + (rb - ra) * t)
+def ellf(c, r):
+    px, py, pz = (X - c[0]) / r[0], (Y - c[1]) / r[1], (Z - c[2]) / r[2]
+    k0 = np.sqrt(px * px + py * py + pz * pz); k1 = np.sqrt((px / r[0]) ** 2 + (py / r[1]) ** 2 + (pz / r[2]) ** 2) + 1e-9
+    return k0 * (k0 - 1) / k1
+def trunk(z0, z1, w0, w1, d0, d1, rr):   # 둥근 모서리 통: 아래(z0) 폭 w0·두께 d0 → 위(z1) w1·d1
+    t = np.clip((Z - z0) / (z1 - z0), 0, 1); w = w0 + (w1 - w0) * t; d = d0 + (d1 - d0) * t
+    qx, qy, qz = np.abs(X) - w + rr, np.abs(Y) - d + rr, np.abs(Z - (z0 + z1) / 2) - (z1 - z0) / 2 + rr
+    return np.sqrt(np.maximum(qx, 0) ** 2 + np.maximum(qy, 0) ** 2 + np.maximum(qz, 0) ** 2) + np.minimum(np.maximum(np.maximum(qx, qy), qz), 0) - rr
+F = trunk(CROTCH - 0.02, SHOULDER, 0.128, 0.102, 0.088, 0.074, 0.055)
+F = smin(F, cone((0, 0, SHOULDER - 0.05), (0, 0, 0.855), 0.042, 0.038), 0.02)                       # 짧은 목
+for s in (1, -1):
+    F = smin(F, cone((LEG_X * s, 0, CROTCH + 0.02), (LEG_X * s, 0, 0.08), 0.058, 0.052), 0.03)    # 곧은 다리
+    F = smin(F, ellf((LEG_X * s, -0.024, 0.048), (0.062, 0.094, 0.054)), 0.02)                      # 뭉툭한 발(신발이 덮음)
+    # 팔 = 손과 하나인 젤리 같은 통(손목 구분 없음, 끝만 둥글게·살짝 통통)
+    F = smin(F, cone((0.07 * s, 0, ARM_Z + 0.01), (0.24 * s, 0, ARM_Z), 0.05, 0.046), 0.035)
+    F = smin(F, cone((0.24 * s, 0, ARM_Z), ((ARM_END - 0.049) * s, 0, ARM_Z - 0.004), 0.046, 0.049), 0.02)
+v, f, _, _ = marching_cubes(F, 0.0, spacing=(H, H, H)); v = v + LO
+me = bpy.data.meshes.new("body"); me.from_pydata([tuple(p) for p in v], [], [tuple(t) for t in f]); me.update()
+_b = bmesh.new(); _b.from_mesh(me); bmesh.ops.recalc_face_normals(_b, faces=_b.faces); _b.to_mesh(me); _b.free()
+body = bpy.data.objects.new("body", me); bpy.context.collection.objects.link(body); body.data.materials.append(SKIN)
 bpy.ops.object.select_all(action="DESELECT"); body.select_set(True); bpy.context.view_layer.objects.active = body
-rm = body.modifiers.new("rm", "REMESH"); rm.mode = "VOXEL"; rm.voxel_size = 0.0055; rm.use_smooth_shade = True
-bpy.ops.object.modifier_apply(modifier="rm")
-sm = body.modifiers.new("sm", "SMOOTH"); sm.factor = 0.6; sm.iterations = 6
-bpy.ops.object.modifier_apply(modifier="sm")
-dc = body.modifiers.new("dc", "DECIMATE"); dc.ratio = 0.4
-bpy.ops.object.modifier_apply(modifier="dc"); bpy.ops.object.shade_smooth()
+sm = body.modifiers.new("sm", "SMOOTH"); sm.factor = 0.5; sm.iterations = 3; bpy.ops.object.modifier_apply(modifier="sm")
+dc = body.modifiers.new("dc", "DECIMATE"); dc.ratio = min(1.0, 16000 / len(body.data.polygons)); bpy.ops.object.modifier_apply(modifier="dc")
+sm = body.modifiers.new("sm", "SMOOTH"); sm.factor = 0.5; sm.iterations = 2; bpy.ops.object.modifier_apply(modifier="sm")   # 줄인 뒤 가는 삼각형 다듬기(외곽선 긁힘 방지)
+bpy.ops.object.shade_smooth()
 for v in body.data.vertices:
     if v.co.z < 0.0: v.co.z = 0.0
 print("body tris", sum(len(p.vertices) - 2 for p in body.data.polygons))
+del X, Y, Z, F
 
 # --- 머리: 구에 가깝게, 볼만 살짝 통통 ---
 HC, HR = Vector((0, 0.004, 0.665)), Vector((0.212, 0.205, 0.205))
@@ -120,6 +121,10 @@ for s in (1, -1):
 mouth = [(0.011 * math.cos(math.pi * (1 + i / 12)), 0.529 + 0.006 * math.sin(math.pi * (1 + i / 12))) for i in range(13)]   # 작은 웃는 입(아래로 둥근 호)
 mouth += [(x, z + 0.003) for x, z in mouth[::-1]]
 plate("mouth", mouth, (0, 0.527), DARK, 0.002)
+# 머리·얼굴을 새 자리로(몸이 길어진 만큼 위로)
+for o in bpy.context.scene.objects:
+    if o.type == "MESH" and o != body:
+        for v in o.data.vertices: v.co.z += DZ
 # 하나로 합치기
 bpy.ops.object.select_all(action="SELECT"); bpy.context.view_layer.objects.active = body; bpy.ops.object.join()
 o = bpy.context.object; o.name = "Chibi"

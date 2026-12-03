@@ -1,4 +1,4 @@
-// 둥근 꼬마 사서(자작) 다시 만들기: Blender 파이썬 모듈(pip install bpy, Blender 5.x)로
+// 꼬마 사서(자작, 치수는 chibi/dims.py) 다시 만들기: Blender 파이썬 모듈(pip install bpy, Blender 5.x)로
 //   (필요: Blender 파이썬에 numpy·scikit-image — 머리카락 거리장)
 //   1) chibi/build.py  몸·얼굴   2) chibi/rig-kaykit.py  KayKit 뼈대(Rig_Medium)에 리깅
 //   3) chibi/hair.py  머리카락(HAIRS=이름,… 기본 사서 셋이 고른 것)   4) chibi/outfits.py  옷·모자·망토 → assets/models/characters/Chibi.glb

@@ -58,11 +58,14 @@ def new_obj(name, bm, role):
     for p in me.polygons: p.use_smooth = True
     return o
 
-def lathe(name, prof, role, seg=40, weights=None):
-    """회전체: prof = [(z, rx, ry), ...] 위에서 아래로. 위·아래는 뚫림"""
+def _sq(a, n):   # 초타원: n=2 원, 클수록 네모(몸통이 둥근 네모라서 허리띠·치마 위쪽을 맞춤)
+    c, s = math.cos(a), math.sin(a)
+    return math.copysign(abs(c) ** (2 / n), c), math.copysign(abs(s) ** (2 / n), s)
+def lathe(name, prof, role, seg=40, weights=None, n=2.0):
+    """회전체: prof = [(z, rx, ry), ...] 위에서 아래로. 위·아래는 뚫림. n: 단면 초타원 지수"""
     bm = bmesh.new(); rings = []
     for z, rx, ry in prof:
-        rings.append([bm.verts.new((rx * math.cos(2 * math.pi * i / seg), -ry * math.sin(2 * math.pi * i / seg), z)) for i in range(seg)])
+        rings.append([bm.verts.new((rx * _sq(2 * math.pi * i / seg, n)[0], -ry * _sq(2 * math.pi * i / seg, n)[1], z)) for i in range(seg)])
     for a, b in zip(rings, rings[1:]):
         for i in range(seg): bm.faces.new((a[i], b[i], b[(i + 1) % seg], a[(i + 1) % seg]))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
@@ -97,61 +100,62 @@ def join(name, parts):
 
 # ---- 부위 판정(몸 좌표: z 위, x 옆, -y 앞, 팔은 T 자세로 z≈0.385 에서 x 로 뻗음) — build.py 몸 기준 ----
 # 모양 기준(2026-12-03 큐 양): 장난감 피규어 옷 — 소매·밑단에 띠(trim), 깃, 양말(sock) + 밑창(trim) 있는 두툼한 신발
-NECK = 0.45
-AZ = 0.385   # 팔 높이
-def torso(c): return abs(c.x) <= 0.1 and 0.12 <= c.z <= NECK
-def arm(c, to): return 0.055 <= abs(c.x) <= to and AZ - 0.06 <= c.z <= AZ + 0.06
-def legs(c, top, bot): return abs(c.x) <= 0.13 and bot <= c.z <= top
+import os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from dims import *
+NECK = 0.83
+AZ = ARM_Z   # 팔 높이
+def torso(c): return abs(c.x) <= 0.155 and 0.36 <= c.z <= NECK
+def arm(c, to): return 0.08 <= abs(c.x) <= to and AZ - 0.075 <= c.z <= AZ + 0.075
+def legs(c, top, bot): return abs(c.x) <= 0.15 and bot <= c.z <= top
 def shirt(to, hem): return lambda c: (torso(c) or arm(c, to)) and c.z >= hem
 def shirt_cuts(to, hem): return [("x", to), ("x", -to), ("z", NECK), ("z", hem)]
 HIPS1 = lambda c: {"hips": 1.0}
 def cape_w(c):
-    t = min(1, max(0, (c.z - 0.24) / 0.14))
+    t = min(1, max(0, (c.z - 0.5) / 0.25))
     return {"chest": t, "spine": (1 - t) * 0.7, "hips": (1 - t) * 0.3}
 def top(to, hem, off=0.011, role="cloth"):
     """윗옷 + 소매 끝 띠 + 밑단 띠"""
     P = [shell("a", shirt(to, hem), off, role, shirt_cuts(to, hem))]
-    if to > 0.08: P.append(shell("cf", lambda c: arm(c, to) and abs(c.x) >= to - 0.022, off + 0.005, "trim", [("x", to), ("x", -to), ("x", to - 0.022), ("x", -(to - 0.022))]))
-    P.append(shell("hm", lambda c: torso(c) and hem <= c.z <= hem + 0.022, off + 0.005, "trim", [("z", hem), ("z", hem + 0.022)]))
+    if to > 0.12: P.append(shell("cf", lambda c: arm(c, to) and abs(c.x) >= to - 0.028, off + 0.006, "trim", [("x", to), ("x", -to), ("x", to - 0.028), ("x", -(to - 0.028))]))
+    P.append(shell("hm", lambda c: torso(c) and hem <= c.z <= hem + 0.028, off + 0.006, "trim", [("z", hem), ("z", hem + 0.028)]))
     return P
 def bottoms(topz, bot, off=0.01, role="cloth2"):
     return [shell("b", lambda c: legs(c, topz, bot), off, role, [("z", topz), ("z", bot)])]
-def socks(topz=0.115):
-    return [shell("k", lambda c: legs(c, topz, 0.06), 0.006, "sock", [("z", topz), ("z", 0.06)])]
-def shoes(topz=0.09):
+def socks(topz=0.2):
+    return [shell("k", lambda c: legs(c, topz, 0.08), 0.007, "sock", [("z", topz), ("z", 0.08)])]
+def shoes(topz=0.11):
     """두툼한 신발 + 밝은 밑창"""
-    return [shell("c", lambda c: c.z <= topz and abs(c.x) <= 0.13, 0.016, "leather", [("z", topz)]),
-            shell("so", lambda c: c.z <= 0.02 and abs(c.x) <= 0.13, 0.021, "trim", [("z", 0.02)])]
+    return [shell("c", lambda c: c.z <= topz and abs(c.x) <= 0.15, 0.018, "leather", [("z", topz)]),
+            shell("so", lambda c: c.z <= 0.024 and abs(c.x) <= 0.15, 0.024, "trim", [("z", 0.024)])]
 def collar():
-    return lathe("cl", [(0.475, 0.044, 0.042), (0.455, 0.05, 0.048), (0.44, 0.062, 0.056)], "trim", weights=lambda c: {"chest": 1.0})
+    return lathe("cl", [(0.865, 0.05, 0.048), (0.84, 0.058, 0.056), (0.815, 0.078, 0.07)], "trim", weights=lambda c: {"chest": 1.0})
 def skirt(name, hem, flare, role="cloth"):
-    return lathe(name, [(0.255, 0.09, 0.074), (0.215, 0.1, 0.084), (0.17, 0.112 + flare * 0.3, 0.094 + flare * 0.2), (hem, 0.122 + flare, 0.102 + flare * 0.6)], role)
+    return lathe(name, [(0.545, 0.132, 0.096), (0.47, 0.142, 0.104), (0.38, 0.156 + flare * 0.3, 0.115 + flare * 0.2), (hem, 0.168 + flare, 0.125 + flare * 0.6)], role, n=3.0)
 def hemband(name, hem, flare):   # 치마 밑단 띠
-    r0, r1 = 0.122 + flare, 0.102 + flare * 0.6
-    return lathe(name, [(hem + 0.022, r0 * 0.985 + 0.004, r1 * 0.985 + 0.004), (hem, r0 + 0.004, r1 + 0.004)], "trim")
+    r0, r1 = 0.168 + flare, 0.125 + flare * 0.6
+    return lathe(name, [(hem + 0.03, r0 * 0.985 + 0.004, r1 * 0.985 + 0.004), (hem, r0 + 0.004, r1 + 0.004)], "trim", n=3.0)
 def belt(name):
-    return lathe(name, [(0.256, 0.09, 0.075), (0.234, 0.092, 0.077)], "leather")
+    return lathe(name, [(0.565, 0.136, 0.1), (0.53, 0.14, 0.104)], "leather", n=3.2)
 def pads(name):
-    return [ball(name + str(s), (0.085 * s, 0.0, 0.42), (0.048, 0.05, 0.034), "metal", (lambda c, s=s: {"upperarm.l" if s > 0 else "upperarm.r": 1.0})) for s in (1, -1)]
+    return [ball(name + str(s), (0.12 * s, 0.0, 0.79), (0.062, 0.064, 0.044), "metal", (lambda c, s=s: {"upperarm.l" if s > 0 else "upperarm.r": 1.0})) for s in (1, -1)]
 
 OUT_FITS = {   # 장서복 모양(looks.js 가 고름): 초보·기본 / 로브 / 코트 / 가벼운 옷 / 갑옷
-    "Basic": lambda: top(0.12, 0.18) + bottoms(0.225, 0.14) + socks() + shoes(),
-    "Robe": lambda: top(0.215, 0.18) + [collar(), skirt("s", 0.07, 0.03), hemband("sh", 0.07, 0.03), belt("t")] + bottoms(0.225, 0.09) + shoes(),
-    "Coat": lambda: top(0.215, 0.18, 0.012) + [collar(), skirt("s", 0.13, 0.01), hemband("sh", 0.13, 0.01), belt("t")] + bottoms(0.225, 0.09) + shoes(0.1),
-    "Light": lambda: top(0.1, 0.18) + bottoms(0.225, 0.15) + socks(0.12) + shoes(),
-    "Armor": lambda: top(0.215, 0.18, 0.016, "metal") + [skirt("s", 0.14, 0.0, "cloth"), hemband("sh", 0.14, 0.0), belt("t")] + bottoms(0.225, 0.09) + shoes(0.105) + pads("p"),
+    "Basic": lambda: top(0.35, 0.42) + [collar()] + bottoms(0.48, 0.33) + socks() + shoes(),
+    "Robe": lambda: top(0.35, 0.42) + [collar(), skirt("s", 0.1, 0.04), hemband("sh", 0.1, 0.04), belt("t")] + bottoms(0.48, 0.12) + shoes(),
+    "Coat": lambda: top(0.35, 0.42, 0.012) + [collar(), skirt("s", 0.24, 0.015), hemband("sh", 0.24, 0.015), belt("t")] + bottoms(0.48, 0.12) + shoes(0.13),
+    "Light": lambda: top(0.17, 0.42) + bottoms(0.48, 0.34) + socks(0.22) + shoes(),
+    "Armor": lambda: top(0.35, 0.42, 0.016, "metal") + [skirt("s", 0.3, 0.0, "cloth"), hemband("sh", 0.3, 0.0), belt("t")] + bottoms(0.48, 0.12) + shoes(0.14) + pads("p"),
 }
 made = [join("Outfit_" + n, fn()) for n, fn in OUT_FITS.items()]
 
 # ---- 모자·망토 ---- (머리 HC·HR 은 build.py, 머리카락은 바깥으로 약 0.045)
-HC = Vector((0, 0.004, 0.665))
+HC = Vector(HEAD_C)
 HEAD1 = lambda c: {"head": 1.0}
 def wizard():
-    prof = [(0.785, 0.30, 0.295), (0.80, 0.29, 0.285), (0.81, 0.24, 0.235), (0.9, 0.195, 0.19), (0.98, 0.13, 0.13), (1.06, 0.07, 0.07), (1.13, 0.025, 0.025), (1.16, 0.004, 0.004)]
+    prof = [(z + DZ, rx, ry) for z, rx, ry in [(0.785, 0.30, 0.295), (0.80, 0.29, 0.285), (0.81, 0.24, 0.235), (0.9, 0.195, 0.19), (0.98, 0.13, 0.13), (1.06, 0.07, 0.07), (1.13, 0.025, 0.025), (1.16, 0.004, 0.004)]]
     o = lathe("Hat_Wizard", prof, "cloth", weights=HEAD1)
     for v in o.data.vertices:   # 끝이 뒤로 살짝 꺾임
-        t = max(0, v.co.z - 0.98); v.co.y += 0.9 * t * t * 4
-    band = lathe("hb", [(0.84, 0.228, 0.223), (0.81, 0.245, 0.24)], "trim", weights=HEAD1)
+        t = max(0, v.co.z - 0.98 - DZ); v.co.y += 0.9 * t * t * 4
+    band = lathe("hb", [(0.84 + DZ, 0.228, 0.223), (0.81 + DZ, 0.245, 0.24)], "trim", weights=HEAD1)
     return join("Hat_Wizard", [o, band])
 def helmet():
     bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=40, v_segments=24, radius=1)
@@ -168,10 +172,10 @@ def helmet():
 def cape():
     bm = bmesh.new(); W, H = 10, 12; G = []
     for j in range(H + 1):
-        z = 0.44 - (0.44 - 0.08) * j / H; row = []
+        z = 0.82 - (0.82 - 0.2) * j / H; row = []
         for i in range(W + 1):
-            u = -1 + 2 * i / W; w = 0.1 + 0.06 * j / H
-            row.append(bm.verts.new((u * w, 0.085 + 0.03 * (1 - u * u) + 0.03 * j / H, z)))
+            u = -1 + 2 * i / W; w = 0.13 + 0.08 * j / H
+            row.append(bm.verts.new((u * w, 0.098 + 0.03 * (1 - u * u) + 0.05 * j / H, z)))
         G.append(row)
     for j in range(H):
         for i in range(W): bm.faces.new((G[j][i], G[j][i + 1], G[j + 1][i + 1], G[j + 1][i]))
