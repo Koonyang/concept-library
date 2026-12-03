@@ -13,7 +13,7 @@ RIG = [o for o in bpy.context.scene.objects if o.type == "ARMATURE"][0]
 for o in list(bpy.context.scene.objects):
     if o.type == "MESH" and o.name != "Chibi": bpy.data.objects.remove(o)   # 뼈 모양용 Icosphere 등
 
-C = Vector((0, 0.006, 0.708)); R = Vector((0.258, 0.230, 0.217))   # 머리(타원체) 중심·반지름 — Chibi.glb 에서 잰 값
+C = Vector((0, 0.006, 0.708)); R = Vector((0.233, 0.230, 0.217))   # 머리(타원체) 중심·반지름 — Chibi.glb 에서 잰 값
 def srgb(h):
     c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
     return tuple((x / 12.92) if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c)

@@ -60,14 +60,14 @@ head = bpy.context.object; head.name = "head"
 HC = Vector((0, 0.005, 0.735))
 for v in head.data.vertices:
     x, y, z = v.co
-    rx, ry, rz = 0.285, 0.255, 0.252
-    if z < 0: rx *= 1 + 0.07 * (-z) ** 1.2; rz *= 0.92   # 아래쪽 볼살, 턱은 살짝 납작
+    rx, ry, rz = 0.258, 0.255, 0.252
+    if z < 0: rx *= 1 + 0.035 * (-z) ** 1.2; rz *= 0.92   # 아래쪽 볼살, 턱은 살짝 납작
     if z > 0.3: rz *= 1.0
     v.co = Vector((x * rx, y * ry, z * rz)) + HC
 bpy.ops.object.shade_smooth(); head.data.materials.append(SKIN)
 # 귀
 for s in (1, -1):
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=14, radius=1, location=(0.275 * s, 0.03, 0.67))
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=14, radius=1, location=(0.25 * s, 0.03, 0.67))
     e = bpy.context.object; e.scale = (0.03, 0.045, 0.058); bpy.ops.object.transform_apply(scale=True); bpy.ops.object.shade_smooth(); e.data.materials.append(SKIN)
 
 # --- 얼굴: 머리 표면에 붙인 얇은 판(눈·눈썹·입·볼터치) ---
@@ -97,7 +97,7 @@ for s in (1, -1):
     decal("hl", ex - 0.012 * s, ez + 0.016, 0.011, 0.011, WHITE, 0.006, 12)
     decal("hl2", ex + 0.016 * s, ez - 0.026, 0.006, 0.006, WHITE, 0.006, 10)
     decal("brow", ex, ez + 0.085, 0.032, 0.008, DARK, 0.002, 16)
-    decal("blush", 0.165 * s, 0.58, 0.034, 0.016, BLUSH, 0.0015, 20)
+    decal("blush", 0.145 * s, 0.585, 0.03, 0.015, BLUSH, 0.0015, 20)
 decal("mouth", 0, 0.563, 0.014, 0.0035, DARK, 0.002, 16)
 # 머리 크기 조금 줄이기(목 바로 위를 중심으로 0.9배) — 머리·귀·얼굴 판 전부
 HEAD_K, PIV = 0.9, Vector((0, 0, 0.503))
