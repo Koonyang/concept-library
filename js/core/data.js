@@ -744,7 +744,8 @@ function syncLibs(s){
   s.librarians=s.librarians&&typeof s.librarians==="object"?s.librarians:{};
   const unlocked=libUnlockedIds(s);
   for(const id of unlocked) if(!s.librarians[id]) s.librarians[id]=mkLibrarian(id,LIB_NAMES[id]||id);
-  for(const [id,L] of Object.entries(s.librarians)) if(!L.name||(LIB_OLD_NAMES[id]||[]).includes(L.name)) L.name=LIB_NAMES[id]||id;
+  for(const [id,L] of Object.entries(s.librarians)) if(!L.name||(!s.libNameV&&(LIB_OLD_NAMES[id]||[]).includes(L.name))) L.name=LIB_NAMES[id]||id;
+  s.libNameV=1;   /* 옛 기본 이름 옮기기는 한 번만 — 그 뒤 큐 양이 직접 지은 이름은 그대로 */
   if(!s.librarians[s.activeLibrarianId]) s.activeLibrarianId=LIB_DEFAULT_ID;
   const keys=new Set(s.unlockedKeyIds||[]), decks=new Set((s.decks||[]).map(d=>d.id));
   const A=libActive(s);

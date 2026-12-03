@@ -76,5 +76,12 @@ ok(!ex.lock.ok&&/전용/.test(ex.lock.why)&&ex.of==="midnight","exclusive lock: 
 ok(ex.put.ok&&ex.in1>=1,"exclusive: wearing the key page can put it in",ex);
 ok(ex.in2===0&&ex.len2>=6,"exclusive autoRemove: changing key page removes it and refills ≥6",ex);
 ok(!ex.battle,"exclusive hand: battle deck never carries it for another key page",ex);
+// short: 책장이 모자라 덱이 6장이 안 되는 (활성 아닌) 사서는 접대에 빠진다 — 빈 손패로 서 있지 않게
+await setLS({libV:2,activeLibrarianId:"kyu",party:["kyu","lib2"],librarians:{kyu:lib("kyu","midnight","deck-1"),lib2:lib("lib2","archivist","deck-2")},unlockedKeyIds:K5,
+  equippedKeyId:"midnight",activeDeckId:"deck-1",decks:[{id:"deck-1",name:"제1 덱",pageIds:starters.slice(0,6)},{id:"deck-2",name:"제2 덱",pageIds:[]}]});
+await boot();
+const sh=await p.evaluate(()=>{ const G=__studyGame, s=G.save, d2=s.decks.find(d=>d.id===s.librarians.lib2.deckId); d2.pageIds=d2.pageIds.slice(0,2);
+  G.battleApi?0:0; window.Game.battle.leave(); const r=window.Game.battle.begin("beccaria"); const al=r&&r.ok!==false?window.Game.battle.state.units.filter(u=>u.side==="ally").map(u=>u.libId):null; window.Game.battle.leave(); return {ok:r&&r.ok!==false, al}; });
+ok(sh.ok&&JSON.stringify(sh.al)==='["kyu"]',"short deck: 6장 못 채운 다른 사서는 접대에서 빠지고 시작은 막히지 않음",sh);
 ok(!errs.length,"no page errors",errs.slice(0,3));
 await b.close(); server.close(); console.log(fails?`FAILED ${fails}`:"ALL PASS"); process.exit(fails?1:0);

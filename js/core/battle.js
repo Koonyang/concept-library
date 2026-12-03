@@ -191,7 +191,9 @@ function mbCreate(guestId,o){
   o=o||{};
   const guest=GUEST_BY[guestId]; if(!guest) return null;
   syncLibs(save);
-  const party=(o.party||save.party||[LIB_DEFAULT_ID]).filter(id=>save.librarians[id]).slice(0,PARTY_MAX);
+  let party=(o.party||save.party||[LIB_DEFAULT_ID]).filter(id=>save.librarians[id]).slice(0,PARTY_MAX);
+  /* 책장이 모자라 덱이 DECK_MIN 장이 안 되는 (활성 아닌) 사서는 이번 접대에서 쉰다 — 빈 손패로 서 있지 않게(2026-12-03) */
+  const ready=party.filter(id=>id===save.activeLibrarianId||libDeckIds(id).length>=DECK_MIN); if(ready.length) party=ready;
   if(!party.length) party.push(LIB_DEFAULT_ID);
   const rng=o.rng||Math.random, units=[], x={};
   party.forEach((libId,i)=>{

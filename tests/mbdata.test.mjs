@@ -239,7 +239,10 @@ const bal=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi, C=G.engine.
   out.sim70=run(0.7,7,HIT); run(0.7,11,HIT); run(0.7,23,HIT);   /* 한 방 중앙값은 시드 셋을 합쳐 잰다: 값이 계단처럼 띄엄띄엄이라 시드 하나면 경계에서 흔들림(2026-12-02 큐 양) */
   out.sim30=run(0.3,3); out.simParty=A.mb.battle.units.filter(u=>u.side==="ally").length;
   /* 사서 3명(레벨 없음), 기프트 보통 수준(사서마다 4부위 착용)·핵심 책장 장착, 정답률 30% — 오답 벌점으로 대부분 진다 */
+  /* 장서복 10벌이면 책도 여러 권 태웠다: 시작 책장(8종×2) 말고도 몇 종 가짐 — 사서 셋 덱이 다 6장 이상(모자라면 그 사서는 쉰다) */
+  s.pageCounts=Object.assign(s.pageCounts||{},Object.fromEntries(G.data.COMBAT_PAGES.filter(x=>!x.starter&&!x.exclusiveKey&&x.rarity==="R").slice(0,4).map(x=>[x.id,2])));
   s.unlockedKeyIds=["novice","reading-room","midnight","archivist","classical-robe","panopticon-coat","truth-robe","pad8","pad9","pad10"]; G.libs.sync(s); G.libs.equipKey(s,"lib2","archivist"); G.libs.equipKey(s,"lib3","classical-robe");
+  out.deckLens=["kyu","lib2","lib3"].map(id=>{ const d=s.decks.find(d=>d.id===s.librarians[id].deckId); return d?d.pageIds.length:0; });
   const GS={머리:"fading-ribbon",눈:"recall-lens",손:"sand-heart",발:"blind-spot-pin"}, gift0={};
   for(const id of ["kyu","lib2","lib3"]){ const L=G.gifts.libOf(s,id); gift0[id]=JSON.stringify(L.gifts); L.gifts.owned=Object.values(GS); L.gifts.equipped={...GS}; }
   out.giftHp=A.libMods("kyu").hp;

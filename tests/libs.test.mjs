@@ -96,5 +96,9 @@ ok(nm.r1&&nm.c==="하루"&&nm.d==="두 번째 사서"&&nm.e.length===12&&nm.r2==
 await boot();
 const nm2=await p.evaluate(()=>__studyGame.save.librarians.kyu.name);
 ok(nm2===nm.e,"names: rename survives reload",nm2);
+const nm3=await p.evaluate(()=>{ const r=window.Game.libs.rename("kyu","큐 양"); return {r:r&&r.name, now:__studyGame.save.librarians.kyu.name}; });
+await boot();
+const nm4=await p.evaluate(()=>__studyGame.save.librarians.kyu.name);
+ok(nm3.r==="큐 양"&&nm3.now==="큐 양"&&nm4==="큐 양","names: 옛 기본 이름도 직접 지으면 그대로(옮기기는 한 번만)",{nm3,nm4});
 ok(errs.length===0,"no page errors",errs);
 console.log("fails",fails); await b.close(); server.close(); process.exit(fails?1:0);

@@ -32,6 +32,7 @@ const res=await p.evaluate(({N,HPO,CFG,GUESTS,DECK,ACC})=>{
   function battle(gid,acc,lv,party,rng){
     const GS={0:{},4:{머리:"fading-ribbon",눈:"recall-lens",손:"sand-heart",발:"blind-spot-pin"},8:{손:"sand-heart",가슴:"cycle-crest",목:"short-rest-charm",눈:"recall-lens",얼굴:"underlined-mark",등:"interval-gear",머리:"fading-ribbon",발:"blind-spot-pin"}}[lv]||{};
     if(DECK){ s.decks=[{id:"deck-sim",name:"sim",pageIds:DECK.slice()}]; s.activeDeckId="deck-sim"; for(const L of Object.values(s.librarians||{})) if(L&&typeof L==="object") L.deckId=null; }
+    if(party>=3) s.pageCounts=Object.assign(s.pageCounts||{},Object.fromEntries(G.data.COMBAT_PAGES.filter(x=>!x.starter&&!x.exclusiveKey&&x.rarity==="R").slice(0,4).map(x=>[x.id,2])));   /* 장서복 10벌이면 책장도 더 가짐 — 사서 셋 덱이 다 6장 이상 */
     s.unlockedKeyIds=KEYS.slice(0,party===1?1:party===2?5:10); G.libs.sync(s);
     if(party>=2) G.libs.equipKey(s,"lib2","archivist"); if(party>=3) G.libs.equipKey(s,"lib3","classical-robe");
     for(const id of ["kyu","lib2","lib3"]){ const L=G.gifts.libOf(s,id); L.gifts.owned=Object.values(GS); L.gifts.equipped={...GS}; }
