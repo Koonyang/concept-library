@@ -23,7 +23,7 @@ await p.goto(BASE + "tests/stage.html"); await p.waitForFunction(() => window.__
 
 await p.evaluate(async () => {
   const G = __studyGame, s = G.save;
-  s.unlockedKeyIds = ["novice", "reading-room", "midnight", "archivist", "classical-robe", "panopticon-coat", "truth-robe", "pad8", "pad9", "pad10"]; G.libs.sync(s);
+  s.pageCounts=Object.assign(s.pageCounts||{},Object.fromEntries(__studyGame.data.COMBAT_PAGES.filter(x=>!x.starter&&!x.exclusiveKey&&x.rarity==="R").slice(0,4).map(x=>[x.id,2])));   /* 장서복 10벌 = 책장도 더 가짐(사서 셋 덱 6장 이상) */ s.unlockedKeyIds = ["novice", "reading-room", "midnight", "archivist", "classical-robe", "panopticon-coat", "truth-robe", "pad8", "pad9", "pad10"]; G.libs.sync(s);
   G.libs.equipKey(s, "lib2", "archivist"); G.libs.equipKey(s, "lib3", "classical-robe"); G.libs.setParty(s, ["kyu", "lib2", "lib3"]);
   Game.battle.leave(); Game.battle.begin("beccaria");
   /* 프레임 하나에 메인 스레드가 쓰는 JS 시간(애니메이션·연출 계산 + 그리기 명령) — CPU 감속이 실제로 거는 부분 */

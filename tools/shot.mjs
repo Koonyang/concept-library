@@ -43,7 +43,7 @@ const sizesFor = s => (/^(faces|outfit:|fx:|finisher)/.test(s) || SIZE === "land
 /* monsters 장면: 적 차례대로 이 모델(우두머리가 첫 적) — 겹침 검사 --monsters 와 같음 */
 const MONSTER_MODELS = ["dragon", "slime_pink", "puppet_mage", "robot_large"];
 /* 겹침 검사와 같은 3:3 구성 */
-const party3 = () => { const G = __studyGame, s = G.save; s.unlockedKeyIds = ["novice", "reading-room", "midnight", "archivist", "classical-robe", "panopticon-coat", "truth-robe", "pad8", "pad9", "pad10"]; G.libs.sync(s);
+const party3 = () => { const G = __studyGame, s = G.save; s.pageCounts=Object.assign(s.pageCounts||{},Object.fromEntries(__studyGame.data.COMBAT_PAGES.filter(x=>!x.starter&&!x.exclusiveKey&&x.rarity==="R").slice(0,4).map(x=>[x.id,2])));   /* 장서복 10벌 = 책장도 더 가짐(사서 셋 덱 6장 이상) */ s.unlockedKeyIds = ["novice", "reading-room", "midnight", "archivist", "classical-robe", "panopticon-coat", "truth-robe", "pad8", "pad9", "pad10"]; G.libs.sync(s);
   G.libs.equipKey(s, "lib2", "archivist"); G.libs.equipKey(s, "lib3", "classical-robe"); G.libs.setParty(s, ["kyu", "lib2", "lib3"]); Game.persist(); };
 /* aim: 나를 노리는 적 주사위 하나와 합을 만들고(그 적 주사위가 바닥 더미로), 나머지 내 주사위도 같은 적 주사위에 → 일방 공격 화살표 */
 const aimAll = () => { const B = Game.battle.state, G = Game.battle, allies = B.units.filter(u => u.side === "ally" && u.hp > 0);

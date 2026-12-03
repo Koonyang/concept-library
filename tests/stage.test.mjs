@@ -31,7 +31,7 @@ const ng=await p.evaluate(async()=>{ const S=await __stageMod.createStage(docume
 ok(ng.ok===false&&ng.ms<50,"WebGL 없으면 ok=false, play 즉시 끝",ng);
 /* ---------- Task 4: 캐릭터 배치·동작 ---------- */
 const setup3v3=`(async()=>{ const G=__studyGame, s=G.save;
-  s.unlockedKeyIds=["novice","reading-room","midnight","archivist","classical-robe","panopticon-coat","truth-robe","pad8","pad9","pad10"]; G.libs.sync(s);
+  s.pageCounts=Object.assign(s.pageCounts||{},Object.fromEntries(__studyGame.data.COMBAT_PAGES.filter(x=>!x.starter&&!x.exclusiveKey&&x.rarity==="R").slice(0,4).map(x=>[x.id,2])));   /* 장서복 10벌 = 책장도 더 가짐(사서 셋 덱 6장 이상) */ s.unlockedKeyIds=["novice","reading-room","midnight","archivist","classical-robe","panopticon-coat","truth-robe","pad8","pad9","pad10"]; G.libs.sync(s);
   G.libs.equipKey(s,"lib2","archivist"); G.libs.equipKey(s,"lib3","classical-robe"); window.__party=G.libs.setParty(s,["kyu","lib2","lib3"]); Game.battle.leave(); Game.battle.begin("beccaria");
   const S=await __stageMod.createStage(document.getElementById("stage")); window.__S=S; S.setFloor(Game.data.floorStage("crime"));
   await S.setUnits(Game.battle.state.units, Game.data.GUEST_BY.beccaria); await new Promise(r=>setTimeout(r,300));
@@ -195,7 +195,7 @@ await p.unroute(/\.glb$/);
 /* 손 뼈(F.hand)·손 물건: 장서복 hand 가 정함(사서 고유 무기 없음). 없으면 책 */
 await goStage();
 const hd=await p.evaluate(async()=>{ const G=__studyGame, s=G.save;
-  s.unlockedKeyIds=["novice","reading-room","midnight","archivist","classical-robe","panopticon-coat","truth-robe","pad8","pad9","pad10"]; G.libs.sync(s);
+  s.pageCounts=Object.assign(s.pageCounts||{},Object.fromEntries(__studyGame.data.COMBAT_PAGES.filter(x=>!x.starter&&!x.exclusiveKey&&x.rarity==="R").slice(0,4).map(x=>[x.id,2])));   /* 장서복 10벌 = 책장도 더 가짐(사서 셋 덱 6장 이상) */ s.unlockedKeyIds=["novice","reading-room","midnight","archivist","classical-robe","panopticon-coat","truth-robe","pad8","pad9","pad10"]; G.libs.sync(s);
   G.libs.equipKey(s,"lib2","archivist"); G.libs.equipKey(s,"lib3","classical-robe"); G.libs.setParty(s,["kyu","lib2","lib3"]); Game.battle.leave(); Game.battle.begin("beccaria");
   const S=await __stageMod.createStage(document.getElementById("stage")); await S.setUnits(Game.battle.state.units,Game.data.GUEST_BY.beccaria);
   const r=Game.battle.state.units.filter(u=>u.side==="ally").map(u=>{ const F=S.figure(u.id); return {lib:u.libId, l:!!F.hand("l"), r:!!F.hand("r"), item:F.parts&&F.parts.hand&&F.parts.hand.name}; });
@@ -215,7 +215,7 @@ await p.setViewportSize({width:844,height:390});
 await goStage();
 const warns=[]; p.on("console",m=>{ if(m.type()==="warning"&&/\[stage\]/.test(m.text())) warns.push(m.text()); });
 const outfits=await p.evaluate(async()=>{ const S=await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime"));
-  const s=__studyGame.save, all=Game.data.KEY_PAGES.map(k=>k.id); s.unlockedKeyIds=all.slice(); __studyGame.libs.sync(s);
+  const s=__studyGame.save, all=Game.data.KEY_PAGES.map(k=>k.id); s.pageCounts=Object.assign(s.pageCounts||{},Object.fromEntries(__studyGame.data.COMBAT_PAGES.filter(x=>!x.starter&&!x.exclusiveKey&&x.rarity==="R").slice(0,4).map(x=>[x.id,2])));   /* 장서복 10벌 = 책장도 더 가짐(사서 셋 덱 6장 이상) */ s.unlockedKeyIds=all.slice(); __studyGame.libs.sync(s);
   const out=[];
   for(const k of Game.data.KEY_PAGES){ for(const lib of ["kyu"]){ Game.libs.equipKey(k.id); await S.showLibrarian("kyu");
     const F=S.figure("kyu")||[...S.figures.values()][0].F; let props=0; F.obj.traverse(n=>{ if(/^prop:/.test(n.name)&&n.parent&&!/^prop:/.test(n.parent.name)) props++; });
@@ -415,7 +415,7 @@ ok(JSON.stringify(tf.two)==='["방어","회피"]',"막기·흘리기 이펙트, 
 ok(tf.live===0,"이펙트가 끝나면 남지 않음",tf.live);
 /* ---------- 전용 책장 모션(2026-12-03): 등 뒤의 거울 = 뒤돌아 웅크려 등의 거울로 막기, 끝나면 원래 방향 ---------- */
 await goStage();
-const mv=await p.evaluate(async()=>{ const s=__studyGame.save; s.unlockedKeyIds=Game.data.KEY_PAGES.map(k=>k.id); __studyGame.libs.sync(s); __studyGame.libs.equipKey(s,"kyu","deception-coat");
+const mv=await p.evaluate(async()=>{ const s=__studyGame.save; s.pageCounts=Object.assign(s.pageCounts||{},Object.fromEntries(__studyGame.data.COMBAT_PAGES.filter(x=>!x.starter&&!x.exclusiveKey&&x.rarity==="R").slice(0,4).map(x=>[x.id,2])));   /* 장서복 10벌 = 책장도 더 가짐(사서 셋 덱 6장 이상) */ s.unlockedKeyIds=Game.data.KEY_PAGES.map(k=>k.id); __studyGame.libs.sync(s); __studyGame.libs.equipKey(s,"kyu","deception-coat");
   Game.battle.leave(); Game.battle.begin("beccaria"); const U=Game.battle.state.units, a=U.find(u=>u.side==="ally"&&u.libId==="kyu").id, e=U.find(u=>u.side==="enemy").id;
   const S=await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await S.setUnits(U,Game.data.GUEST_BY.beccaria);
   const F=S.figure(a), wait=ms=>new Promise(r=>setTimeout(r,ms)), wrap=x=>Math.abs(Math.atan2(Math.sin(x),Math.cos(x)));
