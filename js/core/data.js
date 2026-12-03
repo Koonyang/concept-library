@@ -612,6 +612,9 @@ const COMBAT_PAGES = [
     fx:[{on:"win",give:"prot",n:1,to:"self"}],flavor:"추궁할 권한이 없는 자리에서는 속았다고 말할 수 없다."},
   {id:"pressure-intensity",name:"압박의 강도",cost:2,emotion:1,dice:[{type:"타격",min:3,max:6},{type:"타격",min:2,max:4}],text:"[적중] 출혈 1.",rarity:"SR",floorId:"criminal-law",subject:"형법",sourceGuest:"business-means",
     fx:[{on:"hit",give:"bleed",n:1}],flavor:"위력은 얼마나 세게 눌렀는지, 누가 누구를 눌렀는지로 가려진다."},
+  /* 위계와 위력의 장서복 전용(2026-12-03): 그 장서복을 입은 사서만 쓴다. 뒤돌아 웅크려 등의 거울로 막는 모션(js/stage/moves.js) */
+  {id:"mirror-turn",name:"등 뒤의 거울",cost:1,emotion:0,dice:[{type:"방어",min:4,max:7}],text:"[합 승리] 다음 막 보호 1.",rarity:"SR",floorId:"criminal-law",subject:"형법",sourceGuest:"business-means",exclusiveKey:"deception-coat",
+    fx:[{on:"win",give:"prot",n:1,to:"self"}],flavor:"속임수는 비춰 보면 제 얼굴을 드러낸다. 등을 돌린 건 피한 게 아니라 비춘 것이다."},
   /* 업무방해죄 쟁의행위(12/02) 책에서 나오는 책장 */
   {id:"ballot-pause",name:"찬반투표의 한 표",cost:1,emotion:0,dice:[{type:"방어",min:3,max:6}],text:"[합 승리] 다음 막 보호 1.",rarity:"R",floorId:"criminal-law",subject:"형법",sourceGuest:"business-dispute",
     fx:[{on:"win",give:"prot",n:1,to:"self"}],flavor:"투표를 하려고 잠시 멈춘 손은 죄가 되지 않는다."},
@@ -644,7 +647,7 @@ const KEY_PAGES = [
   {id:"social-norm-coat",name:"사회상규의 장서복",text:"선을 넘지 않는 말을 입는다. 감정 단계 1로 시작.",perk:"emotion",coat:7,look:{hand:"knife",top:"Rogue",cloth:"#b8434a",body:"#6a2a2e",hide:["hat"],props:[{name:"banner",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}},
   {id:"protection-coat",name:"보호가치의 장서복",text:"보호받을 업무만 입는다. 최대 체력 +10.",perk:"hp10",coat:8,look:{hand:"sword",top:"Knight",cloth:"#7f93aa",body:"#4a5a6a",hide:["hat","cape"],props:[{name:"gear",bone:"back",scale:0.45,pos:[0.3,0.4,-0.2]}]}},
   {id:"bid-coat",name:"공정한 입찰의 장서복",text:"공정을 해치지 않으면 죄가 되지 않는다. 접대 시작 빛 +1.",perk:"light",coat:9,look:{hand:"wand",top:"Mage",cloth:"#8a6ab8",body:"#5a4a7a",hide:["cape"],props:[{name:"chain",bone:"back",scale:0.45,pos:[0.3,0.4,-0.2]}]}},
-  {id:"deception-coat",name:"위계와 위력의 장서복",text:"속임과 압박을 가려낸다. 감정 단계 1로 시작.",perk:"emotion",coat:10,look:{hand:"knife",top:"Rogue",cloth:"#3a9a96",body:"#2a6a68",hide:["hat"],props:[{name:"mirror",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}},
+  {id:"deception-coat",name:"위계와 위력의 장서복",text:"속임과 압박을 가려낸다. 감정 단계 1로 시작.",perk:"emotion",coat:10,exclusivePage:"mirror-turn",look:{hand:"knife",top:"Rogue",cloth:"#3a9a96",body:"#2a6a68",hide:["hat"],props:[{name:"mirror",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}},
   {id:"dispute-coat",name:"쟁의 현장의 장서복",text:"정당성의 선을 가려낸다. 흐트러짐 피해 +10%.",perk:"stagger10",coat:11,look:{hand:"axe",top:"Barbarian",cloth:"#b0583a",body:"#6a3a28",hide:["hat","cape"],props:[{name:"banner",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}}
 ];
 
@@ -664,7 +667,7 @@ const BOOK_POOLS = {
   insult:[{k:"page",id:"social-norm-shield",w:10},{k:"page",id:"press-megaphone",w:10},{k:"page",id:"singled-out",w:8},{k:"page",id:"intent-to-defame",w:6},{k:"page",id:"complaint-only",w:6},{k:"page",id:"red-underline",w:3},{k:"page",id:"frozen-gaze",w:3},{k:"page",id:"speed-reading",w:3},{k:"page",id:"footnote-snare",w:3},{k:"key",id:"social-norm-coat",w:4}],
   "business-value":[{k:"page",id:"protection-value",w:10},{k:"page",id:"criminal-law-line",w:10},{k:"page",id:"public-duty-line",w:6},{k:"key",id:"protection-coat",w:4}],
   "credit-bid":[{k:"page",id:"payment-ability",w:10},{k:"page",id:"password-lock",w:10},{k:"page",id:"bid-collusion",w:6},{k:"key",id:"bid-coat",w:4}],
-  "business-means":[{k:"page",id:"false-paperwork",w:10},{k:"page",id:"screening-gap",w:10},{k:"page",id:"pressure-intensity",w:6},{k:"key",id:"deception-coat",w:4}],
+  "business-means":[{k:"page",id:"false-paperwork",w:10},{k:"page",id:"screening-gap",w:10},{k:"page",id:"pressure-intensity",w:6},{k:"page",id:"mirror-turn",w:6},{k:"key",id:"deception-coat",w:4}],
   "business-dispute":[{k:"page",id:"ballot-pause",w:10},{k:"page",id:"mediation-filing",w:10},{k:"page",id:"closed-gate",w:6},{k:"key",id:"dispute-coat",w:4}],
   "business-boss":[{k:"page",id:"three-seals",w:4},{k:"page",id:"protected-work",w:10},{k:"page",id:"deceit-and-pressure",w:10},{k:"page",id:"justified-threshold",w:8}]
 };
