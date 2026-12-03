@@ -25,6 +25,11 @@ No Library of Ruina / Project Moon assets are included.
 - URL: https://commons.wikimedia.org/wiki/File:AbbeyLibrary-SaintGallen.jpg
 - Used for (old UI, archived): lobby, title, and battle backgrounds (`legacy/assets/bg/`)
 
+## 개념의 서고 자작 — 둥근 꼬마 사서 (Chibi.glb)
+- License: 이 저장소의 자작 에셋(외부 에셋 아님)
+- Made with: Blender 5 파이썬 스크립트 `tools/assets/chibi/` (`npm run assets:chibi`). 뼈대 구조·이름은 KayKit Adventurers 1.0의 Rig_Medium(CC0)을 따라 같은 동작(`anims.glb`)을 쓴다.
+- Used for: 사서 3명의 몸·얼굴 (`assets/models/characters/Chibi.glb`)
+
 ## Kay Lousberg — KayKit Character Pack: Adventurers 1.0
 - License: CC0 1.0 Universal
 - URL: https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0 (also https://kaylousberg.itch.io/kaykit-adventurers)
