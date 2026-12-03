@@ -7,7 +7,7 @@
      gimmick                             기믹: 모욕죄 손님(--guest 무시), 손패를 기믹 책장으로, 상태 칩(출혈·신속 등), 반격 책장 하나 놓음
      einfo                               적 주사위 하나를 누른 모습(정보창 + 그 주사위의 대상 선만 실선)
      aim                                 내 주사위 전부를 첫 적의 주사위 하나에 놓은 뒤(합 하나 + 나머지 일방 공격 화살표)
-     outfit:<장서복 id>                  사서(kyu)가 그 장서복을 입은 모습, tests/stage.html  예) outfit:archivist
+     outfit:<장서복 id>                  사서(kyu)가 그 장서복을 입은 모습, tests/stage.html  예) outfit:archivist  (--yaw 2.6 이면 돌려서 등 쪽)
      monsters · monsters-assign          괴물 적 확인: 손님(--guest) 적에 model 을 넣고(우두머리 dragon, 나머지 slime_pink·puppet_mage·robot_large) battle·assign 과 같은 화면
      fx:<참격|관통|타격|방어|회피>         그 종류 로우폴리 타격 이펙트를 첫 적 몸에 멈춰 세운 모습(가로만)
      finisher                            최후의 일격 충격파가 퍼지는 순간(가로만)
@@ -26,7 +26,7 @@ import { extname, join, normalize } from "path";
 import { LIB_ROOT, launchBrowser } from "../tests/lib/browser.mjs";
 
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf("--" + k); return i >= 0 ? args.splice(i, 2)[1] : d; };
-const SIZE = opt("size", "both"), GUEST = opt("guest", "beccaria"), FLOOR = opt("floor", "crime"), OUT = join(LIB_ROOT, opt("out", "shots/shot"));
+const YAW = +opt("yaw", "0"), SIZE = opt("size", "both"), GUEST = opt("guest", "beccaria"), FLOOR = opt("floor", "crime"), OUT = join(LIB_ROOT, opt("out", "shots/shot"));
 let scenes = args.filter(a => !a.startsWith("--")); if (!scenes.length) scenes = ["deploy"];
 scenes = scenes.flatMap(s => s === "deploy" ? ["floors", "library", "moon", "battle", "assign", "resolve"] : [s]);
 mkdirSync(OUT, { recursive: true });
@@ -116,9 +116,11 @@ async function run(scene, w, h) {
     } else if (scene.startsWith("outfit:")) {
       const id = scene.slice(7);
       await p.goto(BASE + "tests/stage.html"); await p.waitForFunction(() => window.__stageMod);
-      const ok = await p.evaluate(async id => { const K = Game.data.KEY_PAGES, A = K.find(k => k.id === id); if (!A) return false;
+      const ok = await p.evaluate(async ([id, yaw]) => { const K = Game.data.KEY_PAGES, A = K.find(k => k.id === id); if (!A) return false;
         if (A !== K[0]) K[0].look = A.look ? JSON.parse(JSON.stringify(A.look)) : undefined;
-        const S = await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await S.showLibrarian("kyu"); return true; }, id);
+        const S = await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await S.showLibrarian("kyu");
+        if (yaw) { const F = S.figure([...S.figures.keys()][0]); F.obj.rotation.y += yaw; }   /* --yaw 라디안: 등 소품 보기 */
+        return true; }, [id, YAW]);
       if (!ok) { errs.push(`${scene}: 그런 장서복 id 없음`); return; }
       await p.waitForTimeout(1500);
     } else if (scene.startsWith("fx:")) {   /* fx:<참격|관통|타격|방어|회피> 그 종류 로우폴리 타격 이펙트를 첫 적 몸에 멈춰 세운 모습(3:3). swiftshader 는 느려서 실제 재생 순간을 못 잡으므로 고정 */
