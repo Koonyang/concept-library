@@ -6,7 +6,7 @@ export const MOODS = {
     bg: 0x15110e, fog: [0x15110e, 11, 26],
     floor: 0x3b2b20, floorEdge: 0x271c15, shelf: 0x452d1e,
     books: [0x8a3b2e, 0x2e5a5a, 0xb08a3e, 0x3e4a6a, 0x6b4a2e],
-    amb: [0x2c4048, 0.9], key: [0xffb36b, 1.6], rim: [0x4fa3a3, 0.7],
+    amb: [0x3a4c55, 1.0], key: [0xffcf9e, 1.6], rim: [0x4fa3a3, 0.7],
     spark: 0xffd28a, dust: 0xffc98a, lamps: true,
     curtain: 0x7a1a24, column: 0x5e3f2a, foot: 0xffd9a0, spot: 0xffc684,   /* 무대(theater.js): 진홍 벨벳 커튼, 짙은 나무 기둥, 따뜻한 풋라이트·핀 조명 */
   },

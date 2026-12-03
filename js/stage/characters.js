@@ -118,13 +118,25 @@ function codeBook(color) {
   pages.position.y = 0.01; g.add(cover, pages); g.rotation.x = Math.PI / 2; return g;
 }
 
-/* KayKit 재질(Standard, 거칠기 0.5, 금속 0)을 Phong 으로 바꿔 쓴다: 겉보기는 거의 같고 픽셀당 계산이 가볍다(휴대폰 성능) */
+/* KayKit 재질(Standard, 거칠기 0.5, 금속 0)을 Phong 으로 바꿔 쓴다: 겉보기는 거의 같고 픽셀당 계산이 가볍다(휴대폰 성능).
+   2026-12-03 색감: 텍스처 색을 조금 스스로 빛나게(emissiveMap=map) 해서, 무대의 주황 등불·어둠에 원래 색이 묻히지 않게 한다 */
+const SELF_LIT = 0x3a3a3a;
 const phongCache = new Map();
 function phongOf(m) {
   if (!m || !m.isMeshStandardMaterial) return m;
   let p = phongCache.get(m);
-  if (!p) { p = new THREE.MeshPhongMaterial({ map: m.map, color: m.color, side: m.side, transparent: m.transparent, opacity: m.opacity, shininess: 24, specular: 0x161616 }); p.name = m.name; phongCache.set(m, p); }
+  if (!p) { p = new THREE.MeshPhongMaterial({ map: m.map, color: m.color, side: m.side, transparent: m.transparent, opacity: m.opacity, shininess: 40, specular: 0x262626, emissive: SELF_LIT, emissiveMap: m.map }); p.name = m.name; phongCache.set(m, p); }
   return p;
+}
+/* 옷 색 바꾸기: 원래 텍스처 색에 곱하면(보라 모자 × 빨강 = 거무죽죽) 탁해지므로, 텍스처는 밝기(명암 그라데이션)만 쓰고 색은 지정한 색으로 칠한다 */
+/* 손님·사서 기본 옷 색: palette.accent 는 파스텔이라 그대로 칠하면 바래 보인다 → 채도는 올리고 조금 진하게 */
+function richer(hex) { const c = new THREE.Color(hex), h = {}; c.getHSL(h); return c.setHSL(h.h, Math.min(1, h.s * 1.45 + 0.08), h.l * 0.78); }
+function tintMat(m, color) {
+  const t = m.clone(); t.color.copy(color); t.emissive.copy(color).multiplyScalar(0.12); t.emissiveMap = null;
+  t.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace("#include <map_fragment>",
+    "#include <map_fragment>\n#ifdef USE_MAP\n{ float l = pow(dot(texture2D(map, vMapUv).rgb, vec3(0.2126, 0.7152, 0.0722)), 0.4); diffuseColor.rgb = diffuse * clamp(0.3 + 0.8 * l, 0.4, 1.05); }\n#endif"); };
+  t.customProgramCacheKey = () => "tint-luma";
+  return t;
 }
 
 /* 복장 소품 기본 자리(키 1.9 기준 단위, 뼈 좌표계). head·back: 위 +y, 앞 +z / hand: 무기가 뻗는 쪽 +y */
@@ -173,9 +185,9 @@ function realFigure(look, srcOver, targetH) {
   const leftBusy = [...show].some(x => /Shield|Offhand|Spellbook|Mug/.test(x)) || !!(O && O.props.some(q => q.bone === "hand.l"));
   const keep = new Set(WEAPONS[look.model] || []), bookName = look.librarian && !hide.has("book") && !leftBusy ? LIB_BOOK[look.model] : null;
   if (bookName) keep.add(bookName);
-  /* 텍스처가 어두운 편이라 복장 색은 1.5배 밝혀 곱한다(지정한 색에 가깝게 보이도록) */
-  const cloth = O && O.cloth ? new THREE.Color(O.cloth).multiplyScalar(1.5) : new THREE.Color(look.palette.accent).lerp(new THREE.Color(0xffffff), 0.25);
-  const body = O && O.body ? new THREE.Color(O.body).multiplyScalar(1.5) : null;
+  /* 복장 색은 텍스처 밝기만 빌려 그 색으로 칠한다(tintMat) — 지정한 색 그대로 보인다 */
+  const cloth = O && O.cloth ? new THREE.Color(O.cloth) : richer(look.palette.accent);
+  const body = O && O.body ? new THREE.Color(O.body) : null;
   let handL = null, handR = null;
   obj.traverse(n => {
     if (n.name === "handslot.l" || n.name === "handslotl") handL = n; if (n.name === "handslot.r" || n.name === "handslotr") handR = n;   /* GLTFLoader 는 이름의 점을 지운다 */
@@ -184,8 +196,8 @@ function realFigure(look, srcOver, targetH) {
     if (!n.isMesh) return;
     n.userData.fromModel = true; n.frustumCulled = false; n.material = phongOf(n.material);
     if (ALL_WEAPONS.test(n.name) && !show.has(n.name)) n.visible = keep.has(n.name) && !hide.has(n.name);
-    if (CLOTH.test(n.name)) { n.material = n.material.clone(); n.userData.ownMat = true; n.material.color.copy(cloth); }
-    if (body && /_(Body|ArmLeft|ArmRight)$/.test(n.name)) { n.material = n.material.clone(); n.userData.ownMat = true; n.material.color.copy(body); }
+    if (CLOTH.test(n.name)) { n.material = tintMat(n.material, cloth); n.userData.ownMat = true; }
+    if (body && /_(Body|ArmLeft|ArmRight)$/.test(n.name)) { n.material = tintMat(n.material, body); n.userData.ownMat = true; }
   });
   /* 왼손에 다른 것(방패·보조 무기·소품)을 들면 코드 책은 안 든다 */
   if (look.librarian && !bookName && handL && !hide.has("book") && !leftBusy) { const b = codeBook(new THREE.Color(look.palette.accent)); b.scale.setScalar(1 / k); handL.add(b); }

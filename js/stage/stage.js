@@ -97,6 +97,8 @@ export async function createStage(canvas) {
   let pixelRatio = Math.min(window.devicePixelRatio || 1, PIXEL_RATIO_MAX);
   renderer.setPixelRatio(pixelRatio);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  /* 2026-12-03 색감: Neutral 톤매핑 — 밝은 곳이 하얗게 날아가지 않고 색조·채도는 그대로 둔다(ACES·AgX 는 색을 바꾼다) */
+  renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.15;
 
   const scene = new THREE.Scene();
   const cam = new THREE.PerspectiveCamera(CAM.fov, CAM.baseAspect, 0.1, 80);
