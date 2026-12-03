@@ -42,6 +42,12 @@ python3 -m http.server 8000   # 저장소 루트에서. 그다음 http://localho
 - 겹침 검사 `tests/overlap-check.mjs`(새 UI 기준): 전투 UI끼리(주사위·체력/흐트러짐 막대·화살표·손패·[개막]·상태판·문제) 겹침은 0건이어야 하고, 하나라도 있으면 배포하지 않는다. 무대·캐릭터는 배경층이라 세지 않는다. 배포 전 844×390·390×844 스크린샷을 직접 눈으로 본다.
 - 캐릭터 에셋 다시 만들기: `npm run assets:characters`(KayKit 원본을 받아 줄임).
 
+## 일 나누기 (토큰 아끼기)
+판단이 필요 없는 단순 반복 작업은 직접 하지 말고 Haiku 일꾼 **`runner`**(`.claude/agents/runner.md`)에게 맡긴다(Agent 도구, `subagent_type: "runner"`).
+- 맡길 것: 긴 테스트·검사·시뮬 돌리고 요약 받기(`tests/run.mjs`, `check:content`, `check:pages`, `overlap-check`, `sim`), 정확히 정해 준 기계적 수정(여러 파일의 같은 문자열 바꾸기, 형식이 정해진 데이터 줄 채우기), 파일·위치 찾기.
+- 맡기지 말 것: 설계·밸런스·문제 내용·UI 판단, 버그 원인 찾기, 스크린샷 눈으로 검수, 커밋·배포·검수함. 한두 번 명령으로 끝나는 일(맡기는 비용이 더 큼).
+- 지시는 그대로 따라 할 수 있게 구체적으로(파일·명령·바꿀 문자열). 결과는 믿되 실패·"멈춤" 보고는 직접 확인한다.
+
 ## 배포
 스킬 **`/deploy`**(`.claude/skills/deploy/SKILL.md`)를 따른다: 전체 테스트·겹침 0건 → `node tools/shot.mjs deploy` 스크린샷 보기 →
 `node tools/deploy/next-build.mjs --write`(index.html build 표시를 서울 날짜 기준 다음 글자로) → main 에 합쳐 push → 검수함 갱신.
