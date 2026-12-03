@@ -57,7 +57,7 @@ const r=await p.evaluate(()=>{
   out.moonPhase=G.moon.state.phase; G.moon.skipReplay(); out.moonDone=G.moon.state.phase; out.moonSave=G.save.moon;
   return out;
 });
-ok(r.data.join()==="4,17,58,12,48","데이터 개수 (층 4·손님 17·책장 58·핵심 책장 12·기프트 48)",r.data);
+ok(r.data.join()==="4,17,59,12,48","데이터 개수 (층 4·손님 17·책장 59·핵심 책장 12·기프트 48)",r.data);
 ok(r.cover==="assets/books/book-7.webp","책 표지 경로 (guest.book)",r.cover);
 ok(r.begin&&r.phase0==="question"&&r.q&&r.early===null,"접대 시작: 1막 문제 단계, 문제 전에는 개막 안 됨",r);
 ok(r.outcome==="win"&&r.scenes>0,"정답만 내면 이긴다",{o:r.outcome,s:r.scenes});
