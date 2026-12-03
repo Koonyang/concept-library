@@ -17,6 +17,7 @@ import { buildProp } from "./props.js";
 import { loadCharacters, loadMonsters, makeFigure } from "./characters.js";
 import { buildTheater } from "./theater.js";
 import { lookOf, MAGIC_MODELS } from "./looks.js";
+import { SPECIAL_MOVES } from "./moves.js";
 import { CUSTOM_FX, registerFx, TIERS, tierRank, burst, flash, ring, fragments, dropBook, burnBook as burnBookFx, bonkBook, BONK_HIT_AT, typeFx, preloadCover, legendFx, LEGEND_GOLD, mergeBooks as mergeBooksFx, MERGE_MS } from "./fx.js";
 export { registerFx };
 
@@ -107,7 +108,7 @@ export async function createStage(canvas) {
   const rim = new THREE.DirectionalLight(0xffffff, 0); rim.position.set(4, 3, -5); scene.add(rim);
   let world = null, flicker = [], dust = null;
   const tickers = new Set();          /* (dt, now) => void — 캐릭터·연출이 매 프레임 쓰는 것 */
-  const debug = { mood: null, props: [], frames: 0, lastTier: null, bookDrops: 0, lastPlayMs: 0, pixelRatio, slow: { n: 0, minScale: 1 } };
+  const debug = { special: { n: 0, flash: 0, live: false, ry0: 0 }, mood: null, props: [], frames: 0, lastTier: null, bookDrops: 0, lastPlayMs: 0, pixelRatio, slow: { n: 0, minScale: 1 } };
   /* 연출용 빛 묶음: 늘 장면에 있고 꺼져 있다가 fx.light 로 빌려 쓴다 */
   const fxLights = Array.from({ length: FX_LIGHTS }, () => { const L = new THREE.PointLight(0xffffff, 0, 6, 2); L.userData.free = true; scene.add(L); return L; });
   function borrowLight(color, distance, pos) {
@@ -461,6 +462,14 @@ export async function createStage(canvas) {
   const coverUrl = () => { try { const src = window.Game && guestNow && Game.data.bookCoverSrc(guestNow); return src ? new URL("../../" + src, import.meta.url).href : null; } catch (e) { return null; } };
   const homeOf = f => f.home.clone();
 
+  /* 전용 책장 모션(moves.js): 건너뛰기(tok.abort)면 tween 이 바로 끝 상태로 → 몸은 원래 방향 */
+  function specialMove(tok, f, card, fast) {
+    const sp = debug.special; sp.n++; sp.live = true; sp.ry0 = f.F.obj.rotation.y; sp.card = card;
+    const ctx = { speed: fast ? 2.2 : 1, tween: (ms, fn) => tween(tok, ms, fn),
+      flash: p => { sp.flash++; flash(fx, p, 0xffffff, 2.2); burst(fx, p, 0xdff6ff, 16, 1.4); camShake.amp = Math.max(camShake.amp, fast ? 0.05 : 0.12); } };
+    const pr = SPECIAL_MOVES[card](f.F, ctx).catch(e => console.warn(e)).finally(() => { sp.live = false; });
+    tok.moves = (tok.moves || []).concat(pr); return pr;
+  }
   /* 건너뛰기로 끊긴 교환 정리: 자리는 그대로 둔다(막이 끝날 때 sceneEnd 가 되돌림) */
   function settle(tok) {
     for (const [id, f] of figures) { if (f.dead) continue; f.F.act("Idle", { fadeMs: 80 }); }
@@ -570,7 +579,8 @@ export async function createStage(canvas) {
       /* 반응 */
       const who = id => figures.get(id);
       if (st.dmg && who(st.dmg.unit) && !(ev.result && ev.result.dead || []).includes(st.dmg.unit)) who(st.dmg.unit).F.act(i % 2 ? "Hit_B" : "Hit_A", { once: true, speed: fast ? 2 : 1.2, fadeMs: 50 });
-      if (st.aResult === "block" || st.bResult === "block") { const d = st.aResult === "block" ? A : B; d && d.F.act("Block_Hit", { once: true, fadeMs: 50 }); }
+      if (st.aResult === "block" || st.bResult === "block") { const d = st.aResult === "block" ? A : B, card = d === A ? ev.a && ev.a.card : ev.b && ev.b.card;
+        if (d && SPECIAL_MOVES[card] && !d.dead) specialMove(tok, d, card, fast); else d && d.F.act("Block_Hit", { once: true, fadeMs: 50 }); }
       if (st.aResult === "evade" || st.bResult === "evade") { const d = st.aResult === "evade" ? A : B; d && d.F.act("Dodge_Backward", { once: true, fadeMs: 50 }); }
       typeFxStep(st, A, B, T);
       /* 최후의 일격: 전투를 끝내는 교환(o.final)에서 쓰러질 적에게 들어가는 마지막 한 방 */
@@ -592,6 +602,7 @@ export async function createStage(canvas) {
     /* 제자리로 돌아가지 않는다: 남은 시간만 채우고 다음 합으로(막이 끝나면 sceneEnd) */
     const endAt = hitMs + hitSpan * Math.max(0, steps.length - 1) + dur * 0.32;
     if (!dead.length) await sleep(tok, left(endAt));
+    if (tok.moves) await Promise.all(tok.moves);   /* 전용 모션이 정면으로 돌아올 때까지 */
     for (const f of [A, B, T]) if (f && !f.dead && f.F.current !== "Idle" && !/Death/.test(f.F.current || "")) f.F.act("Idle", { fadeMs: 120 });
     if (o.final) { for (const f of figures.values()) if (!f.dead && f.side === "ally") f.F.act("Cheer"); }
   }

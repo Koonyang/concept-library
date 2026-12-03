@@ -633,9 +633,9 @@ const COMBAT_PAGES = [
     fx:[{on:"hit",give:"frag",n:1}],flavor:"목적과 절차, 문턱 하나만 넘어도 쟁의는 죄가 된다."}
 ];
 
-/* look: 3D 복장(선택, docs/ui.md 9절). hand = 손에 드는 것(book·wand·staff·sword·knife·axe, 2026-12-03: 사서 고유 무기 없음 — 장서복이 정함, 없으면 책). 장서복은 옷만 바꾼다 — 사서 얼굴·머리·다리는 그대로.
-   top(상의를 빌려 올 모델: Knight 갑옷 · Mage 로브 · Rogue 가죽옷 · Barbarian 경장), hide("hat"·"cape"=원래 모자·투구·망토 전부, "book", 부품 이름),
-   show(다른 모델 것이어도 되는 모자·투구·망토·무기 이름), 색, 소품. novice 는 사서 기본 모습 */
+/* look: 3D 복장(선택, docs/ui.md 9절). 사서는 자작 꼬마(2026-12-03) — 얼굴·머리카락은 사서마다 그대로, 장서복이 옷·모자·손 물건을 정한다.
+   top(옷: Mage 로브 · Knight 갑옷 · Rogue 가벼운 옷 · Barbarian 외투), hand(book 기본·wand·staff·orb·sword·knife·axe·lantern),
+   show(Mage_Hat·Knight_Helmet·*_Cape = 모자·투구·망토), cloth·body(옷 색), props(소품). exclusivePage = 이 장서복 전용 책장 id. novice 는 사서 기본 모습 */
 const KEY_PAGES = [
   {id:"novice",name:"초보 사서의 장서복",text:"기본 착장. 특별한 효과는 없다.",perk:"none",coat:0},
   {id:"reading-room",name:"열람실의 장서복",text:"열람의 기율을 입는다. 접대 시작 빛 +1.",perk:"light",coat:1,look:{hand:"book",top:"Rogue",cloth:"#3fb0a6",body:"#5a8c88",hide:["hat","cape"],props:[{name:"lantern",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}},

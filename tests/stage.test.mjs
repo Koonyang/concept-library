@@ -413,6 +413,32 @@ const tf=await p.evaluate(async()=>{ Game.battle.leave(); Game.battle.begin("bec
 ok(JSON.stringify(tf.one)==='["참격","관통","타격"]',"맞을 때 공격 종류별 이펙트",tf);
 ok(JSON.stringify(tf.two)==='["방어","회피"]',"막기·흘리기 이펙트, 비김엔 없음",tf);
 ok(tf.live===0,"이펙트가 끝나면 남지 않음",tf.live);
+/* ---------- 전용 책장 모션(2026-12-03): 등 뒤의 거울 = 뒤돌아 웅크려 등의 거울로 막기, 끝나면 원래 방향 ---------- */
+await goStage();
+const mv=await p.evaluate(async()=>{ const s=__studyGame.save; s.unlockedKeyIds=Game.data.KEY_PAGES.map(k=>k.id); __studyGame.libs.sync(s); __studyGame.libs.equipKey(s,"kyu","deception-coat");
+  Game.battle.leave(); Game.battle.begin("beccaria"); const U=Game.battle.state.units, a=U.find(u=>u.side==="ally"&&u.libId==="kyu").id, e=U.find(u=>u.side==="enemy").id;
+  const S=await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await S.setUnits(U,Game.data.GUEST_BY.beccaria);
+  const F=S.figure(a), wait=ms=>new Promise(r=>setTimeout(r,ms)), wrap=x=>Math.abs(Math.atan2(Math.sin(x),Math.cos(x)));
+  const ev=card=>({kind:"clash",a:{unit:e,card:"x"},b:{unit:a,card},target:a,steps:[{aDie:{type:"참격"},bDie:{type:"방어"},winner:"b",bResult:"block"}]});
+  const o={mirror:!!(F.parts&&F.parts.mirror)};
+  /* 보통 속도: 도중에 거의 반 바퀴, 끝나면 시작 방향 */
+  let ry0=null, maxTurn=0; const off=S.onFrame?null:null;
+  const pr=S.play(ev("mirror-turn"),{}); const t0=performance.now();
+  while(performance.now()-t0<4000){ await wait(20); if(S.debug.special&&S.debug.special.live&&ry0===null) ry0=S.debug.special.ry0; if(ry0!==null) maxTurn=Math.max(maxTurn,wrap(F.obj.rotation.y-ry0)); if(S.debug.special&&!S.debug.special.live&&ry0!==null) break; }
+  await pr; o.normal={maxTurn:+maxTurn.toFixed(2), end:+wrap(F.obj.rotation.y-ry0).toFixed(3), sy:+(F.obj.scale.y/F.obj.scale.x).toFixed(3), n:S.debug.special&&S.debug.special.n, flash:S.debug.special&&S.debug.special.flash};
+  /* 빨리 감기 */
+  await S.play(ev("mirror-turn"),{fast:true}); o.fast={end:+wrap(F.obj.rotation.y-S.debug.special.ry0).toFixed(3), live:S.debug.special.live};
+  /* 건너뛰기: 돌던 중에 finishNow */
+  const p2=S.play(ev("mirror-turn"),{}); const t1=performance.now(); while(!(S.debug.special.live)&&performance.now()-t1<4000) await wait(10); await wait(60); S.finishNow(); await p2; await wait(50);
+  o.skip={end:+wrap(F.obj.rotation.y-S.debug.special.ry0).toFixed(3), live:S.debug.special.live, sy:+(F.obj.scale.y/F.obj.scale.x).toFixed(3)};
+  /* 일반 방어 책장은 그대로 Block_Hit */
+  const n0=S.debug.special.n; const p3=S.play(ev("screening-gap"),{}); let cur=null; const t2=performance.now(); while(performance.now()-t2<4000){ await wait(20); if(F.current==="Block_Hit"){ cur="Block_Hit"; break; } } await p3; o.plain={cur, special:S.debug.special.n-n0};
+  Game.battle.leave(); return o; });
+ok(mv.mirror,"위계와 위력 장서복: 등에 거울(F.parts.mirror)",mv);
+ok(mv.normal.maxTurn>2.6&&mv.normal.end<0.05&&Math.abs(mv.normal.sy-1)<0.01&&mv.normal.n>=1&&mv.normal.flash>=1,"등 뒤의 거울 막기: 거의 반 바퀴 돌았다가 원래 방향·크기로, 거울 번쩍",mv.normal);
+ok(mv.fast.end<0.05&&mv.fast.live===false,"빨리 감기도 끝나면 원래 방향",mv.fast);
+ok(mv.skip.end<0.05&&mv.skip.live===false&&Math.abs(mv.skip.sy-1)<0.01,"도중에 건너뛰어도 원래 방향·크기",mv.skip);
+ok(mv.plain.cur==="Block_Hit"&&mv.plain.special===0,"일반 방어 책장은 Block_Hit 그대로",mv.plain);
 /* ---------- 사서 크기(2026-12-03): 꼬마 셋 같은 키, 머리 크기가 손님 KayKit 머리와 비슷 ---------- */
 await goStage();
 const ls=await p.evaluate(async()=>{ const C=await import("/js/stage/characters.js"), L=await import("/js/stage/looks.js"), THREE=await import("three"); await C.loadCharacters();
