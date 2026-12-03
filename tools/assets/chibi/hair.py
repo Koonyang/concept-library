@@ -55,7 +55,7 @@ def face_open(z_bang, xw, slope=0.0, curve=0.012, notches=(), round_=0.018):
     d = np.maximum(np.abs(X - C.x) - xw, Z - zb)          # 2D 사각형(위 끝 zb, 아래는 끝없이)
     d = np.maximum(d, (Y - C.y) + 0.06)                   # 앞쪽만
     for x0, depth in notches:                             # 앞머리 끝을 살짝 가르는 V 홈
-        w = 0.008 * np.clip(1 - (Z - zb) / depth, 0, 1)
+        w = 0.006 + 0.012 * np.clip(1 - (Z - zb) / depth, 0, 1) * (depth > 0.04)   # 깊은 홈은 넓게(뾰족한 갈래)
         v = np.maximum(np.abs(X - C.x - x0) - w, np.maximum(Z - zb - depth, (Y - C.y) + 0.06))
         d = np.minimum(d, v)
     return d - 0.0   # 음수 = 깎을 곳
@@ -83,10 +83,25 @@ def s_bob():
     F = smax(F, bottom(C.z - 0.175, C.z - 0.17), 0.02)
     F = carve(F, face_open(C.z + 0.03, 0.152, curve=0.008, notches=((-0.075, 0.024), (0.0, 0.018), (0.07, 0.024))))
     return F
+def s_twoblock():
+    """남자 투블럭(2026-12-03 큐 양): 옆·뒤는 머리에 붙은 짧은 아랫단, 그 위를 볼륨 있는 윗머리가 덮어 층이 진다.
+    앞머리는 이마를 덮고 한쪽으로 살짝 넘김"""
+    under = ell((C.x, C.y + 0.004, C.z), (R.x + 0.013, R.y + 0.014, R.z + 0.012))          # 짧게 민 아랫단
+    under = smax(under, bottom(C.z - 0.07, C.z - 0.17, C.z - 0.02), 0.01)
+    under = carve(under, face_open(C.z + 0.02, 0.165, curve=0.0), 0.008)
+    top = ell((C.x, C.y + 0.01, C.z + 0.04), (R.x + 0.034, R.y + 0.048, R.z + 0.062))     # 위로 볼륨 있는 윗머리(옆으로는 덜 퍼짐)
+    top = smax(top, bottom(C.z + 0.04, C.z - 0.01, C.z - 0.12), 0.012)                   # 옆은 관자놀이 높이에서 끊김(층), 앞은 내려와 앞머리
+    top = carve(top, face_open(C.z + 0.03, 0.2, slope=0.035, curve=0.0, notches=((0.1, 0.05), (0.035, 0.06), (-0.035, 0.05), (-0.11, 0.045))), 0.006)
+    for th0 in (62, -62, 95, -95, 130, -130, 165, -165):   # 윗머리 끝을 몇 갈래로 갈라 결 느낌
+        t = math.radians(th0); px, py = C.x + math.sin(t) * (R.x + 0.036), C.y - math.cos(t) * (R.y + 0.045)
+        w = ell((px, py, C.z + 0.04), (0.02, 0.02, 0.045))
+        top = smax(top, -w, 0.008)
+    return np.minimum(top, under)   # 날카롭게 합쳐 층이 보이게
+TWO_SHADE = {"kyu": 0.024}   # 머리에서 이만큼(바깥으로) 이내인 면 = 아랫단 → 조금 밝은 색(민 머리 느낌)
 def ahoge():   # 바보털: 정수리에서 앞으로 휘는 작은 한 가닥
     return smin(ell((C.x, C.y - 0.02, C.z + R.z + 0.05), (0.008, 0.03, 0.02)), ell((C.x, C.y - 0.055, C.z + R.z + 0.06), (0.007, 0.02, 0.012)), 0.01)
 STYLES = {   # 이름: (거리장 함수, 머리색) — 색은 분명하게(검정·하양·금발)
-    "kyu": (lambda: smin(s_mushroom(), ahoge(), 0.01), "2a2636"),    # 첫 번째 사서(남): 검은 버섯머리 + 바보털
+    "kyu": (s_twoblock, "2a2636"),                                   # 첫 번째 사서(남): 검은 투블럭
     "lib2": (s_bob, "eeecf3"),                                       # 두 번째 사서(여): 흰 단발
     "lib3": (lambda: s_mushroom(swept=True, tuft=True), "f2c14e"),  # 세 번째 사서(남): 금발, 옆으로 넘긴 앞머리 + 뒤 뻗침
 }
@@ -109,6 +124,12 @@ def bake(F, name, color):
     s = h.modifiers.new("s", "SMOOTH"); s.factor = 0.5; s.iterations = 3; bpy.ops.object.modifier_apply(modifier="s")
     d = h.modifiers.new("d", "DECIMATE"); d.ratio = min(1.0, 5000 / max(1, len(h.data.polygons))); bpy.ops.object.modifier_apply(modifier="d")
     bpy.ops.object.shade_smooth(); h.data.materials.append(mat("hair_" + name, color))
+    if name in TWO_SHADE:   # 투블럭 아랫단: 머리 표면 가까운 면에 밝은 재질
+        c = [int(color[i:i + 2], 16) for i in (0, 2, 4)]
+        h.data.materials.append(mat("hair_" + name + "_under", "".join("%02x" % int(x + (255 - x) * 0.22) for x in c)))
+        for p in h.data.polygons:
+            q = p.center - C; k = math.sqrt((q.x / R.x) ** 2 + (q.y / R.y) ** 2 + (q.z / R.z) ** 2)
+            if (k - 1) * R.x < TWO_SHADE[name] and p.center.z < C.z + 0.04: p.material_index = 1
     # 천사링(halo)은 줄임 메시에서 들쭉날쭉해 보여 뺐다 — 윤기는 툰 셰이딩으로
     g = h.vertex_groups.new(name="head"); g.add(range(len(h.data.vertices)), 1.0, "REPLACE")
     h.parent = RIG; a = h.modifiers.new("Armature", "ARMATURE"); a.object = RIG
