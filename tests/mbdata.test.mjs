@@ -328,7 +328,7 @@ const gm=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi, out={};
   /* ③ 조건부 위력: 특정된 한 사람 — 살아 있는 적이 하나면 +4 */
   { const {B,X,U}=prep(["singled-out"]); const foes=B.units.filter(u=>u.side==="enemy"); foes.slice(1).forEach(f=>{ X[f.id].cu.hp=0; f.hp=0; });
     const e=foes[0]; A.assign("a1",0,"singled-out",{unit:e.id,die:null}); const ev=A.resolveOnly(), mine=ev.find(v=>v.by&&v.by.unit==="a1");
-    const base=G.engine.playerDieRange({type:"참격",min:3,max:6},true,false,3,0); out.power={range:mine&&mine.steps[0].pRange,base}; }
+    const base=G.engine.playerDieRange({type:"참격",min:3,max:6},true,false,3,0); const baseK=G.engine.playerDieRange({type:"참격",min:3,max:6},true,true,3,0); out.power={range:mine&&mine.steps[0].pRange,base,baseK}; }   /* 무작위 문제가 핵심 문제면 baseK */
   /* ④ [적중] 출혈 3: 출판물의 확성기 */
   { const {B,X}=prep(["press-megaphone"]); const e=B.units.find(u=>u.side==="enemy"); B.units.filter(u=>u.side==="enemy").forEach(x=>x.dice.forEach((d,k)=>A.setEnemyTarget(x.id,k,{unit:"a1",die:null})));
     e.dice.forEach(d=>d.speed=1); A.assign("a1",0,"press-megaphone",{unit:e.id,die:null}); const ev=A.resolveOnly(), mine=ev.find(v=>v.by&&v.by.unit==="a1"&&v.by.die===0);
@@ -347,7 +347,7 @@ const gm=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi, out={};
   A.begin("beccaria"); return out; });
 ok(gm.bleed.st0.some(s=>s.id==="bleed"&&s.stacks===6&&!s.pending)&&gm.bleed.events>=1&&gm.bleed.lost>=6,"기믹 출혈: 바로 켜지고, 공격 주사위를 굴리면 그만큼 체력을 잃고 줄어듦",gm.bleed);
 ok(gm.pend.s0.join()==="haste?4"&&gm.pend.s1.join()==="haste4"&&gm.pend.sp1.every(v=>v>=5)&&gm.pend.s2===0,"기믹 다음 막 상태: 대기 → 다음 막 켜짐(신속 +4) → 그다음 막 사라짐",gm.pend);
-ok(gm.power.range&&gm.power.range[0]===gm.power.base[0]+4&&gm.power.range[1]===gm.power.base[1]+4,"기믹 조건부 위력: 특정된 한 사람 — 적이 하나면 +4",gm.power);
+ok(gm.power.range&&[gm.power.base,gm.power.baseK].some(b=>gm.power.range[0]===b[0]+4&&gm.power.range[1]===b[1]+4),"기믹 조건부 위력: 특정된 한 사람 — 적이 하나면 +4",gm.power);
 ok(!gm.hitFx.hit||(gm.hitFx.fx||[]).some(f=>f.kind==="give"&&f.status==="bleed"&&f.n===3),"기믹 [적중] 출혈 3",gm.hitFx);
 ok(gm.counter.ok&&gm.counter.tgt===null&&gm.counter.ready&&gm.counter.counterEv>=1&&gm.counter.firstCounter==="clash","기믹 반격: 대상 없이 개막 가능, 나를 일방 공격하면 맞섬",gm.counter);
 ok(gm.para.n>=1&&gm.para.flat,"기믹 마비: 그 막 주사위가 최솟값",gm.para);
