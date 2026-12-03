@@ -181,7 +181,7 @@ const Game={
     elsewhere:id=>libUnlockedIds(save).filter(l=>l!==save.activeLibrarianId).map(l=>({libId:l,name:save.librarians[l]&&save.librarians[l].name,n:(deckOfLib(save,l)||{pageIds:[]}).pageIds.filter(x=>x===id).length})).filter(x=>x.n>0),
     newIds:()=>(save.pageNew||[]).filter(id=>ownedCount(save,id)>0), gotAt:id=>(save.pageGot||{})[id]||0,
     seen(ids){ const k=new Set(ids||[]); const before=(save.pageNew||[]).length; save.pageNew=(save.pageNew||[]).filter(id=>!k.has(id)); if(save.pageNew.length!==before) persist(); }},
-  libs:{list:()=>libsList(save),pick:pickLibrarian,toggleParty,equipKey,equipGift,unlockedCount:()=>libUnlockedCount(save),nextAt:()=>libNextAt(save),
+  libs:{list:()=>libsList(save),pick:pickLibrarian,rename:(id,name)=>{ const r=libRename(save,id,name); if(r.ok) persist(); return r; },toggleParty,equipKey,equipGift,unlockedCount:()=>libUnlockedCount(save),nextAt:()=>libNextAt(save),
     keyOf:id=>libsKeyOf(save,id),giftTotals:id=>giftTotals(save,id),activeSets:id=>activeSets(save,id),bonusLabel},
   moon:MoonCore, moonBonus:()=>moonBonus(save,todaySeoul()),
   checkShort, setAudio, persist, exportSave, importSave, exportPlayLog, playLog:()=>(save.playLog||[]).slice(),

@@ -136,11 +136,14 @@ function paneLibs(pane, ctx) {
   pane.innerHTML = `<div class="libs-wrap">
     <div class="lib-row">${list.map(l => `<button type="button" class="lib-card${l.id === cur ? " sel" : ""}" data-lib="${l.id}"><b>${esc(l.name)}</b><span>${party.includes(l.id) ? "접대 명단" : "쉬는 중"}</span></button>`).join("")}
       ${next != null ? `<div class="lib-card locked"><b>다음 사서</b><span class="num">장서복 ${have}/${next}</span></div>` : ""}</div>
-    <div class="lib-actions"><button type="button" id="btn-party" aria-pressed="${party.includes(cur)}">${party.includes(cur) ? "접대 명단에서 빼기" : "접대에 데려가기"}</button><span class="note" id="party-note"></span></div>
+    <div class="lib-actions"><label class="lib-name"><span>이름</span><input id="lib-name" type="text" maxlength="12" enterkeyhint="done" autocomplete="off" value="${esc((list.find(l => l.id === cur) || {}).name || "")}"></label><button type="button" id="btn-party" aria-pressed="${party.includes(cur)}">${party.includes(cur) ? "접대 명단에서 빼기" : "접대에 데려가기"}</button><span class="note" id="party-note"></span></div>
     <div class="key-list" data-scroll="keys">${D.KEY_PAGES.map(k => { const own = (s.unlockedKeyIds || []).includes(k.id), on = key && key.id === k.id;
       return `<button type="button" class="key-card r-${k.rarity || "N"}${on ? " on" : ""}${own ? "" : " locked"}" data-key="${k.id}"${own ? "" : " disabled"}>${on ? `<em class="badge">착용</em>` : ""}<b>${esc(own ? k.name : "???")}</b><span>${esc(own ? k.text : "책을 소각하면 얻을 수 있어")}</span></button>`; }).join("")}</div></div>`;
   const redraw = () => keepScroll(pane, () => paneLibs(pane, ctx));
   pane.querySelector(".lib-row").addEventListener("click", e => { const c = e.target.closest(".lib-card[data-lib]"); if (!c) return; if (L.pick(c.dataset.lib)) { sfx.tap(); if (ctx.stage.showLibrarian) ctx.stage.showLibrarian(c.dataset.lib).catch(() => {}); } redraw(); });
+  const nameIn = pane.querySelector("#lib-name");   /* 이름은 그 자리에서 바로 바꿈(엔터·다른 곳 누르면 저장, 팝업 없음) */
+  nameIn.addEventListener("keydown", e => { if (e.key === "Enter") nameIn.blur(); });
+  nameIn.addEventListener("change", () => { const r = L.rename(cur, nameIn.value); if (r && r.ok) { sfx.tap(); redraw(); } });
   pane.querySelector("#btn-party").addEventListener("click", () => { const r = L.toggleParty(); if (r && r.ok === false) { pane.querySelector("#party-note").textContent = "사서가 한 명은 나가야 해"; return; } sfx.tap(); redraw(); });
   pane.querySelector(".key-list").addEventListener("click", e => { const c = e.target.closest(".key-card"); if (!c || c.disabled) return;
     if (L.equipKey(c.dataset.key)) { sfx.tap(); if (ctx.stage.showLibrarian) ctx.stage.showLibrarian(cur).then(() => ctx.stage.cheer && ctx.stage.cheer()).catch(() => {}); } redraw(); });

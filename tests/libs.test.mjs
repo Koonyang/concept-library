@@ -83,5 +83,18 @@ const cl=await p.evaluate(()=>{ const s=__studyGame.save; return {kyu:s.libraria
 ok(cl.kyu==="midnight"&&cl.lib2===null&&cl.party.join()==="kyu","load cleans duplicate wear, bad and keyless party ids",cl);
 
 await setLS(null);
+
+// 5) 이름: 사서마다 마음대로(2026-12-03). 옛 기본 이름 "큐 양"은 새 기본 이름으로, 빈 이름은 기본, 12자까지
+await setLS({libV:2,librarians:{kyu:{id:"kyu",name:"큐 양",gifts:{owned:[],equipped:{}},pity:{}}},unlockedKeyIds:["novice","reading-room","midnight","archivist","classical-robe"]});
+await boot();
+const nm=await p.evaluate(()=>{ const G=window.Game, s=__studyGame.save, a=s.librarians.kyu.name, b=s.librarians.lib2.name;
+  const r1=G.libs.rename("kyu","  하루  "), c=s.librarians.kyu.name; G.libs.rename("lib2",""); const d=s.librarians.lib2.name;
+  G.libs.rename("kyu","가나다라마바사아자차카타파하"); const e=s.librarians.kyu.name; const r2=G.libs.rename("nope","x");
+  return {a,b,c,d,e,r1:r1&&r1.ok,r2:r2&&r2.ok,list:G.libs.list().map(l=>l.name)}; });
+ok(nm.a==="첫 번째 사서"&&nm.b==="두 번째 사서","names: old default 큐 양 → 첫 번째 사서",nm);
+ok(nm.r1&&nm.c==="하루"&&nm.d==="두 번째 사서"&&nm.e.length===12&&nm.r2===false,"names: rename trims, empty → default, max 12, unknown refused",nm);
+await boot();
+const nm2=await p.evaluate(()=>__studyGame.save.librarians.kyu.name);
+ok(nm2===nm.e,"names: rename survives reload",nm2);
 ok(errs.length===0,"no page errors",errs);
 console.log("fails",fails); await b.close(); server.close(); process.exit(fails?1:0);

@@ -725,7 +725,11 @@ function mkLibrarian(id,name){ return {id,name,keyPage:null,deckId:null,gifts:{o
    save.party = 접대에 나가는 사서 id 순서 (slot 0..2). */
 const LIB_ORDER=[LIB_DEFAULT_ID,"lib2","lib3"];
 const LIB_UNLOCK_AT=[0,5,10];
-const LIB_NAMES={kyu:"큐 양",lib2:"두 번째 사서",lib3:"세 번째 사서"};
+/* 기본 이름. 이름은 사서마다 마음대로 바꾼다(2026-12-03 큐 양) — save.librarians[id].name. 옛 기본 이름 "큐 양"은 새 기본 이름으로 */
+const LIB_NAMES={kyu:"첫 번째 사서",lib2:"두 번째 사서",lib3:"세 번째 사서"};
+const LIB_NAME_MAX=12, LIB_OLD_NAMES={kyu:["큐 양"]};
+function libRename(s,id,name){ syncLibs(s); const L=s.librarians&&s.librarians[id]; if(!L) return {ok:false};
+  L.name=[...String(name==null?"":name).replace(/\s+/g," ").trim()].slice(0,LIB_NAME_MAX).join("")||LIB_NAMES[id]||id; return {ok:true,name:L.name}; }
 const PARTY_MAX=3;
 function libUnlockedCount(s){ const n=((s&&s.unlockedKeyIds)||[]).length; return LIB_UNLOCK_AT.filter(t=>n>=t).length; }
 function libNextAt(s){ const c=libUnlockedCount(s); return c<LIB_UNLOCK_AT.length?LIB_UNLOCK_AT[c]:null; }
@@ -737,6 +741,7 @@ function syncLibs(s){
   s.librarians=s.librarians&&typeof s.librarians==="object"?s.librarians:{};
   const unlocked=libUnlockedIds(s);
   for(const id of unlocked) if(!s.librarians[id]) s.librarians[id]=mkLibrarian(id,LIB_NAMES[id]||id);
+  for(const [id,L] of Object.entries(s.librarians)) if(!L.name||(LIB_OLD_NAMES[id]||[]).includes(L.name)) L.name=LIB_NAMES[id]||id;
   if(!s.librarians[s.activeLibrarianId]) s.activeLibrarianId=LIB_DEFAULT_ID;
   const keys=new Set(s.unlockedKeyIds||[]), decks=new Set((s.decks||[]).map(d=>d.id));
   const A=libActive(s);
