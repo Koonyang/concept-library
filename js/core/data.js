@@ -630,22 +630,22 @@ const COMBAT_PAGES = [
     fx:[{on:"hit",give:"frag",n:1}],flavor:"목적과 절차, 문턱 하나만 넘어도 쟁의는 죄가 된다."}
 ];
 
-/* look: 3D 복장(선택, docs/ui.md 9절). 장서복은 옷만 바꾼다 — 사서 얼굴·머리·다리는 그대로.
+/* look: 3D 복장(선택, docs/ui.md 9절). hand = 손에 드는 것(book·wand·staff·sword·knife·axe, 2026-12-03: 사서 고유 무기 없음 — 장서복이 정함, 없으면 책). 장서복은 옷만 바꾼다 — 사서 얼굴·머리·다리는 그대로.
    top(상의를 빌려 올 모델: Knight 갑옷 · Mage 로브 · Rogue 가죽옷 · Barbarian 경장), hide("hat"·"cape"=원래 모자·투구·망토 전부, "book", 부품 이름),
    show(다른 모델 것이어도 되는 모자·투구·망토·무기 이름), 색, 소품. novice 는 사서 기본 모습 */
 const KEY_PAGES = [
   {id:"novice",name:"초보 사서의 장서복",text:"기본 착장. 특별한 효과는 없다.",perk:"none",coat:0},
-  {id:"reading-room",name:"열람실의 장서복",text:"열람의 기율을 입는다. 접대 시작 빛 +1.",perk:"light",coat:1,look:{top:"Rogue",cloth:"#3fb0a6",body:"#5a8c88",hide:["hat","cape"],props:[{name:"lantern",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}},
-  {id:"midnight",name:"심야 사서",text:"밤을 허비하지 않는 자세. 감정 단계 1로 시작.",perk:"emotion",coat:2,look:{top:"Mage",cloth:"#6b5ce0",body:"#4a4a8a",hide:["hat","cape"],show:["Mage_Cape"],props:[{name:"orb",bone:"hand.l",scale:0.3}]}},
-  {id:"archivist",name:"소장관의 망토",text:"서고를 지키는 자의 옷. 매 턴 빛 회복 +1.",perk:"recover",coat:3,look:{top:"Knight",cloth:"#d0463a",body:"#8a3a3a",hide:["hat","cape"],show:["Knight_Cape"]}},
-  {id:"classical-robe",name:"고전주의 재판관의 법복",text:"합리의 저울을 입는다. 최대 체력 +10.",perk:"hp10",coat:4,look:{top:"Mage",cloth:"#f0e6cc",body:"#d8cdb2",hide:["hat","cape","book","1H_Wand","1H_Sword","Knife"],show:["Mage_Hat","2H_Staff"],props:[{name:"scales",bone:"back",scale:0.45,pos:[0.3,0.4,-0.2]}]}},
-  {id:"panopticon-coat",name:"파놉티콘 감시관의 외투",text:"모든 곳을 보는 눈. 흐트러짐 피해 +10%.",perk:"stagger10",coat:5,look:{top:"Knight",cloth:"#a86e3c",body:"#7a5a3e",hide:["hat","cape"],show:["Knight_Helmet"],props:[{name:"lantern",bone:"hand.l",scale:0.5}]}},
-  {id:"truth-robe",name:"진실과 공익의 법복",text:"진실을 비추는 등불을 든다. 접대 시작 빛 +1.",perk:"light",coat:6,look:{top:"Barbarian",cloth:"#9a52c8",body:"#6a3a8a",hide:["hat","cape"],show:["Rogue_Cape"],props:[{name:"lantern",bone:"hand.l",scale:0.5},{name:"scroll",bone:"back",scale:0.4,pos:[0.3,0.4,-0.2]}]}},
-  {id:"social-norm-coat",name:"사회상규의 장서복",text:"선을 넘지 않는 말을 입는다. 감정 단계 1로 시작.",perk:"emotion",coat:7,look:{top:"Rogue",cloth:"#b8434a",body:"#6a2a2e",hide:["hat"],props:[{name:"banner",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}},
-  {id:"protection-coat",name:"보호가치의 장서복",text:"보호받을 업무만 입는다. 최대 체력 +10.",perk:"hp10",coat:8,look:{top:"Knight",cloth:"#7f93aa",body:"#4a5a6a",hide:["hat","cape"],props:[{name:"gear",bone:"back",scale:0.45,pos:[0.3,0.4,-0.2]}]}},
-  {id:"bid-coat",name:"공정한 입찰의 장서복",text:"공정을 해치지 않으면 죄가 되지 않는다. 접대 시작 빛 +1.",perk:"light",coat:9,look:{top:"Mage",cloth:"#8a6ab8",body:"#5a4a7a",hide:["cape"],props:[{name:"chain",bone:"back",scale:0.45,pos:[0.3,0.4,-0.2]}]}},
-  {id:"deception-coat",name:"위계와 위력의 장서복",text:"속임과 압박을 가려낸다. 감정 단계 1로 시작.",perk:"emotion",coat:10,look:{top:"Rogue",cloth:"#3a9a96",body:"#2a6a68",hide:["hat"],props:[{name:"mirror",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}},
-  {id:"dispute-coat",name:"쟁의 현장의 장서복",text:"정당성의 선을 가려낸다. 흐트러짐 피해 +10%.",perk:"stagger10",coat:11,look:{top:"Barbarian",cloth:"#b0583a",body:"#6a3a28",hide:["hat","cape"],props:[{name:"banner",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}}
+  {id:"reading-room",name:"열람실의 장서복",text:"열람의 기율을 입는다. 접대 시작 빛 +1.",perk:"light",coat:1,look:{hand:"book",top:"Rogue",cloth:"#3fb0a6",body:"#5a8c88",hide:["hat","cape"],props:[{name:"lantern",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}},
+  {id:"midnight",name:"심야 사서",text:"밤을 허비하지 않는 자세. 감정 단계 1로 시작.",perk:"emotion",coat:2,look:{hand:"wand",top:"Mage",cloth:"#6b5ce0",body:"#4a4a8a",hide:["hat","cape"],show:["Mage_Cape"],props:[{name:"orb",bone:"hand.l",scale:0.3}]}},
+  {id:"archivist",name:"소장관의 망토",text:"서고를 지키는 자의 옷. 매 턴 빛 회복 +1.",perk:"recover",coat:3,look:{hand:"sword",top:"Knight",cloth:"#d0463a",body:"#8a3a3a",hide:["hat","cape"],show:["Knight_Cape"]}},
+  {id:"classical-robe",name:"고전주의 재판관의 법복",text:"합리의 저울을 입는다. 최대 체력 +10.",perk:"hp10",coat:4,look:{hand:"staff",top:"Mage",cloth:"#f0e6cc",body:"#d8cdb2",hide:["hat","cape","book","1H_Wand","1H_Sword","Knife"],show:["Mage_Hat","2H_Staff"],props:[{name:"scales",bone:"back",scale:0.45,pos:[0.3,0.4,-0.2]}]}},
+  {id:"panopticon-coat",name:"파놉티콘 감시관의 외투",text:"모든 곳을 보는 눈. 흐트러짐 피해 +10%.",perk:"stagger10",coat:5,look:{hand:"sword",top:"Knight",cloth:"#a86e3c",body:"#7a5a3e",hide:["hat","cape"],show:["Knight_Helmet"],props:[{name:"lantern",bone:"hand.l",scale:0.5}]}},
+  {id:"truth-robe",name:"진실과 공익의 법복",text:"진실을 비추는 등불을 든다. 접대 시작 빛 +1.",perk:"light",coat:6,look:{hand:"wand",top:"Barbarian",cloth:"#9a52c8",body:"#6a3a8a",hide:["hat","cape"],show:["Rogue_Cape"],props:[{name:"lantern",bone:"hand.l",scale:0.5},{name:"scroll",bone:"back",scale:0.4,pos:[0.3,0.4,-0.2]}]}},
+  {id:"social-norm-coat",name:"사회상규의 장서복",text:"선을 넘지 않는 말을 입는다. 감정 단계 1로 시작.",perk:"emotion",coat:7,look:{hand:"knife",top:"Rogue",cloth:"#b8434a",body:"#6a2a2e",hide:["hat"],props:[{name:"banner",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}},
+  {id:"protection-coat",name:"보호가치의 장서복",text:"보호받을 업무만 입는다. 최대 체력 +10.",perk:"hp10",coat:8,look:{hand:"sword",top:"Knight",cloth:"#7f93aa",body:"#4a5a6a",hide:["hat","cape"],props:[{name:"gear",bone:"back",scale:0.45,pos:[0.3,0.4,-0.2]}]}},
+  {id:"bid-coat",name:"공정한 입찰의 장서복",text:"공정을 해치지 않으면 죄가 되지 않는다. 접대 시작 빛 +1.",perk:"light",coat:9,look:{hand:"wand",top:"Mage",cloth:"#8a6ab8",body:"#5a4a7a",hide:["cape"],props:[{name:"chain",bone:"back",scale:0.45,pos:[0.3,0.4,-0.2]}]}},
+  {id:"deception-coat",name:"위계와 위력의 장서복",text:"속임과 압박을 가려낸다. 감정 단계 1로 시작.",perk:"emotion",coat:10,look:{hand:"knife",top:"Rogue",cloth:"#3a9a96",body:"#2a6a68",hide:["hat"],props:[{name:"mirror",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}},
+  {id:"dispute-coat",name:"쟁의 현장의 장서복",text:"정당성의 선을 가려낸다. 흐트러짐 피해 +10%.",perk:"stagger10",coat:11,look:{hand:"axe",top:"Barbarian",cloth:"#b0583a",body:"#6a3a28",hide:["hat","cape"],props:[{name:"banner",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}}
 ];
 
 /* 책 소각 풀 — 모든 비기본 책장/핵심 책장은 최소 한 손님의 책에서 나온다 (acqAudit가 검사) */

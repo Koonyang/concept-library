@@ -44,7 +44,7 @@ def blob(center, size, down=None, out=None, taper=0.45):
 def surf_down(th, ph):   # 표면을 따라 아래로 가는 방향(접선)
     return (hp(th, ph - 2) - hp(th, ph + 2)).normalized()
 def normal(th, ph): return (hp(th, ph, 0.01) - hp(th, ph)).normalized()
-def strand(th, ph, length, width, thick=0.035, off=0.02, taper=0.5, tilt=0.0):
+def strand(th, ph, length, width, thick=0.05, off=0.045, taper=0.5, tilt=0.0):
     """머리 표면에 붙어 아래로 흐르는 가닥. 뿌리 (th, ph). tilt: 옆으로 기울이기(+=왼쪽)"""
     d = surf_down(th, ph); n = normal(th, ph)
     side = n.cross(d).normalized()
@@ -56,7 +56,7 @@ def hairline(a, ph_front, ph_back, th_window, ph_side=None):
     """방위 a(0=정면, 180=뒤)에서 머리카락이 끝나는 높이각: 얼굴 앞은 ph_front, 옆은 ph_side, 뒤는 ph_back — 부드럽게 이어짐"""
     side = ph_back if ph_side is None else ph_side + (ph_back - ph_side) * sstep(95, 160, a)
     return ph_front + (side - ph_front) * sstep(th_window - 12, th_window + 45, a)
-def cap(ph_front, ph_back, th_window=58, off=0.009, ph_side=None):
+def cap(ph_front, ph_back, th_window=58, off=0.034, ph_side=None):
     """머리 덮개: 얼굴 창(|th|<th_window, ph<ph_front)과 ph<ph_back(옆·뒤) 아래를 깎은 껍질"""
     bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=48, v_segments=32, radius=1)
     kill = []
@@ -66,13 +66,15 @@ def cap(ph_front, ph_back, th_window=58, off=0.009, ph_side=None):
         else: v.co = hp(th, ph, off)
     bmesh.ops.delete(bm, geom=kill, context="VERTS")
     me = bpy.data.meshes.new("cap"); bm.to_mesh(me); o = link(me, "cap")
-    s = o.modifiers.new("s", "SOLIDIFY"); s.thickness = 0.03; s.offset = 0
+    s = o.modifiers.new("s", "SOLIDIFY"); s.thickness = 0.05; s.offset = -1   # 안쪽으로 두께: 머리와 머리카락 사이 틈이 안 보이게
     return o
 def ball(center, r): return blob(center, (r, r, r), taper=0)
 
 # ---- 모양 ----
-def bangs(n, th0, th1, ph, length, width, tilt=0.0, thick=0.035):
-    return [strand(th0 + (th1 - th0) * i / (n - 1), ph, length * (1 - 0.15 * abs(i - (n - 1) / 2) / ((n - 1) / 2)), width, thick, tilt=tilt) for i in range(n)]
+def bangs(n, th0, th1, ph, length, width, tilt=0.0, thick=0.05):
+    width *= 1.25
+    # 끝이 뾰족한 가닥, 길이는 하나 걸러 조금 짧게(들쭉날쭉)
+    return [strand(th0 + (th1 - th0) * i / (n - 1), ph, length * (1 - 0.15 * abs(i - (n - 1) / 2) / ((n - 1) / 2)) * (0.82 if i % 2 else 1.0), width, thick, tilt=tilt, taper=0.78) for i in range(n)]
 def s_bob():   # 단발 + 일자 앞머리
     P = [cap(14, -48, ph_side=-30)] + bangs(9, -50, 50, 30, 0.10, 0.055)
     P += [strand(s * 72, 0, 0.17, 0.065, taper=0.35) for s in (1, -1)]   # 옆머리(볼 옆)
@@ -108,12 +110,25 @@ def s_curly():  # 몽글몽글 곱슬 중단발
             if ph == 5 and 300 > th % 360 > 60 and abs(((th + 180) % 360) - 180) < 75: continue
             P.append(ball(hp(th, ph, 0.03), rr))
     return P
-STYLES = {   # 이름: (만드는 함수, 머리색)
-    "kyu_a": (s_bob, "35626a"), "kyu_b": (s_long, "35626a"),
-    "lib2_a": (s_short, "7d8a9e"), "lib2_b": (s_pony, "7d8a9e"),
-    "lib3_a": (s_buns, "d9b77e"), "lib3_b": (s_curly, "d9b77e"),
+def temples(length=0.17):   # 앞머리와 옆머리 사이(관자놀이) 채우기
+    return [strand(s * a, 26, length * k, 0.065, tilt=0.18 * s, taper=0.45) for s in (1, -1) for a, k in ((56, 0.85), (66, 1.0))]
+STYLES = {   # 이름: (만드는 함수, 머리색) — 색은 분명하게(2026-12-03 큐 양: 어중간한 녹색·칙칙한 색 싫음, 차라리 검정·하양)
+    "kyu_a": (lambda: s_bob() + temples(), "2a2636"), "kyu_b": (lambda: s_long() + temples(0.2), "2a2636"),
+    "lib2_a": (lambda: s_short() + temples(0.12), "eeecf3"), "lib2_b": (lambda: s_pony() + temples(0.15), "eeecf3"),
+    "lib3_a": (lambda: s_buns() + temples(), "f2c14e"), "lib3_b": (lambda: s_curly() + temples(0.14), "f2c14e"),
 }
 
+def halo(h, color):
+    """천사링: 정수리 앞쪽 띠 모양 면들에 밝은 재질(머리색 + 흰색 섞기)"""
+    c = [int(color[i:i + 2], 16) for i in (0, 2, 4)]; lum = sum(c) / 765
+    hl = "".join("%02x" % int(x + (255 - x) * 0.45) for x in c) if lum < 0.8 else "c9d0e6"
+    m = mat("hair_hl", hl); idx = len(h.data.materials)
+    n = 0
+    for p in h.data.polygons:
+        v = p.center - C; th = math.degrees(math.atan2(v.x, -v.y)); ph = math.degrees(math.asin(max(-1, min(1, v.z / (v.length or 1)))))
+        band = 50 - 12 * (abs(th) / 70) ** 2
+        if abs(th) < 70 and band - 4 < ph < band + 4 and v.length > R.z: p.material_index = idx; n += 1
+    return m if n else None
 def bake(parts, name, color):
     for o in bpy.context.scene.objects: o.select_set(False)
     for o in parts:
@@ -123,8 +138,10 @@ def bake(parts, name, color):
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     r = h.modifiers.new("r", "REMESH"); r.mode = "VOXEL"; r.voxel_size = 0.0055; bpy.ops.object.modifier_apply(modifier="r")
     s = h.modifiers.new("s", "SMOOTH"); s.factor = 0.5; s.iterations = 4; bpy.ops.object.modifier_apply(modifier="s")
-    d = h.modifiers.new("d", "DECIMATE"); d.ratio = 0.35; bpy.ops.object.modifier_apply(modifier="d")
+    d = h.modifiers.new("d", "DECIMATE"); d.ratio = 0.09; bpy.ops.object.modifier_apply(modifier="d")
     bpy.ops.object.shade_smooth(); h.data.materials.append(mat("hair_" + name, color))
+    ring = halo(h, color)
+    if ring: h.data.materials.append(ring)
     g = h.vertex_groups.new(name="head"); g.add(range(len(h.data.vertices)), 1.0, "REPLACE")
     h.parent = RIG; a = h.modifiers.new("Armature", "ARMATURE"); a.object = RIG
     print("hair", name, len(h.data.polygons))
