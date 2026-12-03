@@ -134,56 +134,55 @@ const cl=await p.evaluate(async()=>{ const S=await __stageMod.createStage(docume
   return {lostFlag,lostFrames,resumed:S.debug.frames-f2,colors:set.size,after:S.debug.contextLost}; });
 ok(cl.skip||(cl.lostFlag===true&&cl.lostFrames===0),"컨텍스트 손실 중엔 그리기 멈춤",cl);
 ok(cl.skip||(cl.after===false&&cl.resumed>0&&cl.colors>20),"복구되면 다시 그려짐(검은 화면 아님)",cl);
-/* ---------- 복장(장서복 look): 데이터 한 줄로 겉모습 바꾸기, 도서관 사서 한 명 ---------- */
-const LOOK_RED=`{cloth:"#ff0000",hide:["Mage_Hat"],props:[{name:"orb",bone:"hand.r"}]}`;
+/* ---------- 복장(장서복 look) → 자작 꼬마 사서(2026-12-03): 옷(top)·모자·망토(show)·손 물건(hand)·색·소품 ---------- */
+const LOOK_RED=`{cloth:"#ff0000",top:"Mage",hand:"wand",show:["Mage_Hat"],props:[{name:"orb",bone:"hand.l"}]}`;
 const kyuFig=`(S=>{ const u=Game.battle.state.units.find(u=>u.side==="ally"&&u.libId==="kyu"); return u&&S.figure(u.id); })`;
-const probe=`(F=>{ if(!F) return null; const o=F.obj, n=k=>o.getObjectByName(k), hs=n("handslot.r")||n("handslotr"), cape=n("Mage_Cape");
+const probe=`(F=>{ if(!F) return null; const o=F.obj, n=k=>o.getObjectByName(k), rig=n("Rig"), hl=n("handslot.l")||n("handslotl");
   const props=[]; o.traverse(x=>{ if(/^prop:/.test(x.name)) props.push(x.name+"@"+(x.parent&&x.parent.name)); });
-  return { hat:n("Mage_Hat")?n("Mage_Hat").visible:null, wand:n("1H_Wand")?n("1H_Wand").visible:null, book:n("Spellbook_open")?n("Spellbook_open").visible:null,
-    orbInHand:!!(hs&&hs.getObjectByName("prop:orb")), props, cape:cape&&cape.material?"#"+cape.material.color.getHexString():null, placeholder:F.placeholder, current:F.current }; })`;
+  const vis=rig?rig.children.filter(c=>!c.isBone&&c.visible&&!/:outline$/.test(c.name)).map(c=>c.name).sort():[];
+  let toon=false, outline=0, cloth=null; o.traverse(x=>{ if(x.isMesh&&x.visible&&[].concat(x.material).some(m=>m&&m.isMeshToonMaterial)) toon=true; if(/:outline$/.test(x.name)) outline++; });
+  const out=vis.find(v=>/^Outfit_/.test(v)); if(out){ const g=n(out); g.traverse(x=>{ if(!cloth&&x.isMesh) cloth=[].concat(x.material).map(m=>"#"+m.color.getHexString()); }); }
+  return { chibi:!!F.chibi, vis, hand:F.parts&&F.parts.hand?(F.parts.hand.name||F.parts.hand.type):null, orbInLeft:!!(hl&&hl.getObjectByName("prop:orb")), props, toon, outline, cloth, placeholder:F.placeholder, current:F.current }; })`;
 await goStage();
 const lk=await p.evaluate(async([LOOK,KF,PR])=>{ const o={}, KF_=eval(KF), PR_=eval(PR), K=Game.data.KEY_PAGES;
   o.kyuKey=(Game.libs.keyOf("kyu")||{}).id; o.isFirst=Game.libs.keyOf("kyu")===K[0]; o.hadLook="look" in K[0];
   const S=await __stageMod.createStage(document.getElementById("stage")); window.__S=S; S.setFloor(Game.data.floorStage("crime"));
   Game.battle.leave(); Game.battle.begin("beccaria"); const g=Game.data.GUEST_BY.beccaria;
   await S.setUnits(Game.battle.state.units,g); o.plain=PR_(KF_(S));
+  o.others=Game.battle.state.units.filter(u=>u.side==="ally"&&u.libId!=="kyu").map(u=>({lib:u.libId,vis:PR_(S.figure(u.id)).vis}));
   K[0].look=eval("("+LOOK+")");
   await S.setUnits(Game.battle.state.units,g); o.red=PR_(KF_(S));
-  /* 옷만 바꾸기(2026-11-19): 얼굴(머리 모델)은 그대로, 상의는 Knight 에서 빌림 + 다른 모델 방패 빌림 + 모자 벗기 + 등 소품 */
-  K[0].look={top:"Knight",show:["Round_Shield"],hide:["hat"],props:[{name:"lantern",bone:"back",scale:0.5},{name:"candles",bone:"head"},{name:"없는소품",bone:"hand.l"}]};
-  await S.setUnits(Game.battle.state.units,g); { const F=KF_(S), n=k=>F.obj.getObjectByName(k), ch=n("chest"), vis=k=>!!(n(k)&&n(k).visible);
-    o.knight={body:vis("Knight_Body")&&!vis("Mage_Body"), face:vis("Mage_Head"), mouthless:!!(n("Mage_Head")&&n("Mage_Head").userData.mouthless), shield:vis("Round_Shield"), helmet:vis("Knight_Helmet")||vis("Mage_Hat"),
-      sword:vis("1H_Wand"), lanternOnChest:!!(ch&&ch.getObjectByName("prop:lantern")), candlesOnHead:!!(n("head")&&n("head").getObjectByName("prop:candles"))};
-    /* 소품이 화면에서 자연스러운 크기: 등 소품 높이가 키(1.9)의 15%~50% */
+  K[0].look={top:"Knight",hand:"sword",show:["Knight_Helmet","Knight_Cape"],props:[{name:"lantern",bone:"back",scale:0.5},{name:"candles",bone:"head"},{name:"없는소품",bone:"hand.l"}]};
+  await S.setUnits(Game.battle.state.units,g); { const F=KF_(S), n=k=>F.obj.getObjectByName(k), ch=n("chest");
+    o.knight={...PR_(F), lanternOnChest:!!(ch&&ch.getObjectByName("prop:lantern")), candlesOnHead:!!(n("head")&&n("head").getObjectByName("prop:candles"))};
     F.obj.updateMatrixWorld(true); const L=F.obj.getObjectByName("prop:lantern"); if(L){ const b=new S.three.Box3().setFromObject(L); o.knight.lanternH=+(b.max.y-b.min.y).toFixed(3); } }
   /* 도서관: 사서 한 명만 가운데 */
   K[0].look=eval("("+LOOK+")");
   await S.showLibrarian("kyu"); { const ids=[...S.figures.keys()], F=S.figure(ids[0]); const up=S.unitPoint(ids[0]), r=document.getElementById("stage").getBoundingClientRect();
     o.lib={n:ids.length, x:+F.obj.position.x.toFixed(2), ry:+F.obj.rotation.y.toFixed(2), px:+(up.x/r.width).toFixed(3), py:+(up.y/r.height).toFixed(3), ...PR_(F)}; }
-  /* 장서복 바꾼 뒤 다시 부르면 반영 */
   delete K[0].look; await S.showLibrarian("kyu"); { const F=S.figure([...S.figures.keys()][0]); o.lib2=PR_(F); }
   K[0].look=eval("("+LOOK+")"); await S.showLibrarian("kyu");
   const cp=S.cheer(); { const F=S.figure([...S.figures.keys()][0]); o.cheerNow=F.current; } await cp; o.cheerAfter=S.figure([...S.figures.keys()][0]).current;
-  /* 반복해도 자원·ticker 가 늘지 않음 */
   const count=()=>({g:S.renderer.info.memory.geometries,t:S.renderer.info.memory.textures,k:S.tickers.size});
   const run=async()=>{ await S.showLibrarian("kyu"); await new Promise(r=>setTimeout(r,60)); await S.setUnits(Game.battle.state.units,g); await new Promise(r=>setTimeout(r,60)); };
   await run(); await run(); o.a=count(); for(let i=0;i<4;i++) await run(); o.b=count();
-  /* 빠르게 두 번 불러도 한 명 */
   S.showLibrarian("kyu"); await S.showLibrarian("kyu"); o.twice=S.figures.size;
   delete K[0].look; await S.setUnits(Game.battle.state.units,g); o.restored=PR_(KF_(S)); o.lookGone=!("look" in K[0]);
   Game.battle.leave(); return o; },[LOOK_RED,kyuFig,probe]);
 ok(lk.kyuKey==="novice"&&lk.isFirst&&!lk.hadLook,"kyu 기본 장서복 = novice = KEY_PAGES[0], 원래 look 없음",lk);
-ok(lk.plain&&lk.plain.hat===true&&lk.plain.wand===true&&lk.plain.book===true&&lk.plain.props.length===0,"look 없으면 기존 그대로(모자·지팡이·책, 소품 없음)",lk.plain);
-ok(lk.red&&lk.red.hat===false&&lk.red.orbInHand&&lk.red.wand===true,"look.hide 로 모자 숨김, 오른손 뼈에 prop:orb",lk.red);
-{ const c=lk.red&&lk.red.cape, n=c?parseInt(c.slice(1),16):0, R=n>>16, G=n>>8&255, B=n&255; ok(R>180&&G<90&&B<90,"look.cloth → 망토 색 빨강 계열",{cape:c,plain:lk.plain&&lk.plain.cape}); }
-ok(lk.knight.body&&lk.knight.face&&lk.knight.mouthless&&lk.knight.shield===true&&lk.knight.helmet===false&&lk.knight.sword===true&&lk.knight.lanternOnChest&&lk.knight.candlesOnHead,"장서복: 얼굴 그대로(입은 평평)·상의 빌림(top)·다른 모델 방패(show)·모자 벗기(hide hat)·뼈(back→chest, head), 모르는 소품은 건너뜀",lk.knight);
-ok(lk.knight.lanternH>=0.18&&lk.knight.lanternH<=0.95,"뼈에 붙인 소품 크기가 자연스러움(모델 보정 고려, 키 1.9의 10~50%)",lk.knight);
-ok(lk.lib.n===1&&lk.lib.px>=0.15&&lk.lib.px<=0.30&&lk.lib.hat===false&&lk.lib.orbInHand&&lk.lib.current==="Idle"&&Math.abs(lk.lib.ry)>0.05&&Math.abs(lk.lib.ry)<0.8,"showLibrarian(844×390): 사서 한 명, 머리가 폭 15~30%(왼쪽 1/3), 정면 약간 비스듬히, Idle, 복장 반영",lk.lib);
-ok(lk.lib2.hat===true&&!lk.lib2.orbInHand,"장서복(look) 바뀐 뒤 다시 부르면 반영",lk.lib2);
+ok(lk.plain&&lk.plain.chibi&&JSON.stringify(lk.plain.vis)==='["Chibi","Hair_kyu","Outfit_Basic"]'&&lk.plain.hand==="Spellbook_open"&&lk.plain.props.length===0,"look 없으면 꼬마 기본(몸·kyu 머리·기본 옷, 손에 책, 소품 없음)",lk.plain);
+ok(lk.plain.toon&&lk.plain.outline>=3,"꼬마: 툰 재질 + 외곽선",lk.plain);
+ok(lk.others.length>=1&&lk.others.every(x=>x.vis.includes("Hair_"+x.lib)&&x.vis.filter(v=>/^Hair_/.test(v)).length===1),"사서마다 자기 머리카락 하나만",lk.others);
+ok(lk.red&&lk.red.vis.includes("Outfit_Robe")&&lk.red.vis.includes("Hat_Wizard")&&lk.red.hand==="1H_Wand"&&lk.red.orbInLeft,"look: top Mage→로브, show Mage_Hat→마법사 모자, hand wand, 왼손 뼈에 prop:orb",lk.red);
+{ const c=lk.red&&lk.red.cloth&&lk.red.cloth[0], n=c?parseInt(c.slice(1),16):0, R=n>>16, G=n>>8&255, B=n&255; ok(R>180&&G<90&&B<90,"look.cloth → 옷 색 빨강 계열",{cloth:lk.red&&lk.red.cloth}); }
+ok(lk.knight.vis.includes("Outfit_Armor")&&lk.knight.vis.includes("Hat_Helmet")&&lk.knight.vis.includes("Cape")&&lk.knight.hand==="1H_Sword"&&lk.knight.lanternOnChest&&lk.knight.candlesOnHead,"장서복: 갑옷·투구·망토·검, 뼈(back→chest, head), 모르는 소품은 건너뜀",lk.knight);
+ok(lk.knight.lanternH>=0.1&&lk.knight.lanternH<=0.7,"등 소품 크기가 자연스러움(꼬마 키 1.4의 7~50%)",lk.knight);
+ok(lk.lib.n===1&&lk.lib.px>=0.15&&lk.lib.px<=0.30&&lk.lib.vis.includes("Hat_Wizard")&&lk.lib.orbInLeft&&lk.lib.current==="Idle"&&Math.abs(lk.lib.ry)>0.05&&Math.abs(lk.lib.ry)<0.8,"showLibrarian(844×390): 사서 한 명, 머리가 폭 15~30%(왼쪽 1/3), 정면 약간 비스듬히, Idle, 복장 반영",lk.lib);
+ok(!lk.lib2.vis.includes("Hat_Wizard")&&!lk.lib2.orbInLeft,"장서복(look) 바뀐 뒤 다시 부르면 반영",lk.lib2);
 ok(lk.cheerNow==="Cheer"&&lk.cheerAfter==="Idle","cheer: Cheer 한 번 하고 Idle 로",lk);
 ok(lk.b.k<=lk.a.k&&lk.b.g<=lk.a.g+2&&lk.b.t<=lk.a.t+2,"showLibrarian·setUnits 반복해도 ticker·지오메트리·텍스처가 늘지 않음",lk);
 ok(lk.twice===1,"showLibrarian 을 겹쳐 불러도 사서는 한 명",lk);
-ok(lk.restored.hat===true&&lk.restored.props.length===0&&lk.lookGone,"임시 look 되돌림 → 원래 모습",lk.restored);
+ok(JSON.stringify(lk.restored.vis)==='["Chibi","Hair_kyu","Outfit_Basic"]'&&lk.restored.props.length===0&&lk.lookGone,"임시 look 되돌림 → 원래 모습",lk.restored);
 await p.route(/\.glb$/, r=>r.fulfill({status:404,body:""}));
 { const before=errs.length; await goStage();
   const ph=await p.evaluate(async([LOOK,KF,PR])=>{ const K=Game.data.KEY_PAGES; K[0].look=eval("("+LOOK+")"); K[0].look.props.push({name:"lantern",bone:"back"},{name:"quill",bone:"head"},{name:"bookpile",bone:"hand.l"});
@@ -193,18 +192,16 @@ await p.route(/\.glb$/, r=>r.fulfill({status:404,body:""}));
   ok(ph.a.placeholder&&ph.b.placeholder&&ph.n===1&&ph.b.props.length>=1,"glb 404: 자리표시에서도 복장·showLibrarian·cheer 오류 없음",ph);
   { const e=errs.slice(before).filter(m=>!/Failed to load resource|404/.test(m)); ok(e.length===0,"glb 404 복장: 오류 없음(404 로드 실패 로그 빼고)",e); } errs.splice(before); }
 await p.unroute(/\.glb$/);
-/* 손 뼈(F.hand): 점이 지워진 이름(handslotl)도 찾음 → 책 없는 모델 사서(lib2 Knight·lib3 Rogue)는 왼손에 코드 책 (고전주의 재판관 복장은 지팡이를 들고 책을 빼므로 여기서는 열람실 복장) */
+/* 손 뼈(F.hand)·손 물건: 장서복 hand 가 정함(사서 고유 무기 없음). 없으면 책 */
 await goStage();
 const hd=await p.evaluate(async()=>{ const G=__studyGame, s=G.save;
   s.unlockedKeyIds=["novice","reading-room","midnight","archivist","classical-robe","panopticon-coat","truth-robe","pad8","pad9","pad10"]; G.libs.sync(s);
-  G.libs.equipKey(s,"lib2","archivist"); G.libs.equipKey(s,"lib3","reading-room"); G.libs.setParty(s,["kyu","lib2","lib3"]); Game.battle.leave(); Game.battle.begin("beccaria");
+  G.libs.equipKey(s,"lib2","archivist"); G.libs.equipKey(s,"lib3","classical-robe"); G.libs.setParty(s,["kyu","lib2","lib3"]); Game.battle.leave(); Game.battle.begin("beccaria");
   const S=await __stageMod.createStage(document.getElementById("stage")); await S.setUnits(Game.battle.state.units,Game.data.GUEST_BY.beccaria);
-  const r=Game.battle.state.units.filter(u=>u.side==="ally").map(u=>{ const F=S.figure(u.id), L=F.hand("l"), R=F.hand("r");
-    return {lib:u.libId, l:!!L, r:!!R, lKids:L?L.children.filter(c=>c.visible&&!c.isBone).map(c=>c.name||c.type):[]}; });
+  const r=Game.battle.state.units.filter(u=>u.side==="ally").map(u=>{ const F=S.figure(u.id); return {lib:u.libId, l:!!F.hand("l"), r:!!F.hand("r"), item:F.parts&&F.parts.hand&&F.parts.hand.name}; });
   Game.battle.leave(); return r; });
 ok(hd.length===3&&hd.every(h=>h.l&&h.r),"F.hand(l/r) 가 손 뼈를 돌려줌",hd);
-ok(hd.filter(h=>h.lib!=="kyu").every(h=>h.lKids.includes("Group")),"lib2·lib3 왼손에 코드 책",hd);
-ok(hd.find(h=>h.lib==="kyu").lKids.includes("Spellbook_open"),"kyu(Mage) 왼손은 모델 책 Spellbook_open",hd);
+ok(JSON.stringify(hd.map(h=>h.lib+":"+h.item))==='["kyu:Spellbook_open","lib2:1H_Sword","lib3:2H_Staff"]',"손 물건 = 장서복 hand(기본 책, 소장관 검, 재판관 지팡이)",hd);
 /* 세로 화면 도서관: 가로 가운데, 머리가 위쪽 25~45% */
 await p.setViewportSize({width:390,height:844}); await goStage();
 const lt=await p.evaluate(async()=>{ const S=await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime"));
@@ -416,16 +413,15 @@ const tf=await p.evaluate(async()=>{ Game.battle.leave(); Game.battle.begin("bec
 ok(JSON.stringify(tf.one)==='["참격","관통","타격"]',"맞을 때 공격 종류별 이펙트",tf);
 ok(JSON.stringify(tf.two)==='["방어","회피"]',"막기·흘리기 이펙트, 비김엔 없음",tf);
 ok(tf.live===0,"이펙트가 끝나면 남지 않음",tf.live);
-/* ---------- 사서 크기 통일(2026-11-25 큐 양: 큐 양 지금 크기에 맞춤) — 머리 뼈 높이가 같아야 ---------- */
+/* ---------- 사서 크기(2026-12-03): 꼬마 셋 같은 키, 머리 크기가 손님 KayKit 머리와 비슷 ---------- */
 await goStage();
 const ls=await p.evaluate(async()=>{ const C=await import("/js/stage/characters.js"), L=await import("/js/stage/looks.js"), THREE=await import("three"); await C.loadCharacters();
-  const headY=F=>{ F.obj.updateMatrixWorld(true); let h=null; F.obj.traverse(n=>{ if(!h&&n.isBone&&n.name==="head") h=n; }); return h?+h.getWorldPosition(new THREE.Vector3()).y.toFixed(3):null; };
-  const lib=id=>{ const F=C.makeFigure(L.lookOf({side:"ally",libId:id},null,null)); return headY(F); };
-  const raw=m=>{ const F=C.makeFigure({model:m,palette:L.PALETTES.teal,scale:1,librarian:false}); return headY(F); };
-  return {kyu:lib("kyu"),lib2:lib("lib2"),lib3:lib("lib3"),mageRaw:raw("Mage"),knightRaw:raw("Knight")}; });
-ok(ls.kyu&&Math.abs(ls.lib2-ls.kyu)<0.02&&Math.abs(ls.lib3-ls.kyu)<0.02,"사서 셋의 머리 높이가 같음",ls);
-ok(Math.abs(ls.kyu-ls.mageRaw)<0.005,"큐 양 크기는 그대로",ls);
-ok(Math.abs(ls.knightRaw-ls.lib2)>0.02||ls.knightRaw===ls.kyu,"적(사서 아님)은 예전 크기 그대로(기사 기준)",ls);
+  const box=F=>{ F.obj.updateMatrixWorld(true); const b=new THREE.Box3(); F.obj.traverse(n=>{ if(n.isSkinnedMesh&&n.visible&&!/:outline$/.test(n.name)) { let v=true; for(let x=n;x;x=x.parent) if(!x.visible) v=false; if(v) b.expandByObject(n); } }); return +(b.max.y-b.min.y).toFixed(3); };
+  const lib=id=>box(C.makeFigure(L.lookOf({side:"ally",libId:id},null,null)));
+  const raw=m=>{ const F=C.makeFigure({model:m,palette:L.PALETTES.teal,scale:1,librarian:false}); F.obj.updateMatrixWorld(true); const b=new THREE.Box3().setFromObject(F.obj); return +(b.max.y-b.min.y).toFixed(3); };
+  return {kyu:lib("kyu"),lib2:lib("lib2"),lib3:lib("lib3"),knightRaw:raw("Knight")}; });
+ok(ls.kyu&&Math.abs(ls.lib2-ls.kyu)<0.08&&Math.abs(ls.lib3-ls.kyu)<0.08,"사서 셋의 키가 같음(머리카락 차이만)",ls);
+ok(ls.kyu>=1.2&&ls.kyu<=1.6&&ls.knightRaw>ls.kyu,"꼬마 키 1.2~1.6, 손님(기사)보다 작음",ls);
 /* ---------- 최후의 일격(2026-11-26): 전투를 끝내는 한 방에 슬로우 + 화면 충격파 셰이더 ---------- */
 await goStage();
 const fin=await p.evaluate(async()=>{ Game.battle.leave(); Game.battle.begin("beccaria"); const U=Game.battle.state.units, a=U.find(u=>u.side==="ally").id, es=U.filter(u=>u.side==="enemy").map(u=>u.id);

@@ -176,7 +176,7 @@ function animated(obj, holder, height, handL, handR, clipSet) {
 
 /* ---------- 사서 = 자작 꼬마(Chibi.glb, tools/assets/chibi) ---------- */
 const CHIBI_H = 1.4;                        /* 꼬마 키(머리카락 포함). 머리 크기가 손님 KayKit 머리와 비슷하게 */
-const CHIBI_BACK = [0, 0.04, -0.13];        /* 등 소품 자리(가슴 뼈 기준, 월드 단위) */
+const CHIBI_BACK = [0, -0.17, -0.21];        /* 등 소품 자리(가슴 뼈 기준, 월드 단위) */
 const OUTLINE = 0x24170f, OUTLINE_W = 0.0075;
 const ROLE = { leather: 0x6a4a36, metal: 0x9aa0ac, trim: 0xf1e6cf, sock: 0xf6f4ef };   /* 장서복 색이 아닌 고정 재질 */
 let toonGrad = null, outlineMat = null;
@@ -234,10 +234,16 @@ function chibiFigure(look) {
     const b = bone(src.parent.name); if (b) { const c = src.clone(); c.visible = true; c.scale.multiplyScalar(KK_TO_CHIBI); c.position.multiplyScalar(KK_TO_CHIBI);
       c.traverse(x => { if (x.isMesh) { x.material = phongOf(x.material); x.userData.fromModel = true; } }); b.add(c); parts.hand = c; }
   } else if (handR) { handR.getWorldScale(ws); parts.hand = attachProp(handR, { name: look.hand, bone: "hand.r", scale: 0.3 }, ws.x || k, acc); }
-  for (const q0 of look.props) { const q = q0.bone === "back" ? { ...q0, pos: CHIBI_BACK, scale: (Number.isFinite(q0.scale) ? q0.scale : 0.45) * 1.4 } : q0;   /* 등 소품: 꼬마 등 한가운데(장서복 pos 는 KayKit 몸 기준) */
+  for (const q0 of look.props) { const q = q0.bone === "back" ? { ...q0, pos: CHIBI_BACK, scale: (Number.isFinite(q0.scale) ? q0.scale : 0.45) * 1.0 } : q0;   /* 등 소품: 꼬마 등 한가운데(장서복 pos 는 KayKit 몸 기준) */
     const bn = OUTFIT_BONES[q.bone], b = bn && bone(bn);
     if (!b) { console.warn("[stage] 모르는 복장 뼈:", q.bone); continue; }
-    b.getWorldScale(ws); const p = attachProp(b, q, ws.x || k, acc); if (p && q.name === "mirror") parts.mirror = p; }
+    b.getWorldScale(ws); const p = attachProp(b, q, ws.x || k, acc); if (!p) continue;
+    if (q.bone === "back") {   /* 꼬마 뼈 축은 KayKit 과 달라서: 등 소품은 몸(obj) 방향으로 세우고 자리도 몸 기준 */
+      const oq = obj.getWorldQuaternion(new THREE.Quaternion()), bq = b.getWorldQuaternion(new THREE.Quaternion()), bp = b.getWorldPosition(new THREE.Vector3());
+      p.position.copy(b.worldToLocal(bp.add(new THREE.Vector3(...CHIBI_BACK).applyQuaternion(oq))));
+      p.quaternion.copy(bq.invert().multiply(oq)); if (Array.isArray(q.rot)) p.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(...q.rot)));
+    }
+    if (q.name === "mirror") parts.mirror = p; }
   const F = animated(obj, holder, CHIBI_H, handL, handR, chibiClipSet());
   F.parts = parts; F.chibi = true; return F;
 }
