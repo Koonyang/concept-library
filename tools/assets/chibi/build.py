@@ -24,8 +24,8 @@ edges += [(ip, ib), (ib, ic), (ic, inn)]
 for s in (1, -1):
     hj = add((0.046 * s, 0, 0.19), (0.05, 0.052)); kn = add((0.049 * s, 0, 0.115), (0.043, 0.045)); an = add((0.05 * s, 0, 0.06), (0.038, 0.04))
     edges += [(ip, hj), (hj, kn), (kn, an)]
-    sh = add((0.07 * s, 0, 0.385), (0.05, 0.049)); el = add((0.15 * s, 0, 0.385), (0.047, 0.046)); wr = add((0.215 * s, 0, 0.385), (0.046, 0.045)); hn = add((0.25 * s, 0, 0.385), (0.044, 0.043))   # 팔은 손과 같은 굵기로 둥글게(손목 경계 없음, 2026-12-03 큐 양)
-    edges += [(ic, sh), (sh, el), (el, wr), (wr, hn)]   # 손은 따로 붙이지 않고 팔 끝을 둥글게(손목 경계 없음)
+    sh = add((0.07 * s, 0, 0.385), (0.05, 0.049)); el = add((0.15 * s, 0, 0.385), (0.047, 0.046)); wr = add((0.212 * s, 0, 0.385), (0.05, 0.049))   # 팔목은 굵게 — 둥근 손과 경계 없이 이어짐(2026-12-03 큐 양: 손끝은 구 모양 그대로)
+    edges += [(ic, sh), (sh, el), (el, wr)]
 me = bpy.data.meshes.new("body"); me.from_pydata([tuple(p) for p in pts], edges, []); body = bpy.data.objects.new("body", me); bpy.context.collection.objects.link(body)
 sk = body.modifiers.new("skin", "SKIN"); sk.use_smooth_shade = True
 for i, r in enumerate(rad): body.data.skin_vertices[0].data[i].radius = r
@@ -38,6 +38,9 @@ def ell(c, r, name):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=16, radius=1, location=c)
     o = bpy.context.object; o.scale = r; bpy.ops.object.transform_apply(scale=True); o.name = name; return o
 for s_ in (1, -1):
+    ell((0.242 * s_, 0, 0.385), (0.043, 0.041, 0.043), "hand")                 # 동그란 손(구)
+    for k, x in enumerate((0.11, 0.135, 0.16, 0.185, 0.208)):                 # 팔뚝을 손 굵기에 맞춰 채움(손목 잘록함 없음)
+        r = 0.033 + 0.008 * k / 4; ell((x * s_, 0, 0.385), (0.05, r * 0.96, r), "hand_fill")
     ell((0.052 * s_, -0.02, 0.04), (0.05, 0.08, 0.046), "foot")             # 뭉툭한 발(신발이 덮음)
 for o in [o for o in bpy.context.scene.objects if o.name.startswith(("hand", "foot"))]: o.select_set(True)
 body.select_set(True); bpy.context.view_layer.objects.active = body; bpy.ops.object.join()
