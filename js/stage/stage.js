@@ -457,7 +457,7 @@ export async function createStage(canvas) {
   const tierOf = ev => [ev.a && ev.a.card, ev.b && ev.b.card].map(cardTier).reduce((m, t) => tierRank(t) > tierRank(m) ? t : m, "N");
   const dieType = (st, which) => { const d = st && st[which + "Die"]; return d && d.type; };
   function attackClip(f, type) { if (type === "방어") return "Block"; if (type === "회피") return "Dodge_Backward";
-    return MAGIC_MODELS.has(f.look && f.look.model) ? "Spellcast_Shoot" : (ATTACK_ANIM[type] || "1H_Melee_Attack_Slice_Diagonal"); }
+    return (f.look && (f.look.magic || MAGIC_MODELS.has(f.look.model))) ? "Spellcast_Shoot" : (ATTACK_ANIM[type] || "1H_Melee_Attack_Slice_Diagonal"); }
   const coverUrl = () => { try { const src = window.Game && guestNow && Game.data.bookCoverSrc(guestNow); return src ? new URL("../../" + src, import.meta.url).href : null; } catch (e) { return null; } };
   const homeOf = f => f.home.clone();
 

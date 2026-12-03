@@ -14,39 +14,45 @@ export const PALETTES = {
 export const ARCH_MODEL = { knight:"Knight", fixer:"Rogue", scholar:"Mage", mage:"Mage", beast:"Barbarian", puppet:"Rogue_Hooded" };
 /* 따르는 적은 몸(body: human/machine/puppet, 코어 enemyBody)으로 모델을 골라 우두머리와 다르게 보이게 */
 export const BODY_MODEL = { human:"Rogue", machine:"Knight", automaton:"Knight", puppet:"Rogue_Hooded" };
-export const LIB_MODEL = { kyu:"Mage", lib2:"Knight", lib3:"Rogue" };
 export const LIB_PALETTE = { kyu:"teal", lib2:"steel", lib3:"bone" };
-/* 모델마다 보일 손 무기(나머지 무기 메시는 숨김). 사서는 왼손에 책. */
+/* 손님 모델마다 보일 손 무기(나머지 무기 메시는 숨김) */
 export const WEAPONS = {
   Knight: ["1H_Sword"], Mage: ["1H_Wand"], Barbarian: ["2H_Axe"], Rogue: ["Knife"], Rogue_Hooded: ["Knife"],
 };
-export const LIB_BOOK = { Mage: "Spellbook_open" };   /* 모델에 책이 있으면 그것, 없으면 코드로 만든 책 */
-export const MAGIC_MODELS = new Set(["Mage"]);          /* 공격 동작을 마법(Spellcast_Shoot)으로 */
+export const MAGIC_MODELS = new Set(["Mage"]);          /* 손님: 공격 동작을 마법(Spellcast_Shoot)으로 */
+
+/* ---- 사서 = 자작 꼬마(assets/models/characters/Chibi.glb, 2026-12-03) ----
+   장서복이 옷·손 물건을 정한다(사서별 무기 없음). 옛 look.top(KayKit 상의 이름) → 꼬마 옷 */
+export const TOP_OUTFIT = { Mage: "Robe", Knight: "Armor", Rogue: "Light", Barbarian: "Coat" };
+/* 손 물건 → 공격 동작 종류(magic 이면 Spellcast_Shoot) · 빌려 올 KayKit 메시(없으면 코드 소품 props.js) */
+export const HAND_ATTACK = { book: "magic", wand: "magic", orb: "magic", staff: "magic", sword: "slash", knife: "pierce", axe: "slash", lantern: "blunt" };
+export const HAND_MODEL = { book: "Spellbook_open", wand: "1H_Wand", staff: "2H_Staff", sword: "1H_Sword", knife: "Knife", axe: "1H_Axe" };
+/* 옛 look.show 의 KayKit 모자·망토 이름 → 꼬마 모자/망토 */
+const HAT_OF = { Mage_Hat: "Wizard", Knight_Helmet: "Helmet", Barbarian_Hat: "Helmet" };
 
 /* 복장 뼈 이름(장서복 look.props[].bone) → 모델 뼈. back 은 가슴 뼈에 붙이고 뒤로 민다 */
 export const OUTFIT_BONES = { head: "head", back: "chest", "hand.l": "handslot.l", "hand.r": "handslot.r" };
-export const OUTFIT_MODELS = ["Knight", "Barbarian", "Mage", "Rogue", "Rogue_Hooded"];
 
 /* 사서의 장착 장서복(코어 Game.libs.keyOf). 코어가 없거나 오류면 null */
 function keyPageOf(libId) {
   try { const L = typeof window !== "undefined" && window.Game && window.Game.libs; return (L && L.keyOf && L.keyOf(libId)) || null; } catch (e) { return null; }
 }
 
-/* lookOf(unit, guest, keyPage?) → {model, palette, accessory|null, scale, librarian, outfit?}
-   사서는 장착 장서복의 look(선택: model·cloth·body·show·hide·props, docs/ui.md 9절)을 합친다. look 이 없으면 outfit 도 없다 */
+/* lookOf(unit, guest, keyPage?) → 겉모습
+   사서: {chibi, libId, librarian, palette, hair, outfit, hat, cape, cloth, cloth2, hand, magic, props, aura?, scale}
+   손님: {model, palette, accessory|null, scale, librarian:false, monster?} */
 export function lookOf(unit, guest, keyPage) {
   if (unit.side === "ally") {
     const id = unit.libId || "kyu";
-    const base = { model: LIB_MODEL[id] || "Mage", palette: PALETTES[LIB_PALETTE[id]] || PALETTES.teal, accessory: null, scale: 1.0, librarian: true };
-    const kp = keyPage === undefined ? keyPageOf(id) : keyPage, L = kp && kp.look;
-    if (kp && kp.rarity === "L") base.aura = "gold";   /* 전설 장서복: 금빛 오라(stage.js attachAura) */
-    if (!L || typeof L !== "object") return base;
-    /* 장서복은 옷만 바꾼다: 사서의 몸(얼굴·머리) 모델은 그대로, 상의(top)만 다른 모델에서 빌림 */
-    if (L.model) console.warn("[stage] 장서복 look.model 은 더 쓰지 않음(얼굴이 바뀜) — top 을 쓰세요:", L.model);
-    if (L.top && !OUTFIT_MODELS.includes(L.top)) console.warn("[stage] 모르는 상의 모델:", L.top);
-    base.outfit = { top: OUTFIT_MODELS.includes(L.top) && L.top !== "Rogue_Hooded" ? L.top : null, cloth: L.cloth || null, body: L.body || null, show: [].concat(L.show || []), hide: [].concat(L.hide || []),
+    const kp = keyPage === undefined ? keyPageOf(id) : keyPage, L = (kp && kp.look && typeof kp.look === "object") ? kp.look : {};
+    const show = [].concat(L.show || []), hand = HAND_ATTACK[L.hand] ? L.hand : "book";
+    if (L.top && !TOP_OUTFIT[L.top]) console.warn("[stage] 모르는 상의:", L.top);
+    const look = { chibi: true, libId: id, librarian: true, palette: PALETTES[LIB_PALETTE[id]] || PALETTES.teal, accessory: null, scale: 1.0,
+      hair: "Hair_" + id, outfit: TOP_OUTFIT[L.top] || "Basic", hat: show.map(n => HAT_OF[n]).find(Boolean) || null, cape: show.some(n => /_Cape$/.test(n)),
+      cloth: L.cloth || null, cloth2: L.body || null, hand, magic: HAND_ATTACK[hand] === "magic",
       props: [].concat(L.props || []).filter(q => q && q.name) };
-    return base;
+    if (kp && kp.rarity === "L") look.aura = "gold";   /* 전설 장서복: 금빛 오라(stage.js attachAura) */
+    return look;
   }
   const g = guest || {};
   const lead = ARCH_MODEL[g.archetype] || "Rogue_Hooded";

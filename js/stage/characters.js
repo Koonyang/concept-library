@@ -3,11 +3,13 @@
    const F = makeFigure(look)  look = lookOf(unit, guest)
      F.obj                     THREE.Object3D (바닥 y=0, +Z 앞)
      F.act(name, {once, fadeMs, speed}) → Promise (once 면 클립이 끝날 때, 아니면 바로)
-     F.current, F.placeholder, F.height(머리까지 높이), F.update(dt), F.hand(side) 손 뼈 */
+     F.current, F.placeholder, F.height(머리까지 높이), F.update(dt), F.hand(side) 손 뼈
+   사서(look.chibi)는 자작 꼬마 Chibi.glb(몸 하나 + 머리카락·옷·모자·망토 메시를 골라 보임), 툰 재질 + 외곽선, KayKit 동작을 뼈 길이에 맞춰 옮겨 씀.
+     F.parts = { hand: 손 물건, mirror?: 등 거울 소품 } — 전용 모션(moves.js)이 씀 */
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import * as SkeletonUtils from "three/addons/utils/SkeletonUtils.js";
-import { WEAPONS, LIB_BOOK, OUTFIT_BONES } from "./looks.js";
+import { WEAPONS, OUTFIT_BONES, HAND_MODEL } from "./looks.js";
 import { buildProp } from "./props.js";
 import { MONSTERS, isMonster } from "./monsters.js";
 import { dressPuppet } from "./puppet.js";
@@ -18,12 +20,14 @@ const TARGET_H = 1.9;                       /* 모델 키를 이 높이에 맞�
 const CLOTH = /Cape|Hat|Helmet|Hood/;       /* 옷 색을 바꿀 메시 */
 const ALL_WEAPONS = /Sword|Shield|Axe|Mug|Wand|Staff|Spellbook|Crossbow|Knife|Throwable/;
 
-let loading = null, models = null, clips = null;
+let loading = null, models = null, clips = null, animRig = null, chibi = null, chibiClips = null;
 export function loadCharacters() {
   if (loading) return loading;
   const L = new GLTFLoader();
   loading = Promise.all([...MODELS.map(m => L.loadAsync(BASE + m + ".glb")), L.loadAsync(BASE + "anims.glb")])
-    .then(gs => { models = {}; MODELS.forEach((m, i) => { models[m] = gs[i].scene; flattenMouth(models[m]); }); clips = gs[gs.length - 1].animations; })
+    .then(gs => { models = {}; MODELS.forEach((m, i) => { models[m] = gs[i].scene; flattenMouth(models[m]); }); const an = gs[gs.length - 1]; clips = an.animations; animRig = an.scene; })
+    .then(() => L.loadAsync(BASE + "Chibi.glb").then(g => { chibi = g.scene; chibiClips = null; measureKK(); })
+      .catch(e => console.warn("[stage] 꼬마 사서 모델을 못 받음 — 사서는 자리표시로", e && e.message)))
     .catch(e => { console.warn("[stage] 캐릭터 모델을 못 받음 — 자리표시로", e && e.message); models = null; clips = null; });
   return loading;
 }
@@ -86,37 +90,8 @@ function fillMouth(g) {
   nrm.needsUpdate = true; g.computeBoundingSphere(); return true;
 }
 
-/* 장서복이 다른 모델에서 빌려 입히는 부품.
-   - 상의(top): "<모델>_Body/_ArmLeft/_ArmRight" 스킨 메시를 이 캐릭터 뼈대에 다시 묶는다(뼈 이름이 모두 같음). 머리·다리는 그대로
-   - 단단한 부품(모자·투구·망토·무기·방패): 이름으로 아무 모델에서 찾아, 원래 붙어 있던 뼈와 같은 이름의 뼈에 같은 자리로 붙인다 */
-const TOP_PARTS = ["Body", "ArmLeft", "ArmRight"];
+/* 아무 KayKit 모델에서 이름으로 부품(무기 등)을 찾는다 */
 function findPart(name) { if (!models) return null; for (const m of MODELS) { const n = models[m].getObjectByName(name); if (n) return n; } return null; }
-function borrowRigid(obj, name) {
-  const src = findPart(name); if (!src || !src.parent) return null;
-  const bone = obj.getObjectByName(src.parent.name); if (!bone) return null;
-  const c = src.clone(); c.name = name; c.visible = true; bone.add(c); return c;
-}
-function borrowTop(obj, top, base) {
-  const src = models[top]; if (!src || top === base) return [];
-  const bones = new Map(); obj.traverse(n => { if (n.isBone) bones.set(n.name, n); });
-  const out = [];
-  for (const part of TOP_PARTS) {
-    const s = src.getObjectByName(`${top}_${part}`), mine = obj.getObjectByName(`${base}_${part}`);
-    if (!s || !s.isSkinnedMesh || !mine) continue;
-    const sk = new THREE.Skeleton(s.skeleton.bones.map(b => bones.get(b.name)), s.skeleton.boneInverses.map(m => m.clone()));
-    if (sk.bones.some(b => !b)) continue;
-    const m = new THREE.SkinnedMesh(s.geometry, s.material); m.name = `${top}_${part}`; m.bind(sk, s.bindMatrix.clone());
-    mine.parent.add(m); mine.visible = false; out.push(m);
-  }
-  return out;
-}
-
-function codeBook(color) {
-  const g = new THREE.Group();
-  const cover = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.06, 0.26), new THREE.MeshStandardMaterial({ color, flatShading: true }));
-  const pages = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.05, 0.24), new THREE.MeshStandardMaterial({ color: 0xefe6cf, flatShading: true }));
-  pages.position.y = 0.01; g.add(cover, pages); g.rotation.x = Math.PI / 2; return g;
-}
 
 /* KayKit 재질(Standard, 거칠기 0.5, 금속 0)을 Phong 으로 바꿔 쓴다: 겉보기는 거의 같고 픽셀당 계산이 가볍다(휴대폰 성능).
    2026-12-03 색감: 텍스처 색을 조금 스스로 빛나게(emissiveMap=map) 해서, 무대의 주황 등불·어둠에 원래 색이 묻히지 않게 한다 */
@@ -155,68 +130,37 @@ function attachProp(parent, q, unit, accent, anchor) {
   p.scale.setScalar(sc / unit); p.userData.outfit = q.bone; parent.add(p); return p;
 }
 
-/* 바닥에서 머리 뼈까지 높이(원본 모델 단위) */
-const headCache = new Map();
-function headY(src, box) {
-  if (headCache.has(src)) return headCache.get(src);
-  src.updateMatrixWorld(true); const b = src.getObjectByName("head"), v = new THREE.Vector3();
-  const y = b ? b.getWorldPosition(v).y - box.min.y : (box.max.y - box.min.y) * 0.75; headCache.set(src, y); return y;
-}
-function libScale(src, box) {
-  const ref = models.Mage, rb = new THREE.Box3().setFromObject(ref), refHead = headY(ref, rb) * TARGET_H / ((rb.max.y - rb.min.y) || 1);
-  return refHead / (headY(src, box) || 1);
-}
 function realFigure(look, srcOver, targetH) {
   const src = srcOver || models[look.model] || models.Rogue_Hooded, TH = targetH || TARGET_H;
   const obj = SkeletonUtils.clone(src);
   const box = new THREE.Box3().setFromObject(src), h = box.max.y - box.min.y || 1;
-  /* 사서는 모자·투구 높이와 상관없이 머리 높이를 큐 양(Mage, 키 맞춤)과 같게(2026-11-25 큐 양: 사서 크기 통일) */
-  const k = look.librarian && !srcOver ? libScale(src, box) : TH / h;
+  const k = TH / h;
   const holder = new THREE.Group(); obj.scale.setScalar(k); holder.add(obj);
-  /* 장서복 복장(look.outfit): show/hide 가 기본 무기 규칙보다 우선. "book" 은 사서의 책(모델 책·코드 책) */
-  const O = look.outfit || null, show = new Set(O ? O.show : []), hide = new Set(O ? O.hide : []);
-  /* 빌려 입기: 상의, 그리고 이 모델에 없는 단단한 부품(show 에 적은 모자·망토·무기). "hat"·"cape" 는 원래 모자·투구·망토 모두 */
-  if (O) {
-    if (O.top) borrowTop(obj, O.top, look.model);
-    for (const name of show) if (name !== "book" && !obj.getObjectByName(name)) borrowRigid(obj, name);
-    obj.traverse(n => { if (!n.isMesh || show.has(n.name)) return; if ((hide.has("hat") && /_(Hat|Helmet)$/.test(n.name)) || (hide.has("cape") && /_Cape$/.test(n.name))) hide.add(n.name); });
-  }
-  /* 왼손에 방패·보조 무기·소품을 들면 사서 책(모델 책 포함)은 뺀다 */
-  const leftBusy = [...show].some(x => /Shield|Offhand|Spellbook|Mug/.test(x)) || !!(O && O.props.some(q => q.bone === "hand.l"));
-  const keep = new Set(WEAPONS[look.model] || []), bookName = look.librarian && !hide.has("book") && !leftBusy ? LIB_BOOK[look.model] : null;
-  if (bookName) keep.add(bookName);
-  /* 복장 색은 텍스처 밝기만 빌려 그 색으로 칠한다(tintMat) — 지정한 색 그대로 보인다 */
-  const cloth = O && O.cloth ? new THREE.Color(O.cloth) : richer(look.palette.accent);
-  const body = O && O.body ? new THREE.Color(O.body) : null;
+  const keep = new Set(WEAPONS[look.model] || []);
+  /* 옷 색은 텍스처 밝기만 빌려 그 색으로 칠한다(tintMat) */
+  const cloth = richer(look.palette.accent);
   let handL = null, handR = null;
   obj.traverse(n => {
     if (n.name === "handslot.l" || n.name === "handslotl") handL = n; if (n.name === "handslot.r" || n.name === "handslotr") handR = n;   /* GLTFLoader 는 이름의 점을 지운다 */
-    if (n.isBone) return;
-    if (show.has(n.name)) n.visible = true; else if (hide.has(n.name)) n.visible = false;
-    if (!n.isMesh) return;
+    if (n.isBone || !n.isMesh) return;
     n.userData.fromModel = true; n.frustumCulled = false; n.material = phongOf(n.material);
-    if (ALL_WEAPONS.test(n.name) && !show.has(n.name)) n.visible = keep.has(n.name) && !hide.has(n.name);
+    if (ALL_WEAPONS.test(n.name)) n.visible = keep.has(n.name);
     if (CLOTH.test(n.name)) { n.material = tintMat(n.material, cloth); n.userData.ownMat = true; }
-    if (body && /_(Body|ArmLeft|ArmRight)$/.test(n.name)) { n.material = tintMat(n.material, body); n.userData.ownMat = true; }
   });
-  /* 왼손에 다른 것(방패·보조 무기·소품)을 들면 코드 책은 안 든다 */
-  if (look.librarian && !bookName && handL && !hide.has("book") && !leftBusy) { const b = codeBook(new THREE.Color(look.palette.accent)); b.scale.setScalar(1 / k); handL.add(b); }
-  if (O && O.props.length) {
-    holder.updateMatrixWorld(true); const ws = new THREE.Vector3(), acc = new THREE.Color(O.cloth || look.palette.accent);
-    for (const q of O.props) { const bn = OUTFIT_BONES[q.bone], bone = bn ? (obj.getObjectByName(bn) || obj.getObjectByName(bn.replace(/\./g, ""))) : null;   /* GLTFLoader 는 이름의 점을 지운다(handslot.r → handslotr) */
-      if (!bone) { if (!OUTFIT_BONES[q.bone]) console.warn("[stage] 모르는 복장 뼈:", q.bone); continue; }
-      bone.getWorldScale(ws); attachProp(bone, q, ws.x || k, acc); }
-  }
+  return animated(obj, holder, TH, handL, handR, clips);
+}
+/* 뼈대 obj 를 클립으로 움직이는 F(사람 모델·꼬마 공통) */
+function animated(obj, holder, height, handL, handR, clipSet) {
   const mixer = new THREE.AnimationMixer(obj), actions = {};
   let cur = null;
   const F = {
-    obj: holder, placeholder: false, current: null, height: look.librarian && !srcOver ? h * k : TH,
+    obj: holder, placeholder: false, current: null, height,
     hand: side => side === "l" ? handL : handR,
     debugClip: () => cur && cur.getClip().name,
     update(dt) { mixer.update(dt); },
     dispose() { mixer.stopAllAction(); mixer.uncacheRoot(obj); obj.traverse(n => { if (n.isSkinnedMesh && n.skeleton) n.skeleton.dispose(); }); },
     act(name, o = {}) {
-      const clip = THREE.AnimationClip.findByName(clips, name);
+      const clip = THREE.AnimationClip.findByName(clipSet, name);
       if (!clip) return Promise.resolve();
       const a = actions[name] || (actions[name] = mixer.clipAction(clip));
       a.reset(); a.setEffectiveTimeScale(o.speed || 1); a.setEffectiveWeight(1);
@@ -230,9 +174,84 @@ function realFigure(look, srcOver, targetH) {
   return F;
 }
 
+/* ---------- 사서 = 자작 꼬마(Chibi.glb, tools/assets/chibi) ---------- */
+const CHIBI_H = 1.4;                        /* 꼬마 키(머리카락 포함). 머리 크기가 손님 KayKit 머리와 비슷하게 */
+const CHIBI_BACK = [0, 0.04, -0.13];        /* 등 소품 자리(가슴 뼈 기준, 월드 단위) */
+const OUTLINE = 0x24170f, OUTLINE_W = 0.0075;
+const ROLE = { leather: 0x6a4a36, metal: 0x9aa0ac, trim: 0xf1e6cf, sock: 0xf6f4ef };   /* 장서복 색이 아닌 고정 재질 */
+let toonGrad = null, outlineMat = null;
+function toonOf(color) {
+  if (!toonGrad) { toonGrad = new THREE.DataTexture(new Uint8Array([90, 190, 255]), 3, 1, THREE.RedFormat); toonGrad.minFilter = toonGrad.magFilter = THREE.NearestFilter; toonGrad.needsUpdate = true; }
+  const m = new THREE.MeshToonMaterial({ color, gradientMap: toonGrad }); m.emissive = m.color.clone().multiplyScalar(0.18); return m;
+}
+function outlineOf() {   /* 법선 방향으로 부풀린 뒷면 = 외곽선(꼬마 전부가 같이 씀) */
+  if (outlineMat) return outlineMat;
+  outlineMat = new THREE.MeshBasicMaterial({ color: OUTLINE, side: THREE.BackSide });
+  outlineMat.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace("#include <skinning_vertex>", "#include <skinning_vertex>\n transformed += normalize(objectNormal) * " + OUTLINE_W.toFixed(4) + ";"); };
+  outlineMat.customProgramCacheKey = () => "chibi-outline";
+  return outlineMat;
+}
+/* KayKit 동작을 꼬마 뼈에: 이동 트랙 = 꼬마 쉼 위치 + (원래 값 − KayKit 쉼 위치) × (꼬마 엉덩이 / KayKit 엉덩이). 크기 트랙은 버림 */
+function chibiClipSet() {
+  if (chibiClips) return chibiClips;
+  const kk = {}, rest = {}; animRig.traverse(n => { kk[n.name] = n.position.clone(); }); chibi.traverse(n => { if (n.isBone) rest[n.name] = n.position.clone(); });
+  const ratio = rest.hips && kk.hips ? (rest.hips.length() + 1e-6) / (kk.hips.length() + 1e-6) : 1;
+  chibiClips = clips.map(c => { const cc = c.clone();
+    cc.tracks = cc.tracks.filter(t => !t.name.endsWith(".scale")).map(t => { const [b, prop] = t.name.split("."); if (prop !== "position" || !rest[b] || !kk[b]) return t;
+      const v = t.values.slice(); for (let i = 0; i < v.length; i += 3) for (let j = 0; j < 3; j++) v[i + j] = rest[b].getComponent(j) + (v[i + j] - kk[b].getComponent(j)) * ratio;
+      t.values = v; return t; });
+    return cc; });
+  return chibiClips;
+}
+/* 메시 → 부품 이름(뼈대 "Rig" 바로 아래 노드: Chibi·Hair_*·Outfit_*·Hat_*·Cape). 여러 재질이면 그 아래 조각들이 같은 부품 */
+const partOf = (n, root) => { let x = n; while (x.parent && x.parent !== root && x.parent.name !== "Rig") x = x.parent; return x.name; };
+function chibiFigure(look) {
+  const obj = SkeletonUtils.clone(chibi), holder = new THREE.Group(); holder.add(obj);
+  const want = new Set(["Chibi", look.hair, "Outfit_" + look.outfit]); if (look.hat) want.add("Hat_" + look.hat); if (look.cape) want.add("Cape");
+  const cloth = look.cloth ? new THREE.Color(look.cloth) : richer(look.palette.accent);
+  const cloth2 = look.cloth2 ? new THREE.Color(look.cloth2) : cloth.clone().multiplyScalar(0.55);
+  const colorOf = m => { const r = (m.name || "").replace(/\.\d+$/, ""); return r === "cloth" ? cloth : r === "cloth2" ? cloth2 : ROLE[r] != null ? new THREE.Color(ROLE[r]) : m.color; };
+  const rig = obj.getObjectByName("Rig") || obj;
+  for (const top of rig.children) if (!top.isBone && /^(Chibi|Hair_|Outfit_|Hat_|Cape)/.test(top.name)) top.visible = want.has(top.name);
+  const skinned = [];
+  obj.traverse(n => {
+    if (!n.isMesh) return;
+    n.userData.fromModel = true; n.frustumCulled = false;
+    if (!want.has(partOf(n, obj))) return;
+    n.material = [].concat(n.material).map(m => toonOf(colorOf(m))); if (n.material.length === 1) n.material = n.material[0];
+    n.userData.ownMat = true; if (n.isSkinnedMesh) skinned.push(n);
+  });
+  for (const n of skinned) { const ol = new THREE.SkinnedMesh(n.geometry, outlineOf()); ol.bind(n.skeleton, n.bindMatrix); ol.frustumCulled = false; ol.userData.fromModel = true; ol.name = n.name + ":outline"; n.parent.add(ol); }
+  /* 키 맞추기: 보이는 몸·머리카락의 쉼 자세 상자 */
+  obj.updateMatrixWorld(true); const box = new THREE.Box3(); for (const n of skinned) box.expandByObject(n);
+  const k = CHIBI_H / ((box.max.y - box.min.y) || 1); obj.scale.setScalar(k); obj.position.y = -box.min.y * k; holder.updateMatrixWorld(true);
+  const bone = nm => obj.getObjectByName(nm) || obj.getObjectByName(nm.replace(/\./g, ""));
+  const handL = bone("handslot.l"), handR = bone("handslot.r"), ws = new THREE.Vector3();
+  const acc = new THREE.Color(look.cloth || look.palette.accent), parts = {};
+  /* 손 물건: KayKit 무기(같은 이름 뼈에, 꼬마 몸 크기로 줄임) 또는 코드 소품 */
+  const src = HAND_MODEL[look.hand] && findPart(HAND_MODEL[look.hand]);
+  if (src && src.parent) {
+    const b = bone(src.parent.name); if (b) { const c = src.clone(); c.visible = true; c.scale.multiplyScalar(KK_TO_CHIBI); c.position.multiplyScalar(KK_TO_CHIBI);
+      c.traverse(x => { if (x.isMesh) { x.material = phongOf(x.material); x.userData.fromModel = true; } }); b.add(c); parts.hand = c; }
+  } else if (handR) { handR.getWorldScale(ws); parts.hand = attachProp(handR, { name: look.hand, bone: "hand.r", scale: 0.3 }, ws.x || k, acc); }
+  for (const q0 of look.props) { const q = q0.bone === "back" ? { ...q0, pos: CHIBI_BACK, scale: (Number.isFinite(q0.scale) ? q0.scale : 0.45) * 1.4 } : q0;   /* 등 소품: 꼬마 등 한가운데(장서복 pos 는 KayKit 몸 기준) */
+    const bn = OUTFIT_BONES[q.bone], b = bn && bone(bn);
+    if (!b) { console.warn("[stage] 모르는 복장 뼈:", q.bone); continue; }
+    b.getWorldScale(ws); const p = attachProp(b, q, ws.x || k, acc); if (p && q.name === "mirror") parts.mirror = p; }
+  const F = animated(obj, holder, CHIBI_H, handL, handR, chibiClipSet());
+  F.parts = parts; F.chibi = true; return F;
+}
+/* KayKit 무기 크기 → 꼬마 뼈 공간: 같은 뼈 이름이라 위치·방향은 맞고, 크기만 두 모델 키 비율로 */
+let KK_TO_CHIBI = 0.55;
+function measureKK() {
+  if (!models || !chibi) return; const kb = new THREE.Box3().setFromObject(models.Mage), cb = new THREE.Box3();
+  chibi.updateMatrixWorld(true); chibi.traverse(n => { if (n.isSkinnedMesh && /^(Chibi|Hair_)/.test(partOf(n, chibi))) cb.expandByObject(n); });
+  const kh = kb.max.y - kb.min.y, ch = cb.max.y - cb.min.y; if (kh > 0 && ch > 0) KK_TO_CHIBI = 0.8 * ch / kh;
+}
+
 /* 자리표시(모델이 없을 때): 시안 같은 도형. act 는 시간만 기다린다 */
 function placeholderFigure(look) {
-  const O = look.outfit || null;
+  const O = look.chibi ? look : null;
   const g = new THREE.Group(), c = new THREE.Color(O && O.cloth || look.palette.accent), m = new THREE.MeshStandardMaterial({ color: c, flatShading: true });
   const cloak = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.35, 6), m); cloak.position.y = 0.68;
   const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.32, 0.5, 6), m); chest.position.y = 1.32;
@@ -242,7 +261,7 @@ function placeholderFigure(look) {
   const holder = new THREE.Group(); holder.add(g);
   let t = 0;
   const F = {
-    obj: holder, placeholder: true, current: null, height: TARGET_H, hand: () => chest,
+    obj: holder, placeholder: true, current: null, height: TARGET_H, hand: () => chest, parts: {},
     update(dt) { t += dt; g.position.y = Math.sin(t * 3) * 0.03; g.rotation.z = F.current && /Hit|Death/.test(F.current) ? -0.25 : 0; },
     act(name, o = {}) { F.current = name; return o.once ? new Promise(r => setTimeout(r, 600 / (o.speed || 1))) : Promise.resolve(); },
   };
@@ -250,7 +269,8 @@ function placeholderFigure(look) {
 }
 
 export function makeFigure(look) {
-  const F = look.monster && models && monsterReady(look.monster) ? monsterFigure(look) : models ? realFigure(look) : placeholderFigure(look);
+  const F = look.chibi ? (chibi && clips ? chibiFigure(look) : placeholderFigure(look))
+    : look.monster && models && monsterReady(look.monster) ? monsterFigure(look) : models ? realFigure(look) : placeholderFigure(look);
   /* 손님 장신구: 등 뒤 허리께에 작게. 몬스터는 키·폭에 맞춰 몸 밖 옆자리 */
   if (look.accessory) { const acc = buildProp(look.accessory, new THREE.Color(look.palette.accent)); if (acc) { acc.scale.setScalar(0.55); acc.userData.accessory = true;
     if (F.monster) acc.position.set(Math.max(0.32, (F.halfW || 0) + 0.05), 0.55 * F.height / TARGET_H, -0.25); else acc.position.set(0.32, 0.55, -0.25); F.obj.add(acc); } }
