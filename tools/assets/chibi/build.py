@@ -38,9 +38,12 @@ def ell(c, r, name):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=16, radius=1, location=c)
     o = bpy.context.object; o.scale = r; bpy.ops.object.transform_apply(scale=True); o.name = name; return o
 for s_ in (1, -1):
-    ell((0.242 * s_, 0, 0.385), (0.043, 0.041, 0.043), "hand")                 # 동그란 손(구)
-    for k, x in enumerate((0.11, 0.135, 0.16, 0.185, 0.208)):                 # 팔뚝을 손 굵기에 맞춰 채움(손목 잘록함 없음)
-        r = 0.033 + 0.008 * k / 4; ell((x * s_, 0, 0.385), (0.05, r * 0.96, r), "hand_fill")
+    # 팔 = 손과 하나인 젤리 같은 통(2026-12-03 큐 양: 손목 구분 없이, 끝만 장갑처럼 둥글게). 촘촘한 공을 이어 굵기가 매끈하게 변함
+    n = 30
+    for k in range(n + 1):
+        t = k / n; x = 0.07 + (0.248 - 0.07) * t
+        r = 0.041 + 0.004 * t * t                                               # 끝으로 갈수록 아주 조금 통통(손)
+        ell((x * s_, 0, 0.385 - 0.004 * t), (r, r * (0.94 - 0.06 * t), r), "hand")   # 손 쪽은 살짝 납작(앞뒤)
     ell((0.052 * s_, -0.02, 0.04), (0.05, 0.08, 0.046), "foot")             # 뭉툭한 발(신발이 덮음)
 for o in [o for o in bpy.context.scene.objects if o.name.startswith(("hand", "foot"))]: o.select_set(True)
 body.select_set(True); bpy.context.view_layer.objects.active = body; bpy.ops.object.join()
