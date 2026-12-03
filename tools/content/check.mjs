@@ -130,6 +130,17 @@ for (const g of guests) {
     (p.dice || []).forEach(d => { if (!DIE.includes(d.type)) bad(P, `주사위 type "${d.type}"`); if (!(d.min >= 1 && d.max >= d.min)) bad(P, `주사위 ${d.min}~${d.max}`); });
     if (!["N", "R", "SR", "SSR", "L"].includes(p.rarity)) warn(P, `rarity "${p.rarity}"`);
     if (p.rarity === "L" && !g.boss) warn(P, "전설(L) 책장은 보스 책에서만");
+    if (p.exclusiveKey) {   /* 전용 책장(2026-12-03): 짝 장서복이 서로를 가리키고, 같은 손님 책에서 장서복도 나와야 */
+      const k = D.KEY_PAGES.find(k => k.id === p.exclusiveKey);
+      if (!k) bad(P, `exclusiveKey "${p.exclusiveKey}" 없는 장서복`);
+      else if (k.exclusivePage !== p.id) bad(P, `장서복 ${k.id}.exclusivePage 가 이 책장을 가리키지 않음`);
+      if (!pool || !pool.some(e => e.k === "key" && e.id === p.exclusiveKey)) bad(P, "짝 장서복이 이 손님 책에서 안 나옴");
+      if (g.boss && p.rarity === "L" && k && k.rarity === "L") bad(P, "보스 전설은 하나만: 짝 장서복과 둘 다 L");
+    }
+  }
+  if (g === D.WEAK_POINTS[0]) for (const k of D.KEY_PAGES.filter(k => k.exclusivePage)) {   // 한 번만
+    const pg = D.COMBAT_PAGES.find(p => p.id === k.exclusivePage);
+    if (!pg || pg.exclusiveKey !== k.id) bad(`장서복 ${k.id}`, `exclusivePage "${k.exclusivePage}" 와 짝이 안 맞음`);
   }
   for (const e of (pool || []).filter(e => e.k === "key")) {
     const k = D.KEY_PAGES.find(k => k.id === e.id); if (!k) continue;

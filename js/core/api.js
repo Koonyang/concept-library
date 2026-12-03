@@ -117,11 +117,13 @@ function heldBooks(){ return WEAK_POINTS.filter(g=>shownBookCount(save,g.id)>0);
 function toggleDeckPage(id,opts){
   ensureDecks(save);
   const d=activeDeck(save);
-  const have=d.pageIds.filter(x=>x===id).length, lim=deckLimit(save,id);
+  const me=save.activeLibrarianId, have=d.pageIds.filter(x=>x===id).length, lim=Math.min(deckLimit(save,id),have+deckRoom(save,me,id));
   if(opts&&opts.slot){ const k=d.pageIds.lastIndexOf(id); if(k>=0) d.pageIds.splice(k,1); }
+  else if(!have&&!exclusiveOk(save,me,id)) return {ok:false,why:"전용 장서복이 아니다"};
   else if(have<lim&&d.pageIds.length<DECK_MAX){ d.pageIds.push(id); }
   else if(have>0){ d.pageIds=d.pageIds.filter(x=>x!==id); }
   else if(d.pageIds.length>=DECK_MAX){ return {ok:false,why:"덱은 "+DECK_MAX+"장까지입니다"}; }
+  else if(ownedCount(save,id)>0&&usedElsewhere(save,me,id)>0) return {ok:false,why:"다른 사서 덱에 있다"};
   else return {ok:false,why:"가진 책장이 아니다"};
   persist();
   return {ok:true};
@@ -175,7 +177,8 @@ const Game={
     get state(){ return mb?mb.battle:null; }, get outcome(){ return mb&&mb.outcome; }, get log(){ return mb?mb.log:[]; }, get reception(){ return reception; }
   },
   books:{held:heldBooks,count:gid=>bookCount(save,gid),shown:gid=>shownBookCount(save,gid),total:()=>totalBooks(save),maxed:gid=>bookMaxed(save,gid),pool:gid=>poolEntries(save,gid),burn:burnBooks,sourcesOf},
-  deck:{toggle:toggleDeckPage,active:()=>activeDeck(save),ready:()=>isDeckReady(save),owned:()=>ownedPageIds(save),ownedCount:id=>ownedCount(save,id),limit:id=>deckLimit(save,id),
+  deck:{toggle:toggleDeckPage,active:()=>activeDeck(save),ready:()=>isDeckReady(save),owned:()=>ownedPageIds(save),ownedCount:id=>ownedCount(save,id),limit:id=>deckLimit(save,id),exclusiveOf:id=>(PAGE_BY[id]&&PAGE_BY[id].exclusiveKey)||null,usable:id=>exclusiveOk(save,save.activeLibrarianId,id),room:id=>deckRoom(save,save.activeLibrarianId,id),
+    elsewhere:id=>libUnlockedIds(save).filter(l=>l!==save.activeLibrarianId).map(l=>({libId:l,name:save.librarians[l]&&save.librarians[l].name,n:(deckOfLib(save,l)||{pageIds:[]}).pageIds.filter(x=>x===id).length})).filter(x=>x.n>0),
     newIds:()=>(save.pageNew||[]).filter(id=>ownedCount(save,id)>0), gotAt:id=>(save.pageGot||{})[id]||0,
     seen(ids){ const k=new Set(ids||[]); const before=(save.pageNew||[]).length; save.pageNew=(save.pageNew||[]).filter(id=>!k.has(id)); if(save.pageNew.length!==before) persist(); }},
   libs:{list:()=>libsList(save),pick:pickLibrarian,toggleParty,equipKey,equipGift,unlockedCount:()=>libUnlockedCount(save),nextAt:()=>libNextAt(save),

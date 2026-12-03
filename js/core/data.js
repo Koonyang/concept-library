@@ -757,7 +757,6 @@ function syncLibs(s){
     if(L.deckId&&decks.size&&!decks.has(L.deckId)) L.deckId=null;
   }
   if(!A.keyPage){ const free=["novice",...(s.unlockedKeyIds||[])].find(k=>KEY_BY[k]&&keys.has(k)&&!worn.has(k)); if(free) A.keyPage=free; }
-  if(!A.deckId&&decks.size) A.deckId=(s.decks||[])[0].id;
   if(A.keyPage) s.equippedKeyId=A.keyPage;
   if(A.deckId) s.activeDeckId=A.deckId;
   const pool=new Set(unlocked);
@@ -765,6 +764,7 @@ function syncLibs(s){
   party=party.slice(0,Math.min(PARTY_MAX,unlocked.length));
   if(!party.length) party=[LIB_DEFAULT_ID];
   s.party=party;
+  if(typeof fixDecks==="function"){ fixDecks(s); if(A.deckId) s.activeDeckId=A.deckId; }   /* 덱 나눠 쓰기(save.js) */
   return s;
 }
 function libsList(s){

@@ -30,6 +30,8 @@ function poolEntries(s,gid){
   const list=(BOOK_POOLS[gid]||[]).map(e=>{
     const o=entryOwned(s,e); let w=0;
     if(o.count<o.cap) w=e.w*(o.count===0?BOOK_RULES.newMul*(1+pity*.8):BOOK_RULES.dupMul);
+    const xk=e.k==="page"&&PAGE_BY[e.id]&&PAGE_BY[e.id].exclusiveKey;   /* 전용 책장: 짝 장서복을 얻기 전엔 안 나온다 */
+    if(xk&&!(s.unlockedKeyIds||[]).includes(xk)) w=0;
     return {...e,count:o.count,cap:o.cap,w};
   });
   if(pity>=BOOK_RULES.pityGuarantee && list.some(e=>e.count===0)) list.forEach(e=>{ if(e.count>0) e.w=0; });
@@ -237,6 +239,44 @@ function ensureDecks(s){
     }).slice(0,DECK_MAX);
   });
   if(!s.decks.some(d=>d.id===s.activeDeckId)) s.activeDeckId=s.decks[0].id;
+  return s;
+}
+/* ---- 덱 나눠 쓰기(2026-12-03 큐 양): 사서마다 자기 덱 하나, 같은 책장은 해금된 사서 전체 덱 합계가 가진 장수(ownedCount, 최대 2) 이하.
+   앞 사서(파티 순서 → LIB_ORDER)가 먼저 갖는다. DECK_MIN 미만 덱은 남는 책장으로 자동으로 채운다(아무거나 괜찮음). ---- */
+function libDeckOrder(s){ const un=libUnlockedIds(s), pt=(s.party||[]).filter(id=>un.includes(id)); return [...pt,...un.filter(id=>!pt.includes(id))]; }
+function deckOfLib(s,libId){ const L=s.librarians&&s.librarians[libId]; return (L&&(s.decks||[]).find(d=>d.id===L.deckId))||null; }
+function usedElsewhere(s,libId,pageId){ let n=0; for(const id of libUnlockedIds(s)){ if(id===libId) continue; const d=deckOfLib(s,id); if(d) n+=d.pageIds.filter(x=>x===pageId).length; } return n; }
+function deckRoom(s,libId,pageId){ const d=deckOfLib(s,libId), mine=d?d.pageIds.filter(x=>x===pageId).length:0; return Math.max(0,ownedCount(s,pageId)-usedElsewhere(s,libId,pageId)-mine); }
+/* 전용 책장(2026-12-03): COMBAT_PAGES[].exclusiveKey 가 있으면 그 장서복을 입은 사서만 쓴다 */
+function exclusiveOk(s,libId,pageId){ const p=PAGE_BY[pageId]; if(!p||!p.exclusiveKey) return true; const L=s.librarians&&s.librarians[libId]; return !!L&&L.keyPage===p.exclusiveKey; }
+function deckPageOk(s,libId,pageId){ return exclusiveOk(s,libId,pageId); }
+function fillOrder(s){ const sc=id=>{ const p=PAGE_BY[id]; return (p.starter?0:10)+(p.cost||0); };
+  return ownedPageIds(s).slice().sort((a,b)=>sc(a)-sc(b)||PAGE_BY[a].name.localeCompare(PAGE_BY[b].name,"ko")); }
+function fixDecks(s){
+  if(!s||!s.librarians) return s;
+  ensureDecks(s);
+  const order=libDeckOrder(s).filter(id=>s.librarians[id]), taken=new Set(), used={}, trimmed=new Set();   /* 채우기는 규칙이 뺐거나 새로 만든 덱만(큐 양이 직접 뺀 덱은 경고만) */
+  for(const id of order){
+    const L=s.librarians[id]; let d=s.decks.find(x=>x.id===L.deckId);
+    if(!d||taken.has(d.id)){
+      d=s.decks.find(x=>!taken.has(x.id)&&!order.some(o=>o!==id&&s.librarians[o].deckId===x.id));
+      if(!d){ let n=s.decks.length+1; while(s.decks.some(x=>x.id==="deck-"+n)) n++; d={id:"deck-"+n,name:(L.name||id)+" 덱",pageIds:[]}; s.decks.push(d); }
+      L.deckId=d.id; trimmed.add(d.id);
+    }
+    taken.add(d.id);
+    const n0=d.pageIds.length;
+    d.pageIds=d.pageIds.filter(pid=>{ if(!deckPageOk(s,id,pid)) return false; const c=used[pid]||0; if(c>=ownedCount(s,pid)) return false; used[pid]=c+1; return true; });
+    if(d.pageIds.length<n0) trimmed.add(d.id);
+  }
+  const fill=fillOrder(s);
+  for(const id of order){
+    const d=deckOfLib(s,id); if(!d||d.pageIds.length>=DECK_MIN||!trimmed.has(d.id)) continue;
+    for(const pid of fill){
+      if(!deckPageOk(s,id,pid)) continue;
+      while(d.pageIds.length<DECK_MIN&&(used[pid]||0)<ownedCount(s,pid)&&d.pageIds.filter(x=>x===pid).length<DECK_MAX_COPIES){ d.pageIds.push(pid); used[pid]=(used[pid]||0)+1; }
+      if(d.pageIds.length>=DECK_MIN) break;
+    }
+  }
   return s;
 }
 function activeDeck(s){

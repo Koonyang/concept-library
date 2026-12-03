@@ -96,11 +96,10 @@ function libMods(libId){
 function libStartLight(id){ return Math.min(COMBAT.maxLightCap, COMBAT.baseLight+(perkHas(libPerk(id),"light")?1:0)+giftTotals(save,id).startLight); }
 function libStartEmotion(id){ return Math.min(COMBAT.emotionMax,(perkHas(libPerk(id),"emotion")?1:0)+giftTotals(save,id).startEmotion); }
 function libLightRegen(id){ return COMBAT.lightPerTurn+(libPerk(id)==="recover"?1:0)+giftTotals(save,id).lightRegen; }
-/* 사서의 덱: deckId가 가리키는 덱(6장 이상), 없으면 큐 양의 현재 덱을 복사해서 쓴다 (저장은 바꾸지 않음) */
+/* 사서의 덱: 그 사서 자기 덱(2026-12-03부터 빌려 쓰기 없음 — fixDecks 가 사서마다 덱을 나누고 채운다) */
 function libDeckIds(id){
-  const L=libOf(save,id), d=(save.decks||[]).find(x=>x.id===L.deckId);
-  if(d&&d.pageIds.length>=DECK_MIN) return d.pageIds.slice();
-  return activeDeck(save).pageIds.slice();
+  syncLibs(save); const d=deckOfLib(save,id);
+  return d?d.pageIds.filter(pid=>deckPageOk(save,id,pid)).slice():[];
 }
 /* 적 능력치: 리더 = 1:1 손님의 책장·속성·큰 일격, 부하 = 주사위 1개·책장 주사위 −1. 체력·흐트러짐은 다대다 전용 MB.HP (문제 수 비례, mbEnemyCtx). ENEMY_STATS[key]로 덮어쓰기 */
 /* 다대다 적 체력 묶음: 손님 문제 수(Q)·사서 수·weakness·층에 비례. ctx 없으면 손님 데이터로 (사서 1명) */
