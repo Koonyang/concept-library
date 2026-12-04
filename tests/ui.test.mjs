@@ -166,6 +166,7 @@ await go("beccaria"); await answer(true); await p.waitForTimeout(300);
       out.push({u:b.dataset.unit,bar:+b.querySelector(".no").textContent,ring:n?n.userData.n:null}); }); return out; });
   ok(nb.length>=2&&nb.every(x=>x.bar===x.ring),"체력바 번호 = 발밑 번호",nb);
   const bar=await p.$('.unit-bar.enemy:not(.dead)'), uid=await bar.getAttribute("data-unit"); await bar.click(); await p.waitForTimeout(350);
+  await p.waitForFunction(u=>{ const f=window.__stage.figures.get(u); return f&&(f.ring.material.opacity>f.ringOp||f.ring.scale.x>1.01); },uid,{timeout:3000}).catch(()=>{});   /* 느린 렌더러: 반짝임이 첫 장면에 아직 안 그려졌을 수 있음 */
   const fl=await p.evaluate(u=>{ const f=window.__stage.figures.get(u); return {flash:window.__stage.debug.flash,op:f.ring.material.opacity,base:f.ringOp,sc:f.ring.scale.x,ping:document.querySelector(`.unit-bar[data-unit="${u}"]`).classList.contains("ping")}; },uid);
   ok(fl.flash===uid&&(fl.op>fl.base||fl.sc>1.01)&&fl.ping,"체력바를 누르면 그 캐릭터 발밑 고리가 반짝",fl);
   await p.waitForTimeout(800); const back=await p.evaluate(u=>{ const f=window.__stage.figures.get(u); return {op:f.ring.material.opacity,base:f.ringOp,sc:f.ring.scale.x}; },uid);

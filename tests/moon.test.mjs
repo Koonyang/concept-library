@@ -42,7 +42,7 @@ const two=await p.$$(".shard"); await two[0].click(); await two[1].click();
 ok(await p.$eval("#shard-n",e=>e.textContent)==="2"&&!(await p.$eval("#shard-purify",e=>e.disabled)),"두 개 고르면 [정화] 켜짐");
 await p.click("#shard-purify"); await p.waitForSelector("#moon-q");
 ok(await p.$eval(".moon-top .kind",e=>e.textContent)==="정화"&&await p.evaluate(()=>Game.moon.state.qs.length)===2,"정화 = 고른 단어만 재현시");
-{ const ci=await p.evaluate(()=>Game.moon.current().correctIndex); await p.click(`.moon-opt[data-i="${ci}"]`); await p.waitForTimeout(250);
+{ const ci=await p.evaluate(()=>Game.moon.current().correctIndex); await p.click(`.moon-opt[data-i="${ci}"]`); await p.waitForFunction(()=>Game.moon.state.i>=1||Game.moon.state.phase!=="quiz"); await p.waitForTimeout(250);   /* 다음 단어로 넘어간 뒤에 누름(느린 렌더러에서 넘어가기 전 버튼을 잡지 않게) */
   const c2=await p.evaluate(()=>Game.moon.current().correctIndex); await p.click(`.moon-opt[data-i="${(c2+1)%4}"]`); }
 await p.waitForSelector("#moon-purified",{timeout:5000});
 const pf=await p.evaluate(()=>({n:Game.save.moonShards.length,moon:Game.save.moon}));
