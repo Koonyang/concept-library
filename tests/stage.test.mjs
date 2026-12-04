@@ -417,6 +417,31 @@ const tf=await p.evaluate(async()=>{ Game.battle.leave(); Game.battle.begin("bec
 ok(JSON.stringify(tf.one)==='["참격","관통","타격"]',"맞을 때 공격 종류별 이펙트",tf);
 ok(JSON.stringify(tf.two)==='["방어","회피"]',"막기·흘리기 이펙트, 비김엔 없음",tf);
 ok(tf.live===0,"이펙트가 끝나면 남지 않음",tf.live);
+/* ---------- 사서 기본 전투 몸동작(2026-12-04): 참격·관통·타격·막기·회피가 각각 다름 ---------- */
+await goStage();
+const lm=await p.evaluate(async()=>{ const o={}; try{
+  const M=await import("/js/stage/moves.js"), C=await import("/js/stage/characters.js"), L=await import("/js/stage/looks.js"); await C.loadCharacters();
+  const look=L.lookOf({side:"ally",libId:"kyu"},null,null), F=C.makeFigure(look); o.body=!!F.body;
+  /* 가짜 tween: 각 구간을 k=0..1 열 번에 나눠 바로 부름 → 구간마다 최대 몸 변화 */
+  const sig=async(kind,result)=>{ const pk={z:0,y:0,x:0,ry:0}; const tw=async(ms,fn)=>{ for(let i=0;i<=10;i++){ fn(i/10); const b=F.body; pk.z=Math.abs(b.position.z)>Math.abs(pk.z)?b.position.z:pk.z; pk.y=Math.max(pk.y,b.position.y); pk.x=Math.max(pk.x,Math.abs(b.position.x)); pk.ry=Math.max(pk.ry,Math.abs(b.rotation.y)); } };
+    await M.libMove(F,kind,{tween:tw,lead:300,speed:1,clip:M.LIB_CLIP[kind],result,side:1}); const b=F.body;
+    pk.rest=b.position.length()+Math.abs(b.rotation.x)+Math.abs(b.rotation.y)+Math.abs(b.rotation.z)+Math.abs(b.scale.y-1); for(const k in pk) pk[k]=+pk[k].toFixed(2); return pk; };
+  o.s={참격:await sig("참격"),관통:await sig("관통"),타격:await sig("타격"),방어:await sig("방어","block"),회피:await sig("회피","evade"),회피miss:await sig("회피","lose")};
+  o.clips=Object.values(M.LIB_CLIP).filter(n=>!C.clipNames||C.clipNames().includes(n));
+  }catch(e){ o.err=String(e&&e.stack||e); } return o; });
+{ const s=lm.s||{};
+  ok(!lm.err&&lm.body,"사서 꼬마에 몸동작용 body",lm);
+  ok(s.참격&&s.참격.ry>=0.9&&s.관통.z>=0.4&&s.타격.y>=0.3&&s.방어.z<=-0.15&&s.회피.x>=0.4,"종류마다 다른 몸동작(참격 비틀기·관통 돌진·타격 뛰어 찍기·막기 밀림·회피 옆걸음)",s);
+  ok(s.참격.ry>s.관통.ry&&s.관통.z>s.참격.z&&s.타격.y>s.관통.y&&s.회피.x>s.방어.x,"동작끼리 서로 안 겹침",s);
+  ok(s.회피miss&&s.회피miss.x<0.1,"못 피하면 옆걸음 없음",s.회피miss);
+  ok(Object.values(s).every(v=>v.rest===0),"끝나면 몸이 제자리",s); }
+/* 실제 교환: 사서 주사위 종류마다 libMove, 끝나면 몸 제자리 */
+const lm2=await p.evaluate(async()=>{ Game.battle.leave(); Game.battle.begin("beccaria"); const U=Game.battle.state.units, a=U.find(u=>u.side==="ally").id, e=U.find(u=>u.side==="enemy").id;
+  const S=await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await S.setUnits(U, Game.data.GUEST_BY.beccaria);
+  await S.play({kind:"clash",a:{unit:a},b:{unit:e},target:e,steps:[{aDie:{type:"참격"},bDie:{type:"참격"},winner:"a",dmg:{unit:e,hp:1,stagger:1}},{aDie:{type:"관통"},bDie:{type:"관통"},winner:"a",dmg:{unit:e,hp:1,stagger:1}},{aDie:{type:"타격"},bDie:{type:"방어"},winner:"b",bResult:"block"},{aDie:{type:"방어"},bDie:{type:"참격"},winner:"a",aResult:"block"},{aDie:{type:"회피"},bDie:{type:"참격"},winner:"a",aResult:"evade"}]},{fast:true});
+  const b=S.figure(a).body; return {kinds:S.debug.libMoves||[],rest:+(b.position.length()+Math.abs(b.rotation.y)).toFixed(3),enemyBody:!!S.figure(e).body}; });
+ok(JSON.stringify(lm2.kinds)==='["참격","관통","타격","방어","회피"]'&&!lm2.enemyBody,"교환에서 사서만 단계마다 종류별 동작",lm2);
+ok(lm2.rest===0,"교환이 끝나면 사서 몸 제자리",lm2);
 /* ---------- 전용 책장 모션(2026-12-03): 등 뒤의 거울 = 뒤돌아 웅크려 등의 거울로 막기, 끝나면 원래 방향 ---------- */
 await goStage();
 const mv=await p.evaluate(async()=>{ const s=__studyGame.save; s.pageCounts=Object.assign(s.pageCounts||{},Object.fromEntries(__studyGame.data.COMBAT_PAGES.filter(x=>!x.starter&&!x.exclusiveKey&&x.rarity==="R").slice(0,4).map(x=>[x.id,2])));   /* 장서복 10벌 = 책장도 더 가짐(사서 셋 덱 6장 이상) */ s.unlockedKeyIds=Game.data.KEY_PAGES.map(k=>k.id); __studyGame.libs.sync(s); __studyGame.libs.equipKey(s,"kyu","deception-coat");

@@ -18,7 +18,7 @@ import { makeEnv } from "./sets/textures.js";
 import { buildProp } from "./props.js";
 import { loadCharacters, loadMonsters, makeFigure } from "./characters.js";
 import { lookOf, MAGIC_MODELS } from "./looks.js";
-import { SPECIAL_MOVES } from "./moves.js";
+import { SPECIAL_MOVES, libMove, LIB_CLIP } from "./moves.js";
 import { CUSTOM_FX, registerFx, TIERS, tierRank, burst, flash, ring, fragments, dropBook, burnBook as burnBookFx, bonkBook, BONK_HIT_AT, typeFx, preloadCover, legendFx, LEGEND_GOLD, mergeBooks as mergeBooksFx, MERGE_MS } from "./fx.js";
 export { registerFx };
 
@@ -469,6 +469,19 @@ export async function createStage(canvas) {
     const pr = SPECIAL_MOVES[card](f.F, ctx).catch(e => console.warn(e)).finally(() => { sp.live = false; });
     tok.moves = (tok.moves || []).concat(pr); return pr;
   }
+  /* 사서 기본 전투 몸동작(moves.js libMove): 그 단계 주사위 종류마다 클립 + 몸 움직임이 다르다. 사서가 아니거나 주사위가 없으면 false(손님은 attackClip 그대로)
+     lead = 그 단계 맞는 순간까지 남은 ms. 전용 책장 모션(막기)이 나올 단계는 건드리지 않는다 */
+  function libStep(tok, f, which, st, lead, card, fast) {
+    if (!f || f.dead || !f.F.body || !st) return false;
+    const kind = dieType(st, which); if (!/^(참격|관통|타격|방어|회피)$/.test(kind || "")) return false;
+    const res = st[which + "Result"]; if (res === "block" && SPECIAL_MOVES[card]) return true;
+    const side = Math.sign(Math.sin(f.F.obj.rotation.y)) || 1, sp = fast ? 2.2 : 1.3;
+    const clip = kind === "관통" && f.look && f.look.magic ? LIB_CLIP.관통_magic : kind === "회피" ? null : LIB_CLIP[kind];
+    if (kind === "회피" && res === "evade") sleep(tok, lead - 150 / (fast ? 2 : 1)).then(() => { if (!tok.abort && !f.dead) f.F.act(side > 0 ? LIB_CLIP.회피L : LIB_CLIP.회피R, { once: true, speed: fast ? 1.6 : 1, fadeMs: 40 }); });
+    (debug.libMoves = debug.libMoves || []).push(kind);
+    const pr = libMove(f.F, kind, { tween: (ms, fn) => tween(tok, ms, fn), lead, speed: fast ? 2.2 : 1, clip, clipSpeed: sp, result: res, side }).catch(e => console.warn(e));
+    tok.moves = (tok.moves || []).concat(pr); return true;
+  }
   /* 건너뛰기로 끊긴 교환 정리: 자리는 그대로 둔다(막이 끝날 때 sceneEnd 가 되돌림) */
   function settle(tok) {
     for (const [id, f] of figures) { if (f.dead) continue; f.F.act("Idle", { fadeMs: 80 }); }
@@ -555,8 +568,9 @@ export async function createStage(canvas) {
     faceTo(A, (A === anchor ? mover : anchor).F.obj.position); if (D !== A) faceTo(D, A.F.obj.position);
     /* 공격 동작 */
     const st0 = steps[0] || {};
-    A.F.act(attackClip(A, dieType(st0, "a")), { once: true, speed: fast ? 2.2 : 1.3, fadeMs: 60 });
-    if (ev.kind === "clash" && B) B.F.act(attackClip(B, dieType(st0, "b")), { once: true, speed: fast ? 2.2 : 1.3, fadeMs: 60 });
+    const cardA = ev.a && ev.a.card, cardB = ev.b && ev.b.card;
+    if (!libStep(tok, A, "a", st0, left(hitMs), cardA, fast)) A.F.act(attackClip(A, dieType(st0, "a")), { once: true, speed: fast ? 2.2 : 1.3, fadeMs: 60 });
+    if (ev.kind === "clash" && B && !libStep(tok, B, "b", st0, left(hitMs), cardB, fast)) B.F.act(attackClip(B, dieType(st0, "b")), { once: true, speed: fast ? 2.2 : 1.3, fadeMs: 60 });
     await sleep(tok, left(hitMs));
     /* 맞는 순간들: 40%~80% 사이에 단계마다 */
     const hitSpan = steps.length > 1 ? (dur * 0.4) / (steps.length - 1) : 0, hp = mid.clone().setY(1.35), deadNow = (ev.result && ev.result.dead) || [];
@@ -580,13 +594,17 @@ export async function createStage(canvas) {
       if (st.dmg && who(st.dmg.unit) && !(ev.result && ev.result.dead || []).includes(st.dmg.unit)) who(st.dmg.unit).F.act(i % 2 ? "Hit_B" : "Hit_A", { once: true, speed: fast ? 2 : 1.2, fadeMs: 50 });
       if (st.aResult === "block" || st.bResult === "block") { const d = st.aResult === "block" ? A : B, card = d === A ? ev.a && ev.a.card : ev.b && ev.b.card;
         if (d && SPECIAL_MOVES[card] && !d.dead) specialMove(tok, d, card, fast); else d && d.F.act("Block_Hit", { once: true, fadeMs: 50 }); }
-      if (st.aResult === "evade" || st.bResult === "evade") { const d = st.aResult === "evade" ? A : B; d && d.F.act("Dodge_Backward", { once: true, fadeMs: 50 }); }
+      if (st.aResult === "evade" || st.bResult === "evade") { const d = st.aResult === "evade" ? A : B; if (d && !d.F.body) d.F.act("Dodge_Backward", { once: true, fadeMs: 50 }); }   /* 사서는 libStep 이 옆으로 피함 */
       typeFxStep(st, A, B, T);
       /* 최후의 일격: 전투를 끝내는 교환(o.final)에서 쓰러질 적에게 들어가는 마지막 한 방 */
       if (o.final && st.dmg && deadNow.includes(st.dmg.unit) && !steps.slice(i + 1).some(x => x && x.dmg && x.dmg.unit === st.dmg.unit) && figures.get(st.dmg.unit)) {
         const f = figures.get(st.dmg.unit), q = f.F.obj; finisher(q.position.clone().add(new THREE.Vector3(0, f.F.height * q.scale.y * 0.55, 0)), fast); }
       if (st.dmg && o.onHit) { try { o.onHit(i); } catch (e) { console.warn(e); } }
-      if (i < steps.length - 1) await sleep(tok, left(hitMs + hitSpan * (i + 1)));
+      if (i < steps.length - 1) {   /* 다음 단계: 사서는 그 주사위 종류 동작을 미리 시작(맞는 순간에 맞춰) */
+        const nx = steps[i + 1] || {}, lead = left(hitMs + hitSpan * (i + 1));
+        if (!tok.abort) { libStep(tok, A, "a", nx, lead, cardA, fast); if (ev.kind === "clash") libStep(tok, B, "b", nx, lead, cardB, fast); }
+        await sleep(tok, lead);
+      }
     }
     /* 진 쪽 밀려남 */
     const loser = ev.win === "ally" ? (A.side === "enemy" ? A : B) : ev.win === "enemy" ? (A.side === "ally" ? A : B) : (ev.kind !== "clash" ? T : null);

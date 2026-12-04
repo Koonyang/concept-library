@@ -9,6 +9,8 @@
      aim                                 내 주사위 전부를 첫 적의 주사위 하나에 놓은 뒤(합 하나 + 나머지 일방 공격 화살표)
      outfit:<장서복 id>                  사서(kyu)가 그 장서복을 입은 모습, tests/stage.html  예) outfit:archivist  (--yaw 2.6 이면 돌려서 등 쪽)
      monsters · monsters-assign          괴물 적 확인: 손님(--guest) 적에 model 을 넣고(우두머리 dragon, 나머지 slime_pink·puppet_mage·robot_large) battle·assign 과 같은 화면
+     pose:<클립>[@0.45]                  사서(kyu)가 그 동작(anims.glb 클립)의 그 순간(0~1)에 멈춘 모습, 옆에서(--yaw 로 돌림)
+     libmove:<참격|관통|타격|방어|회피>    전투 3:3 에서 첫 사서가 첫 적 앞에서 그 종류 기본 몸동작의 때리는 순간에 멈춘 모습(가로만)
      fx:<참격|관통|타격|방어|회피>         그 종류 로우폴리 타격 이펙트를 첫 적 몸에 멈춰 세운 모습(가로만)
      finisher                            최후의 일격 충격파가 퍼지는 순간(가로만)
      transfer                            설정 → 저장 옮기기 칸(내보낸 코드 + 가져오기 확인 단계)
@@ -40,7 +42,7 @@ await new Promise(r => server.listen(0, "127.0.0.1", r)); const BASE = "http://1
 const browser = await launchBrowser(chromium, { args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist", "--enable-unsafe-swiftshader"] });
 const errs = [], saved = [];
 const SIZES = { land: [844, 390], port: [390, 844] };
-const sizesFor = s => (/^(faces|outfit:|fx:|finisher)/.test(s) || SIZE === "land") ? [SIZES.land] : SIZE === "port" ? [SIZES.port] : [SIZES.land, SIZES.port];
+const sizesFor = s => (/^(faces|outfit:|pose:|libmove:|fx:|finisher)/.test(s) || SIZE === "land") ? [SIZES.land] : SIZE === "port" ? [SIZES.port] : [SIZES.land, SIZES.port];
 
 /* monsters 장면: 적 차례대로 이 모델(우두머리가 첫 적) — 겹침 검사 --monsters 와 같음 */
 const MONSTER_MODELS = ["dragon", "slime_pink", "puppet_mage", "robot_large"];
@@ -131,6 +133,25 @@ async function run(scene, w, h) {
         return true; }, [id, YAW]);
       if (!ok) { errs.push(`${scene}: 그런 장서복 id 없음`); return; }
       await p.waitForTimeout(1500);
+    } else if (scene.startsWith("pose:")) {   /* pose:<클립>[@0.45] 사서(kyu, 기본 장서복)가 그 동작의 그 순간에 멈춘 모습(옆에서). 사서 전투 동작 고를 때 */
+      const [clip, at] = scene.slice(5).split("@");
+      await p.goto(BASE + "tests/stage.html"); await p.waitForFunction(() => window.__stageMod);
+      const ok = await p.evaluate(async ([clip, k, yaw]) => { const S = await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await S.showLibrarian("kyu");
+        const F = S.figure([...S.figures.keys()][0]); F.obj.rotation.y += yaw; return F.debugPose(clip, k); }, [clip, at ? +at : 0.45, YAW || 1.2]);
+      if (!ok) { errs.push(`${scene}: 그런 클립 없음`); return; }
+      await p.waitForTimeout(800);
+    } else if (scene.startsWith("libmove:")) {   /* libmove:<참격|관통|타격|방어|회피> 전투 3:3 에서 첫 사서가 첫 적 앞에서 그 종류 몸동작의 때리는 순간에 멈춘 모습 */
+      const kind = scene.slice(8);
+      await p.goto(BASE + "tests/stage.html"); await p.waitForFunction(() => window.__stageMod);
+      const ok = await p.evaluate(async kind => { Game.battle.leave(); Game.battle.begin("beccaria"); const U = Game.battle.state.units, e = U.find(u => u.side === "enemy").id, a = U.find(u => u.side === "ally").id;
+        const S = await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await S.setUnits(U, Game.data.GUEST_BY.beccaria);
+        const M = await import("/js/stage/moves.js"), F = S.figure(a), E = S.figure(e); if (!F.body) return false;
+        const ep = E.obj.position; U.filter(u => u.id !== a && u.id !== e).forEach(u => { const G = S.figure(u.id); if (G) G.obj.visible = false; }); F.obj.position.set(ep.x + Math.sign(F.obj.position.x - ep.x) * 1.25, 0, ep.z); F.obj.rotation.y = Math.atan2(ep.x - F.obj.position.x, ep.z - F.obj.position.z);
+        const side = Math.sign(Math.sin(F.obj.rotation.y)) || 1, clip = kind === "회피" ? (side > 0 ? M.LIB_CLIP.회피L : M.LIB_CLIP.회피R) : M.LIB_CLIP[kind];
+        let n = 0; M.libMove(F, kind, { tween: (ms, fn) => { n++; fn(n === 2 ? 0.5 : 1); return n >= 2 ? new Promise(() => {}) : Promise.resolve(); }, lead: 300, result: kind === "방어" ? "block" : "evade", side });
+        F.debugPose(clip, kind === "회피" ? 0.5 : 0.4); return true; }, kind);
+      if (!ok) { errs.push(`${scene}: 사서 몸(body) 없음`); return; }
+      await p.waitForTimeout(800);
     } else if (scene.startsWith("fx:")) {   /* fx:<참격|관통|타격|방어|회피> 그 종류 로우폴리 타격 이펙트를 첫 적 몸에 멈춰 세운 모습(3:3). swiftshader 는 느려서 실제 재생 순간을 못 잡으므로 고정 */
       const kind = scene.slice(3);
       await p.goto(BASE + "tests/stage.html"); await p.waitForFunction(() => window.__stageMod);

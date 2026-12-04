@@ -161,6 +161,9 @@ function animated(obj, holder, height, handL, handR, clipSet) {
     obj: holder, placeholder: false, current: null, height,
     hand: side => side === "l" ? handL : handR,
     debugClip: () => cur && cur.getClip().name,
+    /* 화면 확인용(tools/shot.mjs pose:): 그 클립의 k(0~1) 순간에 멈춰 세운다 */
+    debugPose(name, k) { const clip = THREE.AnimationClip.findByName(clipSet, name); if (!clip) return false;
+      mixer.stopAllAction(); const a = actions[name] || (actions[name] = mixer.clipAction(clip)); a.reset(); a.setEffectiveWeight(1); a.play(); a.paused = true; a.time = clip.duration * k; mixer.update(0); cur = a; F.current = name; return true; },
     update(dt) { mixer.update(dt); },
     dispose() { mixer.stopAllAction(); mixer.uncacheRoot(obj); obj.traverse(n => { if (n.isSkinnedMesh && n.skeleton) n.skeleton.dispose(); }); },
     act(name, o = {}) {
@@ -210,7 +213,8 @@ function chibiClipSet() {
 /* 메시 → 부품 이름(뼈대 "Rig" 바로 아래 노드: Chibi·Hair_*·Outfit_*·Hat_*·Cape). 여러 재질이면 그 아래 조각들이 같은 부품 */
 const partOf = (n, root) => { let x = n; while (x.parent && x.parent !== root && x.parent.name !== "Rig") x = x.parent; return x.name; };
 function chibiFigure(look) {
-  const obj = SkeletonUtils.clone(chibi), holder = new THREE.Group(); holder.add(obj);
+  /* holder(자리·방향) → body(사서 전투 몸동작 moves.js libMove, 평소엔 0) → obj(뼈대·클립) */
+  const obj = SkeletonUtils.clone(chibi), holder = new THREE.Group(), body = new THREE.Group(); body.name = "body"; holder.add(body); body.add(obj);
   const want = new Set(["Chibi", look.hair, "Outfit_" + look.outfit]); if (look.hat) want.add("Hat_" + look.hat); if (look.cape) want.add("Cape");
   const cloth = look.cloth ? new THREE.Color(look.cloth) : richer(look.palette.accent);
   const cloth2 = look.cloth2 ? new THREE.Color(look.cloth2) : cloth.clone().multiplyScalar(0.55);
@@ -249,7 +253,7 @@ function chibiFigure(look) {
     }
     if (q.name === "mirror") parts.mirror = p; }
   const F = animated(obj, holder, CHIBI_H, handL, handR, chibiClipSet());
-  F.parts = parts; F.chibi = true; return F;
+  F.parts = parts; F.chibi = true; F.body = body; return F;
 }
 /* KayKit 무기 크기 → 꼬마 뼈 공간: 같은 뼈 이름이라 위치·방향은 맞고, 크기만 두 모델 키 비율로 */
 let KK_TO_CHIBI = 0.55;

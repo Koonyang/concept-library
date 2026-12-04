@@ -24,7 +24,7 @@ export const MAGIC_MODELS = new Set(["Mage"]);          /* 손님: 공격 동작
 /* ---- 사서 = 자작 꼬마(assets/models/characters/Chibi.glb, 2026-12-03) ----
    장서복이 옷·손 물건을 정한다(사서별 무기 없음). 옛 look.top(KayKit 상의 이름) → 꼬마 옷 */
 export const TOP_OUTFIT = { Mage: "Robe", Knight: "Armor", Rogue: "Light", Barbarian: "Coat" };
-/* 손 물건 → 공격 동작 종류(magic 이면 Spellcast_Shoot) · 빌려 올 KayKit 메시(없으면 코드 소품 props.js) */
+/* 손 물건 → 공격 동작 종류(magic 이면 사서 관통 = Spellcast_Shoot, moves.js LIB_CLIP) · 빌려 올 KayKit 메시(없으면 코드 소품 props.js) */
 export const HAND_ATTACK = { book: "magic", wand: "magic", orb: "magic", staff: "magic", sword: "slash", knife: "pierce", axe: "slash", lantern: "blunt" };
 export const HAND_MODEL = { book: "Spellbook_open", wand: "1H_Wand", staff: "2H_Staff", sword: "1H_Sword", knife: "Knife", axe: "1H_Axe" };
 /* 옛 look.show 의 KayKit 모자·망토 이름 → 꼬마 모자/망토 */

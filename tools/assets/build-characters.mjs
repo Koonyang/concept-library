@@ -16,7 +16,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const CACHE = join(ROOT, "tools/assets/.cache"), OUT = join(ROOT, "assets/models/characters");
 const SRC = "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/main/addons/kaykit_character_pack_adventures/Characters/gltf/";
 export const CHARS = ["Knight", "Barbarian", "Mage", "Rogue", "Rogue_Hooded"];
-export const ANIMS = ["Idle","Running_A","1H_Melee_Attack_Slice_Diagonal","1H_Melee_Attack_Stab","2H_Melee_Attack_Chop","Spellcast_Shoot","Block","Block_Hit","Dodge_Backward","Hit_A","Hit_B","Death_A","Cheer"];
+export const ANIMS = ["Idle","Running_A","1H_Melee_Attack_Slice_Diagonal","1H_Melee_Attack_Stab","2H_Melee_Attack_Chop","Spellcast_Shoot","Block","Block_Hit","Dodge_Backward","1H_Melee_Attack_Slice_Horizontal","1H_Melee_Attack_Chop","Blocking","Dodge_Left","Dodge_Right","Hit_A","Hit_B","Death_A","Cheer"];
 mkdirSync(CACHE, { recursive: true }); mkdirSync(OUT, { recursive: true });
 
 for (const c of CHARS) {

@@ -137,6 +137,13 @@ assets/models/characters/  KayKit Adventurers 5종 + anims.glb (tools/assets/bui
 - `SPECIAL_MOVES[pageId] = (F, ctx) => Promise` — 그 책장으로 막을 때 `Block_Hit` 대신. `ctx = {speed, tween, flash}`, 건너뛰기·빨리 감기에도 끝나면 몸 방향·크기 원래대로. `debug.special`(n·flash·live).
 - `mirror-turn`(등 뒤의 거울, 위계와 위력 장서복 전용): 적에게 등을 돌려 웅크림 → 등의 거울 번쩍 → 정면으로.
 
+## 7-7. 사서 기본 전투 몸동작 (2026-12-04, `js/stage/moves.js` `libMove`)
+- 사서(꼬마)는 합의 **단계마다 그 주사위 종류**로 다른 동작: 클립(`LIB_CLIP`) + 몸 전체 움직임(`F.body`, holder→body→뼈대 사이에 낀 그룹, 사서만).
+  참격 = 뒤로 비틀었다 휘두름(`1H_Melee_Attack_Slice_Horizontal`) · 관통 = 웅크렸다 앞으로 돌진(`1H_Melee_Attack_Stab`, 마법 손 물건이면 `Spellcast_Shoot`) ·
+  타격 = 뛰어올라 내려찍기(`1H_Melee_Attack_Chop`) · 막기 = 웅크려 버팀(`Blocking`) → 막으면 `Block_Hit` + 뒤로 밀림 · 회피 = 준비 → 피하면 무대 안쪽으로 옆걸음(`Dodge_Left/Right`). 막기·회피 주사위인데 못 막/못 피하면 준비 자세만.
+- 맞는 순간에 맞춰 시작(`lead`): 첫 단계는 달려간 직후, 다음 단계는 앞 단계가 맞은 직후. 끝나면(건너뛰기 포함) body 는 0. 손님(적)은 예전대로 `attackClip`.
+- 전용 책장 모션이 나올 막기 단계는 libMove 를 하지 않는다. `debug.libMoves`(종류 목록). 화면 확인 `node tools/shot.mjs libmove:<종류>`, 클립 하나는 `pose:<클립>@0.4`.
+
 ## 8. 남은 일
 - 덱 프리셋은 하나만 쓴다(여러 개는 큐 양에게 물어볼 것).
 - 전용 연출을 줄 SR·SSR 책장은 큐 양이 아직 고르지 않았다(지금은 등급 연출만 나온다).
@@ -147,7 +154,7 @@ assets/models/characters/  KayKit Adventurers 5종 + anims.glb (tools/assets/bui
 **사서 = 자작 꼬마(2026-12-03, `assets/models/characters/Chibi.glb`, 만들기 `npm run assets:chibi`)**: 큰 머리 2등신 몸 하나 + 사서별 머리카락(`Hair_kyu` 투블럭·`Hair_lib2` 단발·`Hair_lib3` 옆넘김) + 옷 5벌(`Outfit_Basic/Robe/Coat/Light/Armor`) + 모자(`Hat_Wizard/Helmet`) + `Cape`. 툰 재질 + 외곽선, 키 1.4(`CHIBI_H`). 동작은 KayKit `anims.glb`를 꼬마 뼈에 옮겨 쓴다. glb 를 못 받으면 자리표시 도형. 손님(적)은 KayKit 그대로.
 ```js
 look: { top:"Knight",                     // 옷: Mage→Robe · Knight→Armor · Rogue→Light · Barbarian→Coat (없으면 Basic)
-        hand:"sword",                     // 손 물건: book(기본)·wand·staff·orb·sword·knife·axe·lantern — 공격 동작도 정함(book·wand·staff·orb 는 마법)
+        hand:"sword",                     // 손 물건: book(기본)·wand·staff·orb·sword·knife·axe·lantern — book·wand·staff·orb 는 마법(관통 = Spellcast_Shoot, 7-7)
         show:["Knight_Helmet","Knight_Cape"], // 모자(Mage_Hat→마법사 모자, Knight_Helmet·Barbarian_Hat→투구), *_Cape → 망토
         cloth:"#3a5a8a", body:"#5a8c88",  // 옷 주색·보조색
         props:[{name:"lantern", bone:"back", scale:0.5}] }  // 공용 소품을 뼈에 붙이기
