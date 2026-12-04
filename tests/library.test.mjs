@@ -11,7 +11,7 @@ await new Promise(r=>server.listen(0,"127.0.0.1",r)); const BASE="http://127.0.0
 const b=await launchBrowser(chromium,{args:["--no-sandbox","--use-gl=swiftshader","--enable-webgl","--ignore-gpu-blocklist"]});
 let fails=0; const ok=(c,n,o)=>{if(!c)fails++;console.log(c?"PASS":"FAIL",n,o===undefined?"":JSON.stringify(o).slice(0,700));};
 const p=await (await b.newContext({viewport:{width:844,height:390}})).newPage(); const errs=[]; p.on("pageerror",e=>errs.push(e.message)); p.on("console",m=>{if(m.type()==="error")errs.push(m.text());});
-const home=async()=>{ await p.goto(BASE); await p.waitForSelector('#ui[data-screen="floors"]',{timeout:20000}); };
+const home=async()=>{ await p.goto(BASE); await p.waitForSelector('#ui[data-screen="home"]',{timeout:20000}); };
 const openNav=async()=>{ await p.click("#nav-bm"); await p.waitForSelector("#nav-drawer.open"); };
 await p.goto(BASE); await p.evaluate(()=>localStorage.clear()); await home();
 /* ---------- Task 1: 서랍 ---------- */

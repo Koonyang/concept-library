@@ -206,7 +206,8 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
     const uid = (sel && sel.unit) || (liveAllies()[0] || {}).id; if (!uid) return;
     const u = st.units.find(x => x.id === uid), L = G.battle.lightOf ? G.battle.lightOf(uid) : { light: u.light, maxLight: u.maxLight, emotion: u.emotion };
     el.hand.querySelector(".info").innerHTML = `<span>${esc(u.name)}</span><span>빛 <b>${L.light}</b>/${L.maxLight}</span><span>감정 <b>${L.emotion || 0}</b></span>`;
-    el.hand.querySelector(".cards").innerHTML = G.battle.hand(uid).map((cid, k) => { const c = G.battle.cardInfo(cid, uid) || {}, P = G.data.PAGE_BY[cid] || {};
+    const selDie = sel && sel.unit === uid ? sel.die : null;   /* 고른 주사위에 이미 책장이 있으면 그 빛을 돌려받는 셈으로 */
+    el.hand.querySelector(".cards").innerHTML = G.battle.hand(uid).map((cid, k) => { const c = G.battle.cardInfo(cid, uid, selDie) || {}, P = G.data.PAGE_BY[cid] || {};
       const dice = (c.dice || []).map(d => { const ko = d.ko || TYPE_KO[d.type] || d.type; return `<span class="t-${ko}">${ko} ${d.min}~${d.max}</span>`; }).join("");
       const dis = c.usable === false ? " disabled" : "", s = selCard === cid ? " sel" : "";
       const tag = fxTag(P);

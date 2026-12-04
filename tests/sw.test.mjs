@@ -14,18 +14,18 @@ let fails=0; const ok=(c,n,o)=>{if(!c)fails++;console.log(c?"PASS":"FAIL",n,o===
 
 /* 1) 기본: 자동 테스트(webdriver)·http 에서는 등록 안 됨 */
 { const ctx=await b.newContext({viewport:{width:844,height:390}}), p=await ctx.newPage();
-  await p.goto(BASE); await p.waitForSelector('#ui[data-screen="floors"]',{timeout:30000}); await p.waitForTimeout(500);
+  await p.goto(BASE); await p.waitForSelector('#ui[data-screen="home"]',{timeout:30000}); await p.waitForTimeout(500);
   const n=await p.evaluate(()=>navigator.serviceWorker.getRegistrations().then(r=>r.length));
   ok(n===0,"?sw=1 없으면 워커 등록 안 함",n); await ctx.close(); }
 
 /* 2) ?sw=1: 등록 → 저장 → 오프라인에서 다시 열기 */
 const ctx=await b.newContext({viewport:{width:844,height:390}}), p=await ctx.newPage(); const errs=[];
 p.on("pageerror",e=>errs.push(e.message));
-await p.goto(BASE+"?sw=1"); await p.waitForSelector('#ui[data-screen="floors"]',{timeout:30000});
+await p.goto(BASE+"?sw=1"); await p.waitForSelector('#ui[data-screen="home"]',{timeout:30000});
 const reg=await p.evaluate(()=>navigator.serviceWorker.ready.then(r=>r.active&&r.active.scriptURL));
 const build=await p.$eval('meta[name=build]',m=>m.content);
 ok(reg&&reg.includes("sw.js?b="+build),"워커 등록(build 표시가 주소에)",reg);
-await p.reload(); await p.waitForSelector('#ui[data-screen="floors"]',{timeout:30000});
+await p.reload(); await p.waitForSelector('#ui[data-screen="home"]',{timeout:30000});
 await p.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:10000});
 await p.waitForTimeout(1500);   /* 뒤에서 받아 두기 끝날 때까지 */
 const cached=await p.evaluate(async()=>{ const o={}; for(const k of await caches.keys()){ const c=await caches.open(k); o[k]=(await c.keys()).map(r=>new URL(r.url).pathname.replace(/^\//,"")); } return o; });
@@ -35,7 +35,7 @@ ok(need.every(f=>all.includes(f)),"모델·three.js·코드가 저장됨",{missi
 ok(!all.some(f=>/^assets\/audio\//.test(f)),"소리는 저장하지 않음(Safari Range)",all.filter(f=>/audio/.test(f)));
 
 await ctx.setOffline(true);
-await p.reload(); const offOk=await p.waitForSelector('#ui[data-screen="floors"]',{timeout:30000}).then(()=>true,()=>false);
+await p.reload(); const offOk=await p.waitForSelector('#ui[data-screen="home"]',{timeout:30000}).then(()=>true,()=>false);
 const st=await p.evaluate(()=>({game:!!window.Game,guests:window.Game&&Game.data.WEAK_POINTS.length,ready:window.__studyGame&&!!window.__studyGame.stage}));
 ok(offOk&&st.game&&st.guests>0,"인터넷 없이 다시 열어도 층 화면이 뜸",st);
 await ctx.setOffline(false);

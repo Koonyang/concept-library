@@ -477,20 +477,22 @@ function mbUnassign(unitId,dieIdx){
 }
 /* 이번 막 문제 상태: answered 전이면 correct=null (범위는 base) */
 function mbQState(){ const q=mb&&mb.battle&&mb.battle.question; return {answered:!!(q&&q.answered),correct:!!(q&&q.answered&&q.correct),isKey:!!(mb&&mb.cur&&mb.cur.isKey)}; }
-/* 사서가 이 책장을 지금 쓸 수 있나 (1:1 과 같은 규칙: 빛 비용, 감정 단계). 이미 이 사서 주사위에 놓인 카드는 그 빛을 돌려받는 셈으로 본다 */
-function mbUsable(u,P){
+/* 사서가 이 책장을 지금 쓸 수 있나 (1:1 과 같은 규칙: 빛 비용, 감정 단계 — 둘 다 채워야 함).
+   die(선택): 그 주사위에 놓을 때. 그 주사위에 이미 책장이 있으면 그 빛을 돌려받는 셈(mbAssign 과 같음).
+   같은 책장이 다른 주사위에 놓여 있다고 빛 검사를 건너뛰지 않는다(2026-12-05: 같은 책장 두 번째 장이 빛 모자라도 켜져 보였음) */
+function mbUsable(u,P,die){
   if(!u||!P) return {usable:false,reason:"card"};
   if(u.hp<=0||(mb.x[u.id]&&mb.x[u.id].cu.stag>0)) return {usable:false,reason:"unit"};
-  const placed=u.dice.some(d=>d.card===P.id);
+  const d=die!=null?u.dice[die]:null, refund=d&&d.card&&PAGE_BY[d.card]?(PAGE_BY[d.card].cost||0):0;
   if(pageEmotionReq(P)>(u.emotion||0)) return {usable:false,reason:"emotion"};
-  if(!placed&&(P.cost||0)>u.light) return {usable:false,reason:"light"};
+  if((P.cost||0)>u.light+refund) return {usable:false,reason:"light"};
   return {usable:true,reason:null};
 }
 /* 카드 정보. 사서 책장 id, 적 주사위 카드 id(e1@막.주사위), 또는 적 책장 이름+unitId.
    {id,name,cost,emotionReq,usable,reason,dice:[{type,min,max,baseMin,baseMax,rightMin,rightMax,wrongMin,wrongMax,ko}],text,side,...}
    min/max = 이번 막 실제 범위(문제 답 전이면 base). rightMin~Max·wrongMin~Max = 정답/오답일 때 범위(덱 편성 표시용). base = 카드 값 그대로
    사서 범위는 unitId 의 감정·dieMin 반영(없으면 0). 적 부하의 책장은 주사위 −1 이 이미 반영된 값. type 은 무대와 같은 영어, ko 는 한국어 */
-function mbCardInfo(cid,uid){
+function mbCardInfo(cid,uid,die){
   const qs=mb?mbQState():{answered:false,correct:false,isKey:false};
   const P=PAGE_BY[cid];
   if(P){
@@ -498,7 +500,7 @@ function mbCardInfo(cid,uid){
     const cb=qs.answered?mbComboBonus():0;
     const dice=(P.dice||[]).map(d=>{ const r=playerDieRange(d,true,qs.isKey,emo,dm), w=playerDieRange(d,false,qs.isKey,emo,dm), c0=qs.answered?(qs.correct?r:w):[d.min,d.max], cur=[c0[0]+cb,c0[1]+cb];
       return {type:MB_TYPE_EN[d.type]||d.type,min:cur[0],max:cur[1],baseMin:d.min,baseMax:d.max,rightMin:r[0],rightMax:r[1],wrongMin:w[0],wrongMax:w[1],ko:d.type}; });
-    const us=u?mbUsable(u,P):{usable:null,reason:null};
+    const us=u?mbUsable(u,P,die):{usable:null,reason:null};
     return {id:P.id,name:P.name,cost:P.cost||0,emotionReq:pageEmotionReq(P),usable:us.usable,reason:us.reason,dice,text:P.text||"",side:"ally",emotion:pageEmotionReq(P),unit:u?u.id:null,counter:!!P.counter,gimmick:!!(P.fx||P.power||P.counter)};
   }
   if(!mb) return null;

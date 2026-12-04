@@ -73,7 +73,7 @@ const measureMenu=`(()=>{ const vis=e=>{ const s=getComputedStyle(e); return s.d
 for(const [w,h] of [[844,390]]){   /* 2026-12-04 가로 전용(세로는 맞추지 않음) */
   await p.setViewportSize({width:w,height:h});
   await p.goto(BASE); await p.evaluate(()=>{ __studyGame.acq.addBooks(__studyGame.save,"pomodoro",2); __studyGame.giveAllPages(); Game.persist(); }); await p.goto(BASE);
-  await p.waitForSelector('#ui[data-screen="floors"]',{timeout:20000});
+  await p.waitForSelector('#ui[data-screen="home"]',{timeout:20000});
   for(const t of ["books","deck","libs","gifts","moon","shards"]){
     if(t==="shards"){ await p.evaluate(()=>{ window.__app.nav.floors(); Game.save.moonShards=Game.moon.words().slice(0,40).map(Game.moon.keyOf); Game.persist(); window.__app.nav.moon(); }); await p.waitForSelector("#moon-shards"); await p.click("#moon-shards"); await p.waitForSelector(".shard-list"); }
     else if(t==="moon"){ await p.evaluate(()=>{ Game.save.moon=null; window.__app.nav.moon(); }); await p.click("#moon-start"); await p.waitForSelector("#moon-q"); }

@@ -223,7 +223,7 @@ window.__studyGame={
     setEnemyTarget(eid,k,target){ const X=mb.x[eid]; X.orig[k]=target?{unit:target.unit,die:target.die}:null; mbRelink(); },
     hand:(uid)=>mb.x[uid].handIds, cardOf:(cid)=>mb.cards[cid]||PAGE_BY[cid]||null, internals:()=>mb.x, prepQ:(q,isKey)=>mbPrepQ(q,!!isKey), get mb(){ return mb; },
     get outcome(){ return mb&&mb.outcome; }, get current(){ return mb&&mb.cur; },
-    cardInfo:(cid,uid)=>mbCardInfo(cid,uid), settle:()=>battleSettle(),
+    cardInfo:(cid,uid,die)=>mbCardInfo(cid,uid,die), settle:()=>battleSettle(),
     enemyStats, hooks:MB_HOOKS, ENEMY_STATS, MB, libMods, libStartLight, libStartEmotion, libLightRegen, libDeckIds
   },
   libs:{unlockedCount:libUnlockedCount,nextAt:libNextAt,list:libsList,equipKey:libsEquipKey,setParty:libsSetParty,keyOf:libsKeyOf,sync:syncLibs,UNLOCK_AT:LIB_UNLOCK_AT,ORDER:LIB_ORDER,PARTY_MAX},

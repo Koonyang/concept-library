@@ -24,6 +24,13 @@ function bossCard(g, ready, fresh) {
     ${b ? `<span class="books num">${b}<small>권</small></span>` : ""}</button>`;
 }
 
+/* ---------- 첫 화면(2026-12-05 큐 양): 들어오자마자 층 카드가 늘어져 있지 않게, 무대와 제목만.
+   층 카드는 책갈피 메뉴의 [접대]를 눌러야 나온다 ---------- */
+export function renderHome(root) {
+  root.dataset.screen = "home"; root.style.removeProperty("--accent");
+  root.innerHTML = `<header class="lobby-head"><h1>개념의 서고</h1><p>메뉴에서 접대를 골라 줘</p></header>`;
+}
+
 /* ---------- 층 고르기 ---------- */
 export function renderFloors(root, nav) {
   const D = G().data;

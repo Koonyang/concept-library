@@ -1,6 +1,6 @@
 /* 화면 찍기(눈으로 확인용): node tools/shot.mjs [장면 ...] [--size land|port|both] [--guest id] [--out 폴더]
    장면(여러 개 가능, 없으면 deploy):
-     floors · library · moon            기본 화면(index.html)
+     home · floors · library · moon     기본 화면(index.html). home = 첫 화면(무대·제목만), floors = 메뉴 → 접대
      libs                                사서 탭(이름 칸·장서복)
      deck · deck-drawer                  도서관 덱 탭: 책장 전부 2장씩 보유, 덱 20장(같은 책장 ×2 포함), NEW 2장 / 종류 서랍 열고 참격·관통 고름
      battle · assign · resolve           전투 3:3(문제 / 책장 하나 놓은 뒤 / 개막 뒤 합 중), tests/battle.html
@@ -18,7 +18,7 @@
      guests                              손님 고르기(숙달 별·다시 찾아옴 칩)
      faces                               다섯 모델 얼굴 가까이(정면·비스듬히·옆), 실제 게임과 같은 입 메우기 적용
      set:<kind> · sets                   무대 세트 하나(전투 3:3, UI 숨김) / 세트 8종 전부. kind: court archive clock observatory crypt greenhouse workshop scriptorium
-     deploy                              = floors library moon battle assign resolve (배포 전 확인용)
+     deploy                              = home floors library moon battle assign resolve (배포 전 확인용)
    크기: land=844×390(기본, 2026-12-04 가로 전용), port=390×844, both. --scale 2 = 2배 해상도(폰과 같은 선명도). faces·outfit 은 land 만.
    결과: shots/shot/<장면>-<가로>x<세로>.png (git 에 안 올림). 페이지 오류가 있으면 끝에 출력하고 종료 코드 1.
    서버는 이 스크립트가 직접 띄운다(python 서버 필요 없음). 3D 는 swiftshader 라 한 장면에 몇 초 걸린다. */
@@ -32,7 +32,7 @@ const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf("--
 const SCALE = +opt("scale", "1"), YAW = +opt("yaw", "0"), SIZE = opt("size", "land"), GUEST = opt("guest", "beccaria"), FLOOR = opt("floor", "crime"), OUT = join(LIB_ROOT, opt("out", "shots/shot"));
 let scenes = args.filter(a => !a.startsWith("--")); if (!scenes.length) scenes = ["deploy"];
 const SET_KINDS = ["court", "archive", "clock", "observatory", "crypt", "greenhouse", "workshop", "scriptorium"];
-scenes = scenes.flatMap(s => s === "deploy" ? ["floors", "library", "moon", "battle", "assign", "resolve"] : s === "sets" ? SET_KINDS.map(k => "set:" + k) : [s]);
+scenes = scenes.flatMap(s => s === "deploy" ? ["home", "floors", "library", "moon", "battle", "assign", "resolve"] : s === "sets" ? SET_KINDS.map(k => "set:" + k) : [s]);
 mkdirSync(OUT, { recursive: true });
 
 const MIME = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".woff2": "font/woff2", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".webp": "image/webp", ".mp3": "audio/mpeg", ".glb": "model/gltf-binary" };
@@ -103,9 +103,9 @@ async function run(scene, w, h) {
       await p.evaluate(party3); await p.evaluate(async () => { window.__battle.unmount(); Game.battle.leave(); window.__battle = await window.__mount(); });
       await p.evaluate(k => { window.__stage.setFloor({ kind: k, accent: "#d9a35a", props: ["scales", "candles"] }); document.getElementById("ui").style.visibility = "hidden"; }, scene.slice(4));
       await p.evaluate(() => window.__stage.debug.kkReady); await p.waitForTimeout(1500);
-    } else if (["floors", "library", "moon"].includes(scene)) {
+    } else if (["home", "floors", "library", "moon"].includes(scene)) {
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
-      if (scene !== "floors") await p.evaluate(s => window.__app.nav[s](), scene);
+      if (scene !== "home") await p.evaluate(s => window.__app.nav[s](), scene);
       await p.waitForTimeout(1500);
     } else if (["battle", "assign", "aim", "einfo", "hold", "gimmick", "resolve", "monsters", "monsters-assign"].includes(scene)) {
       await p.goto(BASE + "tests/battle.html?guest=" + (scene === "gimmick" ? "insult" : GUEST)); await p.waitForFunction(() => window.__ready, null, { timeout: 30000 });

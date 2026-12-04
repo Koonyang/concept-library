@@ -33,7 +33,7 @@ assets/models/characters/  KayKit Adventurers 5종 + anims.glb (tools/assets/bui
 ```
 
 ## 3. 화면
-`#ui[data-screen]`: `floors` → `guests` → `battle` → `result` → (다시 접대 | 다음 손님 | 층으로), 그리고 `library`, `moon`.
+`#ui[data-screen]`: `home`(첫 화면: 무대·제목·서랍만, 2026-12-05) → 서랍 [접대] → `floors` → `guests` → `battle` → `result` → (다시 접대 | 다음 손님 | 층으로), 그리고 `library`, `moon`.
 - 메뉴는 왼쪽 위 책갈피 서랍(`js/ui/nav.js`, `NAV_ITEMS` 배열에 항목 추가): 접대·도서관·계시. 기본 화면에만 있고 전투·퀴즈 진행·결과에선 숨긴다(큐 양 결정).
 - 도서관(`js/ui/library.js`): 하위 탭 책(소각) · 덱(서고 모양: 왼쪽 책 더미 = 덱, 서랍 = 여러 개 고르는 필터, 색인 탭 = 정렬, 펼친 책 = 목록, NEW 도장 `save.pageNew`·획득 시각 `save.pageGot`, 정답·오답 범위) · 사서(고르기·접대 명단·장서복) · 기프트(부위 칸·착용·세트). 장착·덱을 바꿔도 목록 스크롤은 그대로(`keepScroll`). 무대엔 지금 사서 한 명(`stage.showLibrarian`).
 - 달의 계시(`js/ui/moon.js`): intro → quiz(시간 막대, 정답 0.17초·오답 0.65초 표시 중 시계 멈춤) → bridge(재현시/건너뛰기) → result. 떠나면 시계를 정리한다.

@@ -2,7 +2,7 @@
    window.__app = {stage, go} (테스트·디버그용) */
 import { createStage } from "../stage/stage.js";
 import { mountBattle } from "./battle.js";
-import { renderFloors, renderGuests, renderResult } from "./screens.js";
+import { renderHome, renderFloors, renderGuests, renderResult } from "./screens.js";
 import { sfx } from "./sfx.js";
 import { bgm } from "./bgm.js";
 import { mountNav } from "./nav.js";
@@ -98,6 +98,9 @@ function leaveSub() { if (sub) { sub.unmount(); sub = null; } }
 function showFloor(id) { if (shownFloor === id) return; shownFloor = id; stage.setFloor(G.data.floorStage(id)); }
 function leaveBattle() { leaveSub(); if (battle) { battle.unmount(); battle = null; } G.battle.leave(); }
 const nav = {
+  /* 첫 화면: 무대에 지금 사서 한 명만, 층 카드 없음(메뉴 → 접대) */
+  home() { leaveBattle(); renderHome(root); chrome("home"); playBgm("lobby"); if (floorId) showFloor(floorId);
+    if (stage.showLibrarian) stage.showLibrarian(G.save.activeLibrarianId || "kyu").catch(() => {}); },
   floors() { leaveBattle(); stage.setUnits([], null); renderFloors(root, nav); chrome("floors"); playBgm("lobby"); if (floorId) showFloor(floorId); },
   preview(id) { showFloor(id); },
   floor(id) { floorId = id; try { localStorage.setItem("concept-library-floor", id); } catch (e) {} sfx.tap(); showFloor(id); renderGuests(root, id, nav, undefined, stage); chrome("floors"); },
@@ -114,7 +117,7 @@ const nav = {
 let saved = null; try { saved = localStorage.getItem("concept-library-floor"); } catch (e) {}
 floorId = G.data.FLOORS.some(f => f.id === saved) ? saved : G.data.FLOORS[0].id;
 showFloor(floorId);
-nav.floors();
+nav.home();
 document.addEventListener("pointerdown", () => playBgm(), { once: true });
 window.__app = { stage, nav };
 

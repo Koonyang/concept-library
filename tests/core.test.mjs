@@ -133,6 +133,17 @@ ok(qi.none===null&&qi.noLight===null,"전투 없을 때 questionInfo·lightOf �
 ok(qi.infoOk,"questionInfo: 지금 문제·낸 적 유닛·핵심 여부",qi.info&&{from:qi.info.fromUnit,isKey:qi.info.isKey});
 ok(qi.afterAnswer===null,"문제 단계가 아니면 questionInfo 는 null",qi.afterAnswer);
 ok(qi.lightOk&&qi.badUnit===null&&qi.spent,"lightOf: 사서 빛·최대 빛·감정, 없는 유닛 null, 배치하면 빛이 줄어듦",qi.light);
+/* 2026-12-05: 같은 책장이 다른 주사위에 놓여 있어도, 손패의 그 책장은 빛이 모자라면 꺼짐(감정은 충분해도) */
+{ const lu=await p.evaluate(()=>{ const G=window.Game; G.battle.leave(); G.battle.begin("beccaria"); const B=G.battle.state; if(B.phase==="question") G.battle.answer(true);
+    const u=B.units.find(x=>x.side==="ally"), en=B.units.find(x=>x.side==="enemy"), X=__studyGame.battleApi.internals()[u.id], P=G.data.PAGE_BY;
+    const cid=G.data.COMBAT_PAGES.find(c=>(c.cost||0)>=1&&!c.exclusiveKey&&!(c.emotion>0)).id, cost=P[cid].cost;
+    X.handIds.splice(0,X.handIds.length,cid,cid); u.light=cost; u.emotion=5;
+    const a=G.battle.assign(u.id,0,cid,{unit:en.id,die:0});
+    const o={assigned:a.ok,light:u.light,hand:X.handIds.slice(),info:G.battle.cardInfo(cid,u.id),usable:G.battle.usable(u.id,cid),tryAssign:G.battle.assign(u.id,1,cid,{unit:en.id,die:0}).reason,
+      onSame:G.battle.cardInfo(cid,u.id,0).usable};   /* 같은 주사위(이미 놓인 곳)에 다시 놓기는 빛을 돌려받으니 가능 */
+    G.battle.leave(); return o; });
+  ok(lu.assigned&&lu.light===0&&lu.info.usable===false&&lu.info.reason==="light"&&lu.usable.usable===false&&lu.tryAssign==="light","감정 충분·빛 모자람 → 손패 책장 꺼짐(같은 책장이 이미 놓여 있어도)",lu);
+  ok(lu.onSame===true,"이미 책장이 있는 주사위를 고르면 그 빛을 돌려받는 셈으로 켜짐",lu.onSame); }
 ok(qi.keySeen,"핵심 문제 막에서 questionInfo.isKey === true");
 const bk=await p.evaluate(()=>{ const s=__studyGame.save; __studyGame.acq.addBooks(s,"active-recall",3); return {count:Game.books.count("active-recall"),shown:Game.books.shown("active-recall"),total:Game.books.total(),maxed:Game.books.maxed("active-recall")}; });
 ok(bk.count===3&&bk.shown===3&&bk.total>=3&&bk.maxed===false,"Game.books.count/shown/total/maxed 가 저장을 읽음",bk);
