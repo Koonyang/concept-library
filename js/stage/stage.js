@@ -95,12 +95,18 @@ function ringNumber(n, R, ry) {
 function mat(c, o) { return new THREE.MeshLambertMaterial(Object.assign({ color: c, flatShading: true }, o || {})); }
 function rnd(seed) { let s = seed; return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
 
+function softwareGL(renderer) {
+  try { const g = renderer.getContext(), e = g.getExtension("WEBGL_debug_renderer_info"); return /swiftshader|llvmpipe|softpipe|software/i.test(e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER)); } catch (e) { return false; }
+}
 export async function createStage(canvas) {
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "low-power", preserveDrawingBuffer: false });
   } catch (e) { console.warn("[stage] WebGL 없음 — 무대 없이 진행", e && e.message); return nullStage(); }
-  let pixelRatio = Math.min(window.devicePixelRatio || 1, PIXEL_RATIO_MAX);
+  let pixelRatio = Math.min(window.devicePixelRatio || 1, PIXEL_RATIO_MAX), prMin = PIXEL_RATIO_MIN;
+  /* 그래픽 카드 없이 CPU 로 그리는 브라우저(SwiftShader·llvmpipe 등, 2026-12-04): 무대 세트의 질감·반사가 너무 무거워 연출이 늘어지므로 절반 해상도로.
+     화면 확인용 스크린샷은 window.__stageFullRes = true 로 원래 해상도(tools/shot.mjs) */
+  if (!window.__stageFullRes && softwareGL(renderer)) { pixelRatio = prMin = 0.5; }
   renderer.setPixelRatio(pixelRatio);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   /* 2026-12-03 색감: Neutral 톤매핑 — 밝은 곳이 하얗게 날아가지 않고 색조·채도는 그대로 둔다(ACES·AgX 는 색을 바꾼다) */
@@ -198,10 +204,10 @@ export async function createStage(canvas) {
   let raf = 0, last = performance.now();
   const slow = { t: 0, n: 0 };
   function adaptResolution(ms) {
-    if (pixelRatio <= PIXEL_RATIO_MIN || ms > 1000) return;       /* 탭 전환 뒤 같은 아주 긴 틈은 빼고 */
+    if (pixelRatio <= prMin || ms > 1000) return;       /* 탭 전환 뒤 같은 아주 긴 틈은 빼고 */
     slow.t += ms; slow.n++;
     if (slow.t < SLOW_WINDOW_MS) return;
-    if (slow.t / slow.n > SLOW_FRAME_MS) { pixelRatio = Math.max(PIXEL_RATIO_MIN, pixelRatio - 0.25); renderer.setPixelRatio(pixelRatio); debug.pixelRatio = pixelRatio; resize(); }
+    if (slow.t / slow.n > SLOW_FRAME_MS) { pixelRatio = Math.max(prMin, pixelRatio - 0.25); renderer.setPixelRatio(pixelRatio); debug.pixelRatio = pixelRatio; resize(); }
     slow.t = 0; slow.n = 0;
   }
   /* ---------- 대상 화살표(2026-11-23 큐 양: 캐릭터를 가리지 않게 캐릭터 뒤로) ----------

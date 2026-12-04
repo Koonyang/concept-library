@@ -63,6 +63,7 @@ async function shoot(p, name, w, h) { const f = join(OUT, `${name.replace(/[:/]/
 
 async function run(scene, w, h) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: SCALE }), p = await ctx.newPage();
+  await ctx.addInitScript(() => { window.__stageFullRes = true; });   /* 소프트웨어 렌더러여도 원래 해상도로 찍음(stage.js) */
   p.on("pageerror", e => errs.push(`${scene} ${w}x${h}: ${e.message}`)); p.on("console", m => { if (m.type() === "error" && !/favicon|404/.test(m.text())) errs.push(`${scene} ${w}x${h}: ${m.text()}`); });
   try {
     if (scene === "transfer") {   /* 설정 → 저장 옮기기(코드를 내보낸 뒤 가져오기 확인 단계까지) */
