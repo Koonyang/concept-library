@@ -14,6 +14,7 @@
 import * as THREE from "three";
 import { SETS, resolveKind } from "./sets/index.js";
 import { makeKit, finish as finishSet } from "./sets/kit.js";
+import { makeEnv } from "./sets/textures.js";
 import { buildProp } from "./props.js";
 import { loadCharacters, loadMonsters, makeFigure } from "./characters.js";
 import { lookOf, MAGIC_MODELS } from "./looks.js";
@@ -106,7 +107,11 @@ export async function createStage(canvas) {
   const scene = new THREE.Scene();
   const cam = new THREE.PerspectiveCamera(CAM.fov, CAM.baseAspect, 0.1, 80);
   const hemi = new THREE.HemisphereLight(0xffffff, 0x000000, 1); scene.add(hemi);
-  const key = new THREE.DirectionalLight(0xffffff, 1); key.position.set(-3, 6, 4); scene.add(key);
+  const key = new THREE.DirectionalLight(0xffffff, 1); key.position.set(-5.5, 7, 1.6); scene.add(key);   /* 왼쪽 위에서: 그림자가 오른쪽으로 보이게(정면이면 몸 뒤로 숨음) */
+  /* 그림자(2026-12-04): 열쇠 빛 하나만. 무대 세트·캐릭터가 드리우고 받는다 */
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.03;
+  Object.assign(key.shadow.camera, { left: -11, right: 11, top: 9, bottom: -9, near: 1, far: 30 }); key.shadow.camera.updateProjectionMatrix(); scene.add(key.target);
   const rim = new THREE.DirectionalLight(0xffffff, 0); rim.position.set(4, 3, -5); scene.add(rim);
   let world = null, flicker = [], dust = null, setUpdate = null;
   const tickers = new Set();          /* (dt, now) => void — 캐릭터·연출이 매 프레임 쓰는 것 */
@@ -142,7 +147,7 @@ export async function createStage(canvas) {
 
     /* 세트: 단·책장·벽·구조물·움직이는 것(js/stage/sets/<kind>.js) */
     const set = new THREE.Group(); set.name = "set:" + kind; world.add(set);
-    const K = makeKit(T, accent), built = SET.build(set, K) || {}; finishSet(K, set);
+    const K = makeKit(T, accent, { env: makeEnv(renderer, T) }), built = SET.build(set, K) || {}; finishSet(K, set);
     setUpdate = typeof built.update === "function" ? built.update : null;
     T.lights.forEach(([x, y, z, c, inten, dist], i) => { const L = setLights[i]; L.position.set(x, y, z); L.color.set(c); L.distance = dist; L.intensity = inten;
       flicker.push({ L, base: inten, i, still: !T.flicker }); });
@@ -235,7 +240,8 @@ export async function createStage(canvas) {
     debug.arrows = used;
   }
   /* 캐릭터는 화살표 다음에 그린다(불투명 메시만, 투명한 그림자·고리는 원래대로) */
-  const inFront = obj => obj.traverse(n => { if (n.isMesh && !(n.material && n.material.transparent) && !n.renderOrder) n.renderOrder = 2; });
+  /* 캐릭터는 뒤 무대보다 나중에 그리고, 열쇠 빛 그림자를 드리운다(발밑 그림자 원반·투명한 것은 제외) */
+  const inFront = obj => obj.traverse(n => { if (n.isMesh && !(n.material && n.material.transparent) && !n.renderOrder) n.renderOrder = 2; if (n.isMesh && !(n.material && (n.material.transparent || n.material.isMeshBasicMaterial))) n.castShadow = true; });
 
   /* ---------- 최후의 일격 충격파(2026-11-26 큐 양): 그 연출이 도는 동안만 장면을 한 번 렌더 타깃에 그리고,
      맞은 자리(화면 uv)에서 퍼지는 고리 둘레를 바깥으로 밀어 굴절처럼 + 가장자리 색 갈라짐 + 살짝 밝게. 평소엔 그대로 화면에 그린다 ---------- */

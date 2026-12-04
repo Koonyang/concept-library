@@ -17,7 +17,7 @@
      faces                               다섯 모델 얼굴 가까이(정면·비스듬히·옆), 실제 게임과 같은 입 메우기 적용
      set:<kind> · sets                   무대 세트 하나(전투 3:3, UI 숨김) / 세트 8종 전부. kind: court archive clock observatory crypt greenhouse workshop scriptorium
      deploy                              = floors library moon battle assign resolve (배포 전 확인용)
-   크기: land=844×390, port=390×844, both(기본). faces·outfit 은 land 만.
+   크기: land=844×390(기본, 2026-12-04 가로 전용), port=390×844, both. --scale 2 = 2배 해상도(폰과 같은 선명도). faces·outfit 은 land 만.
    결과: shots/shot/<장면>-<가로>x<세로>.png (git 에 안 올림). 페이지 오류가 있으면 끝에 출력하고 종료 코드 1.
    서버는 이 스크립트가 직접 띄운다(python 서버 필요 없음). 3D 는 swiftshader 라 한 장면에 몇 초 걸린다. */
 import { chromium } from "playwright-core";
@@ -27,7 +27,7 @@ import { extname, join, normalize } from "path";
 import { LIB_ROOT, launchBrowser } from "../tests/lib/browser.mjs";
 
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf("--" + k); return i >= 0 ? args.splice(i, 2)[1] : d; };
-const YAW = +opt("yaw", "0"), SIZE = opt("size", "both"), GUEST = opt("guest", "beccaria"), FLOOR = opt("floor", "crime"), OUT = join(LIB_ROOT, opt("out", "shots/shot"));
+const SCALE = +opt("scale", "1"), YAW = +opt("yaw", "0"), SIZE = opt("size", "land"), GUEST = opt("guest", "beccaria"), FLOOR = opt("floor", "crime"), OUT = join(LIB_ROOT, opt("out", "shots/shot"));
 let scenes = args.filter(a => !a.startsWith("--")); if (!scenes.length) scenes = ["deploy"];
 const SET_KINDS = ["court", "archive", "clock", "observatory", "crypt", "greenhouse", "workshop", "scriptorium"];
 scenes = scenes.flatMap(s => s === "deploy" ? ["floors", "library", "moon", "battle", "assign", "resolve"] : s === "sets" ? SET_KINDS.map(k => "set:" + k) : [s]);
@@ -62,7 +62,7 @@ const fill = n => { const B = Game.battle.state; let k = 0;
 async function shoot(p, name, w, h) { const f = join(OUT, `${name.replace(/[:/]/g, "-")}-${w}x${h}.png`); await p.screenshot({ path: f }); saved.push(f); }
 
 async function run(scene, w, h) {
-  const ctx = await browser.newContext({ viewport: { width: w, height: h } }), p = await ctx.newPage();
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: SCALE }), p = await ctx.newPage();
   p.on("pageerror", e => errs.push(`${scene} ${w}x${h}: ${e.message}`)); p.on("console", m => { if (m.type() === "error" && !/favicon|404/.test(m.text())) errs.push(`${scene} ${w}x${h}: ${m.text()}`); });
   try {
     if (scene === "transfer") {   /* 설정 → 저장 옮기기(코드를 내보낸 뒤 가져오기 확인 단계까지) */

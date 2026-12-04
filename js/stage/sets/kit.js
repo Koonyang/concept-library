@@ -6,6 +6,7 @@
    - K.finish(g)     : 모아 둔 것을 g 에 붙인다
    좌표: 앞(카메라 쪽) +z. 유닛은 x∈[-4.2,4.2], z∈[-1,1] 에 선다. 카메라 위 끝은 가로 화면에서 뒤(z≈-9) 높이 ~4.4. */
 import * as THREE from "three";
+import { woodTex, stoneTex, clothTex, metalTex, spineTex, pagesTex } from "./textures.js";
 
 export const lam = (c, o) => new THREE.MeshLambertMaterial(Object.assign({ color: c, flatShading: true }, o || {}));
 export const box = new THREE.BoxGeometry(1, 1, 1); box.userData.keep = true;   /* 인스턴스용 단위 상자(공유) */
@@ -18,45 +19,70 @@ export function mtx(pos = [0, 0, 0], rot = [0, 0, 0], scale = [1, 1, 1]) {
 
 /* 합쳐 그릴 부품 묶음: add 할 때 모양·색·위치를 굽는다 */
 export class Parts {
-  constructor() { this.list = []; this.tris = 0; }
+  /* ao: 바닥 가까운 곳을 어둡게 구움(접지 그늘). 빛나는 부품은 끔 */
+  constructor(o = {}) { this.list = []; this.tris = 0; this.ao = o.ao !== false; this.jit = o.jitter || 0; this.R = rnd(o.seed || 97); }
   /* geo 는 복사해서 쓴다(원본은 버려도 됨). pos·rot·scale 또는 Matrix4 */
   add(geo, color, pos, rot, scale) { return this.addM(geo, color, pos instanceof THREE.Matrix4 ? pos : mtx(pos, rot, scale)); }
   addM(geo, color, m) {
     const g = (geo.index ? geo.toNonIndexed() : geo.clone()); g.deleteAttribute("uv"); if (!g.attributes.normal) g.computeVertexNormals();
     g.applyMatrix4(m);
-    const c = new THREE.Color(color), n = g.attributes.position.count, col = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+    const c = new THREE.Color(color); if (this.jit) c.multiplyScalar(1 + (this.R() - 0.5) * 2 * this.jit);
+    const n = g.attributes.position.count, col = new Float32Array(n * 3), P = g.attributes.position;
+    for (let i = 0; i < n; i++) { let k = 1; if (this.ao) { const t = Math.min(1, Math.max(0, (P.getY(i) + 0.25) / 1.6)); k = 0.42 + 0.58 * t * t * (3 - 2 * t); }
+      col[i * 3] = c.r * k; col[i * 3 + 1] = c.g * k; col[i * 3 + 2] = c.b * k; }
     g.setAttribute("color", new THREE.BufferAttribute(col, 3)); this.list.push(g); this.tris += n / 3; return this;
   }
   /* 상자 하나(가장 많이 씀): 가운데 x,y,z, 크기 w,h,d */
   box(color, x, y, z, w, h, d, rot) { return this.add(box, color, [x, y, z], rot || [0, 0, 0], [w, h, d]); }
   empty() { return !this.list.length; }
-  mesh(material, name) {
+  /* uvScale 를 주면 면 방향에 따라 월드 좌표로 UV 를 만든다(질감이 상자 크기와 상관없이 같은 밀도로 덮임) */
+  mesh(material, name, uvScale) {
     let n = 0; for (const g of this.list) n += g.attributes.position.count;
     const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3); let o = 0;
     for (const g of this.list) { pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3); col.set(g.attributes.color.array, o * 3); o += g.attributes.position.count; g.dispose(); }
     this.list = [];
     const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("normal", new THREE.BufferAttribute(nor, 3)); geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+    if (uvScale) { const uv = new Float32Array(n * 2);
+      for (let t = 0; t < n; t += 3) { let ax = 0, ay = 0, az = 0; for (let k = 0; k < 3; k++) { ax += Math.abs(nor[(t + k) * 3]); ay += Math.abs(nor[(t + k) * 3 + 1]); az += Math.abs(nor[(t + k) * 3 + 2]); }
+        for (let k = 0; k < 3; k++) { const i = t + k, x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
+          const [u, v] = ay >= ax && ay >= az ? [x, z] : ax >= az ? [z, y] : [x, y]; uv[i * 2] = u * uvScale; uv[i * 2 + 1] = v * uvScale; } }
+      geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); }
     geo.computeBoundingSphere();
     const m = new THREE.Mesh(geo, material); if (name) m.name = name; return m;
   }
+}
+export function standardMat(k, env) {
+  const d = MATS[k] || MATS.P, m = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: d.rough, metalness: d.metal });
+  if (d.tex) { const t = d.tex(); m.map = t; m.bumpMap = t; m.bumpScale = d.bump; }
+  if (env) { m.envMap = env; m.envMapIntensity = d.env; }
+  return m;
 }
 export const solidMat = () => lam(0xffffff, { vertexColors: true });
 export const glowMat = () => new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
 
 /* 세트 하나를 짓는 도구 상자 */
-export function makeKit(T, accent, seed = 7919) {
-  const R = rnd(seed), P = new Parts(), G = new Parts(), books = [];
+/* 재질 묶음: 같은 재질 부품끼리 한 메시. 나무·돌·금속·천은 질감 + 반사, P 는 무늬 없는 칠, G 는 빛남 */
+const MATS = {
+  P: { rough: 0.8, metal: 0.05, env: 0.1 },
+  W: { tex: woodTex, uv: 0.4, rough: 0.5, metal: 0.0, env: 0.18, bump: 0.6 },
+  S: { tex: stoneTex, uv: 0.45, rough: 0.85, metal: 0.0, env: 0.1, bump: 1.2 },
+  M: { tex: metalTex, uv: 1.5, rough: 0.32, metal: 0.85, env: 1.2, bump: 0.15 },
+  C: { tex: clothTex, uv: 1.2, rough: 0.95, metal: 0.0, env: 0.05, bump: 0.4, sheen: true },
+};
+export function makeKit(T, accent, o = {}) {
+  const R = rnd(o.seed || 7919), P = new Parts(), G = new Parts({ ao: false }), books = [], W = new Parts({ jitter: 0.14, seed: 3 }), S = new Parts({ jitter: 0.12, seed: 5 }), M = new Parts(), C = new Parts({ jitter: 0.06, seed: 7 });
   const palette = [...T.books, accent.getHex()].map(c => new THREE.Color(c));
   const shelfCol = new THREE.Color(T.shelf), trimCol = shelfCol.clone().multiplyScalar(1.35);
   const K = {
-    T, accent, R, P, G, books, palette,
+    T, accent, R, P, G, W, S, M, C, books, palette, env: o.env || null,
+    /* 재질 하나: K.mat("W") — 따로 움직이는 묶음에 쓰려면 */
+    mat: k => standardMat(k, o.env),
     /* 새 묶음(따로 움직이는 부품용): K.parts().box(...).mesh(K.solid()) */
-    parts: () => new Parts(), solid: solidMat, glow: glowMat,
+    parts: () => new Parts(), solid: () => standardMat("P", o.env), glow: glowMat,
     /* 책장 한 칸. m = 바닥 가운데의 Matrix4(앞 +z). w 폭, h 높이, rows 칸 수, d 깊이. frame/trim 색 바꿀 수 있음 */
     shelf(m, o = {}) {
       const w = o.w || 2.1, h = o.h || 4.8, rows = o.rows || 4, d = o.d || 0.5, fc = o.frame != null ? o.frame : shelfCol.getHex(), tc = o.trim != null ? o.trim : trimCol.getHex();
-      const L = (x, y, z, sw, sh, sd, c) => P.addM(box, c, new THREE.Matrix4().multiplyMatrices(m, mtx([x, y, z], [0, 0, 0], [sw, sh, sd])));
+      const L = (x, y, z, sw, sh, sd, c) => W.addM(box, c, new THREE.Matrix4().multiplyMatrices(m, mtx([x, y, z], [0, 0, 0], [sw, sh, sd])));
       L(0, h / 2, -d / 2 + 0.04, w, h, 0.08, fc);                       /* 뒤판 */
       L(-w / 2 + 0.06, h / 2 + 0.05, 0, 0.14, h + 0.1, d + 0.08, tc); L(w / 2 - 0.06, h / 2 + 0.05, 0, 0.14, h + 0.1, d + 0.08, tc);   /* 옆 기둥 */
       const rowH = (h - 0.45) / rows;
@@ -74,7 +100,7 @@ export function makeKit(T, accent, seed = 7919) {
     shelfArc(r, z0, angles, o) { for (const a of angles) K.shelf(mtx([Math.sin(a) * r, o && o.y || 0, -Math.cos(a) * r + z0], [0, -a, 0]), o); },
     /* 싸우는 단: shape "oct"|"round"|"square". 윗면 y=0, 둘레 바닥 y=-0.22(한 단 낮다) */
     dais(shape, o = {}) {
-      const top = new THREE.Color(T.floor), edge = new THREE.Color(T.floorEdge);
+      const P = K[o.mat || "P"], top = new THREE.Color(T.floor), edge = new THREE.Color(T.floorEdge);
       if (shape === "square") { P.box(top.getHex(), 0, -0.15, 0.8, 13.4, 0.3, 12.4); P.box(edge.getHex(), 0, -0.2, 7.05, 13.8, 0.2, 0.5); }
       else { const seg = shape === "round" ? 40 : 8, g = new THREE.CylinderGeometry(7.2, 7.4, 0.3, seg); P.add(g, top.getHex(), [0, -0.15, 0], [0, shape === "oct" ? Math.PI / 8 : 0, 0]); g.dispose();
         const lip = new THREE.CylinderGeometry(7.45, 7.6, 0.12, seg); P.add(lip, edge.getHex(), [0, -0.1, 0], [0, shape === "oct" ? Math.PI / 8 : 0, 0]); lip.dispose(); }
@@ -95,15 +121,15 @@ export function makeKit(T, accent, seed = 7919) {
     /* 동심원 고리 줄(원판 단) */
     rings(color, radii, w = 0.05) { for (const r of radii) { const g = new THREE.TorusGeometry(r, w, 2, 48); P.add(g, color, [0, 0.0, 0], [Math.PI / 2, 0, 0], [1, 1, 0.12]); g.dispose(); } },
     /* 기둥(받침+8각 몸통+머리) */
-    column(x, z, h = 4.6, r = 0.3, color) {
-      const c = color != null ? color : T.column || T.shelf;
+    column(x, z, h = 4.6, r = 0.3, color, mk = "S") {
+      const c = color != null ? color : T.column || T.shelf, P = K[mk];
       P.box(c, x, 0.17, z, r * 3.2, 0.34, r * 3.2);
       const g = new THREE.CylinderGeometry(r, r * 1.12, h - 0.7, 8); P.add(g, c, [x, 0.34 + (h - 0.7) / 2, z]); g.dispose();
       P.box(c, x, h - 0.28, z, r * 2.6, 0.16, r * 2.6); P.box(c, x, h - 0.12, z, r * 3.1, 0.24, r * 3.1);
     },
     /* 아치(두 기둥 + 반원 띠). 가운데 x,z, 안쪽 폭 w, 기둥 높이 h, 띠 굵기 t, 방향 ry */
-    arch(x, z, w, h, t, color, ry = 0) {
-      const base = mtx([x, 0, z], [0, ry, 0]), L = (px, py, pz, sw, sh, sd) => P.addM(box, color, new THREE.Matrix4().multiplyMatrices(base, mtx([px, py, pz], [0, 0, 0], [sw, sh, sd])));
+    arch(x, z, w, h, t, color, ry = 0, mk = "S") {
+      const P = K[mk], base = mtx([x, 0, z], [0, ry, 0]), L = (px, py, pz, sw, sh, sd) => P.addM(box, color, new THREE.Matrix4().multiplyMatrices(base, mtx([px, py, pz], [0, 0, 0], [sw, sh, sd])));
       L(-w / 2 - t / 2, h / 2, 0, t, h, t * 1.1); L(w / 2 + t / 2, h / 2, 0, t, h, t * 1.1);
       L(-w / 2 - t / 2, h + 0.05, 0, t * 1.3, 0.1, t * 1.3); L(w / 2 + t / 2, h + 0.05, 0, t * 1.3, 0.1, t * 1.3);
       const g = new THREE.TorusGeometry(w / 2 + t / 2, t / 2, 4, 10, Math.PI); P.addM(g, color, new THREE.Matrix4().multiplyMatrices(base, mtx([0, h, 0], [0, 0, 0], [1, 1, 1.1]))); g.dispose();
@@ -137,11 +163,25 @@ export function spotPool(g, T) {
 }
 /* 모아 둔 부품을 붙인다 */
 export function finish(K, g) {
-  if (!K.P.empty()) g.add(K.P.mesh(solidMat(), "setSolid"));
+  for (const k of ["P", "W", "S", "M", "C"]) if (!K[k].empty()) { const m = K[k].mesh(standardMat(k, K.env), "set" + k, MATS[k].uv); if (k === "P") m.name = "setSolid"; m.castShadow = m.receiveShadow = true; g.add(m); }
   if (!K.G.empty()) g.add(K.G.mesh(glowMat(), "setGlow"));
-  if (K.books.length) { const inst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 0.3), lam(0xffffff), K.books.length);
-    K.books.forEach((b, i) => { inst.setMatrixAt(i, b.m); inst.setColorAt(i, b.c); }); inst.name = "books"; g.add(inst); }
+  if (K.books.length) { const b = bookMesh(K.books, K.env); b.receiveShadow = true; g.add(b); }
   footlights(g, K.T, K.shape || "oct"); spotPool(g, K.T);
+}
+/* 책: 앞(+z)=책등(아틀라스 4칸 중 하나, 금박 띠), 위·아래=종이 단면(물들지 않음), 옆=가죽 */
+function bookMesh(books, env) {
+  const geo = new THREE.BoxGeometry(1, 1, 0.3), n = books.length;
+  const spine = new THREE.MeshStandardMaterial({ map: spineTex(), bumpMap: spineTex(), bumpScale: 0.5, roughness: 0.62, metalness: 0.15 });
+  const leather = new THREE.MeshStandardMaterial({ roughness: 0.75, metalness: 0.05 });
+  const pages = new THREE.MeshStandardMaterial({ map: pagesTex(), roughness: 0.9 });
+  if (env) for (const m of [spine, leather]) { m.envMap = env; m.envMapIntensity = 0.35; }
+  spine.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute float aVar;").replace("#include <uv_vertex>", "#include <uv_vertex>\n#ifdef USE_MAP\nvMapUv.x = (vMapUv.x + aVar) * 0.25;\n#endif"); };
+  spine.customProgramCacheKey = () => "bookSpine";
+  pages.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace("vColor.xyz *= instanceColor.xyz", "vColor.xyz *= 1.0"); };
+  pages.customProgramCacheKey = () => "bookPages";
+  const inst = new THREE.InstancedMesh(geo, [leather, leather, pages, pages, spine, leather], n), v = new Float32Array(n);
+  books.forEach((b, i) => { inst.setMatrixAt(i, b.m); inst.setColorAt(i, b.c); v[i] = Math.floor((b.var != null ? b.var : (i * 7919 % 97) / 97) * 4); });
+  geo.setAttribute("aVar", new THREE.InstancedBufferAttribute(v, 1)); inst.name = "books"; return inst;
 }
 /* 톱니바퀴(XY 평면, 앞 +z, 가운데 원점): 테 + 이 + 바퀴살 + 축. 돌리려면 따로 묶음(parts)에 넣어 mesh 를 rotation.z 로 */
 export function gearInto(parts, r, teeth, color, o = {}) {
