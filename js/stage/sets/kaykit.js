@@ -56,7 +56,9 @@ export function attachKK(g, list, env, onMesh) {
     const geos = []; for (const q of qs) { const it = pk.items.get(q.n); if (!it) { console.warn("[stage] 소품 없음", q.name); continue; } geos.push(it.geo.clone().applyMatrix4(placeM(it, q))); }
     if (!geos.length) return;
     const geo = mergeGeometries(geos); geos.forEach(x => x.dispose());
-    const mat = new THREE.MeshStandardMaterial({ map: pk.map, roughness: 0.72, metalness: 0.05 });
+    geo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 3).fill(1), 3));
+    /* 세트 재질(kit.js standardMat)과 기능을 똑같이(지도·bump·반사·정점 색) 맞춰 같은 셰이더를 쓴다 → 받은 뒤 그릴 때 컴파일 멈춤 없음 */
+    const mat = new THREE.MeshStandardMaterial({ map: pk.map, bumpMap: pk.map, bumpScale: 0, vertexColors: true, roughness: 0.72, metalness: 0.05 });
     if (env) { mat.envMap = env; mat.envMapIntensity = 0.3; }
     const mesh = new THREE.Mesh(geo, mat); mesh.name = "kk:" + KK_PACKS[p]; mesh.castShadow = mesh.receiveShadow = true; g.add(mesh); if (onMesh) onMesh(mesh);
   })));

@@ -7,7 +7,7 @@
    좌표: 앞(카메라 쪽) +z. 유닛은 x∈[-4.2,4.2], z∈[-1,1] 에 선다. 카메라 위 끝은 가로 화면에서 뒤(z≈-9) 높이 ~4.4. */
 import * as THREE from "three";
 import { attachKK } from "./kaykit.js";
-import { woodTex, stoneTex, clothTex, metalTex, spineTex, pagesTex } from "./textures.js";
+import { woodTex, stoneTex, clothTex, metalTex, spineTex, pagesTex, whiteTex } from "./textures.js";
 
 export const lam = (c, o) => new THREE.MeshLambertMaterial(Object.assign({ color: c, flatShading: true }, o || {}));
 export const box = new THREE.BoxGeometry(1, 1, 1); box.userData.keep = true;   /* 인스턴스용 단위 상자(공유) */
@@ -65,7 +65,7 @@ export const glowMat = () => new THREE.MeshBasicMaterial({ vertexColors: true, t
 /* 세트 하나를 짓는 도구 상자 */
 /* 재질 묶음: 같은 재질 부품끼리 한 메시. 나무·돌·금속·천은 질감 + 반사, P 는 무늬 없는 칠, G 는 빛남 */
 const MATS = {
-  P: { rough: 0.8, metal: 0.05, env: 0.1 },
+  P: { tex: whiteTex, uv: 1, rough: 0.8, metal: 0.05, env: 0.1, bump: 0 },
   W: { tex: woodTex, uv: 0.4, rough: 0.5, metal: 0.0, env: 0.18, bump: 0.6 },
   S: { tex: stoneTex, uv: 0.45, rough: 0.85, metal: 0.0, env: 0.1, bump: 1.2 },
   M: { tex: metalTex, uv: 1.5, rough: 0.32, metal: 0.85, env: 1.2, bump: 0.15 },

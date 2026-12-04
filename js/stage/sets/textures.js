@@ -56,6 +56,8 @@ export const spineTex = () => canvasTex("spine", 256, 256, (x, w, h) => {
     x.fillStyle = "rgba(0,0,0,0.35)"; x.fillRect(x0, 0, 3, h); x.fillRect(x0 + cw - 3, 0, 3, h);   /* 둥근 책등 가장자리 그늘 */
   }
 });
+/* 무늬 없는 흰 칠(K.P·KayKit 소품이 나무·돌과 같은 셰이더를 쓰게 — 셰이더 종류가 늘면 처음 그릴 때 컴파일이 길어짐) */
+export const whiteTex = () => canvasTex("white", 4, 4, (x, w, h) => { x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); });
 /* 책 윗면(종이 단면): 가는 줄 */
 export const pagesTex = () => canvasTex("pages", 64, 64, (x, w, h) => {
   x.fillStyle = "#e9dfc6"; x.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 2) { x.fillStyle = "rgba(150,130,100,0.35)"; x.fillRect(0, y, w, 1); }

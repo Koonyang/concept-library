@@ -24,6 +24,8 @@ export { registerFx };
 
 const PIXEL_RATIO_MAX = 1.5;
 /* 느린 기기: 2초 평균 프레임이 34ms 를 넘으면 픽셀 비율을 0.25씩 내린다(1.0 까지, 다시 올리지 않음) */
+/* 그림자(2026-12-04 시험 후 끔): 켜면 모든 재질 셰이더가 무거워져(그림자 표본) 소프트웨어 렌더 테스트에서 연출 시간이 두세 배. 코드는 남겨 둠 */
+const SHADOWS = false;
 const PIXEL_RATIO_MIN = 1, SLOW_FRAME_MS = 34, SLOW_WINDOW_MS = 2000;
 /* 연출용 점광원 묶음(타격 빛, 책 빛). 점광원 수가 바뀌면 셰이더를 다시 만들어 멈칫하므로 처음부터 이 수만큼 둔다 */
 const FX_LIGHTS = 1;
@@ -109,7 +111,7 @@ export async function createStage(canvas) {
   const hemi = new THREE.HemisphereLight(0xffffff, 0x000000, 1); scene.add(hemi);
   const key = new THREE.DirectionalLight(0xffffff, 1); key.position.set(-5.5, 7, 1.6); scene.add(key);   /* 왼쪽 위에서: 그림자가 오른쪽으로 보이게(정면이면 몸 뒤로 숨음) */
   /* 그림자(2026-12-04): 열쇠 빛 하나만. 무대 세트·캐릭터가 드리우고 받는다 */
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.enabled = SHADOWS; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.03;
   Object.assign(key.shadow.camera, { left: -11, right: 11, top: 9, bottom: -9, near: 1, far: 30 }); key.shadow.camera.updateProjectionMatrix(); scene.add(key.target);
   const rim = new THREE.DirectionalLight(0xffffff, 0); rim.position.set(4, 3, -5); scene.add(rim);
