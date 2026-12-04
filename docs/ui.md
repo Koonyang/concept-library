@@ -16,7 +16,7 @@ index.html            <canvas id="stage"> + <div id="ui">, importmap(three), 코
 js/core/*             규칙·데이터·엔진·저장 (전역 Game). 화면 없음 — docs/battle.md
 js/stage/*            3D 무대 (규칙 모름)
   stage.js            createStage(canvas) → Stage
-  moods.js            분위기 MOODS {lamp 등불 서고, moon 달빛 열람실}
+  sets/               무대 세트 8종(index.js 표, kit.js 공통 부품, <kind>.js 하나씩) — 7-4절
   props.js            공용 소품 PROP_KIT, buildProp(name, accent)
   looks.js            유닛 → 모델·색·장신구 (lookOf)
   characters.js       KayKit 모델 로드·복제·동작, 실패하면 자리표시 도형
@@ -38,7 +38,7 @@ assets/models/characters/  KayKit Adventurers 5종 + anims.glb (tools/assets/bui
 - 도서관(`js/ui/library.js`): 하위 탭 책(소각) · 덱(서고 모양: 왼쪽 책 더미 = 덱, 서랍 = 여러 개 고르는 필터, 색인 탭 = 정렬, 펼친 책 = 목록, NEW 도장 `save.pageNew`·획득 시각 `save.pageGot`, 정답·오답 범위) · 사서(고르기·접대 명단·장서복) · 기프트(부위 칸·착용·세트). 장착·덱을 바꿔도 목록 스크롤은 그대로(`keepScroll`). 무대엔 지금 사서 한 명(`stage.showLibrarian`).
 - 달의 계시(`js/ui/moon.js`): intro → quiz(시간 막대, 정답 0.17초·오답 0.65초 표시 중 시계 멈춤) → bridge(재현시/건너뛰기) → result. 떠나면 시계를 정리한다.
 - 서고의 편린(2026-11-19): 그날 끝내 정답이 못 된 단어(재현시에서 틀림·못 품, 재현시를 건너뛰면 계시에서 틀린 것)는 `save.moonShards`(단어 열쇠 목록)에 쌓이고, 정화할 때까지 계시·재현시에 안 나온다(오늘 묶음은 다음 단어로 채워 30개, `MoonCore.todaysWords`). 시작·결과 카드의 [서고의 편린 N] → 단어 카드 목록(시간 제한 없음, 눌러 고름, 전부 고르기) → [정화] = 고른 단어만 보상 없는 재현시(`MoonCore.startPurify(ids)`, 단어당 2.5초) → 맞힌 단어만 편린에서 빠짐(`phase "purified"`). 오늘 점수·보너스(`save.moon`)는 그대로.
-- 층을 고르면 `stage.setFloor(Game.data.floorStage(id))`. 층 겉모습은 `FLOORS[].stage {mood, accent, props}` 한 줄이다(`docs/content.md`). `accent`가 UI의 `--accent`도 된다.
+- 층을 고르면 `stage.setFloor(Game.data.floorStage(id))`. 층 겉모습은 `FLOORS[].stage {kind, accent, props}` 한 줄이다(무대 세트, 7-4절)(`docs/content.md`). `accent`가 UI의 `--accent`도 된다.
 - 설정(오른쪽 위)은 층·손님 화면에만 있다. 배경음은 기본 꺼짐이다(`save.bgmMuted`). [저장 옮기기]·[플레이 기록](접대 기록 복사, 2026-12-02)은 설정 칸 안에서 펼쳐진다(팝업 없음).
 
 ## 4. 무대 API (`js/stage/stage.js`)
@@ -113,9 +113,13 @@ assets/models/characters/  KayKit Adventurers 5종 + anims.glb (tools/assets/bui
 - `stage.js` `finisher(pos, fast)`: `o.final` 교환에서 쓰러질 적에게 들어가는 마지막 한 방에. 슬로우 `FINISH_SLOW`(0.2) × `FINISH_HOLD_MS`(700ms) → 0.5배 200ms → 1. 충격파는 `renderOut` 이 그동안만 장면을 렌더 타깃에 그린 뒤 고리 둘레를 굴절·색 갈라짐 셰이더로(`FINISH_WAVE_S` 0.9초, 실제 시간). 빨리 감기는 0.35초 충격파만.
 - 확인: `node tools/shot.mjs finisher`, 테스트 `stage`(최후의 일격 묶음).
 
-## 7-4. 무대 배경 (2026-11-26, `js/stage/theater.js`)
-- `buildTheater(world, T, accent, shelves)` 를 `setFloor` 가 부른다: 책장 부품(InstancedMesh 1)·마루 이음 줄·풋라이트(각 InstancedMesh)·조명 웅덩이·프로시니엄 기둥 둘·커튼 둘·휘장. 색은 `moods.js` 의 `curtain`·`column`·`foot`·`spot`.
-- 그리기 호출 ≤45, 삼각형 ≤3만(테스트). 공유 단위 상자는 `userData.keep` 이라 층을 바꿀 때 안 지운다.
+## 7-4. 무대 세트 (2026-12-04, `js/stage/sets/`)
+- 층 겉모습 = `{kind, accent, props}`. `kind` 8종: `court` 법정 서고 · `archive` 등불 문서고 · `clock` 시계 기록실 · `observatory` 천문 열람실 · `crypt` 지하 서고 · `greenhouse` 온실 서고 · `workshop` 기계 공방 · `scriptorium` 필사실. 모르는 값은 archive, 옛 `mood` 만 있으면 lamp→archive·moon→clock.
+- 세트 하나 = 파일 하나: `export const T`(배경·안개·빛·바닥·책장·책·먼지·불꽃 색, `lights` 점광원 정확히 3개, `flicker`) + `export function build(g, K)` → `{update(now), propSlots}`. 표는 `sets/index.js`(새 세트 = 파일 + 표 한 줄, `data.js FLOOR_KINDS` 에도).
+- 공통 부품 `sets/kit.js`: 같은 재질 부품은 정점 색을 구워 한 메시로 합친다(`K.P` 보통, `K.G` 빛남). `K.shelf`(책은 인스턴스 하나), `K.dais("oct"|"round"|"square")`(윗면 y=0, 둘레 바닥 -0.22), `K.arch`, `K.column`, `K.planks`·`K.grid`·`K.rings`, `gearInto`. 끝에 풋라이트·핀 조명 웅덩이를 붙인다. 커튼은 없다.
+- 세트의 얼굴(알아볼 모양)은 뒤 가운데(z≈-9, y≤4.3: 가로 화면 위 끝)에, 세로 화면은 더 위(y~9)까지 보이므로 뒷벽을 높이 올린다.
+- 빛: 세트 3 + 소품 3(안 쓰면 꺼 둠) + 연출 1 이 늘 같아 층을 바꿔도 셰이더를 다시 만들지 않는다.
+- 그리기 호출 ≤45, 삼각형 ≤3만(테스트, 지금 세트마다 18~24 · 0.7~1.8만). 공유 단위 상자는 `userData.keep`. 확인: `node tools/shot.mjs set:<kind>` / `sets`(8종, UI 숨김).
 
 ## 7-5. 전설(L) 등급·보스·손패 (2026-12-02)
 - 등급 색: N 갈색 · R 파랑 · SR 보라 · SSR 진한 자주 · **L 전설 노랑**(`--legend`). 손패 카드는 양피지(접힌 모서리·위쪽 띠 없음), 희귀도는 왼쪽 제본 색. L 카드는 금빛 맥동 + 빛이 훑고 지나감.

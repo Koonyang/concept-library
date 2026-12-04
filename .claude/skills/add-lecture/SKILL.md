@@ -84,8 +84,9 @@ description: 큐 양이 준 인강·강의 노트(텍스트, 사진, PDF)를 읽
 
 ## 3. 템플릿 (복사해서 채운다)
 ```js
-// 1) FLOORS (새 층일 때만). mood: lamp(등불 서고) | moon(달빛 열람실). props는 PROP_KIT에서 2개
-{ id:"<floor>", name:"<과목>의 층", subject:"<과목>", motto:"<한 문장>", stage:{ mood:"lamp", accent:"#c4705a", props:["scales","scroll"] } },
+// 1) FLOORS (새 층일 때만). kind = 무대 세트(FLOOR_KINDS, 아직 안 쓴 것 우선): court 법정 · archive 등불 문서고 · clock 시계 기록실 · observatory 천문 열람실
+//    · crypt 지하 서고(무겁거나 어두운 주제) · greenhouse 온실(생물·환경) · workshop 기계 공방(공학·물리) · scriptorium 필사실(어학·역사·문학). props는 PROP_KIT에서 2개
+{ id:"<floor>", name:"<과목>의 층", subject:"<과목>", motto:"<한 문장>", stage:{ kind:"crypt", accent:"#c4705a", props:["scales","scroll"] } },
 
 // 2) WEAK_POINTS
 {

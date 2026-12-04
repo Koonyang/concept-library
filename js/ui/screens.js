@@ -34,7 +34,7 @@ export function renderFloors(root, nav) {
     ${ready ? "" : `<p class="notice">책장이 ${D.DECK_MIN}장 이상 있어야 접대할 수 있어</p>`}
     <div class="floor-row">${D.FLOORS.map(f => { const gs = guestsOf(f.id), n = gs.filter(done).length, st = D.floorStage(f.id);
       return `<button type="button" class="floor-card" data-floor="${f.id}" style="--fa:${st.accent}">
-        <span class="mood">${st.mood === "moon" ? "달빛 열람실" : "등불 서고"}</span>
+        <span class="mood">${D.FLOOR_KIND_NAME[st.kind] || ""}</span>
         <span class="nm">${esc(f.name)}</span><span class="sub">${esc(f.subject)}</span>
         <span class="motto">${esc(f.motto || "")}</span>
         <span class="prog num">${n}/${gs.length}<small> 책</small></span></button>`; }).join("")}</div>`;
