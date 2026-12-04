@@ -2,11 +2,11 @@
    실행: npm run assets:characters
    - 원본 5개를 tools/assets/.cache/ 에 받는다(있으면 건너뜀, git 무시)
    - anims.glb: Knight 에서 ANIMS 클립만 남기고 메시를 지운 파일(모든 캐릭터가 같은 뼈대 Rig_Medium 이라 그대로 붙는다)
-   - <Name>.glb: 애니메이션 전부 제거, 텍스처 원본(1024) 그대로, prune·dedup
+   - <Name>.glb: 애니메이션 전부 제거, 텍스처 256px(적 모델과 같음), prune·dedup
    결과: assets/models/characters/ */
 import { NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
-import { prune, dedup, quantize, resample, weld } from "@gltf-transform/functions";
+import { prune, dedup, quantize, resample, weld, textureCompress } from "@gltf-transform/functions";
 import { mkdirSync, existsSync, writeFileSync, readFileSync } from "fs";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
@@ -47,10 +47,12 @@ function dropAnim(a){ for (const s of a.listSamplers()) s.dispose(); for (const 
 for (const c of CHARS) {
   const doc = await io.read(join(CACHE, c + ".glb"));
   for (const a of doc.getRoot().listAnimations()) dropAnim(a);
-  await doc.transform(weld(), prune(), dedup(), quantize());   /* 텍스처는 원본 1024 그대로(색 견본 PNG 라 오히려 더 작다, 2026-12-03) */
+  /* 텍스처 1024→256(2026-12-04): 128px 칸마다 세로 그라데이션인 색 견본이라 256 이어도 모양이 같다.
+     PNG 파일은 몇 KB 커지지만 GPU 메모리가 장당 약 5.6MB → 0.35MB(사서·사람 적 5종이 시작 때 다 올라간다) */
+  await doc.transform(textureCompress({ resize: [256, 256] }), weld(), prune(), dedup(), quantize());
   await io.write(join(OUT, c + ".glb"), doc);
 }
 await packFiles([...CHARS, "anims"].map(c => join(OUT, c + ".glb")));   /* meshopt 압축(브라우저 decoder 는 vendor 에) */
 writeFileSync(join(ROOT, "assets/models/LICENSE-KayKit.txt"),
-  "KayKit : Adventurers Character Pack (1.0)\nCreated/distributed by Kay Lousberg (www.kaylousberg.com)\nLicense: Creative Commons Zero, CC0 1.0 Universal — http://creativecommons.org/publicdomain/zero/1.0/\nSource: https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0\nModified for this game: animations stripped/split into anims.glb, textures kept at original size.\n");
+  "KayKit : Adventurers Character Pack (1.0)\nCreated/distributed by Kay Lousberg (www.kaylousberg.com)\nLicense: Creative Commons Zero, CC0 1.0 Universal — http://creativecommons.org/publicdomain/zero/1.0/\nSource: https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0\nModified for this game: animations stripped/split into anims.glb, textures resized to 256x256.\n");
 console.log("done", OUT);

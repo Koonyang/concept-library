@@ -1,0 +1,54 @@
+/* 오프라인 캐시(sw.js): ?sw=1 로 켜고 → 모델·three.js 가 저장되는지 → 인터넷을 끊고 다시 열어도 게임이 뜨는지.
+   기본(?sw=1 없음)으로는 자동 테스트에서 워커가 등록되지 않는지(다른 테스트의 page.route 를 막지 않게)도 본다. */
+import { chromium } from "playwright-core";
+import { LIB_ROOT, launchBrowser } from "./lib/browser.mjs";
+import { createServer } from "http";
+import { readFileSync, existsSync } from "fs";
+import { extname, join, normalize } from "path";
+const ROOT=LIB_ROOT;
+const MIME={".html":"text/html; charset=utf-8",".css":"text/css",".js":"text/javascript",".json":"application/json",".woff2":"font/woff2",".png":"image/png",".webp":"image/webp",".glb":"model/gltf-binary",".mp3":"audio/mpeg"};
+const server=createServer((q,r)=>{const u=decodeURIComponent((q.url||"/").split("?")[0]);const a=normalize(join(ROOT,u==="/"?"/index.html":u));if(!a.startsWith(ROOT)||!existsSync(a)){r.writeHead(404);return r.end();}r.writeHead(200,{"content-type":MIME[extname(a)]||"application/octet-stream"});r.end(readFileSync(a));});
+await new Promise(r=>server.listen(0,"127.0.0.1",r)); const BASE="http://127.0.0.1:"+server.address().port+"/";
+const b=await launchBrowser(chromium,{args:["--no-sandbox","--use-gl=swiftshader","--enable-webgl","--ignore-gpu-blocklist"]});
+let fails=0; const ok=(c,n,o)=>{if(!c)fails++;console.log(c?"PASS":"FAIL",n,o===undefined?"":JSON.stringify(o).slice(0,700));};
+
+/* 1) 기본: 자동 테스트(webdriver)·http 에서는 등록 안 됨 */
+{ const ctx=await b.newContext({viewport:{width:844,height:390}}), p=await ctx.newPage();
+  await p.goto(BASE); await p.waitForSelector('#ui[data-screen="floors"]',{timeout:30000}); await p.waitForTimeout(500);
+  const n=await p.evaluate(()=>navigator.serviceWorker.getRegistrations().then(r=>r.length));
+  ok(n===0,"?sw=1 없으면 워커 등록 안 함",n); await ctx.close(); }
+
+/* 2) ?sw=1: 등록 → 저장 → 오프라인에서 다시 열기 */
+const ctx=await b.newContext({viewport:{width:844,height:390}}), p=await ctx.newPage(); const errs=[];
+p.on("pageerror",e=>errs.push(e.message));
+await p.goto(BASE+"?sw=1"); await p.waitForSelector('#ui[data-screen="floors"]',{timeout:30000});
+const reg=await p.evaluate(()=>navigator.serviceWorker.ready.then(r=>r.active&&r.active.scriptURL));
+const build=await p.$eval('meta[name=build]',m=>m.content);
+ok(reg&&reg.includes("sw.js?b="+build),"워커 등록(build 표시가 주소에)",reg);
+await p.reload(); await p.waitForSelector('#ui[data-screen="floors"]',{timeout:30000});
+await p.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:10000});
+await p.waitForTimeout(1500);   /* 뒤에서 받아 두기 끝날 때까지 */
+const cached=await p.evaluate(async()=>{ const o={}; for(const k of await caches.keys()){ const c=await caches.open(k); o[k]=(await c.keys()).map(r=>new URL(r.url).pathname.replace(/^\//,"")); } return o; });
+const all=Object.values(cached).flat();
+const need=["vendor/three/three.module.min.js","assets/models/characters/Chibi.glb","assets/models/characters/anims.glb","js/core/data.js","js/ui/app.js","js/stage/stage.js"];
+ok(need.every(f=>all.includes(f)),"모델·three.js·코드가 저장됨",{missing:need.filter(f=>!all.includes(f)),keys:Object.keys(cached)});
+ok(!all.some(f=>/^assets\/audio\//.test(f)),"소리는 저장하지 않음(Safari Range)",all.filter(f=>/audio/.test(f)));
+
+await ctx.setOffline(true);
+await p.reload(); const offOk=await p.waitForSelector('#ui[data-screen="floors"]',{timeout:30000}).then(()=>true,()=>false);
+const st=await p.evaluate(()=>({game:!!window.Game,guests:window.Game&&Game.data.WEAK_POINTS.length,ready:window.__studyGame&&!!window.__studyGame.stage}));
+ok(offOk&&st.game&&st.guests>0,"인터넷 없이 다시 열어도 층 화면이 뜸",st);
+await ctx.setOffline(false);
+
+/* 3) 배포(build 표시 바뀜) → 모델·그림 저장소는 새로, three.js·폰트·코드 저장소는 그대로 */
+ok(Object.keys(cached).includes("lib-static-"+build)&&Object.keys(cached).includes("lib-long-v1"),"저장소 이름: build 전용 + 오래 두는 것",Object.keys(cached));
+const after=await p.evaluate(async()=>{ const r=await navigator.serviceWorker.register("sw.js?b=test-next-build");
+  const w=r.installing||r.waiting||r.active;
+  if(w&&w.state!=="activated") await new Promise(res=>{ w.addEventListener("statechange",()=>{ if(w.state==="activated"||w.state==="redundant") res(); }); setTimeout(res,20000); });
+  await new Promise(r=>setTimeout(r,300)); return {keys:await caches.keys(),act:r.active&&r.active.scriptURL,state:w&&w.state}; });
+ok(!after.keys.includes("lib-static-"+build)&&after.keys.includes("lib-long-v1")&&after.keys.includes("lib-code-v1"),"새 build 가 자리 잡으면 옛 모델 저장소를 지움",after);
+const re=await p.evaluate(async()=>{ await fetch("assets/models/characters/Chibi.glb"); const k=await caches.keys(), s=k.find(x=>x==="lib-static-test-next-build"); return {k,glb:s?(await (await caches.open(s)).keys()).some(r=>r.url.endsWith("Chibi.glb")):false}; });
+ok(re.glb,"새 build 저장소에 모델을 다시 받음",re);
+ok(!errs.length,"페이지 오류 없음",errs.slice(0,5));
+
+await b.close(); server.close(); process.exit(fails?1:0);

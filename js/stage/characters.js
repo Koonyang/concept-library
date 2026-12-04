@@ -26,9 +26,11 @@ let loading = null, models = null, clips = null, animRig = null, chibi = null, c
 export function loadCharacters() {
   if (loading) return loading;
   const L = newLoader();
+  /* 꼬마(Chibi.glb)도 같이 받기 시작한다(예전엔 KayKit 이 다 온 뒤에야 받아서 사서가 늦게 떴다). 뼈 길이 맞추기(measureKK)는 둘 다 온 뒤 */
+  const chibiP = L.loadAsync(BASE + "Chibi.glb").catch(e => { console.warn("[stage] 꼬마 사서 모델을 못 받음 — 사서는 자리표시로", e && e.message); return null; });
   loading = Promise.all([...MODELS.map(m => L.loadAsync(BASE + m + ".glb")), L.loadAsync(BASE + "anims.glb")])
     .then(gs => { models = {}; MODELS.forEach((m, i) => { models[m] = gs[i].scene; flattenMouth(models[m]); }); const an = gs[gs.length - 1]; clips = an.animations; animRig = an.scene; })
-    .then(() => L.loadAsync(BASE + "Chibi.glb").then(g => { chibi = g.scene; chibiClips = null; measureKK(); })
+    .then(() => chibiP.then(g => { if (!g) return; chibi = g.scene; chibiClips = null; measureKK(); })
       .catch(e => console.warn("[stage] 꼬마 사서 모델을 못 받음 — 사서는 자리표시로", e && e.message)))
     .catch(e => { console.warn("[stage] 캐릭터 모델을 못 받음 — 자리표시로", e && e.message); models = null; clips = null; });
   return loading;

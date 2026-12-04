@@ -17,7 +17,12 @@ await p.goto(BASE); await p.evaluate(()=>localStorage.clear()); await p.goto(BAS
 const r=await p.evaluate(()=>{
   const G=Game, out={};
   { let z=3; Math.random=()=>{z|=0;z=z+0x6D2B79F5|0;let t=Math.imul(z^z>>>15,1|z);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}; }   /* 소각 결과(책장/장서복)가 매번 같게 */
-  out.data=[G.data.FLOORS.length,G.data.WEAK_POINTS.length,G.data.COMBAT_PAGES.length,G.data.KEY_PAGES.length,G.data.EGO_GIFTS.length];
+  { const D=G.data, arr=[D.FLOORS,D.WEAK_POINTS,D.COMBAT_PAGES,D.KEY_PAGES,D.EGO_GIFTS];
+    /* 개수를 그대로 비교하지 않는다(강의를 넣을 때마다 테스트가 깨졌다, 2026-12-04). 최소 개수 + 데이터 짜임새만 본다 */
+    const dupIds=arr.flatMap(a=>{ const seen=new Set(); return a.map(x=>x.id).filter(id=>seen.has(id)||!seen.add(id)); });
+    const floorIds=new Set(D.FLOORS.map(f=>f.id)), noFloor=D.WEAK_POINTS.filter(g=>!floorIds.has(g.floorId)).map(g=>g.id);
+    const badPool=D.BOOK_POOLS?Object.entries(D.BOOK_POOLS).flatMap(([g,l])=>[...(D.GUEST_BY[g]?[]:["guest:"+g]),...l.filter(e=>!(e.k==="page"?D.PAGE_BY[e.id]:e.k==="key"?D.KEY_BY[e.id]:true)).map(e=>g+":"+e.k+":"+e.id)]):["BOOK_POOLS 없음"];
+    out.data={n:arr.map(a=>a.length),dupIds,noFloor,badPool}; }
   out.cover=G.data.bookCoverSrc(G.data.GUEST_BY.beccaria);
   let s=7; const rng=()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
   out.begin=G.battle.begin("pomodoro",{rng}).ok; out.phase0=G.battle.state.phase; out.q=!!G.battle.question();
@@ -57,7 +62,7 @@ const r=await p.evaluate(()=>{
   out.moonPhase=G.moon.state.phase; G.moon.skipReplay(); out.moonDone=G.moon.state.phase; out.moonSave=G.save.moon;
   return out;
 });
-ok(r.data.join()==="4,17,59,12,48","데이터 개수 (층 4·손님 17·책장 59·핵심 책장 12·기프트 48)",r.data);
+ok([4,17,59,12,48].every((m,i)=>r.data.n[i]>=m)&&!r.data.dupIds.length&&!r.data.noFloor.length&&!r.data.badPool.length,"데이터 짜임새 (최소 개수 층 4·손님 17·책장 59·핵심 책장 12·기프트 48, id 중복 없음, 손님 층·소각 풀 참조가 모두 있음)",r.data);
 ok(r.cover==="assets/books/book-7.webp","책 표지 경로 (guest.book)",r.cover);
 ok(r.begin&&r.phase0==="question"&&r.q&&r.early===null,"접대 시작: 1막 문제 단계, 문제 전에는 개막 안 됨",r);
 ok(r.outcome==="win"&&r.scenes>0,"정답만 내면 이긴다",{o:r.outcome,s:r.scenes});

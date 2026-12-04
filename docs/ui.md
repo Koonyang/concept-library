@@ -78,7 +78,8 @@ assets/models/characters/  KayKit Adventurers 5종 + anims.glb (tools/assets/bui
 - DOM id·클래스(테스트와 겹침 검사가 씀): `.unit-bar[data-unit]`, `.die-row`, `.speed-die[data-unit][data-die][data-side]`, `.enemy-target`, `#target-arrows`, `#hand .card[data-card]`, `#btn-open`, `#status`, `#learn`, `#question .q-opt[data-i]` / `#q-short` `#q-submit`, `#skip-layer`, `#clash-panel .cp-side[data-unit]`.
 
 ## 6. 테스트
-- `node tests/run.mjs`: core, libs, mbdata, sim, assets, stage, ui, app, overlap-check. 전부 통과해야 배포한다.
+- `node tests/run.mjs`: core, libs, mbdata, sim, assets, stage, ui, app, sw(오프라인 캐시), overlap-check. 전부 통과해야 배포한다.
+- 오프라인 캐시 `sw.js`: https 에서만 등록(로컬·자동 테스트는 `?sw=1` 일 때만). 코드는 네트워크 먼저, `assets/` 는 build 표시별 저장소, `vendor/`·폰트는 계속 보관, 소리는 손대지 않음.
 - `tests/battle.html?guest=<id>`: 전투만 띄우는 페이지. `tests/stage.html`: 무대만 띄우는 페이지.
 - 겹침 검사 `node tests/overlap-check.mjs`: 844×390·390×844 × (사서 1:적 3, 3:3) × (문제, 배정, 손패 8장, 전황 누름, 개막 중). 바닥 더미 줄·수정구슬도 전투 UI로 센다. 겹치면 `shots/overlap/`에 스크린샷.
 - Chromium은 `--use-gl=swiftshader`로 3D를 그린다(느리다). 배포 전 844×390·390×844 스크린샷을 직접 본다.

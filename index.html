@@ -30,5 +30,8 @@
 <script src="js/core/moon.js"></script>
 <script src="js/core/api.js"></script>
 <script type="module" src="js/ui/app.js"></script>
+<!-- 오프라인 캐시(sw.js): https 에서만, 로컬·자동 테스트는 ?sw=1 일 때만. build 표시가 바뀌면 새 워커로 -->
+<script>(function(){ var q=/[?&]sw=1/.test(location.search); if(!("serviceWorker" in navigator)||!(q||(location.protocol==="https:"&&!navigator.webdriver))) return;
+addEventListener("load",function(){ navigator.serviceWorker.register("sw.js?b="+encodeURIComponent(document.querySelector('meta[name=build]').content)).catch(function(){}); }); })();</script>
 </body>
 </html>
