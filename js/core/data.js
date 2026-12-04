@@ -327,7 +327,7 @@ const WEAK_POINTS = [
   {
     id:"residence-intrusion", floorId:"criminal-law", concept:"주거침입죄와 퇴거불응죄", subject:"형법", weakness:2, archetype:"scholar", palette:"bone", accessory:"cage", book:3,
     sourceNote:"형법 · 주거침입죄와 퇴거불응죄 (12/05)",
-    explanation:"주거침입죄의 보호법익은 주거권이 아니라 주거의 사실상 평온이라, 집주인도 세입자의 집에 들어가면 주거침입죄가 됩니다. 정원·마당·건물 복도·엘리베이터 같은 위요지도 주거 구역입니다. 출입 목적을 속인 경우(도청장치 설치 위장 손님), 무인 편의점 절도 목적 출입, 계약이 해제된 건물에 매도인이 들어간 경우는 평온이 깨지지 않았거나 보호받을 평온이 사라져 성립하지 않습니다. 실행의 착수는 문고리를 잡아당기거나 창문을 여는 때(몸이 들어갈 필요 없음, 초인종 확인은 아님)이고, 신체 일부만 들어가도 기수입니다. 퇴거불응죄는 적법하게 또는 과실로 들어간 사람에게만 성립해 주거침입죄와 동시에 성립할 수 없고, 모텔의 퇴거 불응은 성립하지만 일반적인 주거 점유 계약은 아닙니다. 두 죄 모두 미수범을 처벌합니다.",
+    explanation:"주거침입죄의 보호법익은 주거권이 아니라 주거의 사실상 평온이라, 집주인도 세입자의 집에 들어가면 주거침입죄가 됩니다. 정원·마당·건물 복도·엘리베이터 같은 위요지도 주거 구역입니다. 출입 목적을 속인 경우(도청장치 설치 위장 손님), 무인 편의점 절도 목적 출입, 계약이 해제된 건물에 매도인이 들어간 경우는 평온이 깨지지 않았거나 보호받을 평온이 사라져 성립하지 않습니다. 착각한 승낙은 누구에게 떨어졌는지가 갈래입니다: 남편인 줄 알고 연 화장실 문은 낯선 남자에게 한 승낙이 아니라 성립하고, 원래 드나들 수 있는 식당에 목적만 숨기고 들어간 사람은 출입을 막지 않았으니 본인에게 한 승낙이라 성립하지 않습니다. 실행의 착수는 문고리를 잡아당기거나 창문을 여는 때(몸이 들어갈 필요 없음, 초인종 확인은 아님)이고, 신체 일부만 들어가도 기수입니다. 퇴거불응죄는 적법하게 또는 과실로 들어간 사람에게만 성립해 주거침입죄와 동시에 성립할 수 없고, 모텔의 퇴거 불응은 성립하지만 일반적인 주거 점유 계약은 아닙니다. 두 죄 모두 미수범을 처벌합니다.",
     questions:[
       { id:"residence-intrusion-q0", type:"mc", prompt:"집주인이 세입자가 사는 집에 함부로 들어가도 주거침입죄가 성립하는 이유는?", options:["보호법익이 주거의 사실상 평온이기 때문","보호법익이 주거권이기 때문","퇴거불응죄와 동시에 성립하기 때문","위요지가 주거 구역이기 때문"], correctIndex:0,
         alt:[ { prompt:"주거침입죄의 보호법익으로 옳은 것은?", options:["주거의 사실상 평온","주거권","소유권","계약상 점유권"], correctIndex:0 } ] },
@@ -353,11 +353,14 @@ const WEAK_POINTS = [
         alt:[ { prompt:"퇴거불응죄는 미수범을 처벌하지 않는다.", correctIndex:1 } ] },
       { id:"residence-intrusion-q16", type:"ox", prompt:"판례: 공동거주자 중 한 사람이 출입을 막자 다른 공동거주자가 강제로 들어간 경우 주거침입죄가 성립한다.", options:["O","X"], correctIndex:1 },
       { id:"residence-intrusion-q17", type:"ox", prompt:"판례: 출입을 막힌 공동거주자와 함께 강제로 들어간 동행인에게는 주거침입죄가 성립한다.", options:["O","X"], correctIndex:1 },
-      { id:"residence-intrusion-q18", type:"ox", prompt:"판례: 일반 타워크레인에 올라가 점거한 경우 주거침입죄가 성립한다.", options:["O","X"], correctIndex:1 }
+      { id:"residence-intrusion-q18", type:"ox", prompt:"판례: 일반 타워크레인에 올라가 점거한 경우 주거침입죄가 성립한다.", options:["O","X"], correctIndex:1 },
+      { id:"residence-intrusion-q19", type:"ox", prompt:"판례: 공중화장실에서 피해자가 남편인 줄 착각하고 문을 열어 주자 낯선 남자가 들어간 경우 주거침입죄가 성립한다.", options:["O","X"], correctIndex:0 },
+      { id:"residence-intrusion-q20", type:"mc", prompt:"공중화장실 사건(남편인 줄 알고 문을 열어 줌)은 유죄, 도청장치를 설치하려고 식당에 들어간 사건은 무죄가 된 이유는?", options:["승낙이 누구에게 떨어졌는지(기망 대상)가 달라서","실행의 착수가 있었는지가 달라서","위요지인지가 달라서","퇴거 요구가 있었는지가 달라서"], correctIndex:0,
+        alt:[ { type:"ox", prompt:"원래 일반인이 드나드는 식당에 도청 목적을 숨기고 들어간 경우, 주인이 목적을 몰랐어도 출입을 막지 않았으므로 승낙은 그 사람 본인에게 떨어진 것으로 본다.", options:["O","X"], correctIndex:0 } ] }
     ],
     enemies:[
-      { key:"residence-intrusion-guest", name:"평온을 깨는 불청객", topic:"보호법익: 주거의 평온", leader:true, model:"yeti", q:["residence-intrusion-q0","residence-intrusion-q1","residence-intrusion-q2","residence-intrusion-q3","residence-intrusion-q4","residence-intrusion-q18","residence-intrusion-k0","residence-intrusion-k1"] },
-      { key:"residence-intrusion-knob", name:"문고리를 당기는 손", topic:"실행의 착수와 기수", model:"imp", q:["residence-intrusion-q5","residence-intrusion-q6","residence-intrusion-q7","residence-intrusion-q8","residence-intrusion-q9","residence-intrusion-q10"] },
+      { key:"residence-intrusion-guest", name:"평온을 깨는 불청객", topic:"보호법익: 주거의 평온", leader:true, model:"yeti", q:["residence-intrusion-q0","residence-intrusion-q1","residence-intrusion-q2","residence-intrusion-q3","residence-intrusion-q4","residence-intrusion-q18","residence-intrusion-q19","residence-intrusion-k0","residence-intrusion-k1"] },
+      { key:"residence-intrusion-knob", name:"문고리를 당기는 손", topic:"실행의 착수와 기수", model:"imp", q:["residence-intrusion-q5","residence-intrusion-q6","residence-intrusion-q7","residence-intrusion-q8","residence-intrusion-q9","residence-intrusion-q10","residence-intrusion-q20"] },
       { key:"residence-intrusion-lodger", name:"버티는 투숙객", topic:"퇴거불응죄와 공동거주자", model:"mushroom_king", q:["residence-intrusion-q11","residence-intrusion-q12","residence-intrusion-q13","residence-intrusion-q14","residence-intrusion-q15","residence-intrusion-q16","residence-intrusion-q17"] }
     ]
   },
