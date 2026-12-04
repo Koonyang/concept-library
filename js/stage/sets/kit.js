@@ -75,7 +75,7 @@ export function makeKit(T, accent, seed = 7919) {
     /* 싸우는 단: shape "oct"|"round"|"square". 윗면 y=0, 둘레 바닥 y=-0.22(한 단 낮다) */
     dais(shape, o = {}) {
       const top = new THREE.Color(T.floor), edge = new THREE.Color(T.floorEdge);
-      if (shape === "square") { P.box(top.getHex(), 0, -0.15, -0.6, 13.4, 0.3, 9.6); P.box(edge.getHex(), 0, -0.2, 4.3, 13.8, 0.2, 0.5); }
+      if (shape === "square") { P.box(top.getHex(), 0, -0.15, 0.8, 13.4, 0.3, 12.4); P.box(edge.getHex(), 0, -0.2, 7.05, 13.8, 0.2, 0.5); }
       else { const seg = shape === "round" ? 40 : 8, g = new THREE.CylinderGeometry(7.2, 7.4, 0.3, seg); P.add(g, top.getHex(), [0, -0.15, 0], [0, shape === "oct" ? Math.PI / 8 : 0, 0]); g.dispose();
         const lip = new THREE.CylinderGeometry(7.45, 7.6, 0.12, seg); P.add(lip, edge.getHex(), [0, -0.1, 0], [0, shape === "oct" ? Math.PI / 8 : 0, 0]); lip.dispose(); }
       if (o.trim !== false && shape !== "square") { const seg = shape === "round" ? 48 : 8, t = new THREE.TorusGeometry(7.25, 0.04, 3, seg);
@@ -115,7 +115,7 @@ export function makeKit(T, accent, seed = 7919) {
 /* 풋라이트: 단 앞 가장자리를 따라. shape 에 맞춘 자리 */
 export function footlights(g, T, shape) {
   const pts = [];
-  if (shape === "square") for (let i = 0; i < 17; i++) pts.push([-6.2 + 12.4 * i / 16, 4.05]);
+  if (shape === "square") for (let i = 0; i < 17; i++) pts.push([-6.2 + 12.4 * i / 16, 6.8]);
   else for (let i = 0; i < 17; i++) { const a = -1.15 + 2.3 * i / 16;
     const r = shape === "round" ? 7.05 : 7.05 / Math.cos(((a + Math.PI / 8) % (Math.PI / 4) + Math.PI / 4) % (Math.PI / 4) - Math.PI / 8);
     pts.push([Math.sin(a) * Math.min(r, 7.6) * 0.97, Math.cos(a) * Math.min(r, 7.6) * 0.97]); }

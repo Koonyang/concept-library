@@ -15,6 +15,7 @@
      playlog                             설정 → 플레이 기록 칸(기록 2판을 넣고 [기록 복사하기]를 누른 뒤)
      guests                              손님 고르기(숙달 별·다시 찾아옴 칩)
      faces                               다섯 모델 얼굴 가까이(정면·비스듬히·옆), 실제 게임과 같은 입 메우기 적용
+     set:<kind> · sets                   무대 세트 하나(전투 3:3, UI 숨김) / 세트 8종 전부. kind: court archive clock observatory crypt greenhouse workshop scriptorium
      deploy                              = floors library moon battle assign resolve (배포 전 확인용)
    크기: land=844×390, port=390×844, both(기본). faces·outfit 은 land 만.
    결과: shots/shot/<장면>-<가로>x<세로>.png (git 에 안 올림). 페이지 오류가 있으면 끝에 출력하고 종료 코드 1.
@@ -28,7 +29,8 @@ import { LIB_ROOT, launchBrowser } from "../tests/lib/browser.mjs";
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf("--" + k); return i >= 0 ? args.splice(i, 2)[1] : d; };
 const YAW = +opt("yaw", "0"), SIZE = opt("size", "both"), GUEST = opt("guest", "beccaria"), FLOOR = opt("floor", "crime"), OUT = join(LIB_ROOT, opt("out", "shots/shot"));
 let scenes = args.filter(a => !a.startsWith("--")); if (!scenes.length) scenes = ["deploy"];
-scenes = scenes.flatMap(s => s === "deploy" ? ["floors", "library", "moon", "battle", "assign", "resolve"] : [s]);
+const SET_KINDS = ["court", "archive", "clock", "observatory", "crypt", "greenhouse", "workshop", "scriptorium"];
+scenes = scenes.flatMap(s => s === "deploy" ? ["floors", "library", "moon", "battle", "assign", "resolve"] : s === "sets" ? SET_KINDS.map(k => "set:" + k) : [s]);
 mkdirSync(OUT, { recursive: true });
 
 const MIME = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".woff2": "font/woff2", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".webp": "image/webp", ".mp3": "audio/mpeg", ".glb": "model/gltf-binary" };
@@ -92,6 +94,11 @@ async function run(scene, w, h) {
     } else if (scene === "libs") {   /* 사서 탭: 사서 셋 열림, 이름 칸 */
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
       await p.evaluate(() => { const s = Game.save; s.unlockedKeyIds = Game.data.KEY_PAGES.slice(0, 11).map(k => k.id); Game.persist(); window.__app.nav.library("libs"); });
+      await p.waitForTimeout(1500);
+    } else if (scene.startsWith("set:")) {   /* 무대 세트: 전투 3:3 을 세우고 UI 를 숨긴다 */
+      await p.goto(BASE + "tests/battle.html?guest=" + GUEST); await p.waitForFunction(() => window.__ready, null, { timeout: 30000 });
+      await p.evaluate(party3); await p.evaluate(async () => { window.__battle.unmount(); Game.battle.leave(); window.__battle = await window.__mount(); });
+      await p.evaluate(k => { window.__stage.setFloor({ kind: k, accent: "#d9a35a", props: ["scales", "candles"] }); document.getElementById("ui").style.visibility = "hidden"; }, scene.slice(4));
       await p.waitForTimeout(1500);
     } else if (["floors", "library", "moon"].includes(scene)) {
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
