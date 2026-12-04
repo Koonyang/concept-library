@@ -53,6 +53,13 @@ export function build(g, K) {
   P.add(new THREE.CylinderGeometry(0.18, 0.2, 0.34, 8), 0x6a8a90, [-4.4, 0.17, -5.4]); P.box(0x6a8a90, -4.1, 0.28, -5.4, 0.4, 0.05, 0.05, [0, 0, 0.5]);
   P.box(0x8a7050, 4.5, 0.22, -5.7, 0.5, 0.44, 0.35, [0, 0.4, 0]);
 
+
+  /* KayKit 소품(CC0, kaykit.js) */
+  K.kk("M:tree_single_A", -6.8, -5.0, { h: 2.8 }).kk("M:trees_A_small", 6.9, -4.7, { h: 2.2 })
+   .kk("F:cactus_medium_A", -4.6, -6.2, { h: 0.9 }).kk("F:cactus_small_A", 4.3, -6.3, { h: 0.6 })
+   .kk("R:jar_A_large", -5.7, -3.9, { h: 0.8 }).kk("R:jar_C_medium", 5.7, -3.7, { h: 0.6 })
+   .kk("M:bucket_water", -3.2, -5.9, { h: 0.4 }).kk("M:sack", 5.1, -5.7, { h: 0.6, ry: 0.6 })
+   .kk("R:crate_lettuce", -6.7, 1.9, { h: 0.7, ry: 0.4 }).kk("M:waterplant_A", 2.2, -6.4, { h: 0.4 });
   return {
     propSlots: [[-4.4, -2.4], [4.4, -2.4], [-3.0, -5.4], [3.0, -5.4], [-6.0, 0.8], [6.0, 0.8]],
     update(now) { sway.forEach((s, i) => { s.rotation.z = Math.sin(now / 1300 + i * 2) * 0.04; s.rotation.x = Math.sin(now / 1900 + i) * 0.03; }); },

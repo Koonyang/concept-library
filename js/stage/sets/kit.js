@@ -6,6 +6,7 @@
    - K.finish(g)     : 모아 둔 것을 g 에 붙인다
    좌표: 앞(카메라 쪽) +z. 유닛은 x∈[-4.2,4.2], z∈[-1,1] 에 선다. 카메라 위 끝은 가로 화면에서 뒤(z≈-9) 높이 ~4.4. */
 import * as THREE from "three";
+import { attachKK } from "./kaykit.js";
 import { woodTex, stoneTex, clothTex, metalTex, spineTex, pagesTex } from "./textures.js";
 
 export const lam = (c, o) => new THREE.MeshLambertMaterial(Object.assign({ color: c, flatShading: true }, o || {}));
@@ -24,6 +25,7 @@ export class Parts {
   /* geo 는 복사해서 쓴다(원본은 버려도 됨). pos·rot·scale 또는 Matrix4 */
   add(geo, color, pos, rot, scale) { return this.addM(geo, color, pos instanceof THREE.Matrix4 ? pos : mtx(pos, rot, scale)); }
   addM(geo, color, m) {
+    if (this.route) { const t = this.route(color); if (t && t !== this) { t.addM(geo, color, m); return this; } }
     const g = (geo.index ? geo.toNonIndexed() : geo.clone()); g.deleteAttribute("uv"); if (!g.attributes.normal) g.computeVertexNormals();
     g.applyMatrix4(m);
     const c = new THREE.Color(color); if (this.jit) c.multiplyScalar(1 + (this.R() - 0.5) * 2 * this.jit);
@@ -71,10 +73,21 @@ const MATS = {
 };
 export function makeKit(T, accent, o = {}) {
   const R = rnd(o.seed || 7919), P = new Parts(), G = new Parts({ ao: false }), books = [], W = new Parts({ jitter: 0.14, seed: 3 }), S = new Parts({ jitter: 0.12, seed: 5 }), M = new Parts(), C = new Parts({ jitter: 0.06, seed: 7 });
+  /* K.P 에 넣은 부품은 색으로 재질을 골라 보낸다(2026-12-04): 갈색 = 나무, 회색·푸른 회색 = 돌, 밝은 놋쇠·구리색 = 금속, 나머지(종이·초·풀·유리) = 그대로.
+     세트가 직접 W·S·M·C 를 고르면 그게 우선. T.autoMat === false 면 끔 */
+  if (T.autoMat !== false) { const hsl = {}; P.route = c => { new THREE.Color(c).getHSL(hsl); const { h, s, l } = hsl;
+    if (l < 0.03 || l > 0.8) return null;
+    if (h > 0.03 && h < 0.17 && s > 0.38 && l >= 0.36) return M;
+    if (s < 0.22) return S;
+    if (h > 0.5 && h < 0.72 && s < 0.4) return S;
+    if ((h < 0.13 || h > 0.97) && l < 0.42) return W;
+    return null; }; }
   const palette = [...T.books, accent.getHex()].map(c => new THREE.Color(c));
   const shelfCol = new THREE.Color(T.shelf), trimCol = shelfCol.clone().multiplyScalar(1.35);
   const K = {
-    T, accent, R, P, G, W, S, M, C, books, palette, env: o.env || null,
+    T, accent, R, P, G, W, S, M, C, books, palette, env: o.env || null, kkList: [],
+    /* KayKit 소품 자리: K.kk("D:barrel_large", x, z, { h, ry, y, s }) — kaykit.js 참고 */
+    kk(name, x, z, q = {}) { K.kkList.push({ ...q, name, x, z }); return K; },
     /* 재질 하나: K.mat("W") — 따로 움직이는 묶음에 쓰려면 */
     mat: k => standardMat(k, o.env),
     /* 새 묶음(따로 움직이는 부품용): K.parts().box(...).mesh(K.solid()) */
@@ -163,10 +176,11 @@ export function spotPool(g, T) {
 }
 /* 모아 둔 부품을 붙인다 */
 export function finish(K, g) {
-  for (const k of ["P", "W", "S", "M", "C"]) if (!K[k].empty()) { const m = K[k].mesh(standardMat(k, K.env), "set" + k, MATS[k].uv); if (k === "P") m.name = "setSolid"; m.castShadow = m.receiveShadow = true; g.add(m); }
+  for (const k of ["P", "W", "S", "M", "C"]) if (!K[k].empty()) { const m = K[k].mesh(standardMat(k, K.env), "set" + k, MATS[k].uv); if (k === "P") m.name = "setSolid"; m.receiveShadow = true; g.add(m); }   /* 그림자는 받기만(드리우기는 캐릭터·소품만 — 세트 전체를 그림자 패스로 또 그리면 느림) */
   if (!K.G.empty()) g.add(K.G.mesh(glowMat(), "setGlow"));
   if (K.books.length) { const b = bookMesh(K.books, K.env); b.receiveShadow = true; g.add(b); }
   footlights(g, K.T, K.shape || "oct"); spotPool(g, K.T);
+  K.kkReady = K.kkList.length ? attachKK(g, K.kkList, K.env) : Promise.resolve();
 }
 /* 책: 앞(+z)=책등(아틀라스 4칸 중 하나, 금박 띠), 위·아래=종이 단면(물들지 않음), 옆=가죽 */
 function bookMesh(books, env) {

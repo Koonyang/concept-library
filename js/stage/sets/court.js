@@ -69,6 +69,12 @@ export function build(g, K) {
   /* 옆 책장(바깥으로 갈수록 앞으로) */
   K.shelfArc(10.2, 1.4, [-0.9, -0.72, 0.72, 0.9], { h: 4.8 });
 
+  /* ---- KayKit 소품(CC0): 판사석 위 탁상등·액자, 벽 앞 장식장·금 상자, 난간 앞 초 ---- */
+  K.kk("F:lamp_table", -1.3, -5.95, { h: 0.6, y: 1.86 }).kk("F:lamp_table", 1.6, -5.95, { h: 0.6, y: 1.86 })
+   .kk("D:banner_patternA_red", -5.2, -7.5, { h: 2.6, y: 1.5 }).kk("D:banner_patternA_red", 5.2, -7.5, { h: 2.6, y: 1.5 })
+   .kk("F:cabinet_medium_decorated", 6.7, -3.9, { h: 1.25, ry: -0.6 }).kk("D:candle_triple", 6.65, -3.85, { h: 0.55, y: 1.25, ry: -0.6 })
+   .kk("D:chest_gold", -6.6, -3.9, { h: 0.8, ry: 0.6 }).kk("F:chair_A_wood", -3.1, -3.9, { h: 1.15, ry: 0.5 });
+
   return {
     propSlots: [[-4.9, -3.6], [4.9, -3.6], [-3.2, -5.2], [3.2, -5.2], [-6.2, 1.2], [6.2, 1.2]],
     update(now) { const k = 0.75 + 0.25 * Math.sin(now / 900); embMat.color.copy(K.accent).multiplyScalar(0.55 + 0.6 * k); },

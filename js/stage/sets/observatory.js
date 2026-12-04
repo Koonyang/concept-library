@@ -70,6 +70,11 @@ export function build(g, K) {
   og.add(new THREE.IcosahedronGeometry(0.3, 1), 0xffd890, [0, -0.15, 0]);
   orr.add(op.mesh(K.solid()), og.mesh(K.glow()));
 
+
+  /* KayKit 소품(CC0, kaykit.js) */
+  K.kk("F:armchair_pillows", -6.6, -4.4, { h: 1.0, ry: 0.7 }).kk("F:table_low", -5.3, -6.5, { h: 0.45, ry: 0.4 })
+   .kk("F:book_set", -5.3, -6.5, { h: 0.35, y: 0.45, ry: 0.4 }).kk("F:lamp_table", 5.9, -6.6, { h: 0.55, y: 1.1, ry: -0.5 })
+   .kk("F:cabinet_small_decorated", 5.9, -6.6, { h: 1.1, ry: -0.5 }).kk("F:rug_oval_A", 6.2, -5.0, { s: 1.6, ry: -0.4 });
   return {
     propSlots: [[-3.2, -5.6], [3.2, -5.6], [-6.4, -2.2], [4.6, -3.0], [-6.0, 0.8], [6.0, 0.8]],
     update(now) { const t = now / 1000; arm.rotation.y = t * 0.3; orr.rotation.y = t * 0.12; twMat.color.setScalar(0.75 + 0.25 * Math.sin(t * 2.3)); },

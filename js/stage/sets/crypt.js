@@ -6,7 +6,7 @@ export const T = {
   bg: 0x090b0a, fog: [0x0a0d0b, 10, 25],
   floor: 0x3c3a34, floorEdge: 0x22211d, shelf: 0x2c2824, column: 0x55524a,
   books: [0x4a2a24, 0x2e3a2a, 0x6a5a3a, 0x3a3440, 0x5a4a30],
-  amb: [0x2a3a30, 0.85], key: [0xffcf9e, 1.1], rim: [0x6fbf8a, 0.75],
+  amb: [0x2a3a30, 1.0], key: [0xffcf9e, 1.3], rim: [0x6fbf8a, 0.75],
   spark: 0xd8ffb0, dust: 0xb8c8a0, foot: 0xffd9a0, spot: 0xffd0a0, pool: 0.4,
   lights: [[-5.0, 2.0, -4.6, 0xffa760, 1.3, 8], [5.0, 2.0, -4.6, 0xffa760, 1.3, 8], [0, 2.0, -10.6, 0x6fdf9a, 1.8, 9]], flicker: true,
 };
@@ -57,6 +57,12 @@ export function build(g, K) {
     p.add(new THREE.TorusGeometry(0.14, 0.03, 3, 8), 0x5a5a62, [0, -0.25 - n * 0.14, 0]);
     const m = p.mesh(K.solid()); const grp = new THREE.Group(); grp.position.set(x, 6.2, z); grp.add(m); g.add(grp); chains.push(grp); }
 
+
+  /* KayKit 소품(CC0, kaykit.js) */
+  K.kk("H:coffin_decorated", -5.8, -4.9, { h: 0.8, ry: 0.5 }).kk("H:gravestone", 6.2, -5.7, { h: 1.3, ry: -0.3 })
+   .kk("H:skull_candle", -3.4, -6.2, { h: 0.5, ry: 0.3 }).kk("H:shrine_candles", 3.6, -6.4, { h: 1.2, ry: -0.2 })
+   .kk("H:ribcage", 5.1, -4.1, { h: 0.45, ry: 1.0 }).kk("D:chest", 6.9, -3.8, { h: 0.8, ry: -0.7 })
+   .kk("H:candle_melted", -4.3, -5.4, { h: 0.35 }).kk("D:sword_shield_broken", -7.0, -3.4, { h: 1.1, ry: 0.8 });
   return {
     propSlots: [[-4.6, -2.8], [4.6, -2.8], [-2.4, -4.6], [2.4, -4.6], [-6.0, 0.8], [6.0, 0.8]],
     update(now) { chains.forEach((c, i) => { c.rotation.z = Math.sin(now / 1700 + i * 2) * 0.05; c.rotation.x = Math.sin(now / 2300 + i) * 0.03; }); },

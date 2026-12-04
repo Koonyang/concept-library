@@ -147,7 +147,7 @@ export async function createStage(canvas) {
 
     /* 세트: 단·책장·벽·구조물·움직이는 것(js/stage/sets/<kind>.js) */
     const set = new THREE.Group(); set.name = "set:" + kind; world.add(set);
-    const K = makeKit(T, accent, { env: makeEnv(renderer, T) }), built = SET.build(set, K) || {}; finishSet(K, set);
+    const K = makeKit(T, accent, { env: makeEnv(renderer, T) }), built = SET.build(set, K) || {}; finishSet(K, set); debug.kkReady = K.kkReady; debug.kk = K.kkList.length;
     setUpdate = typeof built.update === "function" ? built.update : null;
     T.lights.forEach(([x, y, z, c, inten, dist], i) => { const L = setLights[i]; L.position.set(x, y, z); L.color.set(c); L.distance = dist; L.intensity = inten;
       flicker.push({ L, base: inten, i, still: !T.flicker }); });

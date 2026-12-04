@@ -54,6 +54,12 @@ export function build(g, K) {
   /* 바닥: 두루마리 바구니 */
   P.add(new THREE.CylinderGeometry(0.4, 0.32, 0.5, 8), 0x8a6a40, [-6.6, 0.25 - 0.22, -1.4]); for (let i = 0; i < 6; i++) P.add(new THREE.CylinderGeometry(0.06, 0.06, 0.9, 6), PARCH, [-6.6 + (R() - 0.5) * 0.4, 0.5, -1.4 + (R() - 0.5) * 0.4], [(R() - 0.5) * 0.5, 0, (R() - 0.5) * 0.5]);
 
+
+  /* KayKit 소품(CC0, kaykit.js) */
+  K.kk("F:chair_B_wood", -4.5, -5.0, { h: 1.1, ry: 0.5 }).kk("F:chair_B_wood", 4.5, -5.0, { h: 1.1, ry: -0.5 })
+   .kk("D:table_small_decorated_A", -1.8, -6.6, { h: 1.2, ry: 0.2 }).kk("D:candle_lit", 1.8, -6.6, { h: 0.9 })
+   .kk("F:cabinet_medium", 6.6, -6.2, { h: 0.9, ry: -0.5 }).kk("F:book_set", 6.6, -6.2, { h: 0.35, y: 0.9, ry: -0.5 })
+   .kk("D:candle_thin_lit", -6.4, -6.0, { h: 0.9 }).kk("D:bottle_A_labeled_brown", -6.0, -5.8, { h: 0.35 });
   return {
     propSlots: [[-3.2, -4.2], [3.2, -4.2], [-6.5, 0.4], [6.5, 0.4], [-1.8, -7.0], [1.8, -7.0]],
     update(now) { const t = now / 1000; poolMat.opacity = 0.18 + 0.06 * Math.sin(t * 0.9) + 0.03 * Math.sin(t * 2.3); lightPatch.position.x = Math.sin(t * 0.4) * 0.08; },

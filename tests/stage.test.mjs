@@ -471,12 +471,12 @@ ok(fin.fastN===2&&fin.fastMin>=0.99&&fin.fastMs<2500,"빨리 감기: 충격파�
 await goStage();
 const th=await p.evaluate(async()=>{ const S=await __stageMod.createStage(document.getElementById("stage")); const o={sets:{}};
   const {SET_KINDS}=await import("/js/stage/sets/index.js"); o.kinds=SET_KINDS.slice();
-  for(const k of SET_KINDS){ S.setFloor({kind:k,accent:"#d9a35a",props:["scales","candles"]}); const w=S.scene.getObjectByName("world"), n=x=>w.getObjectByName(x);
+  for(const k of SET_KINDS){ S.setFloor({kind:k,accent:"#d9a35a",props:["scales","candles"]}); await S.debug.kkReady; const w=S.scene.getObjectByName("world"), n=x=>w.getObjectByName(x);
     S.renderer.info.autoReset=true; S.renderer.render(S.scene,S.camera);
     let pl=0; S.scene.traverse(x=>{ if(x.isPointLight) pl++; });
     let tris=0; const set=n("set:"+k); set&&set.traverse(x=>{ if(x.isMesh&&x.geometry){ const c=(x.geometry.index?x.geometry.index.count:x.geometry.attributes.position.count)/3; tris+=c*(x.isInstancedMesh?x.count:1); } });
     o.sets[k]={kind:S.debug.kind, set:!!set, curtains:!!(n("curtainL")||n("curtainR")||n("valance")), foot:(n("footlights")||{}).count||0, pool:!!n("spotPool"), books:(n("books")||{}).count||0,
-      lights:pl, calls:S.renderer.info.render.calls, tris:S.renderer.info.render.triangles, setTris:Math.round(tris), upd:S.debug.setUpdates}; }
+      lights:pl, calls:S.renderer.info.render.calls, tris:S.renderer.info.render.triangles, setTris:Math.round(tris), upd:S.debug.setUpdates, kk:set?set.children.filter(c=>c.name.startsWith("kk:")).length:0}; }
   /* 층을 여러 번 바꿔도 지오메트리·셰이더가 쌓이지 않음 */
   S.setFloor({kind:"archive",props:["scales","candles"]}); S.renderer.render(S.scene,S.camera); const g0=S.renderer.info.memory.geometries, p0=S.renderer.info.programs.length;
   for(let i=0;i<8;i++){ S.setFloor({kind:SET_KINDS[i%SET_KINDS.length],props:["scales","candles"]}); S.renderer.render(S.scene,S.camera); }
@@ -486,7 +486,8 @@ const th=await p.evaluate(async()=>{ const S=await __stageMod.createStage(docume
 ok(th.kinds.length===8,"세트 8종",th.kinds);
 for(const k of th.kinds){ const t=th.sets[k];
   ok(t.kind===k&&t.set&&!t.curtains&&t.foot>=12&&t.pool&&t.books>=60,`${k}: 세트·풋라이트·핀 조명·책, 커튼 없음`,t);
-  ok(t.calls<=45&&t.tris<=30000,`${k}: 그리기 호출 ≤45, 삼각형 ≤3만`,t);
+  ok(t.calls<=45&&t.tris<=30000,`${k}: 그리기 호출 ≤45, 삼각형 ≤3만(KayKit 소품 포함)`,t);
+  ok(t.kk>=1,`${k}: KayKit 소품이 팩별로 합쳐져 붙음`,t);
   ok(t.lights===th.sets[th.kinds[0]].lights,`${k}: 빛 수가 다른 세트와 같음(셰이더 다시 안 만듦)`,t); }
 ok(th.geoGrow<=2&&th.upd===1,"층을 바꿔도 지오메트리·움직임 함수가 쌓이지 않음",th);
 /* ---------- 최후의 일격 멈칫 방지(2026-11-26 큐 양: 터지는 순간 렉): 그 순간 새 셰이더를 만들지 않고, 충격파는 첫 프레임부터 시작 ---------- */

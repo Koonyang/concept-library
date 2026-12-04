@@ -13,7 +13,8 @@
     "playlog": "node tools/playlog/report.mjs",
     "assets:monsters": "node tools/assets/build-monsters.mjs",
     "assets:chibi": "node tools/assets/build-chibi.mjs",
-    "assets:pack": "node tools/assets/pack.mjs"
+    "assets:pack": "node tools/assets/pack.mjs",
+    "assets:props": "node tools/assets/build-props.mjs"
   },
   "devDependencies": {
     "@gltf-transform/cli": "^4.5.1",

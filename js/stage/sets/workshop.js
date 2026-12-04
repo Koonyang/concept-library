@@ -63,6 +63,12 @@ export function build(g, K) {
   const sp = K.parts(); for (let i = 0; i < 5; i++) sp.add(new THREE.IcosahedronGeometry(0.18 + i * 0.05, 0), 0xffffff, [Math.sin(i * 1.7) * 0.15, i * 0.35, 0]);
   const steam = sp.mesh(steamMat, "steam"); steam.position.set(2.0, 4.75, -8.55); g.add(steam);
 
+
+  /* KayKit 소품(CC0, kaykit.js) */
+  K.kk("D:barrel_large", -6.8, -4.2, { h: 1.4, ry: 0.3 }).kk("D:keg_decorated", 6.7, -4.6, { h: 1.6, ry: -0.5 })
+   .kk("M:crate_A_big", 6.9, -5.6, { h: 0.9, ry: 0.2 }).kk("M:weaponrack", -7.2, -6.2, { h: 1.5, ry: 0.4 })
+   .kk("M:wheelbarrow", 4.8, -6.6, { h: 0.8, ry: -0.6 }).kk("M:bucket_empty", -4.6, -5.2, { h: 0.45 })
+   .kk("R:pot_large", 2.3, -6.4, { h: 0.5 });
   return {
     propSlots: [[-3.2, -5.4], [3.0, -5.6], [-4.2, -2.4], [4.3, -2.6], [-6.0, 0.8], [6.0, 0.8]],
     update(now) { const t = now / 1000; for (const [m, w] of gears) m.rotation.z = t * 0.25 * w;

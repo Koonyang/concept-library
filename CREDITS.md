@@ -35,6 +35,11 @@ No Library of Ruina / Project Moon assets are included.
 - URL: https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0 (also https://kaylousberg.itch.io/kaykit-adventurers)
 - Used for: 3D characters and animations (`assets/models/characters/`, built by `tools/assets/build-characters.mjs`: animations split into `anims.glb`, textures kept at original size). License text: `assets/models/LICENSE-KayKit.txt`
 
+## Kay Lousberg — KayKit Dungeon Remastered · Furniture Bits · Halloween Bits · Restaurant Bits · Medieval Hexagon Pack (1.0)
+- License: CC0 1.0 Universal
+- URL: https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0 · https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0 · https://github.com/KayKit-Game-Assets/KayKit-Halloween-Bits-1.0 · https://github.com/KayKit-Game-Assets/KayKit-Restaurant-Bits-1.0 · https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0 (also https://kaylousberg.itch.io)
+- Used for: 무대 세트 소품(상자·통·촛대·가구·관·화분 등, `assets/models/props/<팩>.glb`, built by `tools/assets/build-props.mjs`: 쓰는 것만 골라 팩마다 한 파일로 묶음, textures 256×256, meshopt). License text: `assets/models/props/LICENSE-KayKit.txt`
+
 ## Kay Lousberg — KayKit Character Pack: Skeletons 1.0
 - License: CC0 1.0 Universal
 - URL: https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0 (also https://kaylousberg.itch.io/kaykit-skeletons)

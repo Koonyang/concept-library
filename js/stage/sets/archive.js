@@ -46,9 +46,6 @@ export function build(g, K) {
     for (let i = 0; i < 9; i++) P.add(new THREE.BoxGeometry(0.5, 0.04, 0.05), 0x7a5634, [x, 0.3 + i * 0.47, z + 0.4 + 0.84 - i * 0.094], [0, -a, 0]); }
 
   /* ---- 바닥 잡동사니: 기록 상자 더미, 두루마리 선반, 바닥에 쌓인 책 ---- */
-  const crate = (x, z, n, ry) => { for (let i = 0; i < n; i++) { const w = 0.75 - i * 0.06, c = i % 2 ? 0x5a3e26 : 0x6b4a2e;
-    P.box(c, x + (R() - 0.5) * 0.08, 0.22 + i * 0.44, z, w, 0.42, 0.55, [0, ry + (R() - 0.5) * 0.3, 0]); P.box(PAPER, x, 0.3 + i * 0.44, z + 0.28, 0.24, 0.12, 0.02, [0, ry, 0]); } };
-  crate(-6.9, -3.6, 3, 0.4); crate(-6.1, -4.7, 2, 0.1); crate(6.8, -3.8, 2, -0.3); crate(7.4, -2.6, 1, -0.6);
   for (const s of [-1, 1]) { const x = s * 5.7, z = -5.9;   /* 두루마리 선반(격자 칸 + 말린 종이) */
     P.box(DARK, x, 0.9, z, 1.4, 1.8, 0.5, [0, -s * 0.5, 0]);
     for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) P.add(new THREE.CylinderGeometry(0.1, 0.1, 0.5, 6), PAPER, [x + (c - 1.5) * 0.3 * Math.cos(s * 0.5), 0.35 + r * 0.55, z + 0.12 + (c - 1.5) * 0.3 * Math.sin(s * 0.5)], [Math.PI / 2, 0, 0]); }
@@ -66,6 +63,12 @@ export function build(g, K) {
     gl.add(new THREE.CylinderGeometry(0.12, 0.12, 0.38, 6), LAMP, [0, -3.1, 0]);
     grp.add(p.mesh(K.solid()), gl.mesh(K.glow())); g.add(grp); lanterns.push(grp);
   }
+
+  /* KayKit 소품(CC0, kaykit.js) */
+  K.kk("D:crates_stacked", -6.4, -4.7, { h: 1.6, ry: 0.4 }).kk("D:box_stacked", 6.5, -4.4, { h: 1.9, ry: -0.5 })
+   .kk("D:barrel_small_stack", -5.0, -6.3, { h: 1.0, ry: 0.3 }).kk("D:trunk_large_A", 5.0, -6.1, { h: 0.7, ry: -0.3 })
+   .kk("D:table_medium_decorated_A", -2.3, -6.3, { h: 1.0, ry: 0.1 }).kk("D:stool", -1.3, -5.6, { h: 0.45, ry: 0.5 })
+   .kk("H:lantern_standing", 2.4, -6.1, { h: 0.6 }).kk("D:keyring_hanging", 2.4, -6.9, { h: 0.9, y: 2.2 });
   return {
     propSlots: [[-4.8, -2.6], [4.8, -2.6], [-3.0, -4.6], [3.0, -4.6], [-6.0, 0.6], [6.0, 0.6]],
     update(now) { lanterns.forEach((l, i) => { l.rotation.z = Math.sin(now / 1500 + i * 1.7) * 0.035; l.rotation.x = Math.sin(now / 2100 + i) * 0.02; }); },

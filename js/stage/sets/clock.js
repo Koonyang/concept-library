@@ -60,6 +60,12 @@ export function build(g, K) {
   hourglass(P, -6.0, -0.22, -4.6, 1.5); hourglass(P, 6.3, -0.22, -4.2, 1.2);
   for (let i = 0; i < 4; i++) P.box(K.palette[i % K.palette.length].getHex(), 5.2, -0.17 + i * 0.1, -5.6, 0.55 - i * 0.04, 0.09, 0.4, [0, i * 0.4, 0]);
 
+
+  /* KayKit 소품(CC0, kaykit.js) */
+  K.kk("D:pillar", -7.3, -6.4, { h: 5.2 }).kk("D:pillar", 7.3, -6.4, { h: 5.2 })
+   .kk("F:cabinet_small_decorated", -6.1, -4.6, { h: 1.1, ry: 0.5 }).kk("F:shelf_B_large_decorated", 6.4, -4.9, { h: 0.5, ry: -0.5 })
+   .kk("F:armchair_pillows", 5.0, -6.0, { h: 1.0, ry: -0.4 }).kk("F:table_low", -4.8, -6.2, { h: 0.45, ry: 0.3 })
+   .kk("F:pictureframe_standing_A", -4.8, -6.2, { h: 0.45, y: 0.45, ry: 0.3 });
   return {
     propSlots: [[-4.8, -2.6], [4.8, -2.6], [-3.4, -5.0], [3.4, -5.0], [-6.0, 0.8], [6.0, 0.8]],
     update(now) { const t = now / 1000; minH.rotation.z = -t * 0.35; hourH.rotation.z = -t * 0.35 / 12 - 1.2; for (const [m, w] of gears) m.rotation.z = t * 0.12 * w; },
