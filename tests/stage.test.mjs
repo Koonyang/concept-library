@@ -486,7 +486,7 @@ const th=await p.evaluate(async()=>{ const S=await __stageMod.createStage(docume
 ok(th.kinds.length===8,"세트 8종",th.kinds);
 for(const k of th.kinds){ const t=th.sets[k];
   ok(t.kind===k&&t.set&&!t.curtains&&t.foot>=12&&t.pool&&t.books>=60,`${k}: 세트·풋라이트·핀 조명·책, 커튼 없음`,t);
-  ok(t.calls<=45&&t.tris<=50000,`${k}: 그리기 호출 ≤45, 삼각형 ≤5만`,t);
+  ok(t.calls<=45&&t.tris<=30000,`${k}: 그리기 호출 ≤45, 삼각형 ≤3만`,t);
   ok(t.lights===th.sets[th.kinds[0]].lights,`${k}: 빛 수가 다른 세트와 같음(셰이더 다시 안 만듦)`,t); }
 ok(th.geoGrow<=2&&th.upd===1,"층을 바꿔도 지오메트리·움직임 함수가 쌓이지 않음",th);
 /* ---------- 최후의 일격 멈칫 방지(2026-11-26 큐 양: 터지는 순간 렉): 그 순간 새 셰이더를 만들지 않고, 충격파는 첫 프레임부터 시작 ---------- */
