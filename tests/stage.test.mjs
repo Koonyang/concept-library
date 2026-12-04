@@ -14,6 +14,10 @@ const p=await (await b.newContext({viewport:{width:844,height:390}})).newPage();
 const goStage=async(q="")=>{ await p.goto(BASE+"tests/stage.html"+q); await p.waitForFunction(()=>window.__stageMod,null,{timeout:15000}); };
 /* ---------- Task 3: 무대·분위기·소품 ---------- */
 await goStage();
+/* 시간 재는 검사(연출이 몇 초 안에 끝나는가)는 그래픽 카드 없이 CPU 로 그리는 렌더러(SwiftShader 등)에서 기준을 2.5배로(2026-12-04 큐 양 A안):
+   무대 세트에 질감·반사를 넣어 이 렌더러에선 장면 하나가 0.3초쯤 걸려, 연출 논리와 상관없이 시간만 늘어난다. 실제 폰(GPU)은 이 기준 그대로 */
+const SW=await p.evaluate(()=>{ const g=document.createElement("canvas").getContext("webgl2")||document.createElement("canvas").getContext("webgl"); if(!g) return true; const e=g.getExtension("WEBGL_debug_renderer_info"); return /swiftshader|llvmpipe|software/i.test(e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):g.getParameter(g.RENDERER)); });
+const SLOW=SW?2.5:1; console.log("렌더러:",SW?"소프트웨어 — 시간 기준 ×2.5":"GPU");
 const t3=await p.evaluate(async()=>{ const S=await __stageMod.createStage(document.getElementById("stage")); window.__S=S;
   S.setFloor(Game.data.floorStage("crime")); const a={ok:S.ok,kind:S.debug.kind,props:S.debug.props.slice()};
   { const t0=performance.now(); while(!S.debug.frames&&performance.now()-t0<4000) await new Promise(r=>setTimeout(r,50)); }   /* 느린 소프트웨어 GL 에선 층 셰이더 준비(warmFx)가 오래 걸려 첫 프레임이 늦다 */
@@ -98,8 +102,8 @@ ok(t5.ms<=1600*1.2&&t5.hits===t5.dmgSteps,"일반 교환: 1.6초 안, 맞는 단
 ok(t5.steps.length===t5.nSteps&&t5.steps.every((v,i)=>v===i)&&t5.order.every((x,k)=>x[0]!=="h"||t5.order.indexOf("s"+x.slice(1))<k),"일반 교환: 단계마다 onStep(onHit보다 먼저)",t5.order);
 ok(t5.slow.n===t5.nSteps&&t5.slow.minScale===0.25,"맞는 순간 슬로우 0.25",t5.slow);
 ok(t5.fastSlow===0,"빨리 감기면 슬로우 없음",t5.fastSlow);
-ok(t5.fastMs<=700,"빨리 감기: 0.7초 안(목표 0.35초, 동시 실행 부하 여유)",t5);
-ok(t5.skipMs<=450,"finishNow: 100ms 뒤 부르면 곧 끝남(0.45초 안)",t5);
+ok(t5.fastMs<=700*SLOW,"빨리 감기: 0.7초 안(목표 0.35초, 동시 실행 부하 여유)",t5);
+ok(t5.skipMs<=450*SLOW,"finishNow: 100ms 뒤 부르면 곧 끝남(0.45초 안)",t5);
 ok(t5.deadEnemies>=1&&t5.books===t5.deadEnemies,"쓰러진 적마다 책 한 권(skip 교환에선 더 안 떨어짐)",t5);
 ok(t5.deadRings.length>0&&t5.deadRings.every(v=>v===false),"쓰러진 유닛은 발밑 고리도 사라짐",t5.deadRings);
 ok(t5.tier==="SSR","SSR 책장 → SSR 연출",t5);
@@ -244,7 +248,7 @@ for(const [w,h] of [[844,390],[390,844]]){
   ok(bn.peak>8&&bn.after===0,`${w}×${h} burnBook: 진행 중 종이 조각 8장 넘게, 끝나면 0`,bn);
   ok(bn.pos&&bn.pos.x>=0&&bn.pos.x<=(w>h?0.45:1)&&bn.pos.y>=0.05&&bn.pos.y<=0.7,`${w}×${h} burnBook: 사서 앞(가로는 왼쪽 패널 밖)에 보임`,bn.pos);
   if(w>h){
-    ok(bn.fastMs<=900,"burnBook fast: 0.9초 안(목표 0.4초, 동시 실행 부하 여유)",bn);
+    ok(bn.fastMs<=900*SLOW,"burnBook fast: 0.9초 안(목표 0.4초, 동시 실행 부하 여유)",bn);
     ok(bn.skipMs<=300&&bn.maxTotal<=36,"burnBook: finishNow(100ms 뒤) 부르면 0.3초 안에 끝남, 종이 수 상한",bn);
     ok(bn.b.k<=bn.a.k&&bn.b.g<=bn.a.g&&bn.b.t<=bn.a.t&&bn.b.fx<=bn.a.fx,"burnBook 5번 반복해도 지오메트리·텍스처·ticker 안 늘어남",bn);
     ok(bn.lib==="Cheer"||bn.lib==="Idle","burnBook 뒤 사서 cheer",bn.lib);
@@ -364,16 +368,16 @@ ok(ml.race.every(x=>x===null||x==="dragon"),"setUnits 연달아: 나중 호출(B
     const S=await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await (await import("/js/stage/characters.js")).loadCharacters();   /* 사람 모델은 미리(로비에서 받아 둠) — 몬스터 기다림만 잰다 */
     const t=performance.now(); await Promise.race([S.setUnits(Game.battle.state.units, Game.data.GUEST_BY.beccaria),new Promise(r=>setTimeout(r,8000))]);
     return {ms:performance.now()-t, figs:es.map(e=>{ const F=S.figure(e.id); return F?{mon:F.monster||null,ph:F.placeholder}:null; })}; });
-  ok(r.ms<3500&&r.figs.every(f=>f&&!f.mon&&!f.ph),"몬스터 받기가 멈춰도 3.5초 안에 사람 모델로 섬",r); await ctx.close(); }
+  ok(r.ms<3500*SLOW&&r.figs.every(f=>f&&!f.mon&&!f.ph),"몬스터 받기가 멈춰도 3.5초 안에 사람 모델로 섬",r); await ctx.close(); }
 /* 몬스터 파일을 못 받으면 사람 모델로, 전투 연출도 끝까지 */
 { const ctx=await b.newContext({viewport:{width:844,height:390}}), q=await ctx.newPage(); const qe=[]; q.on("pageerror",e=>qe.push(e.message));
   await q.route("**/assets/models/monsters/**",r=>r.fulfill({status:404,body:""}));
   await q.goto(BASE+"tests/stage.html"); await q.waitForFunction(()=>window.__stageMod,null,{timeout:15000});
-  const r=await q.evaluate(async()=>{ Game.battle.leave(); Game.battle.begin("beccaria"); const es=Game.battle.state.units.filter(u=>u.side==="enemy"); es.forEach(e=>e.model="slime_pink");
+  const r=await q.evaluate(async(SLOW)=>{ Game.battle.leave(); Game.battle.begin("beccaria"); const es=Game.battle.state.units.filter(u=>u.side==="enemy"); es.forEach(e=>e.model="slime_pink");
     const S=await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await S.setUnits(Game.battle.state.units, Game.data.GUEST_BY.beccaria);
     const out={figs:es.map(e=>({mon:S.figure(e.id).monster||null,ph:S.figure(e.id).placeholder}))};
-    const t=performance.now(); await Promise.race([S.play({kind:"one",a:{unit:es[0].id},target:Game.battle.state.units[0].id,steps:[{aVal:3,winner:"a",dmg:{unit:Game.battle.state.units[0].id,hp:1,stagger:1}}]},{fast:true}),new Promise(r=>setTimeout(r,5000))]); out.ms=performance.now()-t; return out; });
-  ok(r.figs.every(f=>!f.mon&&!f.ph)&&r.ms<4000,"몬스터 파일 404: 사람 모델로 서고 연출이 끝남",r); await ctx.close(); }
+    const t=performance.now(); await Promise.race([S.play({kind:"one",a:{unit:es[0].id},target:Game.battle.state.units[0].id,steps:[{aVal:3,winner:"a",dmg:{unit:Game.battle.state.units[0].id,hp:1,stagger:1}}]},{fast:true}),new Promise(r=>setTimeout(r,5000*SLOW))]); out.ms=performance.now()-t; return out; },SLOW);
+  ok(r.figs.every(f=>!f.mon&&!f.ph)&&r.ms<4000*SLOW,"몬스터 파일 404: 사람 모델로 서고 연출이 끝남",r); await ctx.close(); }
 /* ---------- 꼭두각시 (코드로 만든 적) ---------- */
 await goStage();
 const pp=await p.evaluate(async()=>{ const o={}; try{
