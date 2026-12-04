@@ -55,7 +55,7 @@ async function scene(gid, setup, phase, fullHand, peek){
   await p.waitForTimeout(500); return p.evaluate(measure);
 }
 let total=0;
-for(const [w,h] of [[844,390],[390,844]]) for(const [pn,setup] of [["1:3",solo],["3:3",party3]]) for(const [ph,full] of [["question",false],["assign",false],["assign-hand8",true],["assign-peek",false],["resolve",false]]){
+for(const [w,h] of [[844,390]]) for(const [pn,setup] of [["1:3",solo],["3:3",party3]]) for(const [ph,full] of [["question",false],["assign",false],["assign-hand8",true],["assign-peek",false],["resolve",false]]){
   if(pn==="1:3"&&ph==="assign-hand8") continue;
   await p.setViewportSize({width:w,height:h});
   const r=await scene("beccaria",setup,ph==="resolve"?"resolve":ph.startsWith("assign")?"assign":"question",full,ph==="assign-peek");
@@ -70,7 +70,7 @@ const measureMenu=`(()=>{ const vis=e=>{ const s=getComputedStyle(e); return s.d
   const hits=[]; for(let i=0;i<boxes.length;i++) for(let j=i+1;j<boxes.length;j++){ const a=boxes[i], b=boxes[j]; const ox=Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x), oy=Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y); if(ox>2&&oy>2) hits.push(a.k+" × "+b.k); }
   const W=innerWidth,H=innerHeight; boxes.forEach(b=>{ if(b.x<-1||b.y<-1||b.x+b.w>W+1||b.y+b.h>H+1) hits.push(b.k+" 화면 밖"); });
   return {n:boxes.length,hits}; })()`;
-for(const [w,h] of [[844,390],[390,844]]){
+for(const [w,h] of [[844,390]]){   /* 2026-12-04 가로 전용(세로는 맞추지 않음) */
   await p.setViewportSize({width:w,height:h});
   await p.goto(BASE); await p.evaluate(()=>{ __studyGame.acq.addBooks(__studyGame.save,"pomodoro",2); __studyGame.giveAllPages(); Game.persist(); }); await p.goto(BASE);
   await p.waitForSelector('#ui[data-screen="floors"]',{timeout:20000});
