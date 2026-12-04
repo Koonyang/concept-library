@@ -1,7 +1,7 @@
 /* 테스트 전부: node tests/run.mjs [이름 일부 ...]
    바뀐 파일에 맞는 것만: node tests/run.mjs --changed [기준, 기본 origin/main] (커밋 안 한 변경 포함), --dry 면 고르기만 하고 안 돌림
    tests/*.test.mjs 와 tests/overlap-check.mjs(겹침 검사, 10화면)를 병렬로 돌리고 요약.
-   환경변수: LIB_ROOT(기본 저장소 맨 위), CHROME_PATH, JOBS(동시 실행 수, 기본 2), TEST_TIMEOUT(초, 기본 900),
+   환경변수: LIB_ROOT(기본 저장소 맨 위), CHROME_PATH, JOBS(동시 실행 수, 기본 3), TEST_TIMEOUT(초, 기본 900),
             NO_OVERLAP=1(겹침 검사 빼기). 로그는 shots/test-logs/<이름>.log, 스크린샷은 shots/ (git 에 안 올림) */
 import { readdirSync, mkdirSync, createWriteStream, existsSync } from "fs";
 import { spawn, execSync } from "child_process";
@@ -48,7 +48,7 @@ if (ci >= 0) { const base = filters[ci + 1] && !filters[ci + 1].startsWith("-") 
 let files = readdirSync(TESTS).filter((f) => f.endsWith(".test.mjs")).sort();
 if (!process.env.NO_OVERLAP && existsSync(join(TESTS, "overlap-check.mjs"))) files.unshift("overlap-check.mjs");   /* 가장 오래 걸리니 먼저 시작 */
 if (filters.length) files = files.filter((f) => filters.some((x) => f.includes(x)));
-const JOBS = Math.max(1, +(process.env.JOBS || 2));   /* 3D(swiftshader) 테스트는 무거워 동시에 많이 돌리면 타이밍 검사가 흔들린다 */
+const JOBS = Math.max(1, +(process.env.JOBS || 3));   /* 3D(swiftshader) 테스트는 무거워 너무 많이 돌리면 타이밍 검사가 흔들린다. 4코어에서 3 = 약 5분20초(2026-12-04), 흔들리면 JOBS=2 */
 const TIMEOUT = 1000 * +(process.env.TEST_TIMEOUT || 900);
 
 function run(f) {

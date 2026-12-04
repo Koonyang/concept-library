@@ -14,7 +14,7 @@ model: haiku
 - 저장소 루트는 `/home/user/concept-library`. 명령은 거기서 돌린다.
 
 ## 자주 받는 일
-- 테스트: `node tests/run.mjs <이름…>` 또는 `node tests/run.mjs --changed`. 전체는 약 7분 걸리니 timeout 을 넉넉히(600000).
+- 테스트: `node tests/run.mjs <이름…>` 또는 `node tests/run.mjs --changed`. 전체는 약 5분 반 걸리니 timeout 을 넉넉히(600000).
 - 검사: `npm run check:content [손님id]`, `npm run check:pages`, 겹침 `node tests/overlap-check.mjs`.
 - 시뮬: `npm run sim`, `npm run sim:hp` (환경변수 `ACC=`, `GUESTS=` 를 지시대로).
 - 스크린샷: `node tools/shot.mjs <장면> --size <land|port|both>` → 만들어진 파일 경로만 보고(그림 판단은 하지 않는다).
