@@ -61,10 +61,12 @@ function nextGuestAfter(guestId){
 }
 
 /* ---------- 층 무대(3D 겉모습) ---------- */
-const FLOOR_STAGE_DEFAULT={mood:"lamp",accent:"#d9a35a",props:["candles","bookpile"]};
+const FLOOR_STAGE_DEFAULT={kind:"archive",accent:"#d9a35a",props:["candles","bookpile"]};
+const MOOD_KIND={lamp:"archive",moon:"clock"};   /* 옛 데이터(mood 만) */
 function floorStage(floorId){
   const f=FLOORS.find(x=>x.id===floorId), st=(f&&f.stage)||{}, D=FLOOR_STAGE_DEFAULT;
-  return {mood:st.mood||D.mood,accent:st.accent||D.accent,props:(Array.isArray(st.props)?st.props:D.props).slice()};
+  const kind=FLOOR_KINDS.includes(st.kind)?st.kind:(!st.kind&&MOOD_KIND[st.mood])||D.kind;
+  return {kind,accent:st.accent||D.accent,props:(Array.isArray(st.props)?st.props:D.props).slice()};
 }
 /* ---------- 문제·빛 읽기 (화면용) ---------- */
 /* 문제 단계일 때만: 지금 문제, 그 문제를 낸 적 유닛 id, 핵심 문제 여부. 아니면 null */
@@ -164,7 +166,7 @@ function setAudio(o){ if("bgm" in o) save.bgmMuted=!o.bgm; if("sfx" in o) save.s
 const Game={
   get save(){ return save; },
   data:{FLOORS,WEAK_POINTS,GUEST_BY,COMBAT_PAGES,PAGE_BY,KEY_PAGES,KEY_BY,EGO_GIFTS,EGO_BY,KEY_QUESTIONS,BOOK_POOLS,COSMETIC_ITEMS,
-    floorStage,DECK_MIN,DECK_MAX,DECK_MAX_COPIES,HAND_MAX,PARTY_MAX,TIER,TIER_ORDER,ATK_TYPES,BOOK_COVER_N,bookCoverIndex,bookCoverSrc},
+    floorStage,FLOOR_KINDS,DECK_MIN,DECK_MAX,DECK_MAX_COPIES,HAND_MAX,PARTY_MAX,TIER,TIER_ORDER,ATK_TYPES,BOOK_COVER_N,bookCoverIndex,bookCoverSrc},
   mastery:gid=>masteryOf(gid),
   guestInfo,
   boss:{shown:gid=>bossShown(save,gid),pending:gid=>bossPending(save,gid),markMerged:gid=>{ save.bossMerged={...(save.bossMerged||{}),[gid]:true}; persist(); },open:gid=>bossOpen(save,gid),of:gid=>bossOf(gid),parts:gid=>bossParts(GUEST_BY[gid]).map(id=>({id,concept:(GUEST_BY[id]||{}).concept,maxed:bookMaxed(save,id)}))},   /* {stars 0~3, due, dueNow} 손님 숙달 별·다시 찾아옴 */

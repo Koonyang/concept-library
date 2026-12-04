@@ -17,14 +17,14 @@ const nFloors=await p.$$eval(".floor-card",e=>e.length);
 ok(nFloors===4,"층 카드 4개",{nFloors});
 await p.click('.floor-card[data-floor="memory"]');
 await p.waitForSelector('#ui[data-screen="guests"]');
-ok(await p.evaluate(()=>window.__app.stage.debug.mood)==="moon","기억의 층 → 달빛 무대");
+ok(await p.evaluate(()=>window.__app.stage.debug.kind)==="clock","기억의 층 → 시계 기록실");
 await p.click('#btn-back');
 await p.waitForSelector('#ui[data-screen="floors"]');
 await p.click('.floor-card[data-floor="crime"]');
 await p.waitForSelector('#ui[data-screen="guests"]');
 const nGuests=await p.$$eval(".guest-card",e=>e.length);
 ok(nGuests===6,"범죄학 층 손님 6명",{nGuests});
-ok(await p.evaluate(()=>window.__app.stage.debug.mood)==="lamp","범죄학 층 → 등불 무대");
+ok(await p.evaluate(()=>window.__app.stage.debug.kind)==="archive","범죄학 층 → 등불 문서고");
 /* 2026-12-02: 손님을 누르면 바로 시작하지 않고 정보 탭(적 무리·문항·내성·보상) → [접대 시작] */
 await p.click('.guest-card[data-guest="beccaria"]'); await p.waitForSelector(".guest-detail");
 { const d=await p.evaluate(()=>{ const t=document.querySelector(".guest-detail"); return {n:Game.guestInfo("beccaria").enemies.length, txt:t.textContent, foes:t.querySelectorAll(".foes li").length, chips:[...t.querySelectorAll(".rchip")].length, battle:document.querySelector('#ui[data-screen="battle"]')!==null, go:document.getElementById("btn-go").textContent}; });

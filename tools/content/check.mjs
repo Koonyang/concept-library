@@ -18,7 +18,7 @@ for (const f of ["assets/data/moon-words.sample.js", "js/core/data.js", "js/core
   vm.runInContext(readFileSync(join(root, f), "utf8"), ctx, { filename: f });
 /* 적 겉모습 model 목록(순수 데이터 ES 모듈). package.json 에 type 이 없어 경고가 나므로 data URL 로 읽는다 */
 const { isMonster } = await import("data:text/javascript;charset=utf-8," + encodeURIComponent(readFileSync(join(root, "js/stage/monsters.js"), "utf8")));
-const D = vm.runInContext(`({FLOORS,WEAK_POINTS,KEY_QUESTIONS,COMBAT_PAGES,KEY_PAGES,BOOK_POOLS,EGO_GIFTS,EGO_GIFT_RULES,GUEST_COMBAT,ENEMY_BODY,MB,acqAudit,checkShort,keyQsOf})`, ctx);
+const D = vm.runInContext(`({FLOORS,FLOOR_KINDS,WEAK_POINTS,KEY_QUESTIONS,COMBAT_PAGES,KEY_PAGES,BOOK_POOLS,EGO_GIFTS,EGO_GIFT_RULES,GUEST_COMBAT,ENEMY_BODY,MB,acqAudit,checkShort,keyQsOf})`, ctx);
 
 /* 허용 값 (js/stage/looks.js, js/stage/props.js 와 맞춘다) */
 const ARCH = ["knight", "scholar", "beast", "puppet", "fixer", "mage"];
@@ -46,7 +46,8 @@ dup(D.WEAK_POINTS.flatMap(g => (g.enemies || []).map(e => e.key)), "적 key");
 for (const f of D.FLOORS) {
   if (!f.name || !f.subject || !f.motto) bad(`층 ${f.id}`, "name·subject·motto 중 빠진 것");
   if (f.stage) {
-    if (!["lamp", "moon"].includes(f.stage.mood)) bad(`층 ${f.id}`, `stage.mood "${f.stage.mood}" (lamp|moon)`);
+    if (f.stage.kind != null && !D.FLOOR_KINDS.includes(f.stage.kind)) bad(`층 ${f.id}`, `stage.kind "${f.stage.kind}" (${D.FLOOR_KINDS.join("|")})`);
+    if (f.stage.kind == null) warn(`층 ${f.id}`, f.stage.mood ? `stage.mood 는 옛 값 → stage.kind 로 바꾸세요` : "stage.kind 없음 → 등불 문서고");
     (f.stage.props || []).forEach(p => PROP_KIT.includes(p) || bad(`층 ${f.id}`, `stage.props 모르는 소품 "${p}"`));
   } else warn(`층 ${f.id}`, "stage 없음 → 기본 무대");
 }
