@@ -18,7 +18,7 @@ export function renderMoon(root, stage, nav, o = {}) {
   const resume = () => { if (!runFrom) runFrom = performance.now(); };
   const stop = () => { cancelAnimationFrame(raf); raf = 0; clearTimeout(advT); pause(); };
 
-  function head(sub) { return `<header class="lobby-head"><div><h1>달의 계시</h1><p>${sub}</p></div></header>`; }
+  function head(sub) { return `<header class="lobby-head"><div><h1>달의 계시</h1>${sub ? `<p>${sub}</p>` : ""}</div></header>`; }
 
   /* 편린이 있으면 시작·결과 카드에 들어가는 버튼 */
   const shardBtn = () => { const n = M.shards().length; return n ? `<button type="button" id="moon-shards" class="shard-btn">서고의 편린 <b class="num">${n}</b></button>` : ""; };
@@ -26,9 +26,8 @@ export function renderMoon(root, stage, nav, o = {}) {
 
   function intro() {
     const n = M.todaysWords().length, sample = M.isSample();
-    root.innerHTML = head("하루 한 번, 오늘의 영단어") + `<div class="moon-card moon-intro">
-      <p class="big num">${n}<small> 단어</small></p><p>단어당 ${SEC_PER_WORD}초, 모두 ${Math.round(n * SEC_PER_WORD)}초. 단어 → 뜻, 뜻 → 단어가 섞여 나와.</p>
-      <p class="muted">끝내면 오늘 첫 접대에서 기프트가 더 잘 떨어져.${sample ? " (지금은 예시 단어)" : ""}</p>
+    root.innerHTML = head("") + `<div class="moon-card moon-intro">
+      <p class="big num">${n}<small> 단어</small></p>      ${sample ? `<p class="muted">예시 단어</p>` : ""}
       <div class="acts">${shardBtn()}<button type="button" id="moon-start" class="primary">시작</button></div></div>`;
     root.querySelector("#moon-start").addEventListener("click", () => { sfx.tap(); start("reveal"); }); bindShardBtn();
     chrome(true);   /* innerHTML 을 바꾼 뒤에 서랍·설정을 붙인다 */
@@ -88,8 +87,7 @@ export function renderMoon(root, stage, nav, o = {}) {
     root.innerHTML = head("오늘의 계시를 마쳤어") + `<div id="moon-result" class="moon-card">
       <div class="scores"><div><span>계시</span><b class="num">${m.reveal}${last.total ? `<small>/${last.total}</small>` : ""}</b></div><div><span>재현시</span><b class="num">${m.replay}${last.replayTotal ? `<small>/${last.replayTotal}</small>` : ""}</b></div></div>
       <p>${b.active ? `오늘 첫 접대에서 기프트가 떨어질 확률이 <b>최대 +${Math.round(40 * b.ratio)}%p</b> 올라.` : m.used ? "오늘의 보너스는 이미 첫 접대에 썼어." : "보너스는 내일 오전 6시에 다시."}</p>
-      ${fresh ? `<p>오늘 못 맞힌 단어 <b class="num">${fresh}</b>개가 <b>서고의 편린</b>이 됐어. 정화하기 전까진 계시에 안 나와.</p>` : ""}
-      <p class="muted">내일 오전 6시에 새 단어가 열려.</p>${M.shards().length ? `<div class="acts">${shardBtn()}</div>` : ""}</div>`;
+      ${fresh ? `<p>오늘 못 맞힌 단어 <b class="num">${fresh}</b>개가 <b>서고의 편린</b>이 됐어.</p>` : ""}${M.shards().length ? `<div class="acts">${shardBtn()}</div>` : ""}</div>`;
     bindShardBtn(); chrome(true);
   }
 
@@ -100,8 +98,7 @@ export function renderMoon(root, stage, nav, o = {}) {
     const list = M.shards(); picked = new Set([...picked].filter(k => list.some(w => M.keyOf(w) === k)));
     if (!list.length) { back(); return; }
     root.innerHTML = head("서고의 편린") + `<div class="shard-view">
-      <p class="shard-hint">오늘 끝내 맞히지 못한 단어들. 천천히 보고, 외웠다고 자신 있는 단어를 눌러 골라 줘.</p>
-      <div class="shard-list" role="list">${list.map(w => { const k = M.keyOf(w); return `<button type="button" class="shard${picked.has(k) ? " sel" : ""}" data-k="${esc(k)}" aria-pressed="${picked.has(k)}" role="listitem">
+            <div class="shard-list" role="list">${list.map(w => { const k = M.keyOf(w); return `<button type="button" class="shard${picked.has(k) ? " sel" : ""}" data-k="${esc(k)}" aria-pressed="${picked.has(k)}" role="listitem">
         <b class="en">${esc(w.w)}</b><span class="pos">${esc(POS[w.pos] || w.pos || "")}</span><span class="ko">${esc(w.m)}</span></button>`; }).join("")}</div></div>
       <div class="shard-bar"><button type="button" id="shard-back">돌아가기</button><button type="button" id="shard-all">${picked.size === list.length ? "선택 풀기" : "전부 고르기"}</button>
         <span class="cnt"><b class="num" id="shard-n">${picked.size}</b>/${list.length} 골랐어</span><button type="button" id="shard-purify" class="primary"${picked.size ? "" : " disabled"}>정화</button></div>`;
@@ -119,7 +116,7 @@ export function renderMoon(root, stage, nav, o = {}) {
   function purified() {
     stop(); const st = M.state, ok = st.purified || [], kept = st.kept || []; picked = new Set(kept.map(M.keyOf));
     root.innerHTML = head("정화") + `<div id="moon-purified" class="moon-card"><p class="big num">${ok.length}<small>/${ok.length + kept.length}</small></p>
-      <p>${ok.length ? `맞힌 <b class="num">${ok.length}</b>개는 편린에서 빠져 다시 계시에 나올 수 있어.` : "이번엔 정화된 단어가 없어."}${kept.length ? ` 남은 <b class="num">${kept.length}</b>개는 그대로 편린에 있어.` : ""}</p>
+      <p>${ok.length ? `맞힌 <b class="num">${ok.length}</b>개는 편린에서 빠졌어.` : "이번엔 정화된 단어가 없어."}${kept.length ? ` 남은 <b class="num">${kept.length}</b>개는 그대로 편린에 있어.` : ""}</p>
       ${ok.length ? `<p class="muted">${ok.map(w => esc(w.w)).join(" · ")}</p>` : ""}
       <div class="acts">${M.shards().length ? `<button type="button" id="moon-shards" class="shard-btn">편린으로</button>` : ""}<button type="button" id="moon-done" class="primary">돌아가기</button></div></div>`;
     bindShardBtn(); root.querySelector("#moon-done").addEventListener("click", () => { sfx.tap(); back(); });

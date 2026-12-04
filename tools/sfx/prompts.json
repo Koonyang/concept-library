@@ -41,5 +41,12 @@
   "book": {
     "seconds": 1.6,
     "text": "many book pages fluttering quickly in a gust, then a hardcover book softly closing, airy library room tone, no music"
+  },
+  "drawer": {
+    "seconds": 0.7,
+    "text": "a wooden library card catalog drawer sliding open, short low rough wooden grinding scrape, grrk, close microphone, dry, no music",
+    "lowpass": 5000,
+    "highpass": 120,
+    "peak": -8
   }
 }

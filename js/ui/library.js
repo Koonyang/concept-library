@@ -14,6 +14,8 @@ const SORTS = [["cost", "비용"], ["emotion", "감정"], ["got", "획득"], ["r
 let openDrawer = null, sortBy = { key: "cost", dir: 1 };
 let newShown = new Set();   /* 이번에 덱 탭에 들어올 때 NEW 였던 책장(탭을 떠날 때까지 도장 유지) */
 let bookSel = null;
+/* 탭 바꾸기(2026-12-05 큐 양): 띡 바뀌지 않고 밑의 알약이 미끄러져 가고 내용이 그쪽에서 밀려 들어온다. 소리는 서랍 여는 소리 */
+let slideFrom = null;
 
 export function renderLibrary(root, stage, nav, tab, pick) {
   if (pick) bookSel = pick;
@@ -23,14 +25,28 @@ export function renderLibrary(root, stage, nav, tab, pick) {
   root.dataset.screen = "library"; root.style.removeProperty("--accent");
   if (tab === "deck") newShown = new Set(G().deck.newIds());
   const hasNew = G().deck.newIds().length > 0;
-  root.innerHTML = `<header class="lobby-head"><div><h1>도서관</h1><p>책을 태워 책장을 얻고, 덱과 사서를 꾸며</p></div></header>
-    <div class="lib-tabs" role="tablist">${TABS.map(([k, l]) => `<button type="button" role="tab" class="lib-tab${k === tab ? " on" : ""}${k === "deck" && hasNew ? " has-new" : ""}" data-tab="${k}" aria-selected="${k === tab}">${l}</button>`).join("")}</div>
+  root.innerHTML = `<header class="lobby-head"><div><h1>도서관</h1></div></header>
+    <div class="lib-tabs" role="tablist"><span class="lib-pill" aria-hidden="true"></span>${TABS.map(([k, l]) => `<button type="button" role="tab" class="lib-tab${k === tab ? " on" : ""}${k === "deck" && hasNew ? " has-new" : ""}" data-tab="${k}" aria-selected="${k === tab}">${l}</button>`).join("")}</div>
     <section class="lib-pane" data-tab="${tab}"></section>`;
-  root.querySelector(".lib-tabs").addEventListener("click", e => { const b = e.target.closest(".lib-tab"); if (b && b.dataset.tab !== tab) { sfx.tap(); nav.library(b.dataset.tab); } });
+  root.querySelector(".lib-tabs").addEventListener("click", e => { const b = e.target.closest(".lib-tab"); if (b && b.dataset.tab !== tab) { slideFrom = tab; sfx.drawer(); nav.library(b.dataset.tab, undefined, { quiet: true }); } });
+  slideTabs(root, tab, slideFrom); slideFrom = null;
   const pane = root.querySelector(".lib-pane");
   const libId = () => G().save.activeLibrarianId || "kyu";
   if (stage.showLibrarian) stage.showLibrarian(libId()).catch(() => {});
   ({ books: paneBooks, deck: paneDeck, libs: paneLibs, gifts: paneGifts })[tab](pane, { stage, nav, root, libId });
+}
+
+/* 알약을 지금 탭 밑으로(from 이 있으면 그 탭 자리에서 미끄러져 옴), 내용은 탭 순서 방향에서 밀려 들어옴 */
+function slideTabs(root, tab, from) {
+  const bar = root.querySelector(".lib-tabs"), pill = bar && bar.querySelector(".lib-pill"); if (!pill) return;
+  const at = k => { const b = bar.querySelector(`.lib-tab[data-tab="${k}"]`); return b ? [b.offsetLeft, b.offsetWidth] : null; };
+  const place = ([x, w]) => { pill.style.transform = `translateX(${x}px)`; pill.style.width = w + "px"; };
+  const to = at(tab); if (!to) return;
+  const f = from && from !== tab ? at(from) : null;
+  if (!f) { place(to); return; }
+  pill.classList.add("still"); place(f); void pill.offsetWidth; pill.classList.remove("still"); place(to);
+  const i = TABS.findIndex(t => t[0] === tab), j = TABS.findIndex(t => t[0] === from), pane = root.querySelector(".lib-pane");
+  if (pane) pane.classList.add(i > j ? "slide-from-r" : "slide-from-l");
 }
 
 /* 다시 그려도 스크롤이 튀지 않게: 스크롤 상자들의 위치를 기억했다 되돌린다 */
@@ -43,7 +59,7 @@ function keepScroll(pane, fn) {
 /* ---------- 책 ---------- */
 function paneBooks(pane, ctx) {
   const B = G().books, D = G().data, held = B.held();
-  if (!held.length) { pane.innerHTML = `<p class="empty">아직 책이 없어. 손님을 접대해서 책으로 만들면 여기에 쌓여.</p>`; return; }
+  if (!held.length) { pane.innerHTML = `<p class="empty">아직 책이 없어</p>`; return; }
   if (!bookSel || !held.some(g => g.id === bookSel)) bookSel = held[0].id;
   const g = D.GUEST_BY[bookSel], n = B.shown(g.id), pool = B.pool(g.id);
   const nameOf = e => e.k === "page" ? (D.PAGE_BY[e.id] || {}).name : (D.KEY_BY[e.id] || {}).name;
@@ -63,7 +79,7 @@ function paneBooks(pane, ctx) {
     burning = true; sfx.book();
     /* 연출: 책이 떠올라 종이로 흩날리며 사라짐(3D 무대). 화면을 누르면 바로 결과로 */
     if (ctx.stage.burnBook) {
-      const skip = document.createElement("div"); skip.id = "burn-skip"; skip.innerHTML = `<span class="hint">탭: 건너뛰기</span>`;
+      const skip = document.createElement("div"); skip.id = "burn-skip"; skip.innerHTML = "";
       skip.addEventListener("pointerdown", () => ctx.stage.finishNow && ctx.stage.finishNow());
       ctx.root.appendChild(skip);
       const cover = new URL(D.bookCoverSrc(g), document.baseURI).href;
@@ -138,7 +154,7 @@ function paneLibs(pane, ctx) {
       ${next != null ? `<div class="lib-card locked"><b>다음 사서</b><span class="num">장서복 ${have}/${next}</span></div>` : ""}</div>
     <div class="lib-actions"><label class="lib-name"><span>이름</span><input id="lib-name" type="text" maxlength="12" enterkeyhint="done" autocomplete="off" value="${esc((list.find(l => l.id === cur) || {}).name || "")}"></label><button type="button" id="btn-party" aria-pressed="${party.includes(cur)}">${party.includes(cur) ? "접대 명단에서 빼기" : "접대에 데려가기"}</button><span class="note" id="party-note"></span></div>
     <div class="key-list" data-scroll="keys">${D.KEY_PAGES.map(k => { const own = (s.unlockedKeyIds || []).includes(k.id), on = key && key.id === k.id;
-      return `<button type="button" class="key-card r-${k.rarity || "N"}${on ? " on" : ""}${own ? "" : " locked"}" data-key="${k.id}"${own ? "" : " disabled"}>${on ? `<em class="badge">착용</em>` : ""}<b>${esc(own ? k.name : "???")}</b><span>${esc(own ? k.text : "책을 소각하면 얻을 수 있어")}</span></button>`; }).join("")}</div></div>`;
+      return `<button type="button" class="key-card r-${k.rarity || "N"}${on ? " on" : ""}${own ? "" : " locked"}" data-key="${k.id}"${own ? "" : " disabled"}>${on ? `<em class="badge">착용</em>` : ""}<b>${esc(own ? k.name : "???")}</b><span>${esc(own ? k.text : "미획득")}</span></button>`; }).join("")}</div></div>`;
   const redraw = () => keepScroll(pane, () => paneLibs(pane, ctx));
   pane.querySelector(".lib-row").addEventListener("click", e => { const c = e.target.closest(".lib-card[data-lib]"); if (!c) return; if (L.pick(c.dataset.lib)) { sfx.tap(); if (ctx.stage.showLibrarian) ctx.stage.showLibrarian(c.dataset.lib).catch(() => {}); } redraw(); });
   const nameIn = pane.querySelector("#lib-name");   /* 이름은 그 자리에서 바로 바꿈(엔터·다른 곳 누르면 저장, 팝업 없음) */

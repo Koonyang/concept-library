@@ -14,8 +14,9 @@ const stage = await createStage(document.getElementById("stage"));
 let battle = null, floorId = null, shownFloor = null, sub = null;   /* sub: 계시처럼 타이머가 있는 화면의 {unmount} */
 
 /* ---------- 소리 ---------- */
-const BGM = { lobby: "assets/audio/bgm.mp3", battle: "assets/audio/bgm-reception.mp3" };
+const BGM = { lobby: "assets/audio/bgm.mp3", battle: "assets/audio/bgm-reception.mp3", boss: "assets/audio/bgm-boss.mp3" };   /* boss: 보스전(손님 boss 칸, 2026-12-05 큐 양) */
 let bgmWant = "lobby";
+const bgmOf = g => (g && g.boss ? "boss" : "battle");
 const bgmOn = () => G.save.bgmMuted === false;            /* 기본 꺼짐 */
 /* 곡을 바꿀 때 페이드 아웃 → 페이드 인(bgm.js) */
 function playBgm(kind) { bgmWant = kind || bgmWant; if (!bgmOn()) { bgm.stop(); return; } bgm.play(BGM[bgmWant]); }
@@ -49,16 +50,15 @@ function paintSettings(open) {
     <button type="button" data-k="land" aria-pressed="${landOn()}">가로 고정 ${landOn() ? "켜짐" : "꺼짐"}</button>
     <button type="button" data-k="tx">저장 옮기기</button>
     <button type="button" data-k="log">플레이 기록</button>`;
-  const tx = `<p class="tx-note">저장을 다른 브라우저·앱으로 옮겨. 홈 화면 앱은 브라우저와 저장이 따로야.</p>
-    <button type="button" data-k="tx-copy">① 이 저장 복사하기</button>
-    ${txOut ? `<p class="tx-note">내 저장 코드(전체 복사해서 옮겨 붙이기)</p><textarea id="tx-out" readonly rows="2" spellcheck="false">${escH(txOut)}</textarea>` : ""}
+  const tx = `<button type="button" data-k="tx-copy">① 이 저장 복사하기</button>
+    ${txOut ? `<p class="tx-note">내 저장 코드</p><textarea id="tx-out" readonly rows="2" spellcheck="false">${escH(txOut)}</textarea>` : ""}
     <textarea id="tx-in" rows="2" spellcheck="false" placeholder="② 옮겨 올 저장 코드를 여기에 붙여넣기">${escH(txIn)}</textarea>
     <button type="button" data-k="tx-import">${txReady ? `정복 ${txReady.conquered}명 저장으로 덮어써. 한 번 더 누르면 적용` : "가져오기"}</button>
     ${txMsg ? `<p class="tx-msg">${escH(txMsg)}</p>` : ""}
     <button type="button" data-k="tx-back">← 설정</button>`;
   /* 플레이 기록(2026-12-02): 접대 기록을 복사해 Claude 에게 붙여넣으면 밸런스를 실제 플레이로 본다 */
   const nLog = (G.playLog ? G.playLog() : []).length;
-  const lg = `<p class="tx-note">접대 ${nLog}판을 기록해 뒀어(최근 300판). 복사해서 Claude에게 붙여넣으면 밸런스를 맞출 때 써.</p>
+  const lg = `<p class="tx-note">기록 ${nLog}판</p>
     <button type="button" data-k="log-copy">기록 복사하기</button>
     ${txOut && setMode === "log" ? `<textarea id="tx-out" readonly rows="2" spellcheck="false">${escH(txOut)}</textarea>` : ""}
     ${txMsg ? `<p class="tx-msg">${escH(txMsg)}</p>` : ""}
@@ -74,11 +74,11 @@ setBtn.addEventListener("click", async e => {
   if (k === "tx") { setMode = "tx"; txMsg = ""; txOut = ""; txReady = null; sfx.tap(); paintSettings(true); return; }
   if (k === "log") { setMode = "log"; txMsg = ""; txOut = ""; sfx.tap(); paintSettings(true); return; }
   if (k === "log-copy") { sfx.tap(); txOut = G.exportPlayLog();
-    try { await navigator.clipboard.writeText(txOut); txMsg = "복사했어. Claude에게 그대로 붙여넣어 줘"; } catch (er) { txMsg = "자동 복사가 안 돼. 아래 칸을 길게 눌러 전체 선택 → 복사해 줘"; }
+    try { await navigator.clipboard.writeText(txOut); txMsg = "복사했어"; } catch (er) { txMsg = "자동 복사가 안 돼. 아래 칸을 길게 눌러 전체 선택 → 복사해 줘"; }
     paintSettings(true); return; }
   if (k === "tx-back") { txOut = ""; setMode = "main"; sfx.tap(); paintSettings(true); return; }
   if (k === "tx-copy") { sfx.tap(); txOut = await G.exportSave();
-    try { await navigator.clipboard.writeText(txOut); txMsg = "복사했어. 옮길 곳의 ② 칸에 붙여넣어 줘"; } catch (er) { txMsg = "자동 복사가 안 돼. 아래 칸을 길게 눌러 전체 선택 → 복사해 줘"; }
+    try { await navigator.clipboard.writeText(txOut); txMsg = "복사했어"; } catch (er) { txMsg = "자동 복사가 안 돼. 아래 칸을 길게 눌러 전체 선택 → 복사해 줘"; }
     paintSettings(true); return; }
   if (k === "tx-import") { sfx.tap();
     if (!txReady) { const r = await G.importSave(txIn, false); if (r.ok) { txReady = r.info; txMsg = ""; } else { txReady = null; txMsg = r.why; } paintSettings(true); return; }
@@ -104,11 +104,11 @@ const nav = {
   floors() { leaveBattle(); stage.setUnits([], null); renderFloors(root, nav); chrome("floors"); playBgm("lobby"); if (floorId) showFloor(floorId); },
   preview(id) { showFloor(id); },
   floor(id) { floorId = id; try { localStorage.setItem("concept-library-floor", id); } catch (e) {} sfx.tap(); showFloor(id); renderGuests(root, id, nav, undefined, stage); chrome("floors"); },
-  library(tab, pick) { leaveBattle(); sfx.tap(); if (floorId) showFloor(floorId); renderLibrary(root, stage, nav, tab, pick); chrome("library"); playBgm("lobby"); },   /* pick: 책 탭에서 미리 고를 손님 id */
+  library(tab, pick, o) { leaveBattle(); if (!(o && o.quiet)) sfx.tap(); if (floorId) showFloor(floorId); renderLibrary(root, stage, nav, tab, pick); chrome("library"); playBgm("lobby"); },   /* pick: 책 탭에서 미리 고를 손님 id */
   moon() { leaveBattle(); sfx.tap(); stage.setUnits([], null); shownFloor = null; stage.setFloor({ kind: "observatory", accent: "#a99be0", props: ["orb", "bookpile"] });
     sub = renderMoon(root, stage, nav, { chrome: on => { const n = root.querySelector("#nav"); if (on && !n) chrome("moon"); if (!on) { n && n.remove(); setBtn.remove(); } } }); playBgm("lobby"); },
   async battle(gid) {
-    leaveBattle(); sfx.tap(); const g = G.data.GUEST_BY[gid]; floorId = g.floorId; showFloor(floorId); playBgm("battle");
+    leaveBattle(); sfx.tap(); const g = G.data.GUEST_BY[gid]; floorId = g.floorId; showFloor(floorId); playBgm(bgmOf(g));
     root.innerHTML = "";
     battle = await mountBattle(root, stage, gid, { onEnd: r => { battle && battle.unmount(); battle = null; renderResult(root, r, nav); playBgm("lobby"); } });
   },
@@ -119,7 +119,7 @@ floorId = G.data.FLOORS.some(f => f.id === saved) ? saved : G.data.FLOORS[0].id;
 showFloor(floorId);
 nav.home();
 document.addEventListener("pointerdown", () => playBgm(), { once: true });
-window.__app = { stage, nav };
+window.__app = { stage, nav, bgmOf: gid => BGM[bgmOf(G.data.GUEST_BY[gid])] };
 
 /* ---------- 화면 진단(?diag, 2026-11-27): 크롬 가로 화면 왼쪽 흰 띠(카메라 구멍) 원인 찾기용. 평소엔 아무것도 안 함 ---------- */
 if (new URLSearchParams(location.search).has("diag")) {

@@ -176,6 +176,11 @@ const GUEST_COMBAT={
       {name:"멈춰 선 작업장",dice:[{type:"방어",min:3,max:6},{type:"참격",min:2,max:4}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."},
       {name:"굳게 닫힌 철문",dice:[{type:"관통",min:2,max:5},{type:"회피",min:3,max:5}],fx:[{on:"use",give:"bind",n:1}],text:"[사용 시] 다음 막 속박 1."}],
     big:{name:"쟁의와 폐쇄의 대치",dice:[{type:"타격",min:7,max:11},{type:"관통",min:3,max:6}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."}},
+  "residence-intrusion":{names:["평온을 깨는 불청객","문고리를 당기는 손","버티는 투숙객"],bigName:"평온을 무너뜨린 침입",atk:"관통",alt:"타격",
+    pages:[{name:"평온을 깨는 불청객",dice:[{type:"관통",min:2,max:5}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."},
+      {name:"문고리를 당기는 손",dice:[{type:"관통",min:2,max:4},{type:"회피",min:3,max:5}],fx:[{on:"use",give:"haste",n:1,to:"self"}],text:"[사용 시] 다음 막 신속 1."},
+      {name:"버티는 투숙객",dice:[{type:"방어",min:3,max:6},{type:"타격",min:2,max:4}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."}],
+    big:{name:"평온을 무너뜨린 침입",dice:[{type:"관통",min:7,max:11},{type:"타격",min:3,max:6}],fx:[{on:"hit",give:"bleed",n:2}],text:"[적중] 출혈 2."}},
   "business-boss":{names:["보호가치의 군주","위계와 위력의 쌍두","쟁의의 철문"],bigName:"업무방해죄의 대심판",atk:"관통",alt:"타격",
     pages:[{name:"보호가치를 묻는 왕관",dice:[{type:"참격",min:2,max:5}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."},
       {name:"속임과 압박의 두 얼굴",dice:[{type:"방어",min:3,max:6},{type:"타격",min:2,max:5}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."},
@@ -330,6 +335,11 @@ const KEY_QUESTIONS={
       options:["서면 신고 의무를 지키지 않은 쟁의는 과태료와 별개로 업무방해죄도 당연히 성립한다","찬반투표를 위한 작업 중단은 업무방해죄가 성립한다","구조조정에 반대하는 목적의 쟁의는 업무방해죄가 성립한다","현재 판례는 쟁의행위를 구성요건에는 해당하지만 위법성이 조각된다고 본다"],correctIndex:2},
     {id:"business-dispute-k1",type:"short",hard:true,prompt:"쟁의에 대항한 적법한 직장폐쇄 뒤, 퇴거 요청에 불응하면 (    )죄, 침입하면 주거침입죄가 성립한다.",
       answer:"퇴거불응",accept:["퇴거불응죄","퇴거 불응","퇴거 불응죄"]}
+  ],
+  "residence-intrusion":[
+    {id:"residence-intrusion-k0",type:"mc",hard:true,prompt:"다음 중 판례상 주거(건조물)침입죄가 성립하는 것은?",
+      options:["도청장치를 설치하려고 손님인 척 들어간 경우","무인 편의점에 절도 목적으로 들어간 경우","매우 거대한 골리앗 크레인에 올라가 점거·농성한 경우","계약이 해제된 뒤 매수인이 잠가 둔 건물에 매도인이 들어간 경우"],correctIndex:2},
+    {id:"residence-intrusion-k1",type:"short",hard:true,prompt:"주거침입죄의 보호법익은 주거권이 아니라 주거의 사실상 (    )이다.",answer:"평온",accept:["평온함"]}
   ],
   "business-boss":[
     {id:"business-boss-k0",type:"mc",hard:true,prompt:"업무방해죄가 성립하는 것끼리 묶은 것은? ① 대여 계약이 만료된 자영업을 방해 ② 우리나라 공무를 위계로 방해 ③ 구조조정에 반대하는 목적의 쟁의 ④ 찬반투표를 위한 작업 중단",

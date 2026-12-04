@@ -28,7 +28,7 @@ function bossCard(g, ready, fresh) {
    층 카드는 책갈피 메뉴의 [접대]를 눌러야 나온다 ---------- */
 export function renderHome(root) {
   root.dataset.screen = "home"; root.style.removeProperty("--accent");
-  root.innerHTML = `<header class="lobby-head"><h1>개념의 서고</h1><p>메뉴에서 접대를 골라 줘</p></header>`;
+  root.innerHTML = `<header class="lobby-head"><h1>개념의 서고</h1></header>`;
 }
 
 /* ---------- 층 고르기 ---------- */
@@ -37,7 +37,7 @@ export function renderFloors(root, nav) {
   root.dataset.screen = "floors"; root.style.removeProperty("--accent");
   const ready = G().deck.ready();
   root.innerHTML = `
-    <header class="lobby-head"><h1>개념의 서고</h1><p>오늘 접대할 층을 골라 줘</p></header>
+    <header class="lobby-head"><h1>개념의 서고</h1></header>
     ${ready ? "" : `<p class="notice">책장이 ${D.DECK_MIN}장 이상 있어야 접대할 수 있어</p>`}
     <div class="floor-row">${D.FLOORS.map(f => { const gs = guestsOf(f.id), n = gs.filter(done).length, st = D.floorStage(f.id);
       return `<button type="button" class="floor-card" data-floor="${f.id}" style="--fa:${st.accent}">
@@ -94,12 +94,12 @@ export function renderGuests(root, floorId, nav, openId, stage) {
             <p class="sub">${esc(g.subject)}${I.sourceNote ? " · " + esc(I.sourceNote) : ""}</p>
             <p class="chips"><span>문항 <b class="num">${I.questions}</b></span><span>핵심 <b class="num">${I.keyQuestions}</b></span><span>적 <b class="num">${I.enemies.length}</b>명</span>${isBoss ? `<span class="bossflag">보스</span>` : ""}${isDone ? `<span>책이 됨</span>` : ""}</p></div></div>
         <div class="gd-scroll">
-          <section><h3>내성 <small>체력 피해 배율 · 흐트러지면 모두 치명</small></h3><div class="rrow">${Object.entries(I.resist.hp).map(([t, k]) => rchip(t, k)).join("")}</div></section>
+          <section><h3>내성</h3><div class="rrow">${Object.entries(I.resist.hp).map(([t, k]) => rchip(t, k)).join("")}</div></section>
           <section><h3>적 무리</h3><ul class="foes">${I.enemies.map(e => `<li${e.leader ? ' class="lead"' : ""}><b>${esc(e.name)}</b>${e.leader ? `<em>우두머리</em>` : ""}<span>${esc(e.topic || "")} · ${e.questions}문항</span></li>`).join("")}</ul>${I.big ? `<p class="mini">큰 공격 ★ 「${esc(I.big)}」</p>` : ""}</section>
-          ${isBoss ? `<section class="drawer"><h3>합쳐진 책 <small>${open ? "이전 손님도 다시 접대할 수 있어" : "모두 모으면 보스가 열려"}</small></h3>
+          ${isBoss ? `<section class="drawer"><h3>합쳐진 책</h3>
             ${parts.map(p => { const pg = guestById(p.id), pm = masteryOf(p.id);
               return `<button type="button" class="drawer-row${p.maxed ? " maxed" : ""}" data-part="${p.id}"><img src="${coverUrl(pg)}" alt="" width="22" height="28"><span class="nm">${esc(pg.concept)}${pm.stars ? ` <span class="stars">${starsTxt(pm.stars)}</span>` : ""}</span><span class="st">${p.maxed ? "책 완성" : gotDots(p.id).replace(/ · $/, "")}</span></button>`; }).join("")}</section>` : ""}
-          <section><h3>보상 <small>책을 소각하면 이 중 하나</small></h3><p class="pool-tx">${poolTx || "—"}</p>${I.gifts ? `<p class="mini">에고 기프트 ${I.gifts}종이 나올 수 있어</p>` : isBoss ? `<p class="mini">하위 손님들의 에고 기프트가 각자 원래 확률로 나와</p>` : ""}</section>
+          <section><h3>보상</h3><p class="pool-tx">${poolTx || "—"}</p>${I.gifts ? `<p class="mini">에고 기프트 ${I.gifts}종이 나올 수 있어</p>` : isBoss ? `<p class="mini">하위 손님들의 에고 기프트</p>` : ""}</section>
           <p class="expl">${esc(I.explanation)}</p>
         </div>
         <div class="gd-acts"><button type="button" id="btn-deck">덱 편성</button>
@@ -116,7 +116,7 @@ export function renderGuests(root, floorId, nav, openId, stage) {
   if (pend && !view) mergeScene(pend); else draw();
   async function mergeScene(boss) {
     const abs = g => new URL(coverUrl(g), document.baseURI).href;
-    root.innerHTML = `${head("층으로")}<div id="merge-skip"><span class="hint">탭: 건너뛰기</span></div>`;
+    root.innerHTML = `${head("층으로")}<div id="merge-skip"></div>`;
     root.querySelector("#btn-back").addEventListener("click", () => nav.floors());
     root.querySelector("#merge-skip").addEventListener("pointerdown", () => stage && stage.finishNow && stage.finishNow());
     if (stage && stage.mergeBooks) { sfx.book && sfx.book(); try { await stage.mergeBooks({ covers: G().boss.parts(boss.id).map(p => abs(guestById(p.id))), boss: abs(boss) }); } catch (e) { console.warn("[guests] 합쳐짐 연출 오류", e); } }
@@ -135,10 +135,10 @@ export function renderResult(root, r, nav) {
   const body = r.won
     ? `<img class="cover big" src="${coverUrl(g)}" alt="${esc(g.concept)} 책 표지" width="120" height="152">
        <div class="txt"><p class="eyebrow">${r.isRecall ? "회상 완료" : "접대 완료"}</p><h1>${esc(g.concept)}</h1>
-       <p>${r.isRecall ? "다시 한 번 손님을 책으로 돌려보냈어." : "손님이 서고의 책이 됐어. 도서관에서 소각하면 이 손님의 책장이 나와."}</p>
+       <p>${r.isRecall ? "다시 한 번 손님을 책으로 돌려보냈어." : "손님이 서고의 책이 됐어."}</p>
        <ul class="gains"><li><b>책</b> · ${esc(g.concept)} ×${r.bookGain} <small>보유 ${r.books}권</small></li>${r.mastery && r.mastery.after > r.mastery.before ? `<li class="mastery"><b>숙달</b> · <span class="stars">${starsTxt(r.mastery.after)}</span> <small>${r.mastery.after >= 3 ? "완전히 익혔어" : "다음엔 며칠 뒤 다시 찾아와"}</small></li>` : ""}${gifts || `<li class="muted">이번엔 기프트가 떨어지지 않았어</li>`}</ul>
        <p class="score num">정답 ${r.correct}/${r.total}</p></div>`
-    : `<div class="txt"><p class="eyebrow bad">접대 실패</p><h1>접대가 꺾였어</h1><p>괜찮아. 해설을 다시 읽고 책장을 바꿔서 또 해 보자. 모은 책과 장서는 그대로야.</p>
+    : `<div class="txt"><p class="eyebrow bad">접대 실패</p><h1>접대가 꺾였어</h1>
        <p class="expl">${esc(r.explanation)}</p><p class="score num">정답 ${r.correct}/${r.total}</p></div>`;
   const next = G().battle.nextGuest(r.guestId);
   root.innerHTML = `<div id="result" class="${r.won ? "won" : "lost"}"><div class="rcard">${body}

@@ -31,7 +31,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
     <div id="hand" hidden><div class="info"></div><div class="cards"></div></div>
     <button id="btn-open" type="button" hidden>개막</button>
     <button id="btn-orb" type="button" hidden aria-label="전황 보기(누르고 있기)" title="누르고 있으면 이번 막 진행 순서"><i></i><span>전황</span></button>
-    <div id="skip-layer"><span class="hint">탭: 빨리 · 길게: 건너뛰기</span></div>`;
+    <div id="skip-layer"></div>`;
   const $ = s => root.querySelector(s);
   const el = { bars: $("#hud-bars"), arrows: $("#target-arrows"), dice: $("#dice-layer"), stack: $("#dice-stack"), orb: $("#btn-orb"), status: $("#status"), learn: $("#learn"), info: $("#enemy-info"), clash: $("#clash-panel"), q: $("#question"), hand: $("#hand"), open: $("#btn-open"), skip: $("#skip-layer") };
   let sel = null, selCard = null, busy = false, alive = true, raf = 0, barSnap = null, msgT = 0;
@@ -241,9 +241,9 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
     const q = G.battle.question();
     G.battle.answer(correct);
     el.learn.classList.remove("on", "open");
-    if (correct) { sfx.correct(); setMsg("정답 · 이번 막 내 주사위가 커져", "good", 3500); }
+    if (correct) { sfx.correct(); setMsg("정답", "good", 2000); }
     else {
-      sfx.wrong(); setMsg("오답 · 이번 막 내 주사위가 작아져", "bad", 3500);
+      sfx.wrong(); setMsg("오답", "bad", 2000);
       if (stage.wrongBonk) stage.wrongBonk().catch(() => {});   /* 사서 머리에 책이 떨어지고 화면이 짧게 흔들림(옛 결정) */
       const ans = q.type === "short" ? q.answer : (q.options || [])[q.correctIndex];
       el.learn.innerHTML = `<b>정답 · ${esc(ans)}${typed ? ` <span style="color:var(--muted);font-weight:400">(내 답 · ${esc(typed)})</span>` : ""}</b><p>${esc(guest.explanation)}</p>`;
@@ -395,7 +395,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
     const uid = chip.dataset.unit, die = chip.dataset.die == null ? null : +chip.dataset.die, u = B().units.find(x => x.id === uid);
     if (u.side === "ally") {
       const d = u.dice[die];
-      if (d.target) { G.battle.target(uid, die, null); setMsg("합을 풀었어 · 다시 끌어다 놓아 줘", "", 1600); }   /* 더미의 내 주사위: 대상만 해제(책장은 그대로) */
+      if (d.target) { G.battle.target(uid, die, null); setMsg("합을 풀었어", "", 1600); }   /* 더미의 내 주사위: 대상만 해제(책장은 그대로) */
       else if (d.card) G.battle.unassign(uid, die);                                                          /* 머리 위 책장 끼운 주사위: 책장 해제 */
       sel = { unit: uid, die }; selCard = null; sfx.tap(); render(); return;
     }
@@ -464,9 +464,9 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
     if (!r.ok) { failMsg(r); return; }
     sfx.tap(); selCard = null;
     const P = G.data.PAGE_BY[cid] || {};
-    if (P.counter) { sel = firstEmptyDie() || sel; setMsg(`반격 · 나를 일방 공격하는 상대에게만 맞서 — ${P.text || ""}`, "", 3200); }   /* 반격 책장은 대상이 없다 */
+    if (P.counter) { sel = firstEmptyDie() || sel; setMsg(`${P.name} · ${P.text || ""}`, "", 2600); }   /* 반격 책장은 대상이 없다 */
     else if (dieOf(sel.unit, sel.die).target) { sel = firstEmptyDie() || sel; if (P.fx || P.power) setMsg(`${P.name} · ${P.text || ""}`, "", 2600); }
-    else setMsg(P.fx || P.power ? `${P.text || ""} · 주사위를 상대에게 끌어다 놓아 줘` : "주사위를 상대 주사위(또는 몸)로 끌어다 놓아 줘", "", 2800);
+    else if (P.fx || P.power) setMsg(`${P.name} · ${P.text || ""}`, "", 2600);
     render();
   });
 
@@ -490,7 +490,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
   }
   async function runOpen() {
     if (busy || B().phase !== "assign") return;
-    if (!G.battle.ready()) { setMsg("대상을 정하지 않은 주사위가 있어 · 상대 주사위로 끌어다 놓아 줘", "bad", 2400); return; }
+    if (!G.battle.ready()) { setMsg("대상을 정하지 않은 주사위가 있어", "bad", 2400); return; }
     const plan = G.battle.plan();
     const R = G.battle.stepBegin(); if (!R) return;
     busy = true; fast = false; skipAll = false; sel = null; selCard = null; el.learn.classList.remove("on"); hideInfo();

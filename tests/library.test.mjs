@@ -92,6 +92,17 @@ await p.click(`.gift-card[data-gift="${gid}"]`); ok(!!(await p.$(`.gift-card[dat
 await p.click(`.gift-card[data-gift="${gid}"]`); ok(!(await p.$(`.gift-card[data-gift="${gid}"].on`)),"기프트 해제");
 for(const [w,h] of [[844,390],[390,844]]){ await p.setViewportSize({width:w,height:h}); for(const t of ["books","deck","libs","gifts"]){ await lib(t); await p.waitForTimeout(250); await p.screenshot({path:join(ROOT,`shots/lib-${t}-${w}.png`)}); } }
 await p.setViewportSize({width:844,height:390});
+/* 탭 바꾸기(2026-12-05): 알약이 새 탭 밑으로 미끄러지고, 내용은 탭 순서 방향에서 밀려 들어옴 + 서랍 소리·보스전 음악 */
+{ await lib("books"); await p.click('.lib-tab[data-tab="libs"]'); await p.waitForSelector('.lib-pane[data-tab="libs"]');
+  const s=await p.evaluate(async()=>{ const pill=document.querySelector(".lib-pill"), on=document.querySelector(".lib-tab.on"), pane=document.querySelector(".lib-pane");
+    const cls=pane.className; await new Promise(r=>setTimeout(r,450)); const pr=pill.getBoundingClientRect(), tr=on.getBoundingClientRect();
+    const head=async u=>(await fetch(u,{method:"HEAD"})).ok;
+    return {cls, dx:Math.abs(pr.left-tr.left), dw:Math.abs(pr.width-tr.width), drawer:await head("assets/audio/sfx/drawer.mp3"),
+      boss:__app.bgmOf("business-boss"), normal:__app.bgmOf("beccaria"), bossFile:await head(__app.bgmOf("business-boss"))}; });
+  ok(/slide-from-r/.test(s.cls)&&s.dx<2&&s.dw<2,"탭: 오른쪽 탭으로 가면 내용이 오른쪽에서 밀려 오고 알약이 그 탭 밑에",s);
+  await p.click('.lib-tab[data-tab="books"]'); await p.waitForSelector('.lib-pane[data-tab="books"]');
+  ok(/slide-from-l/.test(await p.$eval(".lib-pane",e=>e.className)),"탭: 왼쪽 탭으로 가면 왼쪽에서");
+  ok(s.drawer&&s.boss==="assets/audio/bgm-boss.mp3"&&s.normal==="assets/audio/bgm-reception.mp3"&&s.bossFile,"서랍 소리 파일, 보스전은 보스 음악·일반 접대는 접대 음악",s); }
 /* @@NEXT@@ */
 ok(errs.length===0,"오류 없음",errs);
 console.log("fails",fails); await b.close(); server.close(); process.exit(fails?1:0);

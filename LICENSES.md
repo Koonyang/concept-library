@@ -87,3 +87,7 @@ Attribution is not required by CC0, but it is gratefully given. Pretendard and S
 ## ElevenLabs — generated sound effects
 - Files: `assets/audio/sfx/*.mp3` (prompts in `tools/sfx/prompts.json`)
 - Generated with ElevenLabs Sound Effects (https://elevenlabs.io). Use follows the ElevenLabs Terms of Service for the account's plan; on the free plan, personal/non-commercial use with attribution to ElevenLabs.
+
+## 큐 양 제공 음원
+- Files: `assets/audio/bgm.mp3`, `assets/audio/bgm-reception.mp3`, `assets/audio/bgm-boss.mp3`(보스전, "velvet and blade")
+- 게임 주인(큐 양)이 직접 제공한 음원. 이 게임 안에서만 쓴다.
