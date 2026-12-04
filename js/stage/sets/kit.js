@@ -143,3 +143,11 @@ export function finish(K, g) {
     K.books.forEach((b, i) => { inst.setMatrixAt(i, b.m); inst.setColorAt(i, b.c); }); inst.name = "books"; g.add(inst); }
   footlights(g, K.T, K.shape || "oct"); spotPool(g, K.T);
 }
+/* 톱니바퀴(XY 평면, 앞 +z, 가운데 원점): 테 + 이 + 바퀴살 + 축. 돌리려면 따로 묶음(parts)에 넣어 mesh 를 rotation.z 로 */
+export function gearInto(parts, r, teeth, color, o = {}) {
+  const th = o.thick || 0.12, ring = new THREE.TorusGeometry(r, r * 0.12, 3, Math.max(12, teeth * 2)); parts.add(ring, color, [0, 0, 0], [0, 0, 0], [1, 1, th / (r * 0.24)]); ring.dispose();
+  for (let i = 0; i < teeth; i++) { const a = i / teeth * Math.PI * 2; parts.box(color, Math.cos(a) * r * 1.16, Math.sin(a) * r * 1.16, 0, r * 0.2, r * 0.18, th, [0, 0, a]); }
+  const sp = o.spokes || 4; for (let i = 0; i < sp; i++) parts.box(color, 0, 0, 0, r * 2, r * 0.1, th * 0.7, [0, 0, i / sp * Math.PI]);
+  const hub = new THREE.CylinderGeometry(r * 0.2, r * 0.2, th * 1.6, 8); parts.add(hub, o.hub != null ? o.hub : color, [0, 0, 0], [Math.PI / 2, 0, 0]); hub.dispose();
+  return parts;
+}
