@@ -39,7 +39,7 @@ if(exist.every(Boolean)){
     const bad=[], big=[], tex=[], mo=[];
     for(const n of have){ const f=join(MD,n+".glb"), {j,b:buf}=J(f), an=(j.animations||[]).map(a=>a.name);
       if(statSync(f).size>300*1024) big.push([n,statSync(f).size]);
-      if((j.extensionsRequired||[]).some(e=>/meshopt/i.test(e))) mo.push(n);
+      if(!(j.extensionsRequired||[]).some(e=>/meshopt/i.test(e))) mo.push(n);
       if(SK.includes(n)){ if(an.length) bad.push([n,an]); }
       else if(!NEED.every(x=>an.includes(x))||an.some(x=>!STD.includes(x))) bad.push([n,an]);
       const binStart=20+buf.readUInt32LE(12)+8;
@@ -49,14 +49,14 @@ if(exist.every(Boolean)){
     ok(!bad.length,"몬스터 동작: 필수 Idle, 표준 이름만(해골은 동작 없음)",bad);
     ok(!big.length,"몬스터 파일 각 ≤ 300KB",big);
     ok(!tex.length,"몬스터 텍스처 ≤ 256px",tex);
-    ok(!mo.length,"meshopt 압축 안 씀(브라우저에 decoder 없음)",mo);
+    ok(!mo.length,"몬스터 전부 meshopt 압축(tools/assets/pack.mjs)",mo);
   }
 }
 await p.goto(BASE);
 await p.setContent(`<script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
 <script type="module">
-import * as THREE from "three"; import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"; import * as SU from "three/addons/utils/SkeletonUtils.js";
-const L=new GLTFLoader(), names=${JSON.stringify([...CHARS,"anims"])};
+import * as THREE from "three"; import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"; import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js"; import * as SU from "three/addons/utils/SkeletonUtils.js";
+const L=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), names=${JSON.stringify([...CHARS,"anims"])};
 try{
   const g=await Promise.all(names.map(n=>L.loadAsync("assets/models/characters/"+n+".glb")));
   const knight=SU.clone(g[0].scene), clips=g[5].animations, mixer=new THREE.AnimationMixer(knight);

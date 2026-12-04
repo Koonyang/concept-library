@@ -4,7 +4,7 @@
      poly.pizza·quaternius.com 은 이 작업 환경에서 막혀 있어 npm 경로를 쓴다. 출처·라이선스는 그 패키지 NOTICE.
    - KayKit Character Pack: Skeletons 1.0(CC0): 지금 캐릭터와 뼈대가 같다 → 동작을 빼고 characters/anims.glb 를 같이 쓴다
    - 동작 이름을 게임 표준 이름으로 바꿔 남긴다: 필수 Idle Run Attack Hit Death, 있으면 Attack2 Block Dodge Cheer. 나머지 클립은 지움.
-   - meshopt 를 풀고(브라우저엔 decoder 없음) 텍스처 256px, quantize. 받은 원본은 tools/assets/.cache/ (git 무시) */
+   - meshopt 를 풀어 손본 뒤 텍스처 256px, quantize, 마지막에 meshopt 로 다시 압축(pack.mjs). 받은 원본은 tools/assets/.cache/ (git 무시) */
 import { NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { prune, dedup, textureCompress, quantize, resample, weld, simplify, cloneDocument } from "@gltf-transform/functions";
@@ -13,6 +13,7 @@ import { mkdirSync, existsSync, writeFileSync, readdirSync, statSync } from "fs"
 import { execSync } from "child_process";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
+import { packFiles } from "./pack.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const CACHE = join(ROOT, "tools/assets/.cache"), NF = join(CACHE, "netforge"), OUT = join(ROOT, "assets/models/monsters");
@@ -103,6 +104,7 @@ async function main() {
     await io.write(join(OUT, c + ".glb"), doc);
     report.push([c, "(동작 없음, characters/anims.glb 공유)"]);
   }
+  await packFiles(report.map(([n]) => join(OUT, n + ".glb")), { quiet: true });   /* 마지막에 meshopt 로 다시 압축(브라우저 decoder 는 vendor 에) */
   let total = 0;
   for (const [n, m] of report) { const kb = statSync(join(OUT, n + ".glb")).size / 1024; total += kb; console.log(n.padEnd(18), kb.toFixed(0).padStart(4) + "KB", m); }
   console.log("합계", (total / 1024).toFixed(2) + "MB,", readdirSync(OUT).length, "개");
@@ -110,7 +112,7 @@ async function main() {
     "Quaternius low poly models (Ultimate Monsters, animals, robots, etc.)\nCreated by Quaternius (https://quaternius.com)\nLicense: Creative Commons Zero, CC0 1.0 Universal — http://creativecommons.org/publicdomain/zero/1.0/\n" +
     "Source used: npm package @netforge/asset-library-files (library/lowpoly, optimized copies of the Poly Pizza uploads by Quaternius; its NOTICE records each as CC0).\n" +
     "Also: KayKit Character Pack: Skeletons 1.0 by Kay Lousberg, CC0 (https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0).\n" +
-    "Modified for this game: animations renamed/reduced, textures resized to 256x256, meshopt removed, quantized.\n");
+    "Modified for this game: animations renamed/reduced, textures resized to 256x256, quantized, re-compressed with meshopt.\n");
   if (fails.length) { console.error("동작 짝이 없는 모델(CLIP_OVERRIDES 에 채우기):\n" + fails.join("\n")); process.exit(1); }
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) await main();

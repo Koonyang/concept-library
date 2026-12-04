@@ -8,6 +8,8 @@
      F.parts = { hand: 손 물건, mirror?: 등 거울 소품 } — 전용 모션(moves.js)이 씀 */
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";   /* 모델은 meshopt 압축(tools/assets/pack.mjs) */
+const newLoader = () => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 import * as SkeletonUtils from "three/addons/utils/SkeletonUtils.js";
 import { WEAPONS, OUTFIT_BONES, HAND_MODEL } from "./looks.js";
 import { buildProp } from "./props.js";
@@ -23,7 +25,7 @@ const ALL_WEAPONS = /Sword|Shield|Axe|Mug|Wand|Staff|Spellbook|Crossbow|Knife|Th
 let loading = null, models = null, clips = null, animRig = null, chibi = null, chibiClips = null;
 export function loadCharacters() {
   if (loading) return loading;
-  const L = new GLTFLoader();
+  const L = newLoader();
   loading = Promise.all([...MODELS.map(m => L.loadAsync(BASE + m + ".glb")), L.loadAsync(BASE + "anims.glb")])
     .then(gs => { models = {}; MODELS.forEach((m, i) => { models[m] = gs[i].scene; flattenMouth(models[m]); }); const an = gs[gs.length - 1]; clips = an.animations; animRig = an.scene; })
     .then(() => L.loadAsync(BASE + "Chibi.glb").then(g => { chibi = g.scene; chibiClips = null; measureKK(); })
@@ -296,7 +298,7 @@ export function loadMonsters(ids) {
   const want = [...new Set((ids || []).filter(isMonster))];
   return Promise.all(want.map(id => {
     if (mons.has(id)) return null; if (monLoading.has(id)) return monLoading.get(id);
-    const m = MONSTERS[id], L = new GLTFLoader();
+    const m = MONSTERS[id], L = newLoader();
     if (m.puppet) {   /* 꼭두각시: 바탕 모델만 있으면 된다 */
       const base = m.puppet.base, pr = (isMonster(base) ? loadMonsters([base]) : loadCharacters())
         .then(() => { if (isMonster(base) ? mons.has(base) : models && models[base]) mons.set(id, { puppet: base }); else console.warn("[stage] 꼭두각시 바탕 모델 없음 — 사람 모델로", id); })

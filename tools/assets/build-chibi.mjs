@@ -7,6 +7,7 @@ import { execFileSync } from "child_process";
 import { existsSync, mkdirSync } from "fs";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
+import { packFiles } from "./pack.mjs";
 const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = join(HERE, "..", "..");
 const PY = process.env.BPY_PYTHON || "python3", C = join(HERE, "chibi"), TMP = join(HERE, ".cache");
 if (!existsSync(join(TMP, "Mage.glb"))) { console.error("tools/assets/.cache/Mage.glb 없음 — npm run assets:characters 먼저"); process.exit(1); }
@@ -18,4 +19,5 @@ run(join(C, "build.py"), "--", raw);
 run(join(C, "rig-kaykit.py"), "--", raw, rig, join(C, "land.txt"));
 run(join(C, "hair.py"), "--", rig, hair, HAIRS);
 run(join(C, "outfits.py"), "--", hair, out);
+await packFiles([out]);   /* meshopt 압축 */
 console.log("→", out);

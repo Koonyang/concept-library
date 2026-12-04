@@ -54,6 +54,16 @@ No Library of Ruina / Project Moon assets are included.
 - URL: https://github.com/mrdoob/three.js (npm three@0.180.0)
 - Used for: 3D stage rendering (`vendor/three/`, license text `vendor/three/LICENSE`)
 
+## Arseny Kapoulkine — meshoptimizer
+- License: MIT
+- URL: https://github.com/zeux/meshoptimizer (npm meshoptimizer, three.js 배포본의 `examples/jsm/libs/meshopt_decoder.module.js`)
+- Used for: 3D 모델 압축(`tools/assets/pack.mjs`, `npm run assets:pack`)과 브라우저에서 풀기(`vendor/three/addons/libs/meshopt_decoder.module.js`, 파일 머리에 저작권·라이선스 표기)
+
+## CloudAI-X — threejs-skills (개발용 Claude 스킬, 게임에는 안 실림)
+- License: MIT (license text `.claude/skills/LICENSE-threejs-skills.txt`)
+- URL: https://github.com/cloudai-x/threejs-skills (commit 0e18186)
+- Used for: `.claude/skills/threejs-*/SKILL.md` 8개(animation·asset-pipeline·loaders·materials·lighting·shaders·postprocessing·performance) — 원문 그대로에 이 저장소용 메모만 덧붙임
+
 ## Pretendard — Kil Hyung-jin
 - License: SIL Open Font License 1.1
 - URL: https://github.com/orioncactus/pretendard

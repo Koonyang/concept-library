@@ -12,13 +12,15 @@
     "check:pages": "node tools/content/check.mjs --pages",
     "playlog": "node tools/playlog/report.mjs",
     "assets:monsters": "node tools/assets/build-monsters.mjs",
-    "assets:chibi": "node tools/assets/build-chibi.mjs"
+    "assets:chibi": "node tools/assets/build-chibi.mjs",
+    "assets:pack": "node tools/assets/pack.mjs"
   },
   "devDependencies": {
     "@gltf-transform/cli": "^4.5.1",
     "@gltf-transform/core": "^4.5.1",
     "@gltf-transform/functions": "^4.5.1",
     "playwright-core": "^1.55.0",
-    "three": "^0.180.0"
+    "three": "^0.180.0",
+    "meshoptimizer": "^1.2.0"
   }
 }
