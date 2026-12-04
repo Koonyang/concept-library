@@ -15,17 +15,17 @@ const goStage=async(q="")=>{ await p.goto(BASE+"tests/stage.html"+q); await p.wa
 /* ---------- Task 3: 무대·분위기·소품 ---------- */
 await goStage();
 const t3=await p.evaluate(async()=>{ const S=await __stageMod.createStage(document.getElementById("stage")); window.__S=S;
-  S.setFloor(Game.data.floorStage("crime")); const a={ok:S.ok,mood:S.debug.mood,props:S.debug.props.slice()};
+  S.setFloor(Game.data.floorStage("crime")); const a={ok:S.ok,kind:S.debug.kind,props:S.debug.props.slice()};
   { const t0=performance.now(); while(!S.debug.frames&&performance.now()-t0<4000) await new Promise(r=>setTimeout(r,50)); }   /* 느린 소프트웨어 GL 에선 층 셰이더 준비(warmFx)가 오래 걸려 첫 프레임이 늦다 */
   S.renderer.render(S.scene,S.camera); /* 그린 직후 같은 작업 안에서 읽어야 버퍼가 비어 있지 않다 */
   const c=document.getElementById("stage"), g=document.createElement("canvas"); g.width=c.width; g.height=c.height; const x=g.getContext("2d"); x.drawImage(c,0,0);
   const d=x.getImageData(0,0,g.width,g.height).data; let distinct=new Set(); for(let i=0;i<d.length;i+=4*97) distinct.add(d[i]<<16|d[i+1]<<8|d[i+2]);
   a.colors=distinct.size; a.frames=S.debug.frames;
-  S.setFloor({mood:"moon",accent:"#7fc8e8",props:["없는소품","globe"]}); a.mood2=S.debug.mood; a.props2=S.debug.props.slice();
+  S.setFloor({mood:"moon",accent:"#7fc8e8",props:["없는소품","globe"]}); a.kind2=S.debug.kind; a.props2=S.debug.props.slice();
   return a; });
-ok(t3.ok&&t3.mood==="lamp"&&JSON.stringify(t3.props)==='["scales","candles"]',"crime 층: 등불·저울·촛대",t3);
+ok(t3.ok&&t3.kind==="archive"&&JSON.stringify(t3.props)==='["scales","candles"]',"crime 층: 등불 문서고·저울·촛대",t3);
 ok(t3.colors>20&&t3.frames>0,"캔버스에 무언가 그려짐",t3);
-ok(t3.mood2==="moon"&&JSON.stringify(t3.props2)==='["globe"]',"모르는 소품은 건너뜀",t3);
+ok(t3.kind2==="clock"&&JSON.stringify(t3.props2)==='["globe"]',"모르는 소품은 건너뜀, 옛 mood:moon → 시계 기록실",t3);
 await goStage("?nogl");
 const ng=await p.evaluate(async()=>{ const S=await __stageMod.createStage(document.getElementById("stage")); const t=performance.now(); await S.play({}); S.setFloor(Game.data.floorStage("crime")); return {ok:S.ok,ms:performance.now()-t}; });
 ok(ng.ok===false&&ng.ms<50,"WebGL 없으면 ok=false, play 즉시 끝",ng);
@@ -467,23 +467,28 @@ ok(fin.normal.n===0&&fin.normal.waveFrames===0,"보통 쓰러짐엔 최후의 �
 ok(fin.final.n===1&&fin.final.waveFrames>0&&fin.final.minScale<=0.25,"최후의 일격: 슬로우(≤0.25배) + 충격파 셰이더",fin.final);
 ok(!fin.final.waveAfter&&fin.final.scaleAfter===1,"끝나면 충격파·슬로우 정리",fin.final);
 ok(fin.fastN===2&&fin.fastMin>=0.99&&fin.fastMs<2500,"빨리 감기: 충격파만 짧게, 슬로우 없음",fin);
-/* ---------- 서고 = 극이 펼쳐지는 무대(2026-11-26): 책장 디테일 + 프로시니엄(기둥·커튼·휘장) + 마루·풋라이트·조명 웅덩이 ---------- */
+/* ---------- 층별 무대 세트(2026-12-04): 세트마다 생김새가 다르고, 커튼 없음, 풋라이트·핀 조명, 빛 수 같음, 그리기 예산 ---------- */
 await goStage();
-const th=await p.evaluate(async()=>{ const S=await __stageMod.createStage(document.getElementById("stage")); const o={};
-  for(const f of ["crime","memory"]){ S.setFloor(Game.data.floorStage(f)); const w=S.scene.getObjectByName("world"), n=k=>w.getObjectByName(k);
+const th=await p.evaluate(async()=>{ const S=await __stageMod.createStage(document.getElementById("stage")); const o={sets:{}};
+  const {SET_KINDS}=await import("/js/stage/sets/index.js"); o.kinds=SET_KINDS.slice();
+  for(const k of SET_KINDS){ S.setFloor({kind:k,accent:"#d9a35a",props:["scales","candles"]}); const w=S.scene.getObjectByName("world"), n=x=>w.getObjectByName(x);
     S.renderer.info.autoReset=true; S.renderer.render(S.scene,S.camera);
-    const foot=n("footlights"), parts=n("shelfParts"), cur=[n("curtainL"),n("curtainR")];
-    o[f]={theater:!!n("theater"), curtains:cur.filter(Boolean).length, curtainCol:cur[0]&&cur[0].material.color.getHexString(), valance:!!n("valance"), columns:!!n("columns"),
-      planks:!!n("planks"), foot:foot?foot.count:0, pool:!!n("spotPool"), parts:parts?parts.count:0, calls:S.renderer.info.render.calls, tris:S.renderer.info.render.triangles}; }
-  /* 층을 여러 번 바꿔도 지오메트리가 쌓이지 않음 */
-  S.setFloor(Game.data.floorStage("crime")); S.renderer.render(S.scene,S.camera); const g0=S.renderer.info.memory.geometries; for(let i=0;i<4;i++) S.setFloor(Game.data.floorStage(i%2?"crime":"memory")); S.renderer.render(S.scene,S.camera); o.geoGrow=S.renderer.info.memory.geometries-g0;
+    let pl=0; S.scene.traverse(x=>{ if(x.isPointLight) pl++; });
+    let tris=0; const set=n("set:"+k); set&&set.traverse(x=>{ if(x.isMesh&&x.geometry){ const c=(x.geometry.index?x.geometry.index.count:x.geometry.attributes.position.count)/3; tris+=c*(x.isInstancedMesh?x.count:1); } });
+    o.sets[k]={kind:S.debug.kind, set:!!set, curtains:!!(n("curtainL")||n("curtainR")||n("valance")), foot:(n("footlights")||{}).count||0, pool:!!n("spotPool"), books:(n("books")||{}).count||0,
+      lights:pl, calls:S.renderer.info.render.calls, tris:S.renderer.info.render.triangles, setTris:Math.round(tris), upd:S.debug.setUpdates}; }
+  /* 층을 여러 번 바꿔도 지오메트리·셰이더가 쌓이지 않음 */
+  S.setFloor({kind:"archive",props:["scales","candles"]}); S.renderer.render(S.scene,S.camera); const g0=S.renderer.info.memory.geometries, p0=S.renderer.info.programs.length;
+  for(let i=0;i<8;i++){ S.setFloor({kind:SET_KINDS[i%SET_KINDS.length],props:["scales","candles"]}); S.renderer.render(S.scene,S.camera); }
+  S.setFloor({kind:"archive",props:["scales","candles"]}); S.renderer.render(S.scene,S.camera);
+  o.geoGrow=S.renderer.info.memory.geometries-g0; o.progGrow=S.renderer.info.programs.length-p0; o.upd=S.debug.setUpdates;
   return o; });
-for(const f of ["crime","memory"]){ const t=th[f];
-  ok(t.theater&&t.curtains===2&&t.valance&&t.columns&&t.planks&&t.pool,`${f}: 무대(커튼 둘·휘장·기둥·마루·조명 웅덩이)`,t);
-  ok(t.foot>=12&&t.parts>=9*7,`${f}: 풋라이트 ${t.foot}개·책장 부품 ${t.parts}개(한 번에 그림)`,t);
-  ok(t.calls<=45&&t.tris<=30000,`${f}: 그리기 호출 ≤45, 삼각형 ≤3만`,t); }
-ok(th.crime.curtainCol!==th.memory.curtainCol,"분위기마다 커튼 색이 다름",[th.crime.curtainCol,th.memory.curtainCol]);
-ok(th.geoGrow<=2,"층을 바꿔도 지오메트리가 쌓이지 않음",th.geoGrow);
+ok(th.kinds.length===8,"세트 8종",th.kinds);
+for(const k of th.kinds){ const t=th.sets[k];
+  ok(t.kind===k&&t.set&&!t.curtains&&t.foot>=12&&t.pool&&t.books>=60,`${k}: 세트·풋라이트·핀 조명·책, 커튼 없음`,t);
+  ok(t.calls<=45&&t.tris<=50000,`${k}: 그리기 호출 ≤45, 삼각형 ≤5만`,t);
+  ok(t.lights===th.sets[th.kinds[0]].lights,`${k}: 빛 수가 다른 세트와 같음(셰이더 다시 안 만듦)`,t); }
+ok(th.geoGrow<=2&&th.upd===1,"층을 바꿔도 지오메트리·움직임 함수가 쌓이지 않음",th);
 /* ---------- 최후의 일격 멈칫 방지(2026-11-26 큐 양: 터지는 순간 렉): 그 순간 새 셰이더를 만들지 않고, 충격파는 첫 프레임부터 시작 ---------- */
 await goStage();
 const warm=await p.evaluate(async()=>{ Game.battle.leave(); Game.battle.begin("beccaria"); const U=Game.battle.state.units, a=U.find(u=>u.side==="ally").id, e=U.find(u=>u.side==="enemy").id;

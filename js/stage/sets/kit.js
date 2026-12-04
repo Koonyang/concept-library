@@ -1,0 +1,145 @@
+/* 무대 세트 공통 부품(2026-12-04). 세트 파일(court.js …)이 이것으로 자기 서고를 짓는다.
+   그리기 호출을 아끼려고 같은 재질의 부품은 정점 색을 구워 한 메시로 합친다(Parts).
+   - K.P   : 보통 부품(빛 받음, Lambert flat)        K.G : 빛나는 부품(빛 안 받음, 톤매핑 없음)
+   - K.shelf(m, opt) : 책장 한 칸(틀은 K.P, 책은 K.books → 인스턴스 하나)
+   - K.dais(shape)   : 싸우는 단(윗면 y=0) + 둘레 낮은 바닥(y=-0.22)
+   - K.finish(g)     : 모아 둔 것을 g 에 붙인다
+   좌표: 앞(카메라 쪽) +z. 유닛은 x∈[-4.2,4.2], z∈[-1,1] 에 선다. 카메라 위 끝은 가로 화면에서 뒤(z≈-9) 높이 ~4.4. */
+import * as THREE from "three";
+
+export const lam = (c, o) => new THREE.MeshLambertMaterial(Object.assign({ color: c, flatShading: true }, o || {}));
+export const box = new THREE.BoxGeometry(1, 1, 1); box.userData.keep = true;   /* 인스턴스용 단위 상자(공유) */
+export function rnd(seed) { let s = seed; return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
+
+const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3();
+export function mtx(pos = [0, 0, 0], rot = [0, 0, 0], scale = [1, 1, 1]) {
+  return new THREE.Matrix4().compose(_v.set(pos[0], pos[1], pos[2]), _q.setFromEuler(_e.set(rot[0], rot[1], rot[2])), typeof scale === "number" ? _s.setScalar(scale) : _s.set(scale[0], scale[1], scale[2]));
+}
+
+/* 합쳐 그릴 부품 묶음: add 할 때 모양·색·위치를 굽는다 */
+export class Parts {
+  constructor() { this.list = []; this.tris = 0; }
+  /* geo 는 복사해서 쓴다(원본은 버려도 됨). pos·rot·scale 또는 Matrix4 */
+  add(geo, color, pos, rot, scale) { return this.addM(geo, color, pos instanceof THREE.Matrix4 ? pos : mtx(pos, rot, scale)); }
+  addM(geo, color, m) {
+    const g = (geo.index ? geo.toNonIndexed() : geo.clone()); g.deleteAttribute("uv"); if (!g.attributes.normal) g.computeVertexNormals();
+    g.applyMatrix4(m);
+    const c = new THREE.Color(color), n = g.attributes.position.count, col = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+    g.setAttribute("color", new THREE.BufferAttribute(col, 3)); this.list.push(g); this.tris += n / 3; return this;
+  }
+  /* 상자 하나(가장 많이 씀): 가운데 x,y,z, 크기 w,h,d */
+  box(color, x, y, z, w, h, d, rot) { return this.add(box, color, [x, y, z], rot || [0, 0, 0], [w, h, d]); }
+  empty() { return !this.list.length; }
+  mesh(material, name) {
+    let n = 0; for (const g of this.list) n += g.attributes.position.count;
+    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3); let o = 0;
+    for (const g of this.list) { pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3); col.set(g.attributes.color.array, o * 3); o += g.attributes.position.count; g.dispose(); }
+    this.list = [];
+    const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("normal", new THREE.BufferAttribute(nor, 3)); geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+    geo.computeBoundingSphere();
+    const m = new THREE.Mesh(geo, material); if (name) m.name = name; return m;
+  }
+}
+export const solidMat = () => lam(0xffffff, { vertexColors: true });
+export const glowMat = () => new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+
+/* 세트 하나를 짓는 도구 상자 */
+export function makeKit(T, accent, seed = 7919) {
+  const R = rnd(seed), P = new Parts(), G = new Parts(), books = [];
+  const palette = [...T.books, accent.getHex()].map(c => new THREE.Color(c));
+  const shelfCol = new THREE.Color(T.shelf), trimCol = shelfCol.clone().multiplyScalar(1.35);
+  const K = {
+    T, accent, R, P, G, books, palette,
+    /* 새 묶음(따로 움직이는 부품용): K.parts().box(...).mesh(K.solid()) */
+    parts: () => new Parts(), solid: solidMat, glow: glowMat,
+    /* 책장 한 칸. m = 바닥 가운데의 Matrix4(앞 +z). w 폭, h 높이, rows 칸 수, d 깊이. frame/trim 색 바꿀 수 있음 */
+    shelf(m, o = {}) {
+      const w = o.w || 2.1, h = o.h || 4.8, rows = o.rows || 4, d = o.d || 0.5, fc = o.frame != null ? o.frame : shelfCol.getHex(), tc = o.trim != null ? o.trim : trimCol.getHex();
+      const L = (x, y, z, sw, sh, sd, c) => P.addM(box, c, new THREE.Matrix4().multiplyMatrices(m, mtx([x, y, z], [0, 0, 0], [sw, sh, sd])));
+      L(0, h / 2, -d / 2 + 0.04, w, h, 0.08, fc);                       /* 뒤판 */
+      L(-w / 2 + 0.06, h / 2 + 0.05, 0, 0.14, h + 0.1, d + 0.08, tc); L(w / 2 - 0.06, h / 2 + 0.05, 0, 0.14, h + 0.1, d + 0.08, tc);   /* 옆 기둥 */
+      const rowH = (h - 0.45) / rows;
+      for (let r = 0; r <= rows; r++) L(0, 0.22 + r * rowH, 0.02, w - 0.12, 0.06, d, tc);   /* 선반 판 */
+      if (o.top !== false) L(0, h + 0.12, 0.04, w + 0.3, 0.22, d + 0.2, tc);   /* 윗 몰딩 */
+      L(0, 0.1, 0.05, w + 0.15, 0.2, d + 0.12, tc);                         /* 받침 */
+      const fill = o.fill == null ? 1 : o.fill;
+      for (let r = 0; r < rows; r++) { let bx = -w / 2 + 0.15;
+        while (bx < w / 2 - 0.22) { const bw = 0.08 + R() * 0.11, bh = rowH * (0.55 + R() * 0.3), c = palette[Math.floor(R() * palette.length)];
+          if (R() < fill) { const lean = R() < 0.1 ? (R() - 0.5) * 0.45 : 0;
+            books.push({ m: new THREE.Matrix4().multiplyMatrices(m, mtx([bx + bw / 2, 0.25 + r * rowH + bh / 2, 0.02], [0, 0, lean], [bw, bh, Math.min(1, d / 0.5)])), c }); }
+          bx += bw + 0.012; } }
+    },
+    /* 책장 호: 반지름 r 원 위(가운데 z0), 각도 목록. 뒤쪽(-z)에서 가운데를 본다 */
+    shelfArc(r, z0, angles, o) { for (const a of angles) K.shelf(mtx([Math.sin(a) * r, o && o.y || 0, -Math.cos(a) * r + z0], [0, -a, 0]), o); },
+    /* 싸우는 단: shape "oct"|"round"|"square". 윗면 y=0, 둘레 바닥 y=-0.22(한 단 낮다) */
+    dais(shape, o = {}) {
+      const top = new THREE.Color(T.floor), edge = new THREE.Color(T.floorEdge);
+      if (shape === "square") { P.box(top.getHex(), 0, -0.15, -0.6, 13.4, 0.3, 9.6); P.box(edge.getHex(), 0, -0.2, 4.3, 13.8, 0.2, 0.5); }
+      else { const seg = shape === "round" ? 40 : 8, g = new THREE.CylinderGeometry(7.2, 7.4, 0.3, seg); P.add(g, top.getHex(), [0, -0.15, 0], [0, shape === "oct" ? Math.PI / 8 : 0, 0]); g.dispose();
+        const lip = new THREE.CylinderGeometry(7.45, 7.6, 0.12, seg); P.add(lip, edge.getHex(), [0, -0.1, 0], [0, shape === "oct" ? Math.PI / 8 : 0, 0]); lip.dispose(); }
+      if (o.trim !== false && shape !== "square") { const seg = shape === "round" ? 48 : 8, t = new THREE.TorusGeometry(7.25, 0.04, 3, seg);
+        G.add(t, accent.clone().multiplyScalar(0.55).getHex(), [0, 0.01, 0], [Math.PI / 2, 0, shape === "oct" ? Math.PI / 8 : 0]); t.dispose(); }
+      const ground = new THREE.CylinderGeometry(15, 15, 0.1, 24); P.add(ground, o.ground != null ? o.ground : edge.clone().multiplyScalar(0.7).getHex(), [0, -0.27, -2]); ground.dispose();
+      K.shape = shape;
+    },
+    /* 단 위 줄무늬: 마루 판(세로 줄) */
+    planks(color, step = 0.5, R0 = 6.9) {
+      for (let x = -R0 + 0.15; x <= R0; x += step) { const L = 2 * Math.sqrt(Math.max(0, R0 * R0 - x * x)) * 0.96; if (L > 0.5) P.box(color, x, 0.003, 0, 0.03, 0.006, L); }
+    },
+    /* 단 위 바둑판 줄(돌·타일) */
+    grid(color, step = 1.1, R0 = 6.8) {
+      for (let x = -R0; x <= R0 + 0.01; x += step) { const L = 2 * Math.sqrt(Math.max(0, R0 * R0 - x * x)) * 0.97; if (L > 0.4) P.box(color, x, 0.003, 0, 0.04, 0.006, L); }
+      for (let z = -R0; z <= R0 + 0.01; z += step) { const L = 2 * Math.sqrt(Math.max(0, R0 * R0 - z * z)) * 0.97; if (L > 0.4) P.box(color, 0, 0.003, z, L, 0.006, 0.04); }
+    },
+    /* 동심원 고리 줄(원판 단) */
+    rings(color, radii, w = 0.05) { for (const r of radii) { const g = new THREE.TorusGeometry(r, w, 2, 48); P.add(g, color, [0, 0.0, 0], [Math.PI / 2, 0, 0], [1, 1, 0.12]); g.dispose(); } },
+    /* 기둥(받침+8각 몸통+머리) */
+    column(x, z, h = 4.6, r = 0.3, color) {
+      const c = color != null ? color : T.column || T.shelf;
+      P.box(c, x, 0.17, z, r * 3.2, 0.34, r * 3.2);
+      const g = new THREE.CylinderGeometry(r, r * 1.12, h - 0.7, 8); P.add(g, c, [x, 0.34 + (h - 0.7) / 2, z]); g.dispose();
+      P.box(c, x, h - 0.28, z, r * 2.6, 0.16, r * 2.6); P.box(c, x, h - 0.12, z, r * 3.1, 0.24, r * 3.1);
+    },
+    /* 아치(두 기둥 + 반원 띠). 가운데 x,z, 안쪽 폭 w, 기둥 높이 h, 띠 굵기 t, 방향 ry */
+    arch(x, z, w, h, t, color, ry = 0) {
+      const base = mtx([x, 0, z], [0, ry, 0]), L = (px, py, pz, sw, sh, sd) => P.addM(box, color, new THREE.Matrix4().multiplyMatrices(base, mtx([px, py, pz], [0, 0, 0], [sw, sh, sd])));
+      L(-w / 2 - t / 2, h / 2, 0, t, h, t * 1.1); L(w / 2 + t / 2, h / 2, 0, t, h, t * 1.1);
+      L(-w / 2 - t / 2, h + 0.05, 0, t * 1.3, 0.1, t * 1.3); L(w / 2 + t / 2, h + 0.05, 0, t * 1.3, 0.1, t * 1.3);
+      const g = new THREE.TorusGeometry(w / 2 + t / 2, t / 2, 4, 10, Math.PI); P.addM(g, color, new THREE.Matrix4().multiplyMatrices(base, mtx([0, h, 0], [0, 0, 0], [1, 1, 1.1]))); g.dispose();
+    },
+  };
+  return K;
+}
+
+/* 풋라이트: 단 앞 가장자리를 따라. shape 에 맞춘 자리 */
+export function footlights(g, T, shape) {
+  const pts = [];
+  if (shape === "square") for (let i = 0; i < 17; i++) pts.push([-6.2 + 12.4 * i / 16, 4.05]);
+  else for (let i = 0; i < 17; i++) { const a = -1.15 + 2.3 * i / 16;
+    const r = shape === "round" ? 7.05 : 7.05 / Math.cos(((a + Math.PI / 8) % (Math.PI / 4) + Math.PI / 4) % (Math.PI / 4) - Math.PI / 8);
+    pts.push([Math.sin(a) * Math.min(r, 7.6) * 0.97, Math.cos(a) * Math.min(r, 7.6) * 0.97]); }
+  const foot = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.07, 0), new THREE.MeshBasicMaterial({ color: T.foot, toneMapped: false }), pts.length); foot.name = "footlights";
+  const tmp = new THREE.Object3D(); pts.forEach(([x, z], i) => { tmp.position.set(x, 0.07, z); tmp.updateMatrix(); foot.setMatrixAt(i, tmp.matrix); });
+  g.add(foot); return foot;
+}
+/* 가운데 핀 조명 웅덩이(가짜 빛, 덧셈 섞기) */
+let poolT = null;
+function poolTex() {
+  if (poolT) return poolT;
+  const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d"), gr = x.createRadialGradient(64, 64, 4, 64, 64, 63);
+  gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.55, "rgba(255,255,255,0.55)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+  x.fillStyle = gr; x.fillRect(0, 0, 128, 128); poolT = new THREE.CanvasTexture(c); poolT.userData.keep = true; return poolT;
+}
+export function spotPool(g, T) {
+  const pool = new THREE.Mesh(new THREE.CircleGeometry(4.4, 32), new THREE.MeshBasicMaterial({ map: poolTex(), color: T.spot, transparent: true, opacity: T.pool || 0.42, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+  pool.name = "spotPool"; pool.rotation.x = -Math.PI / 2; pool.position.set(0, 0.014, 0.2); pool.renderOrder = 1; g.add(pool); return pool;
+}
+/* 모아 둔 부품을 붙인다 */
+export function finish(K, g) {
+  if (!K.P.empty()) g.add(K.P.mesh(solidMat(), "setSolid"));
+  if (!K.G.empty()) g.add(K.G.mesh(glowMat(), "setGlow"));
+  if (K.books.length) { const inst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 0.3), lam(0xffffff), K.books.length);
+    K.books.forEach((b, i) => { inst.setMatrixAt(i, b.m); inst.setColorAt(i, b.c); }); inst.name = "books"; g.add(inst); }
+  footlights(g, K.T, K.shape || "oct"); spotPool(g, K.T);
+}

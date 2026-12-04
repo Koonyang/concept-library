@@ -1,7 +1,7 @@
 /* 3D 무대(배경층). 규칙은 모른다: UI 가 층 설정·유닛·교환 이벤트를 넘기면 그리기만 한다.
    const S = await createStage(canvas)
      S.ok                   WebGL 을 못 만들면 false (그 뒤 모든 호출은 아무것도 안 하고 play 는 바로 끝남)
-     S.setFloor({mood, accent, props})   층 분위기·책장·소품 (Game.data.floorStage(id) 결과 그대로)
+     S.setFloor({kind, accent, props})   층 무대 세트·포인트 색·소품 (Game.data.floorStage(id) 결과 그대로, js/stage/sets/)
      S.resize()             캔버스 크기에 맞춤(창 크기 변화는 자동)
      S.play(ev, opts)       교환 연출 → Promise (Task 5)
      S.showLibrarian(libId) 유닛 없이 그 사서 한 명만 가운데에 세움(장착 장서복 복장 반영) → Promise
@@ -10,12 +10,12 @@
      S.burnBook({cover, n, fast}) 도서관 책 소각: 사서 앞에서 책이 빛나다 낱장으로 흩날리며 사라짐(1.4초, fast 0.4초) → Promise
      S.wrongBonk(ids?)      오답: 살아 있는 사서(ids, 없으면 전부) 머리에 작은 책이 떨어져 콩 → 움찔·짧은 흔들림(0.6초) → Promise
      S.sceneEnd({fast})     막 끝: 합 치러 나간 유닛을 제자리로 되돌리고 카메라를 원래대로 → Promise (fast·건너뛰기는 바로)
-     S.debug                {mood, props, frames, ...} 테스트용 */
+     S.debug                {kind, props, frames, ...} 테스트용 */
 import * as THREE from "three";
-import { MOODS, DEFAULT_MOOD } from "./moods.js";
+import { SETS, resolveKind } from "./sets/index.js";
+import { makeKit, finish as finishSet } from "./sets/kit.js";
 import { buildProp } from "./props.js";
 import { loadCharacters, loadMonsters, makeFigure } from "./characters.js";
-import { buildTheater } from "./theater.js";
 import { lookOf, MAGIC_MODELS } from "./looks.js";
 import { SPECIAL_MOVES } from "./moves.js";
 import { CUSTOM_FX, registerFx, TIERS, tierRank, burst, flash, ring, fragments, dropBook, burnBook as burnBookFx, bonkBook, BONK_HIT_AT, typeFx, preloadCover, legendFx, LEGEND_GOLD, mergeBooks as mergeBooksFx, MERGE_MS } from "./fx.js";
@@ -33,8 +33,10 @@ const CAM_TALL = { hfov: 61, pos: new THREE.Vector3(0, 2.25, 6.75), look: new TH
 /* 편 고리(발밑): 사서 청록, 적 붉은색. 우두머리는 더 크고 진하게 */
 const RING = { ally: { color: 0x8fd3c8, r: 0.52, op: 0.85 }, enemy: { color: 0xe88a7e, r: 0.52, op: 0.85 }, leader: { color: 0xf06e5e, r: 0.66, op: 1 } };
 /* 소품 자리: 무대 가장자리, 가운데(유닛 자리 x∈[-3.4,3.4], z∈[-0.9,0.9])를 피해서 */
-const PROP_SLOTS = [[-5.0, -2.4], [5.0, -2.4], [-6.0, 0.6], [6.0, 0.6], [-3.0, -4.3], [3.0, -4.3]];
+const PROP_SLOTS = [[-5.0, -2.4], [5.0, -2.4], [-6.0, 0.6], [6.0, 0.6], [-3.0, -4.3], [3.0, -4.3]];   /* 세트가 propSlots 로 바꿀 수 있다 */
 const MAX_PROP_LIGHTS = 3;
+/* 세트 빛: 세트마다 정확히 3개(T.lights). 소품 빛도 3개를 늘 두고 안 쓰면 꺼 둔다 → 층을 바꿔도 빛 수가 같아 셰이더를 다시 만들지 않는다 */
+const SET_LIGHTS = 3;
 /* 유닛 자리: 사서 왼쪽, 적 오른쪽(대칭). 한 편 n명일 때 [x, z] (z 앞=+).
    뒷줄이 앞줄에 가리지 않게 옆으로 넉넉히 벌리고 앞뒤 차이는 작게(원근만으로 조금 작아 보임) */
 const SLOTS = { 1: [[2.6, 0]], 2: [[3.3, -0.45], [1.75, 0.45]], 3: [[2.75, 0], [3.95, -0.7], [1.6, 0.7]] };
@@ -106,11 +108,13 @@ export async function createStage(canvas) {
   const hemi = new THREE.HemisphereLight(0xffffff, 0x000000, 1); scene.add(hemi);
   const key = new THREE.DirectionalLight(0xffffff, 1); key.position.set(-3, 6, 4); scene.add(key);
   const rim = new THREE.DirectionalLight(0xffffff, 0); rim.position.set(4, 3, -5); scene.add(rim);
-  let world = null, flicker = [], dust = null;
+  let world = null, flicker = [], dust = null, setUpdate = null;
   const tickers = new Set();          /* (dt, now) => void — 캐릭터·연출이 매 프레임 쓰는 것 */
-  const debug = { special: { n: 0, flash: 0, live: false, ry0: 0 }, mood: null, props: [], frames: 0, lastTier: null, bookDrops: 0, lastPlayMs: 0, pixelRatio, slow: { n: 0, minScale: 1 } };
+  const debug = { special: { n: 0, flash: 0, live: false, ry0: 0 }, kind: null, mood: null, setUpdates: 0, props: [], frames: 0, lastTier: null, bookDrops: 0, lastPlayMs: 0, pixelRatio, slow: { n: 0, minScale: 1 } };
   /* 연출용 빛 묶음: 늘 장면에 있고 꺼져 있다가 fx.light 로 빌려 쓴다 */
   const fxLights = Array.from({ length: FX_LIGHTS }, () => { const L = new THREE.PointLight(0xffffff, 0, 6, 2); L.userData.free = true; scene.add(L); return L; });
+  const setLights = Array.from({ length: SET_LIGHTS }, () => { const L = new THREE.PointLight(0xffffff, 0, 10, 2); L.name = "setLight"; scene.add(L); return L; });
+  const propLights = Array.from({ length: MAX_PROP_LIGHTS }, () => { const L = new THREE.PointLight(0xffffff, 0, 4, 2); L.name = "propLight"; scene.add(L); return L; });
   function borrowLight(color, distance, pos) {
     const L = fxLights.find(l => l.userData.free); if (!L) return null;
     L.userData.free = false; L.color.set(color); L.distance = distance; L.intensity = 0; L.position.copy(pos);
@@ -127,56 +131,36 @@ export async function createStage(canvas) {
 
   function setFloor(cfg) {
     cfg = cfg || {};
-    const moodKey = MOODS[cfg.mood] ? cfg.mood : DEFAULT_MOOD, T = MOODS[moodKey];
+    const kind = resolveKind(cfg), SET = SETS[kind], T = SET.T;
     const accent = new THREE.Color(cfg.accent || 0xd9a35a);
     if (world) { scene.remove(world); disposeTree(world); }
-    world = new THREE.Group(); world.name = "world"; scene.add(world); flicker = [];
+    world = new THREE.Group(); world.name = "world"; scene.add(world); flicker = []; setUpdate = null;
     scene.background = new THREE.Color(T.bg); scene.fog = new THREE.Fog(T.fog[0], T.fog[1], T.fog[2]);
     hemi.color.set(T.amb[0]); hemi.groundColor.set(T.bg); hemi.intensity = T.amb[1];
     key.color.set(T.key[0]); key.intensity = T.key[1]; rim.color.set(T.rim[0]); rim.intensity = T.rim[1];
     lightBase = { hemi: T.amb[1], key: T.key[1], rim: T.rim[1] };
 
-    /* 팔각 단 */
-    const floor = new THREE.Mesh(new THREE.CylinderGeometry(7.2, 7.5, 0.3, 8), mat(T.floor)); floor.position.y = -0.15; floor.rotation.y = Math.PI / 8; world.add(floor);
-    const ring = new THREE.Mesh(new THREE.CylinderGeometry(8.4, 8.6, 0.12, 8), mat(T.floorEdge)); ring.position.y = -0.32; ring.rotation.y = Math.PI / 8; world.add(ring);
-    const trim = new THREE.Mesh(new THREE.TorusGeometry(7.25, 0.04, 3, 8), mat(accent.getHex(), { emissive: accent, emissiveIntensity: 0.25 }));
-    trim.rotation.x = Math.PI / 2; trim.rotation.z = Math.PI / 8; trim.position.y = 0.01; world.add(trim);
-
-    /* 뒤쪽 호를 따라 책장 9개. 책 색 = 분위기 색 + 층 포인트 색 */
-    /* 책 수백 권은 InstancedMesh 하나로 그린다(그리기 호출 ~400 → 1) */
-    const R = rnd(7919), palette = [...T.books, accent.getHex()].map(c => new THREE.Color(c));
-    const shelfGeo = new THREE.BoxGeometry(2.1, 4.8, 0.5), shelfMat = mat(T.shelf), books = [], tmp = new THREE.Object3D(), shelves = [];
-    for (let k = -4; k <= 4; k++) {
-      const a = k * 0.2, sh = new THREE.Group(); sh.position.set(Math.sin(a) * 10, 0, -Math.cos(a) * 10 + 1.4); sh.rotation.y = -a; sh.updateMatrix();
-      const frame = new THREE.Mesh(shelfGeo, shelfMat); frame.position.y = 2.4; sh.add(frame);
-      for (let row = 0; row < 4; row++) { let bx = -0.92;
-        while (bx < 0.86) { const w = 0.1 + R() * 0.12, h = 0.55 + R() * 0.3, c = palette[Math.floor(R() * palette.length)];
-          tmp.scale.set(w, h, 1); tmp.position.set(bx + w / 2, 0.47 + row * 1.12 + h / 2, 0.12); tmp.rotation.set(0, 0, R() < 0.12 ? (R() - 0.5) * 0.4 : 0); tmp.updateMatrix();
-          books.push({ m: sh.matrix.clone().multiply(tmp.matrix), c }); bx += w + 0.015; } }
-      world.add(sh); shelves.push(sh);
-    }
-    const bookInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 0.3), mat(0xffffff), books.length);
-    books.forEach((b, i) => { bookInst.setMatrixAt(i, b.m); bookInst.setColorAt(i, b.c); }); bookInst.name = "books"; world.add(bookInst);
-    /* 극이 펼쳐지는 무대: 책장 부품·마루·풋라이트·조명 웅덩이·기둥·커튼·휘장(theater.js) */
-    buildTheater(world, T, accent, shelves);
-    /* 등불 */
-    if (T.lamps) [[-3.8, 3.4, -2.8], [3.8, 3.4, -2.8], [0, 4.4, -5.4]].forEach((p, i) => {
-      const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.16, 0), new THREE.MeshBasicMaterial({ color: 0xffd28a })); m.position.set(...p); world.add(m);
-      const L = new THREE.PointLight(0xffa760, 1.4, 10, 2); L.position.set(...p); world.add(L); flicker.push({ L, base: 1.3, i }); });
+    /* 세트: 단·책장·벽·구조물·움직이는 것(js/stage/sets/<kind>.js) */
+    const set = new THREE.Group(); set.name = "set:" + kind; world.add(set);
+    const K = makeKit(T, accent), built = SET.build(set, K) || {}; finishSet(K, set);
+    setUpdate = typeof built.update === "function" ? built.update : null;
+    T.lights.forEach(([x, y, z, c, inten, dist], i) => { const L = setLights[i]; L.position.set(x, y, z); L.color.set(c); L.distance = dist; L.intensity = inten;
+      flicker.push({ L, base: inten, i, still: !T.flicker }); });
     /* 소품 */
-    debug.props = []; let lights = 0;
+    const slots = built.propSlots || PROP_SLOTS;
+    debug.props = []; let lights = 0; propLights.forEach(L => { L.intensity = 0; });
     for (const name of cfg.props || []) {
-      if (debug.props.length >= PROP_SLOTS.length) break;
+      if (debug.props.length >= slots.length) break;
       const prop = buildProp(name, accent); if (!prop) continue;
-      const [x, z] = PROP_SLOTS[debug.props.length]; prop.position.set(x, 0, z); prop.rotation.y = -x * 0.08; prop.scale.setScalar(1.25); world.add(prop);
-      if (prop.userData.light && lights < MAX_PROP_LIGHTS) { const L = new THREE.PointLight(prop.userData.light.color, 0.9, 4, 2); L.position.set(x, prop.userData.light.y * 1.25, z); world.add(L); flicker.push({ L, base: 0.9, i: lights + 3 }); lights++; }
+      const [x, z] = slots[debug.props.length]; prop.position.set(x, 0, z); prop.rotation.y = -x * 0.08; prop.scale.setScalar(1.25); world.add(prop);
+      if (prop.userData.light && lights < MAX_PROP_LIGHTS) { const L = propLights[lights]; L.color.set(prop.userData.light.color); L.position.set(x, prop.userData.light.y * 1.25, z); flicker.push({ L, base: 0.9, i: lights + 3 }); lights++; }
       debug.props.push(name);
     }
     /* 떠다니는 먼지 */
-    const N = 90, pos = new Float32Array(N * 3); for (let i = 0; i < N; i++) { pos[i * 3] = (R() - 0.5) * 13; pos[i * 3 + 1] = R() * 5; pos[i * 3 + 2] = R() * 5 - 4.5; }   /* 카메라 쪽(z>0.5)엔 두지 않는다: 가까운 입자는 큰 네모로 보임 */
+    const R = rnd(7919), N = 90, pos = new Float32Array(N * 3); for (let i = 0; i < N; i++) { pos[i * 3] = (R() - 0.5) * 13; pos[i * 3 + 1] = R() * 5; pos[i * 3 + 2] = R() * 5 - 4.5; }   /* 카메라 쪽(z>0.5)엔 두지 않는다: 가까운 입자는 큰 네모로 보임 */
     const dg = new THREE.BufferGeometry(); dg.setAttribute("position", new THREE.BufferAttribute(pos, 3));
     dust = new THREE.Points(dg, new THREE.PointsMaterial({ color: T.dust, size: 0.04, transparent: true, opacity: 0.7 })); world.add(dust);
-    debug.mood = moodKey; debug.spark = T.spark;
+    debug.kind = kind; debug.mood = kind; debug.spark = T.spark; debug.setUpdates = setUpdate ? 1 : 0;
     warmFx();
   }
 
@@ -317,7 +301,8 @@ export async function createStage(canvas) {
     focus.k += (focus.target - focus.k) * Math.min(1, dt * 9); dim.k += (dim.target - dim.k) * Math.min(1, dt * 9);
     const lit = 1 - dim.k * 0.85;
     hemi.intensity = lightBase.hemi * lit; key.intensity = lightBase.key * (1 - dim.k * 0.6); rim.intensity = lightBase.rim * lit;
-    for (const { L, base, i } of flicker) L.intensity = (base + Math.sin(now / 170 + i * 2) * 0.12 + Math.sin(now / 53 + i) * 0.05) * lit;
+    for (const { L, base, i, still } of flicker) L.intensity = (still ? base : base + Math.sin(now / 170 + i * 2) * 0.12 + Math.sin(now / 53 + i) * 0.05) * lit;
+    if (setUpdate) setUpdate(now, dt);
     if (dust) { dust.rotation.y = Math.sin(now / 20000) * 0.15;   /* 크게 돌면 뒤쪽 입자가 카메라 앞으로 온다 */ dust.position.y = Math.sin(now / 3000) * 0.1; }
     camShake.amp *= 0.86;
     placeCamera(now); buildArrows();
