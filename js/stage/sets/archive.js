@@ -9,7 +9,7 @@ export const T = {
   books: [0x8a3b2e, 0x2e5a5a, 0xb08a3e, 0x3e4a6a, 0x6b4a2e],
   amb: [0x3a4c55, 1.0], key: [0xffcf9e, 1.6], rim: [0x4fa3a3, 0.7],
   spark: 0xffd28a, dust: 0xffc98a, foot: 0xffd9a0, spot: 0xffc684, pool: 0.4,
-  lights: [[-3.8, 3.5, -2.8, 0xffa760, 1.4, 10], [3.8, 3.5, -2.8, 0xffa760, 1.4, 10], [0, 2.4, -11, 0xffa760, 1.6, 9]], flicker: true,
+  lights: [[-3.8, 2.8, -2.8, 0xffa760, 1.4, 10], [3.8, 2.8, -2.8, 0xffa760, 1.4, 10], [0, 2.4, -11, 0xffa760, 1.6, 9]], flicker: true,
 };
 
 const BRASS = 0xb08a3e, STONE = 0x6a5440, DARK = 0x2a1d14, PAPER = 0xd9c9a3, LAMP = 0xffc070;
@@ -58,7 +58,7 @@ export function build(g, K) {
   /* ---- 매달린 등잔(흔들림): 사슬 + 놋쇠 뚜껑 + 빛 ---- */
   const lanterns = [];
   for (const [x, , z] of T.lights.slice(0, 2)) {
-    const grp = new THREE.Group(); grp.position.set(x, 6.5, z);
+    const grp = new THREE.Group(); grp.position.set(x, 5.8, z);
     const p = K.parts(), gl = K.parts();
     p.box(0x4a4a50, 0, -1.4, 0, 0.03, 2.8, 0.03);
     p.add(new THREE.ConeGeometry(0.26, 0.2, 6), BRASS, [0, -2.85, 0]); p.box(BRASS, 0, -3.35, 0, 0.36, 0.05, 0.36);
