@@ -20,7 +20,7 @@ const r=await p.evaluate(()=>{ const E=__studyGame.engine, P=E.playerDieRange, G
     dieMin:P(d,true,false,0,1), small:P({min:1,max:2},true,false,0,0), smallW:P({min:1,max:2},false,false,0,0),
     gRight:G(d,true,false), gWrong:G(d,false,false), gKeyWrong:G(d,false,true), gKeyRight:G(d,true,true)}; });
 const eq=(a,b)=>a&&a[0]===b[0]&&a[1]===b[1];
-ok(JSON.stringify(r.pct)===JSON.stringify({right:0.2,wrong:0.2,keyRight:0.3,keyWrong:0.3,emotionPer:0.05,guestRight:0.1,guestKeyWrong:0.2}),"COMBAT.pct constants",r.pct);
+ok(JSON.stringify(r.pct)===JSON.stringify({right:0.2,wrong:0.2,keyRight:0.3,keyWrong:0.3,emotionPer:0.05,guestRight:0.2,guestKeyWrong:0.2}),"COMBAT.pct constants",r.pct);
 ok(eq(r.right,[7,11]),"6~9 normal correct (emotion 0) → 7~11",r.right);
 ok(eq(r.wrong,[5,7]),"6~9 normal wrong → 5~7",r.wrong);
 ok(eq(r.keyRight,[8,12])&&eq(r.keyWrong,[4,6]),"key: correct 8~12, wrong 4~6",{kr:r.keyRight,kw:r.keyWrong});

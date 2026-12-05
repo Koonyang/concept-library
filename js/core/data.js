@@ -544,7 +544,7 @@ const COMBAT = {
   quizGuestShift:1, keyWrongGuestShift:1, // (예전 고정값 — 지금은 아래 pct 를 쓴다)
   /* 주사위 변동은 비율: 각 끝(min·max)에 곱해 반올림, 변동은 최소 1, 하한 1, hi≥lo.
      정답: 내 +right(핵심 keyRight) + emotionPer×감정단계, 손님 −guestRight. 오답: 내 −wrong(핵심 keyWrong), 핵심 문항 오답일 때만 손님 +guestKeyWrong */
-  pct:{right:0.20, wrong:0.20, keyRight:0.30, keyWrong:0.30, emotionPer:0.05, guestRight:0.10, guestKeyWrong:0.20},
+  pct:{right:0.20, wrong:0.20, keyRight:0.30, keyWrong:0.30, emotionPer:0.05, guestRight:0.20, guestKeyWrong:0.20},
   correctStagger:1.25, keyCorrectStagger:1.75,
   bigEvery:{1:4,2:3,3:3}
 };
