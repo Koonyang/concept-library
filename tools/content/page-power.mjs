@@ -10,6 +10,7 @@ export const EXTRA_DIE = 1.5;
 /* 상태 1중첩의 값과 발동 조건 확률(어림): 사용 시는 반드시, 적중은 공격 주사위가 맞을 때, 합 승리·패배는 반반 */
 export const STATUS_V = { bleed: 0.5, para: 1.5, feeble: 1, frag: 1, prot: 1, str: 1, haste: 0.6, bind: 0.6 };
 export const LIGHT_V = 2;   /* 빛 1 = 비용 1 = 예산 2 */
+export const DRAW_V = 1.5;   /* 다음 막 책장 1장 */
 export const ON_P = { use: 1, hit: 0.6, win: 0.5, lose: 0.5 };
 export const POWER_P = { emotion: 0.5, lastFoe: 0.35, foeBleed: 0.35 };
 /* 예산: 비용 0의 기본 2 + 비용 1당 2 + 감정 조건 1당 0.75 + 등급 덤 */
@@ -24,7 +25,7 @@ export function pageValue(p) {
   let v = (p.dice || []).reduce((t, d, i) => t + (d.min + d.max) / 2 * (DIE_W[d.type] ?? 1) + (i ? EXTRA_DIE : 0), 0);
   for (const f of p.fx || []) {
     const pr = ON_P[f.on] ?? 0.5;
-    if (f.light) v += f.light * LIGHT_V * pr; else v += (STATUS_V[f.give] ?? 1) * (f.n || 1) * pr;
+    if (f.light) v += f.light * LIGHT_V * pr; else if (f.nextLight) v += f.nextLight * LIGHT_V * pr; else if (f.draw) v += f.draw * DRAW_V * pr; else v += (STATUS_V[f.give] ?? 1) * (f.n || 1) * pr;
   }
   if (p.power) v += (p.power.add || 0) * (p.dice || []).length * (POWER_P[p.power.when] ?? 0.5);
   if (p.id === "breathe") v += LIGHT_V;   /* 숨 고르기: 다음 막 빛 +1(엔진에 직접 들어 있음) */

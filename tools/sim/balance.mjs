@@ -29,7 +29,9 @@ const res=await p.evaluate(({N,HPO,CFG,GUESTS,DECK,ACC})=>{
   function mul(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
   const KEYS=["novice","reading-room","midnight","archivist","classical-robe","panopticon-coat","truth-robe","pad8","pad9","pad10"];
   const persistOrig=null;
-  const score=cid=>{ const P=A.cardOf(cid); if(!P||!P.dice) return 0; return P.dice.reduce((t,d)=>t+((d.min+d.max)/2)*(d.type==="방어"||d.type==="회피"?0.6:1),0); };
+  const score=cid=>{ const P=A.cardOf(cid); if(!P||!P.dice) return 0; return P.dice.reduce((t,d)=>t+((d.min+d.max)/2)*(d.type==="방어"||d.type==="회피"?0.6:1),0)+lightV(cid); };
+  /* 빛 카드(2026-12-05): 돌려받는 빛·책장을 점수에 더한다(빛 1 ≈ 점수 1.2: 크게 잡으면 빛이 가득 찬 막에도 빛 카드만 내서 오히려 약해짐) */
+  const lightV=cid=>{ const p=G.data.PAGE_BY&&G.data.PAGE_BY[cid]; if(!p||!p.fx) return 0; return p.fx.reduce((t,f)=>t+((f.light||0)+(f.nextLight||0))*1.2*(f.on==="use"?1:0.5)+(f.draw||0)*0.8,0); };
   function battle(gid,acc,lv,party,rng){
     const GS={0:{},4:{머리:"fading-ribbon",눈:"recall-lens",손:"sand-heart",발:"blind-spot-pin"},8:{손:"sand-heart",가슴:"cycle-crest",목:"short-rest-charm",눈:"recall-lens",얼굴:"underlined-mark",등:"interval-gear",머리:"fading-ribbon",발:"blind-spot-pin"}}[lv]||{};
     if(DECK){ s.decks=[{id:"deck-sim",name:"sim",pageIds:DECK.slice()}]; s.activeDeckId="deck-sim"; for(const L of Object.values(s.librarians||{})) if(L&&typeof L==="object") L.deckId=null; }

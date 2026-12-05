@@ -43,7 +43,7 @@ const MB_HOOKS={onSceneStart:[],onSceneEnd:[],onAnswer:[],onClash:[],onAssign:[]
 /* ---------- 기믹(2026-11-23 큐 양: 라오루·림버스처럼 숫자놀이만이 아닌 책장) ----------
    상태 u.status=[{id,stacks,pending}]. pending 은 "다음 막부터"(막이 시작할 때 켜지고 그 막이 끝나면 사라짐). now 인 상태(출혈)는 바로 켜지고 남는다.
    책장(사서 COMBAT_PAGES·적 GUEST_COMBAT pages/big) 필드:
-     fx:[{on:"use"|"win"|"lose"|"hit", give:상태id, n, to:"foe"|"self"} | {on, light:n}]  — 교환 하나가 끝난 뒤 발동
+     fx:[{on:"use"|"win"|"lose"|"hit", give:상태id, n, to:"foe"|"self"} | {on, light:n}] | {on, nextLight:±n} | {on, draw:n}  — 교환 하나가 끝난 뒤 발동
         use=이 책장 주사위를 굴림 · win/lose=합에서 이김/짐 · hit=상대에게 체력 피해를 줌
      power:{when:"emotion"(n 이상)|"lastFoe"(살아 있는 상대가 하나)|"foeBleed"(상대에게 출혈), n, add}  — 조건이 맞으면 이 책장 주사위 모두 +add
      counter:true  — 반격 책장(사서만): 대상을 정하지 않는다. 이 사서를 일방 공격하는 상대가 있을 때만 맞선다(남은 회피처럼, 회피 주사위면 이기는 동안 계속) */
@@ -145,9 +145,9 @@ function enemyStats(guest,e,idx,ctx){
          7) 그래도 없으면 공격 ≥ 0.75 → basic, 아니면 knowledge */
 const ENEMY_BODY={};
 for(const [b,ks] of Object.entries({
-  human:["beccaria-author","beccaria-no-revenge","tc-scale-knight","bentham-preacher","bentham-warden","legality-gatekeeper","legality-whim-judge","deterrence-brakeman","limits-article-ten","meta-scribe","defamation-advocate","defamation-accuser","insult-curser","insult-megaphone","business-value-force","business-value-shop","credit-bid-colluder","business-means-impostor","residence-intrusion-guest","business-dispute-banner","business-dispute-stoppage","business-boss-crown","business-boss-twin"],
+  human:["beccaria-author","beccaria-no-revenge","tc-scale-knight","bentham-preacher","bentham-warden","legality-gatekeeper","legality-whim-judge","deterrence-brakeman","limits-article-ten","meta-scribe","defamation-advocate","defamation-accuser","insult-curser","insult-megaphone","business-value-force","business-value-shop","credit-bid-colluder","business-means-impostor","residence-intrusion-guest","property-theft-hand","business-dispute-banner","business-dispute-stoppage","business-boss-crown","business-boss-twin"],
   machine:["tc-fine-collector","bentham-accountant","deterrence-tracker","limits-dim-lobe","pomodoro-clockwork","pomodoro-intruder","recall-echo","spaced-sentinel","meta-mirror","credit-bid-server","business-means-caller","residence-intrusion-knob","business-dispute-gate","business-boss-gate"],
-  puppet:["beccaria-rack-ghost","tc-harshness","deterrence-same-price","limits-shadow","recall-reread","spaced-cram-night","defamation-rumormonger","insult-crowd","business-value-broker","credit-bid-rumor","business-means-checkpoint","residence-intrusion-lodger"]})) for(const k of ks) ENEMY_BODY[k]=b;
+  puppet:["beccaria-rack-ghost","tc-harshness","deterrence-same-price","limits-shadow","recall-reread","spaced-cram-night","defamation-rumormonger","insult-crowd","business-value-broker","credit-bid-rumor","business-means-checkpoint","residence-intrusion-lodger","property-theft-courier","property-theft-kin"]})) for(const k of ks) ENEMY_BODY[k]=b;
 const MB_ARCH_FORM={fixer:"basic",knight:"basic",beast:"basic",scholar:"knowledge",mage:"knowledge",puppet:"ritual"};
 const MB_BODIES=["human","machine","puppet"], MB_FLOOR_BODY={crime:"human","criminal-law":"human",cognition:"machine",memory:"puppet"};
 function mbHash(str){ let h=0; for(const ch of String(str)) h=(h*31+ch.charCodeAt(0))>>>0; return h; }
@@ -250,7 +250,7 @@ function mbStartScene(){
     mbStatusStart(u);
     mbSync(u);
     if(u.side==="ally"){
-      if(B.scene>1) u.light=Math.min(u.maxLight,u.light+libLightRegen(u.libId)+X.breathe+X.pendingLight);
+      if(B.scene>1) u.light=Math.max(0,Math.min(u.maxLight,u.light+libLightRegen(u.libId)+X.breathe+X.pendingLight));
       X.breathe=0; X.pendingLight=0;
       drawPages(X,(B.scene===1?STARTING_HAND-X.handIds.length:1)+X.pendingDraw); X.pendingDraw=0;
       X.seq=[];
@@ -377,9 +377,20 @@ function mbAnswer(correct){
   for(const u of mbLive("ally")){ if(correct) mbCharge(u,1); else { mb.x[u.id].charge=0; if(u.emotionCharge!=null) u.emotionCharge=0; } }
   mb.log.push(correct?`${B.scene}막 문제 정답 — 이번 막 내 주사위가 커지고 손님 주사위가 작아진다`:`${B.scene}막 문제 오답 — 해설 · ${guest.explanation}`);
   B.phase="assign";
+  mbConfuse(correct);
   mbEmit("onAnswer",{correct,id:B.question.id,isKey:!!(mb.cur&&mb.cur.isKey),fromUnit:B.question.fromUnit});
   persist();
   return true;
+}
+/* 헷갈림 쌍(docs/gimmicks.md 4-F, 2026-12-06): guest.gimmick.confuse={pair:[적 key 둘], heal:최대 체력 비율}.
+   쌍 한쪽이 낸 문제를 틀리면 살아 있는 다른 쪽이 체력을 회복한다. 결과는 battle.question.heal={unit,hp} (화면이 머리 위에 띄움) */
+function mbConfuse(correct){
+  const B=mb.battle, g=mb.guest&&mb.guest.gimmick&&mb.guest.gimmick.confuse; B.question.heal=null;
+  if(!g||correct||!Array.isArray(g.pair)) return;
+  const from=mbUnit(B.question.fromUnit); if(!from||!g.pair.includes(from.key)) return;
+  const other=B.units.find(u=>u.side==="enemy"&&u.hp>0&&u.key!==from.key&&g.pair.includes(u.key)); if(!other) return;
+  const cu=mb.x[other.id].cu, b=cu.hp; cu.hp=Math.min(other.maxHp,cu.hp+Math.max(1,Math.round(other.maxHp*(g.heal||0.15)))); mbSync(other);
+  if(cu.hp>b){ B.question.heal={unit:other.id,hp:cu.hp-b}; mb.log.push(`${other.name}이(가) 헷갈림을 틈타 체력 ${cu.hp-b}을 되찾았다.`); }
 }
 /* 적 주사위 대상 다시 잇기: 원래 노린 대상으로 되돌린 뒤, 배치한 순서대로 "내 주사위가 더 빠르면 그 적 주사위를 나에게 끌어온다" */
 function mbRelink(){
@@ -589,6 +600,8 @@ function mbResolveNext(R){
           if(!on) continue;
           if(f.give){ const who=f.to==="self"?u:foe, n=mbGive(who,f.give,f.n||1); if(n) fxOut.push({unit:who.id,kind:"give",status:f.give,n}); }
           if(f.light&&u.side==="ally"){ const b=u.light; u.light=Math.min(u.maxLight,u.light+f.light); if(u.light>b) fxOut.push({unit:u.id,kind:"light",n:u.light-b}); }
+          if(f.nextLight&&u.side==="ally"){ mb.x[u.id].pendingLight+=f.nextLight; fxOut.push({unit:u.id,kind:"nextLight",n:f.nextLight}); }   /* 다음 막 빛 ±n (빛 카드 2026-12-05) */
+          if(f.draw&&u.side==="ally"){ mb.x[u.id].pendingDraw+=f.draw; fxOut.push({unit:u.id,kind:"draw",n:f.draw}); }   /* 다음 막 책장 n장 더 */
         } } }
     /* 남은 회피 갱신: 이번에 다시 쓴 회피는 지면 빠지고, 새로 남은 회피는 그 유닛 목록에 더한다 */
     for(const [u,die,h] of [[ally,allyDie,steps.heldP],[enemy,enemyDie,steps.heldG]]){ if(die==null) continue; const L=mb.x[u.id].heldEvade=mb.x[u.id].heldEvade||[];

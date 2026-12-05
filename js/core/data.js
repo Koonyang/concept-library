@@ -403,6 +403,60 @@ const WEAK_POINTS = [
       { key:"business-boss-twin", name:"위계와 위력의 쌍두", topic:"위계와 위력", model:"wyvern", q:["business-boss-q8","business-boss-q9","business-boss-q10","business-boss-q11","business-boss-q12","business-boss-q13","business-boss-q14","business-boss-q15","business-boss-q24"] },
       { key:"business-boss-gate", name:"쟁의의 철문", topic:"쟁의행위와 직장폐쇄", model:"robot_large", q:["business-boss-q16","business-boss-q17","business-boss-q18","business-boss-q19","business-boss-q20","business-boss-q21","business-boss-q22","business-boss-q23"] }
     ]
+  },
+  {
+    id:"property-theft", floorId:"criminal-law", concept:"재산죄 일반론·절도죄·친족상도례", subject:"형법", weakness:2, archetype:"fixer", palette:"crimson", accessory:"chain", book:5,
+    sourceNote:"형법 · 재산죄 일반론, 절도죄, 친족상도례 (12/06)",
+    explanation:"재산죄는 영득죄(절도·강도·장물: 내게 재산 이득)와 비영득죄(손괴)로 나뉘고, 객체는 재물(절도·횡령·손괴)과 재산상 이익(배임·컴퓨터등사용사기)으로 갈리며, 강도·사기·공갈은 둘 다입니다. 배임죄·컴퓨터등사용사기죄는 재산상 이익만 객체라 장물죄의 본범이 될 수 없습니다. 재산상 이익은 비트코인을 포함해 법률상 적법 여부와 관계없이 경제적 가치가 있는 것 모두입니다. 현금카드를 강취해 돈을 뽑으면 절도죄가 따로 성립하지만 갈취했다면 따로 성립하지 않습니다. 절도는 타인 소유·타인 점유의 물건을 가져가는 것이고 형법상 점유는 민법상 점유와 다릅니다: 상속을 받았어도 사실상 지배가 넘어오기 전이면 점유가 없어 절도가 아닙니다. 공동점유는 서로 타인 점유이고, 상하점유는 상위자 단독 점유가 원칙이지만 신뢰로 처분이 위임되면 하위자 단독 점유라 횡령이 됩니다(배달기사·수금 직원·화물 운전수). 영득의 불법성은 영득 행위 자체만 보아, 반환청구권이 있는 물건도 남의 점유에서 가져가면 절도입니다. 신용카드·현금카드·도장은 쓰고 제자리에 두면 사용절도라 절도가 아니지만(뽑은 현금은 절도), 예금통장은 절도입니다. 친족상도례는 근친·원친 구분 없이 친고죄이고 사실혼·강도·손괴에는 적용되지 않으며, 친족 인식은 필요 없고 행위 시를 기준으로 합니다. 사돈, 편취하려고 한 무효 혼인, 소유자·점유자 중 한쪽만 친족인 경우, 친족 통장으로 이체한 경우(피해자는 금융기관)는 적용되지 않고, 사위와 장인, 행위 뒤 인지된 혼외자(인지는 출생 시로 소급)는 적용됩니다.",
+    enemyHpMul:0.55,   /* 문제 30개: 사서 체력은 문제 수 상한(qMax)에서 멈추므로 적 체력을 줄여 주거침입(23개)과 승률 맞춤(시뮬 70%: 50·55·18%) */
+    gimmick:{ confuse:{ pair:["property-theft-hand","property-theft-courier"], heal:0.15 } },
+    questions:[
+      { id:"property-theft-q0", type:"mc", prompt:"재산상 이익만을 객체로 하는 범죄는?", options:["절도죄","배임죄","손괴죄","횡령죄"], correctIndex:1,
+        alt:[ { prompt:"재물만을 객체로 하는 범죄는?", options:["배임죄","컴퓨터등사용사기죄","횡령죄","사기죄"], correctIndex:2 } ] },
+      { id:"property-theft-q1", type:"mc", prompt:"재물과 재산상 이익을 모두 객체로 하는 범죄가 아닌 것은?", options:["강도죄","사기죄","공갈죄","절도죄"], correctIndex:3 },
+      { id:"property-theft-q2", type:"ox", prompt:"배임죄·컴퓨터등사용사기죄는 재산상 이익만 객체로 하므로 장물죄의 본범이 될 수 없다.", options:["O","X"], correctIndex:0,
+        alt:[ { prompt:"컴퓨터등사용사기죄로 얻은 것도 장물죄의 본범이 될 수 있다.", correctIndex:1 } ] },
+      { id:"property-theft-q3", type:"ox", prompt:"재산상 이익은 법률상 적법한 것에 한정된다.", options:["O","X"], correctIndex:1,
+        alt:[ { prompt:"비트코인처럼 경제적 가치가 있는 것은 재산상 이익에 포함된다.", correctIndex:0 } ] },
+      { id:"property-theft-q4", type:"ox", prompt:"손괴죄는 영득죄다.", options:["O","X"], correctIndex:1,
+        alt:[ { prompt:"절도·강도·장물죄는 영득죄, 손괴죄는 비영득죄다.", correctIndex:0 } ] },
+      { id:"property-theft-q5", type:"ox", prompt:"판례: 현금카드를 강취해 현금을 인출한 경우 강도죄와 별도로 절도죄가 성립한다.", options:["O","X"], correctIndex:0 },
+      { id:"property-theft-q6", type:"ox", prompt:"판례: 현금카드를 갈취해 현금을 인출한 경우 공갈죄와 별도로 절도죄가 성립한다.", options:["O","X"], correctIndex:1 },
+      { id:"property-theft-q7", type:"ox", prompt:"형법상 점유는 민법상 점유와 같다.", options:["O","X"], correctIndex:1,
+        alt:[ { prompt:"형법상 점유와 민법상 점유는 다르다.", correctIndex:0 } ] },
+      { id:"property-theft-q8", type:"ox", prompt:"판례: 사망한 동거남의 집에서, 상속인에게 아직 사실상 지배가 넘어가지 않은 물건을 승낙 없이 가져간 경우 절도죄가 성립한다.", options:["O","X"], correctIndex:1 },
+      { id:"property-theft-q9", type:"mc", prompt:"상하 관계에서 물건을 함께 다룰 때 원칙적인 점유는?", options:["상위자 단독 점유","하위자 단독 점유","상위자·하위자 공동 점유","누구의 점유도 아님"], correctIndex:0,
+        alt:[ { prompt:"상하 관계에서 하위자의 단독 점유가 인정되는 때는?", options:["상위자가 잠시 자리를 비운 때","하위자가 물건을 손에 쥔 때","신뢰로 처분이 위임된 때","둘이 함께 관리할 때"], correctIndex:2 } ] },
+      { id:"property-theft-q10", type:"ox", prompt:"공동점유자 사이에서는 서로 상대방의 점유를 타인의 점유로 본다.", options:["O","X"], correctIndex:0 },
+      { id:"property-theft-q11", type:"short", prompt:"같은 '탈취'라도 행위자에게 (    )가 있었는지에 따라 횡령과 절도가 갈린다.", answer:"점유", accept:["점유여부","점유 여부"] },
+      { id:"property-theft-q12", type:"ox", prompt:"판례: 수탁받은 화물의 포장을 풀고 그 일부를 빼낸 경우 절도죄가 성립한다.", options:["O","X"], correctIndex:0 },
+      { id:"property-theft-q13", type:"ox", prompt:"판례: 배달 기사가 배달 중인 음식을 빼돌린 경우 절도죄가 성립한다.", options:["O","X"], correctIndex:1 },
+      { id:"property-theft-q14", type:"mc", prompt:"절도죄가 아니라 횡령죄가 되는 경우는?", options:["보관 계약 중인 가마니에서 쌀을 조금 빼낸 경우","수탁받은 화물을 풀고 일부를 빼낸 경우","가스회사 직원이 수금한 대금을 빼돌린 경우","반환청구권이 있는 물건을 남의 점유에서 가져온 경우"], correctIndex:2,
+        alt:[ { prompt:"횡령죄가 아니라 절도죄가 되는 경우는?", options:["화물 운전수가 운전 도중 화물을 빼돌린 경우","보관 계약 중인 가마니에서 쌀을 조금 빼낸 경우","가스회사 직원이 수금한 대금을 빼돌린 경우","배달 기사가 배달 중인 음식을 빼돌린 경우"], correctIndex:1 } ] },
+      { id:"property-theft-q15", type:"ox", prompt:"반환청구권이 있는 물건이라도 남이 점유하고 있는 것을 몰래 가져오면 절도죄가 된다.", options:["O","X"], correctIndex:0,
+        alt:[ { prompt:"영득의 불법성은 영득 행위 자체가 아니라 그 물건에 대한 권리 관계까지 따져서 정한다.", correctIndex:1 } ] },
+      { id:"property-theft-q16", type:"ox", prompt:"판례: 남의 신용카드를 몰래 쓰고 제자리에 돌려놓은 경우 카드에 대한 절도죄가 성립한다.", options:["O","X"], correctIndex:1 },
+      { id:"property-theft-q17", type:"ox", prompt:"판례: 남의 예금통장을 몰래 쓰고 제자리에 돌려놓은 경우 통장에 대한 절도죄가 성립한다.", options:["O","X"], correctIndex:0 },
+      { id:"property-theft-q18", type:"ox", prompt:"판례: 남의 현금카드로 현금을 뽑고 카드를 제자리에 돌려놓은 경우, 뽑은 현금에 대해서는 절도죄가 성립한다.", options:["O","X"], correctIndex:0 },
+      { id:"property-theft-q19", type:"ox", prompt:"친족상도례가 적용되면 근친·원친 구분 없이 친고죄가 된다.", options:["O","X"], correctIndex:0,
+        alt:[ { prompt:"친족상도례는 근친이면 형 면제, 원친이면 친고죄로 나뉜다.", correctIndex:1 } ] },
+      { id:"property-theft-q20", type:"ox", prompt:"친족상도례는 사실혼 배우자 사이에도 적용된다.", options:["O","X"], correctIndex:1 },
+      { id:"property-theft-q21", type:"mc", prompt:"친족상도례가 적용되지 않는 범죄는?", options:["절도죄","강도죄","횡령죄","장물죄"], correctIndex:1,
+        alt:[ { prompt:"친족상도례가 적용되지 않는 범죄는?", options:["재물손괴죄","절도죄","횡령죄","장물죄"], correctIndex:0 } ] },
+      { id:"property-theft-q22", type:"ox", prompt:"친족상도례가 적용되려면 행위자가 친족 관계를 알고 있어야 한다.", options:["O","X"], correctIndex:1,
+        alt:[ { prompt:"친족 관계는 객관적으로 있으면 되고, 행위자의 인식은 필요 없다.", correctIndex:0 } ] },
+      { id:"property-theft-q23", type:"ox", prompt:"친족 관계는 행위 시를 기준으로 하므로, 그 뒤에 이혼해도 친족상도례가 적용된다.", options:["O","X"], correctIndex:0 },
+      { id:"property-theft-q24", type:"mc", prompt:"친족상도례가 적용되는 경우는?", options:["피해자와 피고인이 사돈인 경우","사위가 장인의 재물을 훔친 경우","편취하려고 혼인했다가 혼인이 무효가 된 경우","소유자와 점유자 중 한쪽만 친족인 물건을 훔친 경우"], correctIndex:1,
+        alt:[ { prompt:"친족상도례가 적용되지 않는 경우는?", options:["사위가 장인의 재물을 훔친 경우","행위 뒤 인지된 혼외자인 경우","피해자와 피고인이 사돈인 경우","행위 뒤 이혼한 배우자인 경우"], correctIndex:2 } ] },
+      { id:"property-theft-q25", type:"ox", prompt:"행위 뒤에 인지된 혼외자에게도 친족상도례가 적용된다.", options:["O","X"], correctIndex:0 },
+      { id:"property-theft-q26", type:"ox", prompt:"친족의 예금통장을 훔쳐 현금을 이체하고 신용카드를 쓴 경우 친족상도례가 적용된다.", options:["O","X"], correctIndex:1 },
+      { id:"property-theft-q27", type:"short", prompt:"친족의 예금통장을 훔쳐 현금을 이체한 경우 친족상도례가 적용되지 않는 것은, 피해자를 친족이 아니라 (    )으로 보기 때문이다.", answer:"금융기관", accept:["은행"] }
+    ],
+    enemies:[
+      { key:"property-theft-hand", name:"점유를 넘보는 손", topic:"절도죄: 타인의 점유와 불법영득의사", leader:true, model:"skeleton_rogue", q:["property-theft-q5","property-theft-q6","property-theft-q7","property-theft-q8","property-theft-q12","property-theft-q15","property-theft-q16","property-theft-q17","property-theft-q18","property-theft-k0","property-theft-k1"] },
+      { key:"property-theft-courier", name:"맡은 짐을 삼키는 여우", topic:"점유의 타인성과 재산죄의 객체", model:"fox", q:["property-theft-q0","property-theft-q1","property-theft-q2","property-theft-q3","property-theft-q4","property-theft-q9","property-theft-q10","property-theft-q11","property-theft-q13","property-theft-q14"] },
+      { key:"property-theft-kin", name:"핏줄의 자물쇠", topic:"친족상도례", model:"slime_horned", q:["property-theft-q19","property-theft-q20","property-theft-q21","property-theft-q22","property-theft-q23","property-theft-q24","property-theft-q25","property-theft-q26","property-theft-q27"] }
+    ]
   }
 ];
 
@@ -529,7 +583,13 @@ const EGO_GIFTS = [
   { id:"courtyard-lantern", guestId:"residence-intrusion", name:"위요지의 등불", slot:"등", art:"lantern",
     text:"정원·마당·복도·엘리베이터도 주거의 평온이 미치는 곳.", perk:{ hp:1 } },
   { id:"checkout-key", guestId:"residence-intrusion", name:"퇴실 시각의 열쇠", slot:"목", art:"key",
-    text:"적법하게 들어온 자가 나가지 않을 때 비로소 퇴거불응.", perk:{ staggerPct:1 } }
+    text:"적법하게 들어온 자가 나가지 않을 때 비로소 퇴거불응.", perk:{ staggerPct:1 } },
+  { id:"possession-glove", guestId:"property-theft", name:"타인 점유의 장갑", slot:"손", art:"pin",
+    text:"남이 사실상 지배하는 것을 가져갈 때 절도가 된다.", perk:{ dmgPct:1 } },
+  { id:"returned-card", guestId:"property-theft", name:"제자리에 둔 카드", slot:"가슴", art:"page",
+    text:"카드는 쓰고 돌려놓으면 사용절도, 통장은 돌려놓아도 절도.", perk:{ hp:1 } },
+  { id:"kinship-knot", guestId:"property-theft", name:"핏줄의 매듭", slot:"목", art:"knot",
+    text:"근친이든 원친이든 친고죄, 기준은 행위 시.", perk:{ staggerPct:1 } }
 ];
 const EGO_BY = Object.fromEntries(EGO_GIFTS.map(g=>[g.id,g]));
 
@@ -571,6 +631,17 @@ const COMBAT_PAGES = [
     flavor:"한 번 읽고 덮는 것은 두드림이 아니다. 복습은 두드릴수록 단단해진다."},
   {id:"stamp-seal",name:"이해의 도장",cost:2,emotion:0,dice:[{type:"타격",min:4,max:8}],text:"설명할 수 있어야 찍히는 도장. 묵직한 타격.",starter:true,rarity:"N",floorId:null,subject:"기본",
     flavor:"남에게 설명해 보면 모르는 곳이 드러난다. 도장은 그 뒤에 찍는다."},
+  /* 빛 카드(2026-12-05 큐 양 승인, HANDOFF 6-0 ②): 빛을 돌리는 기본 책장 5장. 수치는 Ruina 정렬 재설계 뒤 다시 맞춤 */
+  {id:"glance",name:"곁눈질",cost:0,emotion:0,dice:[{type:"관통",min:1,max:3}],text:"[합 승리] 빛 1.",starter:true,rarity:"N",floorId:null,subject:"기본",
+    fx:[{on:"win",light:1}],flavor:"다 읽지 않아도 된다. 제목과 굵은 글씨만 훑어도 길이 보인다."},
+  {id:"bookmark",name:"책갈피 꽂기",cost:0,emotion:0,dice:[{type:"회피",min:1,max:3}],text:"[사용 시] 다음 막 빛 +1.",starter:true,rarity:"N",floorId:null,subject:"기본",
+    fx:[{on:"use",nextLight:1}],flavor:"멈춘 자리를 표시해 두면, 다시 펼칠 때 헤매지 않는다."},
+  {id:"binge-read",name:"몰아 읽기",cost:0,emotion:0,dice:[{type:"참격",min:2,max:4}],text:"[사용 시] 다음 막 빛 −1.",starter:true,rarity:"N",floorId:null,subject:"기본",
+    fx:[{on:"use",nextLight:-1}],flavor:"오늘 몰아 읽은 만큼, 내일의 집중을 미리 당겨 쓴다."},
+  {id:"summary",name:"요점 정리",cost:1,emotion:0,dice:[{type:"방어",min:2,max:4}],text:"[합 승리] 빛 2.",starter:true,rarity:"N",floorId:null,subject:"기본",
+    fx:[{on:"win",light:2}],flavor:"한 장을 세 줄로 줄일 수 있으면, 나머지는 저절로 따라온다."},
+  {id:"second-wind",name:"다시 숨 고르기",cost:1,emotion:2,dice:[{type:"회피",min:2,max:5}],text:"[사용 시] 빛 1. 다음 막 책장 +1.",starter:true,rarity:"N",floorId:null,subject:"기본",
+    fx:[{on:"use",light:1},{on:"use",draw:1}],flavor:"한참 달린 뒤의 숨은 처음의 숨과 다르다. 그만큼 더 멀리 간다."},
   {id:"underline",name:"밑줄 긋기",cost:2,emotion:1,dice:[{type:"참격",min:4,max:7}],text:"핵심 문장에 선을 긋는 책장.",rarity:"R",floorId:"memory",subject:"학습법 (예시)",sourceGuest:"pomodoro",
     flavor:"이십오 분의 선. 그 선을 넘기기 전에는 다른 일에 손을 대지 않는다."},
   {id:"repeat-line",name:"되뇌는 문장",cost:2,emotion:2,dice:[{type:"참격",min:3,max:5},{type:"참격",min:3,max:5}],text:"같은 개념을 두 번 꺼낸다.",rarity:"R",floorId:"memory",subject:"학습법 (예시)",sourceGuest:"active-recall",
@@ -686,7 +757,14 @@ const COMBAT_PAGES = [
   {id:"deceit-and-pressure",name:"속임과 압박의 이중주",cost:2,emotion:2,dice:[{type:"참격",min:3,max:6},{type:"관통",min:2,max:5}],text:"[적중] 다음 막 허약 1.",rarity:"SR",floorId:"criminal-law",subject:"형법",sourceGuest:"business-boss",
     fx:[{on:"hit",give:"feeble",n:1}],flavor:"속여서 판단을 그르치는 것과 눌러서 자유를 제압하는 것, 두 줄은 다르다."},
   {id:"justified-threshold",name:"정당성의 문턱",cost:1,emotion:0,dice:[{type:"타격",min:3,max:6}],text:"[적중] 다음 막 무방비 1.",rarity:"R",floorId:"criminal-law",subject:"형법",sourceGuest:"business-boss",
-    fx:[{on:"hit",give:"frag",n:1}],flavor:"목적과 절차, 문턱 하나만 넘어도 쟁의는 죄가 된다."}
+    fx:[{on:"hit",give:"frag",n:1}],flavor:"목적과 절차, 문턱 하나만 넘어도 쟁의는 죄가 된다."},
+  /* 재산죄 일반론·절도죄·친족상도례(12/06) 책에서 나오는 책장 */
+  {id:"seized-possession",name:"점유의 침탈",cost:1,emotion:0,dice:[{type:"관통",min:3,max:5}],text:"[적중] 다음 막 속박 1.",rarity:"R",floorId:"criminal-law",subject:"형법",sourceGuest:"property-theft",
+    fx:[{on:"hit",give:"bind",n:1}],flavor:"남이 사실상 지배하던 것을 내 지배 아래로 옮기는 순간, 절도가 된다."},
+  {id:"put-it-back",name:"제자리에 돌려놓기",cost:1,emotion:0,dice:[{type:"회피",min:2,max:4}],text:"[사용 시] 다음 막 빛 +1.",rarity:"R",floorId:"criminal-law",subject:"형법",sourceGuest:"property-theft",
+    fx:[{on:"use",nextLight:1}],flavor:"카드는 쓰고 돌려놓으면 죄가 아니다. 다만 뽑은 현금과 통장은 돌아오지 않는다."},
+  {id:"extort-or-rob",name:"갈취와 강취",cost:2,emotion:2,dice:[{type:"타격",min:3,max:6},{type:"관통",min:2,max:5}],text:"[합 승리] 다음 막 신속 1.",rarity:"SR",floorId:"criminal-law",subject:"형법",sourceGuest:"property-theft",
+    fx:[{on:"win",give:"haste",n:1,to:"self"}],flavor:"빼앗은 카드로 뽑은 돈은 따로 절도, 겁주어 받은 카드로 뽑은 돈은 아니다."}
 ];
 
 /* look: 3D 복장(선택, docs/ui.md 9절). 사서는 자작 꼬마(2026-12-03) — 얼굴·머리카락은 사서마다 그대로, 장서복이 옷·모자·손 물건을 정한다.
@@ -705,7 +783,8 @@ const KEY_PAGES = [
   {id:"protection-coat",name:"보호가치의 장서복",text:"보호받을 업무만 입는다. 최대 체력 +10.",perk:"hp10",coat:8,look:{hand:"sword",top:"Knight",cloth:"#7f93aa",body:"#4a5a6a",hide:["hat","cape"],props:[{name:"gear",bone:"back",scale:0.45,pos:[0.3,0.4,-0.2]}]}},
   {id:"bid-coat",name:"공정한 입찰의 장서복",text:"공정을 해치지 않으면 죄가 되지 않는다. 접대 시작 빛 +1.",perk:"light",coat:9,look:{hand:"wand",top:"Mage",cloth:"#8a6ab8",body:"#5a4a7a",hide:["cape"],props:[{name:"chain",bone:"back",scale:0.45,pos:[0.3,0.4,-0.2]}]}},
   {id:"deception-coat",name:"위계와 위력의 장서복",text:"속임과 압박을 가려낸다. 감정 단계 1로 시작.",perk:"emotion",coat:10,exclusivePage:"mirror-turn",look:{hand:"knife",top:"Rogue",cloth:"#3a9a96",body:"#2a6a68",hide:["hat"],props:[{name:"mirror",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}},
-  {id:"dispute-coat",name:"쟁의 현장의 장서복",text:"정당성의 선을 가려낸다. 흐트러짐 피해 +10%.",perk:"stagger10",coat:11,look:{hand:"axe",top:"Barbarian",cloth:"#b0583a",body:"#6a3a28",hide:["hat","cape"],props:[{name:"banner",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}}
+  {id:"dispute-coat",name:"쟁의 현장의 장서복",text:"정당성의 선을 가려낸다. 흐트러짐 피해 +10%.",perk:"stagger10",coat:11,look:{hand:"axe",top:"Barbarian",cloth:"#b0583a",body:"#6a3a28",hide:["hat","cape"],props:[{name:"banner",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}},
+  {id:"possession-coat",name:"타인 점유의 장서복",text:"누구의 지배 아래 있는지를 가려낸다. 감정 단계 1로 시작.",perk:"emotion",coat:13,look:{hand:"knife",top:"Rogue",cloth:"#8a2f3c",body:"#4a2a30",hide:["cape"],show:["Rogue_Cape"],props:[{name:"chain",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}}
 ];
 
 /* 책 소각 풀 — 모든 비기본 책장/핵심 책장은 최소 한 손님의 책에서 나온다 (acqAudit가 검사) */
@@ -727,7 +806,8 @@ const BOOK_POOLS = {
   "business-means":[{k:"page",id:"false-paperwork",w:10},{k:"page",id:"screening-gap",w:10},{k:"page",id:"pressure-intensity",w:6},{k:"page",id:"mirror-turn",w:6},{k:"key",id:"deception-coat",w:4}],
   "business-dispute":[{k:"page",id:"ballot-pause",w:10},{k:"page",id:"mediation-filing",w:10},{k:"page",id:"closed-gate",w:6},{k:"key",id:"dispute-coat",w:4}],
   "residence-intrusion":[{k:"page",id:"door-knob-attempt",w:10},{k:"page",id:"refusing-to-leave",w:10},{k:"page",id:"peace-of-dwelling",w:6},{k:"key",id:"dwelling-coat",w:4}],
-  "business-boss":[{k:"page",id:"three-seals",w:4},{k:"page",id:"protected-work",w:10},{k:"page",id:"deceit-and-pressure",w:10},{k:"page",id:"justified-threshold",w:8}]
+  "business-boss":[{k:"page",id:"three-seals",w:4},{k:"page",id:"protected-work",w:10},{k:"page",id:"deceit-and-pressure",w:10},{k:"page",id:"justified-threshold",w:8}],
+  "property-theft":[{k:"page",id:"seized-possession",w:10},{k:"page",id:"put-it-back",w:10},{k:"page",id:"extort-or-rob",w:6},{k:"key",id:"possession-coat",w:4}]
 };
 const BOOK_RULES = { recallOne:0.65, firstClear:1, pityGuarantee:2, newMul:3, dupMul:0.5, burnDraws:1 };
 const DECK_MAX_COPIES = 2;

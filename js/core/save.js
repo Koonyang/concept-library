@@ -219,7 +219,7 @@ function defaultDeckIds(s){
   if(pref.length===DECK_MIN) return pref;
   const score=id=>{
     const p=PAGE_BY[id];
-    return (p.starter?0:10)+(p.cost||0);
+    return fillScore(p);
   };
   return owned.slice().sort((a,b)=>score(a)-score(b)||PAGE_BY[a].name.localeCompare(PAGE_BY[b].name,"ko")).slice(0,DECK_MIN);
 }
@@ -250,7 +250,9 @@ function deckRoom(s,libId,pageId){ const d=deckOfLib(s,libId), mine=d?d.pageIds.
 /* 전용 책장(2026-12-03): COMBAT_PAGES[].exclusiveKey 가 있으면 그 장서복을 입은 사서만 쓴다 */
 function exclusiveOk(s,libId,pageId){ const p=PAGE_BY[pageId]; if(!p||!p.exclusiveKey) return true; const L=s.librarians&&s.librarians[libId]; return !!L&&L.keyPage===p.exclusiveKey; }
 function deckPageOk(s,libId,pageId){ return exclusiveOk(s,libId,pageId); }
-function fillOrder(s){ const sc=id=>{ const p=PAGE_BY[id]; return (p.starter?0:10)+(p.cost||0); };
+/* 자동 채우기 순서: 기본 책장(효과 없는 것) → 나머지 → 빛 카드 같은 효과 있는 기본 책장(2026-12-06, 직접 고르는 카드라 맨 뒤), 그 안에서 비용 낮은 순 */
+function fillScore(p){ return (p.starter?(p.fx?20:0):10)+(p.cost||0); }
+function fillOrder(s){ const sc=id=>fillScore(PAGE_BY[id]);
   return ownedPageIds(s).slice().sort((a,b)=>sc(a)-sc(b)||PAGE_BY[a].name.localeCompare(PAGE_BY[b].name,"ko")); }
 function fixDecks(s){
   if(!s||!s.librarians) return s;

@@ -57,10 +57,12 @@
 ### 기믹 책장·상태 (2026-11-23)
 책장(사서 `COMBAT_PAGES`·적 `GUEST_COMBAT[손님].pages/big`)에 선택 필드를 붙이면 숫자 말고 효과가 생긴다. 정의·처리는 `js/core/battle.js` 머리(`MB_STATUS`, `mbGive`, `mbStatusStart/End`, `mbPowerOn`)와 `mbResolveNext`.
 - `fx:[{on, give, n, to}|{on, light}]` — 교환 하나가 끝난 뒤 발동. `on`: `use`(굴림) · `hit`(상대 체력 피해) · `win`/`lose`(합 승패). `to:"self"` 면 자기, 아니면 상대.
+  `{on, nextLight:±n}`(다음 막 빛 ±n, 막 시작 빛은 0 아래로 안 내려감) · `{on, draw:n}`(다음 막 책장 n장 더) — 빛 카드(2026-12-05). 사서만.
+- 헷갈림 쌍 `guest.gimmick.confuse={pair:[적 key 둘], heal}`(2026-12-06, `mbConfuse`): 쌍 한쪽이 낸 문제를 틀리면 살아 있는 다른 쪽이 최대 체력 × heal 회복. `battle.question.heal={unit,hp}` 를 화면이 머리 위에 띄움.
 - `power:{when, n, add}` — 조건이 맞으면 그 책장 주사위 모두 +add. `when`: `emotion`(감정 n 이상) · `lastFoe`(살아 있는 상대 하나) · `foeBleed`(상대 출혈).
 - `counter:true` — 반격(사서만). 대상을 두지 않고(`ready()` 통과, 끌기 안 됨) 막 시작에 "남은 회피" 자리에 놓여, 그 사서를 일방 공격하는 교환에만 맞선다(`ev.counter`).
 - 상태 `u.status=[{id,stacks,pending}]`(최대 10): 출혈 `bleed`(바로, 공격 주사위를 굴릴 때마다 그만큼 체력 −, 1/3 감소, 막 끝 1/3 감소) · 다음 막에 켜지는 것: 마비 `para`(주사위 n개 최솟값) · 힘 `str`/허약 `feeble`(공격 주사위 ±) · 보호 `prot`/무방비 `frag`(맞을 때 체력 피해 ±, `hitUnit` 의 `m.flat`) · 신속 `haste`/속박 `bind`(속도 주사위 ±, 최소 1).
-- 교환 이벤트에 `ev.fx=[{unit,kind:"bleed",hp}|{unit,kind:"give",status,n}|{unit,kind:"light",n}]`. API: `Game.battle.status(uid)`, `statusInfo`, `give(uid,id,n)`, `isCounter(uid,i)`, `cardInfo` 의 `counter`·`gimmick`.
+- 교환 이벤트에 `ev.fx=[{unit,kind:"bleed",hp}|{unit,kind:"give",status,n}|{unit,kind:"light",n}|{unit,kind:"nextLight",n}|{unit,kind:"draw",n}]`. API: `Game.battle.status(uid)`, `statusInfo`, `give(uid,id,n)`, `isCounter(uid,i)`, `cardInfo` 의 `counter`·`gimmick`.
 
 ## 3. 공개 API `Game` (`js/core/api.js`)
 

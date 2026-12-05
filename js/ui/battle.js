@@ -47,7 +47,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
     if (P.counter) t.push("반격");
     if (P.power) { const w = P.power; t.push(w.when === "emotion" ? `감정${w.n} +${w.add}` : w.when === "lastFoe" ? `혼자면 +${w.add}` : w.when === "foeBleed" ? `출혈이면 +${w.add}` : `+${w.add}`); }
     for (const f of P.fx || []) { const on = { use: "", hit: "적중 ", win: "합승 ", lose: "합패 " }[f.on] || "";
-      if (f.give) t.push(`${on}${(ST()[f.give] || {}).name || f.give}${f.n || 1}${f.to === "self" ? "(나)" : ""}`); if (f.light) t.push(`${on}빛+${f.light}`); }
+      if (f.give) t.push(`${on}${(ST()[f.give] || {}).name || f.give}${f.n || 1}${f.to === "self" ? "(나)" : ""}`); if (f.light) t.push(`${on}빛+${f.light}`); if (f.nextLight) t.push(`${on}다음 막 빛${f.nextLight > 0 ? "+" : "−"}${Math.abs(f.nextLight)}`); if (f.draw) t.push(`${on}책장+${f.draw}`); }
     return t.join(" · ");
   }
   /* 상태 칩: 켜진 것은 진하게, 다음 막에 켜질 것(pending)은 흐리게 */
@@ -249,6 +249,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
       el.learn.innerHTML = `<b>정답 · ${esc(ans)}${typed ? ` <span style="color:var(--muted);font-weight:400">(내 답 · ${esc(typed)})</span>` : ""}</b><p>${esc(guest.explanation)}</p>`;
       el.learn.classList.add("on");
     }
+    const heal = B().question && B().question.heal; if (heal) setTimeout(() => alive && floatNum(heal.unit, "+" + heal.hp, "fx"), 300);   /* 헷갈림 쌍: 짝 적이 회복 */
     sel = firstEmptyDie(); selCard = null; render();
   }
   el.q.addEventListener("click", e => {
@@ -514,7 +515,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
       } catch (e) { console.warn("[battle] 연출 오류 — 건너뛰고 계속", e); }
       if (!ev.idle) revealClash(); barSnap = null; renderBars();
       /* 기믹 발동: 출혈로 잃은 체력, 걸린 상태, 얻은 빛을 머리 위에 잠깐 */
-      (ev.fx || []).forEach((f, n) => { const side = (B().units.find(u => u.id === f.unit) || {}).side, txt = f.kind === "bleed" ? `출혈 -${f.hp}` : f.kind === "light" ? `빛 +${f.n}` : `${(ST()[f.status] || {}).name || f.status} ${f.n}`;
+      (ev.fx || []).forEach((f, n) => { const side = (B().units.find(u => u.id === f.unit) || {}).side, txt = f.kind === "bleed" ? `출혈 -${f.hp}` : f.kind === "light" ? `빛 +${f.n}` : f.kind === "nextLight" ? `다음 막 빛 ${f.n > 0 ? "+" : "−"}${Math.abs(f.n)}` : f.kind === "draw" ? `책장 +${f.n}` : `${(ST()[f.status] || {}).name || f.status} ${f.n}`;
         const cls = f.kind === "bleed" ? "hp" + (side === "ally" ? " ally" : "") : "fx" + ((ST()[f.status] || {}).bad ? " bad" : "");
         if (fast || skipAll) floatNum(f.unit, txt, cls); else setTimeout(() => alive && floatNum(f.unit, txt, cls), 140 * n); });
       if ((ev.result && ev.result.staggered || []).length) sfx.stagger();

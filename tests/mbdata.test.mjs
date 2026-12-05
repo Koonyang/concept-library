@@ -252,7 +252,7 @@ const bal=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi, C=G.engine.
         for(const u of B.units.filter(u=>u.side==="ally"&&u.hp>0)) u.dice.forEach((d,k)=>{ const h=A.hand(u.id).filter(c=>A.usable(u.id,c).usable).sort((x,y)=>score(y)-score(x)); if(!h.length) return;
           let t=null; for(const e of en) e.dice.forEach((ed,j)=>{ if(!t&&ed.target&&ed.target.unit===u.id&&ed.target.die===k) t={unit:e.id,die:j}; }); for(const e of en) e.dice.forEach((ed,j)=>{ if(!t&&ed.target&&ed.target.unit===u.id) t={unit:e.id,die:j}; });
           if(!t){ const e=en.slice().sort((x,y)=>x.hp-y.hp)[0]; if(!e) return; t={unit:e.id,die:e.dice.length?0:null}; } A.assign(u.id,k,h[0],t); });
-        resolveTrack(m,H); if(!m.outcome) A.nextScene(); }
+        resolveTrack(m,A.questionCount(g.id)<20?H:null); if(!m.outcome) A.nextScene(); }   /* 한 방 비율은 문제 20개 미만 손님만(위 사서 1명 판과 같은 기준, 2026-12-02) */
       R.push(m.outcome==="win"); }
     return {n:R.length,win:+(R.filter(Boolean).length/R.length).toFixed(2)}; };
     out.sim30x3=runL(0.3,31); out.sim70x3=runL(0.7,71,HIT); runL(0.7,73,HIT); runL(0.7,79,HIT); }
