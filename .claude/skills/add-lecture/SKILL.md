@@ -5,7 +5,7 @@ description: 큐 양이 준 인강·강의 노트(텍스트, 사진, PDF)를 읽
 
 # 새 강의 → 손님 넣기
 
-이 문서만 따르면 된다. `docs/content.md`는 처음부터 읽지 말고, 아래에 없는 것이 필요할 때 그 절만 연다(`grep -n` 후 해당 줄만).
+이 문서만 따르면 된다. `docs/content.md`는 처음부터 읽지 말고, 아래에 없는 것이 필요할 때 그 절만 연다(`node tools/outline.mjs docs/content.md` 로 절을 찾아 그 절을 통째로).
 예시 손님은 `defamation-truth`(형법의 층). 막히면 그 손님 데이터를 그대로 본뜬다.
 
 ## 0. 먼저 큐 양에게 확인 (한 번에 모아서)
@@ -80,7 +80,7 @@ description: 큐 양이 준 인강·강의 노트(텍스트, 사진, PDF)를 읽
 | 8 | `js/core/data.js` | `KEY_PAGES` | 새 장서복 **정확히 1벌**(`look` 포함) |
 | 9 | `js/core/data.js` | `BOOK_POOLS` | 위 책장들 + 장서복 |
 
-각 상수의 마지막 항목 뒤에 붙인다. 위치는 `grep -n "^const 상수" 파일`로 찾고, 그 근처만 읽는다.
+각 상수의 마지막 항목 뒤에 붙인다. 위치는 `node tools/outline.mjs 파일 --ids`(또는 `grep -n "^const 상수" 파일`)로 찾고, 같은 종류의 기존 항목 1~2개를 통째로 읽어 형식을 맞춘다.
 
 ## 3. 템플릿 (복사해서 채운다)
 ```js
