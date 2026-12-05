@@ -7,12 +7,12 @@
 
 | 규칙 | 내용 | 코드 |
 |---|---|---|
-| 주사위 변동은 퍼센트 | 정답: 사서 주사위 양 끝 × (1 + right 0.20, 핵심 문제 keyRight 0.30) + 감정 단계 × emotionPer 0.05, 손님 −guestRight 0.20. 오답: 사서 −wrong 0.20(핵심 −keyWrong 0.30), 핵심 문제 오답일 때만 손님 +guestKeyWrong 0.20. 반올림, 변동 최소 1, 하한 1 | `COMBAT.pct`, `pctEnd`, `pctRange`, `playerDieRange`, `guestDieRange` |
+| 주사위 변동은 퍼센트 | 정답: 사서 주사위 양 끝 × (1 + right 0.20, 핵심 문제 keyRight 0.30) + 감정 단계 × emotionPer 0.05, 손님 −guestRight 0.10(2026-12-05, 전 0.20). 오답: 사서 −wrong 0.20(핵심 −keyWrong 0.30), 핵심 문제 오답일 때만 손님 +guestKeyWrong 0.20. 반올림, 변동 최소 1, 하한 1 | `COMBAT.pct`, `pctEnd`, `pctRange`, `playerDieRange`, `guestDieRange` |
 | 정답 흐트러짐 배율 | 정답이면 사서→적 흐트러짐 피해 ×1.25(핵심 ×1.75). 적→사서는 ×1. 1:1·다대다 같음 | `COMBAT.correctStagger`, `COMBAT.keyCorrectStagger`, `resolveScene`(stMul) |
 | 적 최대 3명 | 기본 `MB.ENEMY_MAX`=3. `guest.enemyMax`(1~5) 또는 `guest.manyEnemies===true`(→`MB.maxEnemies` 5)만 예외. 넘치면 우두머리는 남기고 나머지를 앞에서부터. 빠진 적의 문제는 남은 적에게 | `mbEnemyCap`, `mbCreate` |
 | 기믹 추가 유닛(예정) | 분신·소환은 `gimmick.extraUnits`, 각 유닛 `parentId`(본체 id)로 연결. 상태판은 본체 줄에만 표기 | `mbParentId`, `mbGimmickExtras`, `mbIsExtraUnit`, `mbExtrasOf` |
 | 문제 순서 | 처음엔 모든 문제를 한 번씩(살아 있는 적의 문제 먼저·그 안에서는 무작위(2026-12-02), 죽은 적의 문제는 산 적이 대신 냄) → 그다음 틀린 문제부터(틀린 순서) → 나머지 순환. 바로 앞 막과 같은 문제 반복 없음. 일반 객관식 보기는 매번 섞고 `alt`(바꿔 쓴 판)가 있으면 하나를 고름(`docs/content.md` 5절) | `mbNextQid`, `mbQOwner`, `mbPickQuestion`, `mbPrepQ`, `mbQVariant`, `mb.qs` |
-| 오답 막 벌점 | 다대다 전용. 오답 막에 사서가 받는 피해 체력 ×`MB.WRONG.hp`(2.3), 흐트러짐 ×`MB.WRONG.st`(2). `COMBAT.pct` 는 건드리지 않음 | `MB.WRONG`, `resolveScene`(pTaken) |
+| 오답 막 벌점 | 다대다 전용. 오답 막에 사서가 받는 피해 체력 ×`MB.WRONG.hp`(2.0, 2026-12-05 전 2.3), 흐트러짐 ×`MB.WRONG.st`(2). `COMBAT.pct` 는 건드리지 않음 | `MB.WRONG`, `resolveScene`(pTaken) |
 | 레벨 없음 | 사서 레벨·경험치 제거. 성장은 책장·핵심 책장(장서복)·기프트만. 1:1 사서 HP 100·흐트러짐 26 고정(+기프트·장서복) | `COMBAT.playerStartHp`, `COMBAT.playerStagger`, `playerStaggerMax`, `effectiveMaxHp` |
 | PACE 꺼짐 | 판 길이 보정 hold(우두머리 버팀)·drain(양쪽 체력 감소)는 따로 켜는 스위치, 둘 다 기본 `false`. 밸런스는 HP만으로 | `MB.PACE`, `mbPaceHold`, `mbPaceDrain` |
 | 피해 = 주사위 값 | (2026-11-19) 숨은 배율 없음. 체력 피해 = `max(1, floor(값 × TIER[상성] × 이름 있는 보정))`. 보정은 상성 TIER(흐트러진 동안 치명 ×2), 사서→적 기프트·장서복 `dmgPct`, 적→사서 오답 막 `MB.WRONG`, 방어에 막히면 차이만. 정답/오답은 주사위 범위(`COMBAT.pct`)로, 흐트러짐은 정답 배율·`staggerPct`. 체력·흐트러짐도 주사위 단위(예전 `MB.SCALE_ENEMY` 1명 20·2명 10·3명 7 없앰) | `resolveScene`, `hitUnit`, `mbResolveNext` |
@@ -52,7 +52,7 @@
 - 사서: `hp = round(allyHp × clamp(문제 수 / qRef, qMin, qMax) × allyParty[사서 수−1]) + 기프트·장서복 hp`, `st = round(allySt × allyParty[사서 수−1])`. allyHp 100, allySt 24, allyParty [1, 1.25, 1.55], qRef 7, qMin 0.85, qMax 2. (전: 157 / 39, 사서 수 배율 없음)
 - 적 무리 전체 = `enemyHpPerQ[weakness] × 문제 수 × party[사서 수−1] × (1 + floorStep × 층 순서)`. enemyHpPerQ {1:4, 2:4, 3:4.4}, party [1, 1.2, 1.25], floorStep 0.05. (전: {1:2.07, 2:2.07, 3:2.28}, [1, 2.05, 3.2], 그 위에 ×SCALE_ENEMY)
 - 적 하나: `hp = max(minHp 6, round(전체 × 그 적의 문제 수 / 전체 문제 수))`, 흐트러짐 = `max(minSt 4, round(hp × leaderSt 1.1 | followerSt 0.7))`.
-- 적 주사위: 손님 키트 값을 `MB.DICE.scale[weakness] × partyScale[사서 수−1] / GUEST_SCALE[weakness]` 로 다시 맞춤(scale {1:1.15, 2:1.15, 3:1.32}, partyScale [0.55, 0.9, 1.25] (전 [1, 1.1, 1.2]), 큰 공격 ×bigScale 0.9). 주사위 수: 우두머리 `leaderDice[w] + partyLeader`, 부하 `1 + partyFollower`.
+- 적 주사위: 손님 키트 값을 `MB.DICE.scale[weakness] × partyScale[사서 수−1] / GUEST_SCALE[weakness]` 로 다시 맞춤(scale {1:1.15, 2:1.15, 3:1.32}, partyScale [0.55, 1.15, 1.6] (2026-12-05 전 [0.55, 0.9, 1.25]), 큰 공격 ×bigScale 0.9). 주사위 수: 우두머리 `leaderDice[w] + partyLeader`([0,1,1]), 부하 `1 + partyFollower`([0,0,1]) (2026-12-05 전 둘 다 [0,1,2]: 적 주사위가 사서보다 훨씬 많아 한 막에 여러 번 맞는 게 불쾌 → 수를 줄이고 크기를 키워 승률 유지).
 
 ### 기믹 책장·상태 (2026-11-23)
 책장(사서 `COMBAT_PAGES`·적 `GUEST_COMBAT[손님].pages/big`)에 선택 필드를 붙이면 숫자 말고 효과가 생긴다. 정의·처리는 `js/core/battle.js` 머리(`MB_STATUS`, `mbGive`, `mbStatusStart/End`, `mbPowerOn`)와 `mbResolveNext`.

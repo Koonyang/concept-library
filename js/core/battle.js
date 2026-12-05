@@ -22,11 +22,11 @@ const MB={ allyDice:2, allySpeed:[2,6], leaderSpeed:[2,6], followerSpeed:[1,5], 
   /* 다대다 적 속도 주사위 수: 우두머리 기본 leaderDice[weakness], 사서가 늘면 partyLeader/partyFollower[사서 수−1] 만큼 더 (최대 3).
      사서 1명(주사위 2) vs 적 3명이 한쪽으로 몰리지 않고, 사서 3명이면 적 주사위도 그만큼 늘어 판 길이가 문제 수에 맞게 유지된다 */
   /* 값은 시뮬레이션(npm run sim: 전 손님 × 정답률 30/70/100%, 사서 1·2·3명, 기프트 0·4, 각 200판, PACE 끔)으로 맞춤. 결과표는 docs/battle.md */
-  DICE:{ leaderDice:{1:1,2:1,3:2}, partyLeader:[0,1,2], partyFollower:[0,1,2],
+  DICE:{ leaderDice:{1:1,2:1,3:2}, partyLeader:[0,1,1], partyFollower:[0,0,1],   /* 2026-12-05: 적 주사위 수를 줄이고 크기(partyScale)를 키움 — 한 막에 맞는 횟수 ↓, 승률 그대로 */
     /* 적 책장 주사위 크기: 1:1 은 GUEST_SCALE[weakness] (1·1.2·1.45). 다대다는 적이 여럿이라 scale[weakness] 로 덜 키운다 */
     scale:{1:1.15,2:1.15,3:1.32}, bigScale:0.9,
     /* 사서 수에 따라 적 책장 주사위 크기 (사서 1·2·3명). 혼자일 때 작게 → 사서 체력을 주사위 단위로 줄일 수 있다 */
-    partyScale:[0.55,0.9,1.25] },
+    partyScale:[0.55,1.15,1.6] },
   /* 판 길이 보정 (문제 수 Q 기준, 한 막 = 문제 1개). 기본 둘 다 끔 — hold / drain 을 따로 켤 수 있다.
      ① 우두머리는 minRatio×Q 막(올림) 전에는 체력 1에서 버틴다 — 문제가 남았는데 무리가 다 녹지 않게.
      ② Q+grace 막째부터 막이 끝날 때마다 양쪽 모두(사서·적) 최대 체력의 drain×(넘긴 막 수) 를 잃는다 — 문제를 다 냈는데 질질 끌지 않게.
@@ -35,7 +35,7 @@ const MB={ allyDice:2, allySpeed:[2,6], leaderSpeed:[2,6], followerSpeed:[1,5], 
   /* 피해량 = 주사위 값 그대로 (2026-11-19). 숨은 배율 없음: 적·사서 모두 이름 있는 보정(상성 TIER·정답/오답 주사위 범위·
      흐트러짐 중 ×2(치명)·기프트/장서복 dmgPct·staggerPct·정답 흐트러짐 배율·오답 벌점 WRONG)만 곱한다. 체력·흐트러짐도 주사위 단위 */
   /* 오답 막 벌점(다대다 전용, COMBAT.pct 는 그대로): 그 막에 사서가 받는 체력/흐트러짐 피해 × hp / st */
-  WRONG:{ hp:2.3, st:2 } };
+  WRONG:{ hp:2.0, st:2 } };
 /* 적 key별 덮어쓰기: {maxHp, maxStagger, speedDice, speed:[lo,hi], resist, pages:[{name,dice}], big, bigEvery} — 비어 있으면 공식대로 */
 const ENEMY_STATS={};
 const MB_TYPE_EN={참격:"slash",관통:"pierce",타격:"blunt",방어:"guard",회피:"evade"};
