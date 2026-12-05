@@ -300,7 +300,7 @@ window.MOON_WORDS = [
 7. 새 `COMBAT_PAGES`를 추가하고(기존 책장은 수정하지 않음) `BOOK_POOLS[손님id]`에 넣는다.
 8. 장서복을 **하나** 새로 만든다: `KEY_PAGES` + `OUTFITS` + `KEY_LOOK`, 그리고 그 손님 풀에 `{k:"key", id, w}`.
 9. 기프트는 기존 손님을 따라 3개(`EGO_GIFTS`, `guestId` 연결, 부위는 `slot` 중복 없이).
-10. 기믹(`manyEnemies` / `enemyMax` / 장래 `gimmick`)은 큐 양이 이 손님에 쓰자고 한 뒤에만, 그리고 새 콘텐츠에만 넣는다.
+10. 적 무리 기믹(`gimmick`)은 Claude 재량(2026-12-05). 적 4명 이상(`manyEnemies` / `enemyMax`)·규칙 변경은 큐 양이 쓰자고 한 뒤에만. 모두 새 콘텐츠에만 넣는다.
 11. 테스트를 돌리고, 배포는 9절을 따른다.
 
 ## 9. 테스트와 배포
