@@ -84,7 +84,16 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
   const chipHtml = (u, d, i, extra) => {
     const cls = ["speed-die"]; if (u.side === "ally" && d.card) cls.push("set"); if (u.side === "ally" && d.card && G.battle.isCounter && G.battle.isCounter(u.id, i)) cls.push("counter"); if (sel && sel.unit === u.id && sel.die === i) cls.push("sel"); if (extra) cls.push(extra);
     if (u.side === "enemy" && selHasCard()) cls.push("can-target");
+    if (u.side === "enemy" && isBig(d.card, u.id)) cls.push("big");
     return `<button type="button" class="${cls.join(" ")}" data-unit="${u.id}" data-die="${i}" data-side="${u.side}" data-k="${dieKey(u.id, i)}" aria-label="${esc(u.name)} 속도 ${d.speed}">${d.speed}</button>`; };
+  const isBig = (cid, uid) => !!(cid && (G.battle.cardInfo(cid, uid) || {}).big);
+  /* 큰 일격을 준비하는 적: 무대에 경고 연출(stage.setCharging). 배치 중엔 주사위에 맞추고, 개막 중엔 그 일격이 나갈 때 끔 */
+  function syncCharge() {
+    if (!stage.setCharging) return;
+    const want = new Set(B().phase === "assign" ? units().filter(u => u.side === "enemy" && u.hp > 0 && u.dice.some(d => isBig(d.card, u.id))).map(u => u.id) : []);
+    for (const id of stage.chargingIds()) if (!want.has(id)) stage.setCharging(id, false);
+    for (const id of want) stage.setCharging(id, true);
+  }
   const selHasCard = () => { if (!sel) return false; const u = B().units.find(x => x.id === sel.unit), d = u && u.dice[sel.die]; return !!(d && d.card); };
   const short = n => { n = String(n || ""); return n.length > 5 ? n.slice(0, 5) + "…" : n; };
   function renderDice() {
@@ -95,7 +104,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
       const chips = u.dice.map((d, i) => onFloor.has(dieKey(u.id, i)) ? "" : chipHtml(u, d, i)).join("");
       const tgt = u.side === "enemy" && phase === "assign" ? `<button type="button" class="enemy-target${selHasCard() ? " can-target" : ""}" data-unit="${u.id}" aria-label="${esc(u.name)} 노리기"></button>` : "";
       return `${chips ? `<div class="die-row" data-unit="${u.id}">${chips}</div>` : ""}${tgt}`; }).join("");
-    renderStack(rows);
+    renderStack(rows); if (!busy) syncCharge();
     placeDice(); placeStack(); flip(before);
   }
   /* 가운데 바닥 더미: 먼저 발동하는 짝이 맨 아래(쌓이는 순서). 아군 왼쪽 · 적 오른쪽 */
@@ -507,6 +516,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
       const at = plan.findIndex(r => (r.a.unit === ev.a.unit && r.a.die === ev.a.die) || (r.b && ev.b && r.b.unit === ev.a.unit && r.b.die === ev.a.die));
       if (at >= 0) plan.splice(0, at + 1); renderStack(plan); placeStack();
       /* 흐트러진 적 상대 방어·회피만 남은 교환(ev.idle): 합 패널·무대 연출 없이 넘긴다. 책장 효과 표시(아래 fx)는 그대로 */
+      for (const x of [ev.a, ev.b]) if (x && x.unit && x.unit[0] === "e" && isBig(x.card, x.unit) && stage.setCharging) stage.setCharging(x.unit, false);   /* 일격이 나간다 */
       if (!ev.idle) { sfx.clash(); showClash(ev, fast); }
       if (!ev.idle) try { await stage.play(ev, { fast: fast || skipAll, final: G.battle.outcome === "win", onStep: i => revealClash(i), onHit: i => {
         const s = ev.steps[i]; if (!s || !s.dmg) return; const side = (B().units.find(u => u.id === s.dmg.unit) || {}).side;
@@ -523,6 +533,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
       if (!alive) return;
     }
     G.battle.stepEnd(R); barSnap = null; hideClash(); renderStack([]);
+    if (stage.chargingIds) for (const id of stage.chargingIds()) stage.setCharging(id, false);
     /* 막 끝: 합 치러 나갔던 캐릭터·카메라를 한 번에 제자리로 */
     if (stage.sceneEnd) { try { await stage.sceneEnd({ fast: fast || skipAll }); } catch (e) { console.warn(e); } if (!alive) return; }
     if (stage.syncUnits) stage.syncUnits(B().units);   /* 건너뛴 교환에서 쓰러진 적·흐트러짐까지 무대에 맞춤 */

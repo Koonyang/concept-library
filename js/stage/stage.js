@@ -59,7 +59,7 @@ const ATTACK_ANIM = { 참격: "1H_Melee_Attack_Slice_Diagonal", 관통: "1H_Mele
 
 function nullStage() {
   const done = () => Promise.resolve();
-  return { ok: false, setFloor() {}, resize() {}, setUnits: done, sceneEnd: done, showLibrarian: done, cheer: done, play: done, burnBook: done, mergeBooks: done, wrongBonk: done, finishNow() {}, syncUnits() {}, setStaggered() {}, unitPoint: () => null, setArrows() {}, flashUnit: () => false, figure: () => null, timeScale: () => 1,
+  return { ok: false, setFloor() {}, resize() {}, setUnits: done, sceneEnd: done, showLibrarian: done, cheer: done, play: done, burnBook: done, mergeBooks: done, wrongBonk: done, finishNow() {}, syncUnits() {}, setStaggered() {}, setCharging() {}, chargingIds: () => [], unitPoint: () => null, setArrows() {}, flashUnit: () => false, figure: () => null, timeScale: () => 1,
     ring: () => null, onFrame() {}, dispose() {}, debug: { mood: null, props: [], frames: 0 } };
 }
 
@@ -418,7 +418,7 @@ export async function createStage(canvas) {
     debug.auras = (debug.auras || 0) + 1;
   }
   function disposeFigure(f) {
-    if (f.auraOff) f.auraOff();
+    if (f.auraOff) f.auraOff(); if (f.chargeOff) f.chargeOff();
     if (f.starsOff) f.starsOff(); if (f.F.dispose) f.F.dispose();
     f.F.obj.traverse(n => { if (n.userData.own) { if (n.geometry) n.geometry.dispose(); [].concat(n.material || []).forEach(m => m && m.dispose()); } else if (n.userData.ownMat && n.material) n.material.dispose(); });
     if (f.ring) f.ring.traverse(n => { if (n.isMesh) n.geometry && n.geometry.dispose(); if ((n.isMesh || n.isSprite) && n.material) n.material.dispose(); });   /* 번호 판도(Sprite 지오메트리·숫자 텍스처는 공유라 남김) */
@@ -524,6 +524,7 @@ export async function createStage(canvas) {
       for (const k of ["참격", "관통", "타격", "방어", "회피"]) typeFx(fake, k, far);
       if (!dummyCover) { const c = document.createElement("canvas"); c.width = c.height = 1; dummyCover = c.toDataURL(); }
       burst(fake, far, 0xffffff, 2); flash(fake, far, 0xffffff); ring(fake, far, 0xffffff); fragments(fake, far, [0xffffff], 2); dropBook(fake, far, dummyCover, 0xffffff); bonkBook(fake, far);
+      warm.add(new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.1), new THREE.MeshBasicMaterial({ map: chargeTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })));   /* 큰 일격 경고 기운 */
       warm.traverse(n => { if (n.material) [].concat(n.material).forEach(m => { m.colorWrite = false; m.depthWrite = false; }); if (n.isMesh) n.frustumCulled = false; });
       renderer.compile(scene, cam); renderer.render(scene, cam);
       waveMat.uniforms.tDiffuse.value = waveTex(); waveMat.colorWrite = false; const ac = renderer.autoClear; renderer.autoClear = false; renderer.render(waveScene, waveCam); renderer.autoClear = ac; waveMat.colorWrite = true;
@@ -632,6 +633,47 @@ export async function createStage(canvas) {
       g.position.y = f.F.height + 0.15; f.F.obj.add(g); f.stars = g; f.starsOff = S.onFrame(dt => { g.rotation.y += dt * 3; }); g.traverse(n => { if (n.isMesh) n.userData.own = true; }); }
     if (!on && f.stars) { f.F.obj.remove(f.stars); f.starsOff(); f.starsOff = null; f.stars.traverse(n => { if (n.isMesh) { n.geometry.dispose(); n.material.dispose(); } }); f.stars = null; }
   }
+
+  /* 큰 일격을 준비하는 적(2026-12-05 큐 양): 발밑에서 퍼져 나가는 붉은 경고 고리 + 몸으로 빨려 드는 불씨. 빛은 새로 안 씀(셰이더 그대로) */
+  const CHARGE_COLOR = 0xff5236;
+  let chargeTexC = null;   /* 세로 그라데이션(아래 진함 → 위 투명) + 옅은 세로 줄, 여러 적이 같이 씀 → 지우지 않게 복제해서 씀 */
+  function chargeTex() {
+    if (!chargeTexC) { const c = document.createElement("canvas"); c.width = 64; c.height = 64; const x = c.getContext("2d");
+      const gr = x.createLinearGradient(0, 64, 0, 0); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.45, "rgba(255,255,255,.35)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+      x.fillStyle = gr; x.fillRect(0, 0, 64, 64); x.globalCompositeOperation = "destination-out";
+      for (let i = 0; i < 8; i++) { x.fillStyle = `rgba(0,0,0,${0.25 + (i % 3) * 0.15})`; x.fillRect(i * 8 + 3, 0, 3, 64); }
+      chargeTexC = new THREE.CanvasTexture(c); chargeTexC.userData.keep = true; }
+    const t = chargeTexC.clone(); t.needsUpdate = true; return t;
+  }
+  function setCharging(id, on) {
+    const f = figures.get(id); if (!f) return;
+    if (on && !f.charge && !f.dead) {
+      const g = new THREE.Group(), h = f.F.height || 1.8, add = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide };
+      const base = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.6, 40), new THREE.MeshBasicMaterial({ color: CHARGE_COLOR, opacity: 0.5, ...add }));
+      base.rotation.x = -Math.PI / 2; base.position.y = 0.03; g.add(base);
+      const waves = [0, 1].map(() => { const w = new THREE.Mesh(new THREE.RingGeometry(0.56, 0.63, 40), new THREE.MeshBasicMaterial({ color: CHARGE_COLOR, opacity: 0, ...add })); w.rotation.x = -Math.PI / 2; w.position.y = 0.035; g.add(w); return w; });
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.6, h * 0.95, 24, 1, true), new THREE.MeshBasicMaterial({ color: CHARGE_COLOR, map: chargeTex(), opacity: 0.4, ...add }));
+      col.position.y = h * 0.475; g.add(col);   /* 아래가 진하고 위로 사라지는 붉은 기운 */
+      const emMat = new THREE.MeshBasicMaterial({ color: 0xff8a4a, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending });
+      const emGeo = new THREE.TetrahedronGeometry(0.05, 0), embers = [];
+      for (let i = 0; i < 12; i++) { const m = new THREE.Mesh(emGeo, emMat); g.add(m); embers.push({ m, a: i / 12 * Math.PI * 2, ph: (i * 0.37) % 1 }); }
+      g.traverse(n => { if (n.isMesh) n.userData.own = true; });
+      f.F.obj.add(g); f.charge = g;
+      let t = 0;
+      const tick = dt => { t += dt; const beat = 0.5 + 0.5 * Math.sin(t * 5);
+        base.material.opacity = 0.35 + beat * 0.3; col.material.opacity = 0.22 + beat * 0.2; col.material.map.offset.y = -(t * 0.35 % 1) * 0.15;
+        waves.forEach((w, i) => { const k = (t / 1.1 + i * 0.5) % 1; w.scale.setScalar(1 + k * 0.9); w.material.opacity = 0.55 * (1 - k); });
+        for (const e of embers) { const k = (e.ph + t * 0.7) % 1, r = 0.75 * (1 - k) + 0.12, a = e.a + k * 2.2;   /* 바깥 아래 → 가슴 높이 안쪽으로 */
+          e.m.position.set(Math.cos(a) * r, 0.08 + k * h * 0.55, Math.sin(a) * r); e.m.scale.setScalar(0.6 + (1 - k) * 0.8); e.m.rotation.set(t * 4, t * 3, 0); }
+        emMat.opacity = 0.55 + beat * 0.35; g.visible = F_vis(); };
+      const F_vis = () => f.F.obj.visible && !f.dead;
+      tickers.add(tick); f.chargeOff = () => tickers.delete(tick);
+      debug.charging = (debug.charging || 0) + 1;
+    }
+    if (!on && f.charge) { f.chargeOff(); f.chargeOff = null; f.F.obj.remove(f.charge);
+      f.charge.traverse(n => { if (n.isMesh) { n.geometry.dispose(); if (n.material.map) n.material.map.dispose(); n.material.dispose(); } }); f.charge = null; debug.charging = Math.max(0, (debug.charging || 0) - 1); }
+  }
+  const chargingIds = () => [...figures.entries()].filter(([, f]) => f.charge).map(([id]) => id);
 
   async function play(ev, o = {}) {
     if (!ev || ev.kind === "skip" || !ev.a) return;
@@ -760,7 +802,7 @@ export async function createStage(canvas) {
     setFloor, resize,
     timeScale: () => time.scale,
     setUnits, showLibrarian, cheer, unitPoint, setArrows, flashUnit, ring: ringInfo, figure: id => (figures.get(id) || {}).F || null, figures,
-    play, finishNow, sceneEnd, burnBook, mergeBooks, wrongBonk, setStaggered, syncUnits, fx,
+    play, finishNow, sceneEnd, burnBook, mergeBooks, wrongBonk, setStaggered, setCharging, chargingIds, syncUnits, fx,
     onFrame(f) { tickers.add(f); return () => tickers.delete(f); },
     dispose() { cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener("visibilitychange", wake); if (world) disposeTree(world); renderer.dispose(); },
   };

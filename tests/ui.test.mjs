@@ -192,5 +192,14 @@ await p.setViewportSize({width:844,height:390}); await go("beccaria"); await p.w
     A.mb.combo=3; window.__battle.render(); const el=document.querySelector("#status .combo"); o.three=el?.textContent||""; o.hot=!!el?.classList.contains("hot");
     A.mb.combo=1; window.__battle.render(); o.one=document.querySelector("#status .combo")?.hidden; return o; });
   ok(/연속 2/.test(c.two)&&/연속 3/.test(c.three)&&/\+1/.test(c.three)&&c.hot&&c.one===true,"상태 줄 콤보 칩: 2부터 보이고 3부터 주사위 +1 강조",c); }
+/* 2026-12-05 큰 일격 경고: 장착한 적 주사위 .big + 무대 경고 연출(stage.setCharging), 막이 끝나면 꺼짐 */
+{ await go("beccaria"); await answer(true);
+  const c=await p.evaluate(()=>{ const mb=__studyGame.battleApi.mb, e=Game.battle.state.units.find(u=>u.side==="enemy"&&u.hp>0&&u.dice.length); mb.cards[e.dice[0].card].big=true; window.__battle.render();
+    return {big:document.querySelectorAll('.speed-die.big[data-side="enemy"]').length, own:!!document.querySelector(`.speed-die.big[data-unit="${e.id}"][data-die="0"]`), on:__stage.chargingIds(), id:e.id, n:__stage.debug.charging}; });
+  ok(c.big===1&&c.own&&c.on.length===1&&c.on[0]===c.id&&c.n===1,"큰 일격: 그 적 주사위에만 표시 + 그 적 무대 경고",c);
+  await assignAll(); await p.click("#btn-open"); await p.waitForFunction(()=>Game.battle.state.phase!=="resolve"&&!document.querySelector("#clash-panel.on"),null,{timeout:30000}).catch(()=>{});
+  await p.waitForFunction(()=>window.__end||Game.battle.state.phase==="question",null,{timeout:30000}).catch(()=>{});
+  const off=await p.evaluate(()=>__stage.chargingIds().length);
+  ok(off===0,"큰 일격: 막이 끝나면 경고 꺼짐",off); }
 ok(errs.length===0,"오류 없음",errs);
 console.log("fails",fails); await b.close(); server.close(); process.exit(fails?1:0);

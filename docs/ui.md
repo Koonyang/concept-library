@@ -56,6 +56,7 @@ assets/models/characters/  KayKit Adventurers 5종 + anims.glb (tools/assets/bui
 | `await wrongBonk(ids?)` | 오답: 살아 있는 사서(유닛 id 목록, 없으면 전부) 머리 위에서 코드로 만든 작은 책(진한 표지)이 떨어져 "콩" 맞고 옆으로 튕겨 사라짐. 맞는 순간(32%) 사서 Hit_A 움찔 + 짧은 카메라 흔들림, 끝나면 Idle. 0.6초 뒤 resolve, 입력을 막지 않음. 겹쳐 부르면 앞의 것은 바로 치움, `finishNow()`로 바로 끝, 빈 무대는 바로 끝 |
 | `unitPoint(id)` | 유닛 머리 위 화면 좌표(CSS px). UI가 주사위·숫자를 붙인다 |
 | `setStaggered(id, on)` | 머리 위 별 고리 |
+| `setCharging(id, on)` · `chargingIds()` | 큰 일격 준비 경고(2026-12-05): 발밑 붉은 고리 + 퍼지는 물결 2개 + 아래서 오르는 붉은 기운(열린 원기둥, 세로 그라데이션 질감) + 몸으로 빨려 드는 불씨 12개. 가산 혼합, 새 빛 없음. `debug.charging` 은 켜진 수 |
 | `registerFx(pageId, async ctx => …)` | 그 책장만의 전용 연출. 없으면 등급 연출: N 기본, R 불꽃 2배, SR 클로즈업+어둡게, SSR 크게 어둡게+클로즈업+감속+고리. 적 카드는 큰 일격(`big`)이 SR |
 
 성능: 그리기는 최대 약 60fps(120Hz 휴대폰은 한 장씩 건너뜀, `MIN_FRAME_MS`), 픽셀 비율 ≤ 1.5, 느린 기기는 1.0까지 자동으로 내림, 실시간 그림자 없음, 책은 InstancedMesh, 연출 빛은 1개를 돌려 씀. 참고 측정 `node tests/perf.mjs`.
@@ -70,6 +71,7 @@ assets/models/characters/  KayKit Adventurers 5종 + anims.glb (tools/assets/bui
   - 적 몸통 자리(`.enemy-target`, 가운데 = 몸통): 여기 놓으면 몸을 노린다(`target.die = null`): 그 적에게 합이 안 잡힌 나보다 느린 주사위가 있으면 엔진이 그 주사위와 합으로 바꾸고, 없으면 몸에 일방 공격. 흐트러져 주사위가 없는 적도 여기로.
   - 화살표는 3D 무대가 그린다(`stage.setArrows`, 배경·바닥 다음·캐릭터 앞 순서, 깊이 검사 없음) → 캐릭터가 선을 덮는다. `#target-arrows` SVG 는 `.via-stage` 로 숨긴 채 자리만 남는다(테스트·겹침 검사가 path 를 잼). 무대가 없으면 SVG 가 보인다.
   - 누가 누군지: 체력바 왼쪽 번호(`.unit-bar .no`) = 무대에 선 순서(우두머리 먼저, `standOrder`) = 발밑 고리 앞의 숫자(`ring-number` Sprite). 체력바를 누르면 `stage.flashUnit(id)` 로 발밑 고리가 0.9초 반짝.
+  - **큰 일격**(2026-12-05): 큰 일격을 장착한 적 주사위 `.speed-die.big`(붉은 테두리·안쪽 물듦·1.4초 빛·오른쪽 위 마름모, 크기 그대로). 그 적은 무대 경고(`stage.setCharging`, `syncCharge`): 배치 중 주사위에 맞추고, 개막 중엔 그 일격 교환이 시작될 때·막이 끝날 때 끈다. 확인 `node tools/shot.mjs big`.
   - 적 주사위를 누르면 정보창(책장·주사위·속도)과 함께 그 주사위의 대상 선만 실선(`path.enemy.focus`)이 된다. "노림 →" 글은 없앰(2026-11-23).
   - **[전황] 수정구슬**(`#btn-orb`, 배치 중에만, 가로는 개막 위·세로는 개막 오른쪽): 누르고 있는 동안 일방 공격까지 모두 더미로 떨어져 번호(1 = 맨 아래 = 먼저)로 진행 순서를 보여 준다. 떼면 돌아간다.
   - [개막]을 누르면 남은 주사위가 모두 더미로 떨어지고, 교환이 하나 끝날 때마다 아래 줄부터 빠진다(가로 화면 겹침 때문에 다음 4줄만, 나머지는 "+N").
