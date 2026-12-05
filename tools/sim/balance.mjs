@@ -39,7 +39,7 @@ const res=await p.evaluate(({N,HPO,CFG,GUESTS,DECK,ACC})=>{
     for(const id of ["kyu","lib2","lib3"]){ const L=G.gifts.libOf(s,id); L.gifts.owned=Object.values(GS); L.gifts.equipped={...GS}; }
     const spr=G.libs.setParty(s,["kyu","lib2","lib3"].slice(0,party)); 
     A.create(gid,{rng}); const m=A.mb; if(m.battle.units.filter(u=>u.side==="ally").length!==party) throw new Error("party "+party+" got "+m.battle.units.filter(u=>u.side==="ally").length); const qn=Object.keys(m.qpool).length;
-    let stag=0, lstag=0, scenes=0; const hits=[]; let fullN=0, fullK=0, oneS=0, eAct=0, aAct=0;
+    let stag=0, lstag=0, scenes=0; const hits=[]; let fullN=0, fullK=0, oneS=0, eAct=0, aAct=0, dOne=0, dClash=0, dReuse=0, dLeft=0;
     while(!m.outcome && scenes<60){
       scenes++;
       const ok=rng()<acc; A.answer(ok);
@@ -58,7 +58,8 @@ const res=await p.evaluate(({N,HPO,CFG,GUESTS,DECK,ACC})=>{
       const cur=Object.fromEntries(m.battle.units.map(u=>[u.id,u.hp])), mx=Object.fromEntries(m.battle.units.map(u=>[u.id,u.maxHp]));
       eAct+=m.battle.units.filter(u=>u.side==="enemy"&&u.hp>0).reduce((t,u)=>t+u.dice.length,0); aAct+=m.battle.units.filter(u=>u.side==="ally"&&u.hp>0).reduce((t,u)=>t+u.dice.filter(d=>d.card).length,0);
       const ev=A.resolveOnly()||[];
-      oneS+=ev.filter(e=>e.kind==="one-sided"&&e.by&&e.by.unit[0]==="e").length;   /* 사서가 합 없이 맞은 적 공격 */
+      oneS+=ev.filter(e=>e.kind==="one-sided"&&e.by&&e.by.unit[0]==="e").length;
+      for(const e of ev) for(const st of (e.steps||[])){ const d=st.dmg; if(!d||!(d.hp>0)||d.unit[0]==="e") continue; if(e.kind==="one-sided") dOne+=d.hp; else if(e.b&&e.b.reused) dReuse+=d.hp; else if(st.aVal==null||st.bVal==null) dLeft+=d.hp; else dClash+=d.hp; }   /* 사서가 합 없이 맞은 적 공격 */
       /* 사서가 적을 때린 한 방(체력 피해 > 0): 한 방/그 적 최대 체력, 꽉 찬 적이 한 방에 쓰러졌는지 */
       for(const e of ev) for(const st of (e.steps||[])){ const d=st.dmg; if(!d||!(d.hp>0)) continue; const before=cur[d.unit]; cur[d.unit]=Math.max(0,before-d.hp);
         if(d.unit[0]!=="e") continue; hits.push(d.hp/mx[d.unit]); if(before>=mx[d.unit]){ fullN++; if(d.hp>=mx[d.unit]) fullK++; } }
@@ -69,7 +70,7 @@ const res=await p.evaluate(({N,HPO,CFG,GUESTS,DECK,ACC})=>{
     const al=m.battle.units.filter(u=>u.side==="ally"), leader=m.battle.units.find(u=>u.side==="enemy"&&u.leader);
     const en2=m.battle.units.filter(u=>u.side==="enemy");
     const dA=al.reduce((t,u)=>t+u.maxHp-Math.max(0,u.hp),0)/scenes, dE=en2.reduce((t,u)=>t+u.maxHp-Math.max(0,u.hp),0)/scenes;
-    return {dA,dE,win:m.outcome==="win"?1:(m.outcome==="lose"?0:-1),scenes,qn,hp:al.reduce((t,u)=>t+Math.max(0,u.hp),0)/al.reduce((t,u)=>t+u.maxHp,0),stag,lstag,hits,fullN,fullK,oneS:oneS/scenes,eAct:eAct/scenes,aAct:aAct/scenes};
+    return {dA,dE,win:m.outcome==="win"?1:(m.outcome==="lose"?0:-1),scenes,qn,hp:al.reduce((t,u)=>t+Math.max(0,u.hp),0)/al.reduce((t,u)=>t+u.maxHp,0),stag,lstag,hits,fullN,fullK,oneS:oneS/scenes,eAct:eAct/scenes,aAct:aAct/scenes,dOne:dOne/scenes,dClash:dClash/scenes,dReuse:dReuse/scenes,dLeft:dLeft/scenes};
   }
   const m0w=gid=>G.data.WEAK_POINTS.find(g=>g.id===gid).weakness;
   const out=[]; const save0=JSON.stringify(s);
@@ -78,7 +79,7 @@ const res=await p.evaluate(({N,HPO,CFG,GUESTS,DECK,ACC})=>{
     for(const gid of guests){ const rng=mul(gid.length*7919+lv*31+Math.round(acc*100)); const R=[];
       for(let i=0;i<N;i++) R.push(battle(gid,acc,lv,party,rng));
       const H=R.flatMap(r=>r.hits).sort((a,b)=>a-b);
-      out.push({gid,lv,acc,party,R:R.map(r=>[r.win,r.scenes,r.qn,Math.round(r.hp*100),r.stag,r.lstag,+r.dA.toFixed(1),+r.dE.toFixed(1),m0w(gid),+r.oneS.toFixed(2),+r.eAct.toFixed(2),+r.aAct.toFixed(2)]),
+      out.push({gid,lv,acc,party,R:R.map(r=>[r.win,r.scenes,r.qn,Math.round(r.hp*100),r.stag,r.lstag,+r.dA.toFixed(1),+r.dE.toFixed(1),m0w(gid),+r.oneS.toFixed(2),+r.eAct.toFixed(2),+r.aAct.toFixed(2),+r.dOne.toFixed(2),+r.dClash.toFixed(2),+r.dReuse.toFixed(2),+r.dLeft.toFixed(2)]),
         hit:{n:H.length,sum:H.reduce((t,x)=>t+x,0),q:[.25,.5,.75].map(f=>H.length?+H[Math.floor(H.length*f)].toFixed(3):0),fullN:R.reduce((t,r)=>t+r.fullN,0),fullK:R.reduce((t,r)=>t+r.fullK,0)},
         hitsRaw:H.map(x=>+x.toFixed(3))}); }
   }
@@ -88,7 +89,7 @@ const res=await p.evaluate(({N,HPO,CFG,GUESTS,DECK,ACC})=>{
 await b.close(); server.close();
 if(process.env.OUT) writeFileSync(process.env.OUT,JSON.stringify(res));
 const hitsRaw=res.map(x=>{ const h=x.hitsRaw; delete x.hitsRaw; return h; });
-/* 행: R=[승(1)/패(0)/미결(-1), 막 수, 문제 수, 남은 HP%, 적 흐트러짐, 우두머리 흐트러짐, 사서 피해/막, 적 피해/막, 약점, 일방 피격/막, 적 주사위/막, 사서 쓴 주사위/막] */
+/* 행: R=[승(1)/패(0)/미결(-1), 막 수, 문제 수, 남은 HP%, 적 흐트러짐, 우두머리 흐트러짐, 사서 피해/막, 적 피해/막, 약점, 일방 피격/막, 적 주사위/막, 사서 쓴 주사위/막, 사서 피해/막: 일방·합 패배·남은 회피 패배, 합에서 상대 주사위가 먼저 떨어져 남은 주사위에 맞음] */
 const med=a=>{ const s=a.slice().sort((x,y)=>x-y); return s.length?s[s.length>>1]:0; }, pct=x=>Math.round(x*100);
 const keys=[...new Set(res.map(x=>JSON.stringify([x.lv,x.party,x.acc])))].map(k=>JSON.parse(k));
 console.log("| 기프트(사서당) | 사서 | 정답률 | 승률% | 평균 막 | 막/문제 중앙 | 0.8~1.2% | 미결% | 한 방 중앙% | 꽉 찬 적 한 방 사망% | 방/막 | 적 주사위/막 | 사서 주사위/막 | 일방 피격/막 |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
