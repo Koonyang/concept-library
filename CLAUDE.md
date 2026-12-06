@@ -79,4 +79,5 @@ python3 -m http.server 8000   # 저장소 루트에서. 그다음 http://localho
 - `legacy/README.md` — 보관한 옛 화면·에셋·테스트
 - `docs/content.md` — 손님·문제·단어 데이터 자세한 설명 (학습내용)
 - `docs/gimmicks.md` — 다른 TCG·턴제 게임 기믹 자료집 + 새 책장·적 무리 기믹 고르는 절차·사용 기록 (새 손님 만들 때)
+- `docs/design-space.md` — 기믹을 생각하는 법: 요소 엮기(엮임 문법·입출력 꼬리표), 없던 종류 열기(발명 연산자·사례집), 연습 후보 (기믹 회의·새 손님 후보 뽑을 때)
 - 새 강의 넣기: 스킬 `/add-lecture`(`.claude/skills/add-lecture/SKILL.md`) + 빠른 검사 `npm run check:content [손님id]`
