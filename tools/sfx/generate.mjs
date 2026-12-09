@@ -1,5 +1,5 @@
 // ElevenLabs 효과음 생성: npm run sfx -- [이름...] [--again]  (이름 없으면 전부, --again 은 받은 원본으로 다듬기만)
-// 키는 환경 변수 ELEVENLABS_API_KEY(xi-api-key 헤더). 클라우드 세션에서는 프록시가 키를 넣어 주므로 아무 값이나 둔다.
+// 키는 환경 변수 ELEVENLABS_API_KEY(xi-api-key 헤더). 클라우드 세션에서는 프록시가 키를 넣어 주므로 아무 값이나 둔다. 노드가 프록시를 거치지 않으면 401 이 나니 NODE_USE_ENV_PROXY=1 을 붙여 돌린다.
 // 받은 소리는 ffmpeg로 앞뒤 무음을 자르고 크기를 맞춰 assets/audio/sfx/<이름>.mp3 로 저장한다.
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { execFileSync, spawnSync } from "node:child_process";
