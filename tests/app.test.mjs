@@ -35,6 +35,8 @@ await p.click('.guest-card[data-guest="beccaria"]'); await p.waitForSelector(".g
 await p.click("#btn-back"); await p.waitForSelector(".guest-grid"); await p.click('.guest-card[data-guest="beccaria"]'); await p.waitForSelector("#btn-go");
 await p.click("#btn-go");
 await p.waitForSelector('#ui[data-screen="battle"]');
+/* 흐름 시험이라 이기는 판으로: 새 저장은 사서 1명이고 2026-12-09부터 사서 1명은 그냥 어렵다(Ruina 정렬) → 적 체력을 낮춘다 */
+await p.evaluate(()=>{ const A=__studyGame.battleApi, X=A.internals(); for(const u of A.mb.battle.units) if(u.side==="enemy"){ X[u.id].cu.hp=2; u.hp=2; } });
 /* 전투: 정답 → 배정 → 개막 반복 (길게 눌러 연출 건너뛰기) */
 let scenes=0;
 while(!(await p.$('#ui[data-screen="result"]'))&&scenes<40){
