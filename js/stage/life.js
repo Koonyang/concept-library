@@ -18,15 +18,22 @@ export function createLife({ figs, spots, avoid, rand = Math.random, first = [3,
   const L = figs.map(({ F, id }) => ({ F, id, spot: null, path: null, face: null }));
 
   function place(l, sp) { l.F.obj.position.set(sp.x, sp.y || 0, sp.z); l.F.obj.rotation.y = sp.ry; }
-  /* 화로 같은 둥근 장애물을 지나가면 옆으로 돌아가는 점 하나를 끼운다 */
+  /* 화로 같은 둥근 장애물을 지나가면 둘레를 따라(화로 앞쪽·카메라 쪽으로) 돌아가는 점들을 끼운다.
+     점 하나만 끼우면 화로 뒤 양옆 자리끼리(책장↔반대편 의자 등) 다니다 화로를 가로질렀다(2026-12-09) */
   function route(a, b) {
     if (!avoid) return [b];
     const dx = b.x - a.x, dz = b.z - a.z, len2 = dx * dx + dz * dz || 1;
     const t = Math.max(0, Math.min(1, ((avoid.x - a.x) * dx + (avoid.z - a.z) * dz) / len2));
     const cx = a.x + dx * t - avoid.x, cz = a.z + dz * t - avoid.z;
     if (cx * cx + cz * cz >= avoid.r * avoid.r) return [b];
-    const side = (a.x + b.x) / 2 >= avoid.x ? 1 : -1;   /* 가까운 옆으로, 화로 앞쪽(카메라 쪽)을 지나간다 */
-    return [{ x: avoid.x + side * avoid.r * 0.9, z: avoid.z + avoid.r * 0.75 }, b];
+    const R = avoid.r * 1.08, ang = p => Math.atan2(p.z - avoid.z, p.x - avoid.x), FRONT = Math.PI / 2;   /* +z 가 앞(카메라 쪽) */
+    const norm = v => { while (v <= -Math.PI) v += 2 * Math.PI; while (v > Math.PI) v -= 2 * Math.PI; return v; };
+    const a0 = ang(a); let sweep = norm(ang(b) - a0);
+    const via = norm(FRONT - a0);   /* 앞쪽을 지나는 방향으로 돈다 */
+    if (!(sweep > 0 ? via >= 0 && via <= sweep : via <= 0 && via >= sweep)) sweep = sweep > 0 ? sweep - 2 * Math.PI : sweep + 2 * Math.PI;
+    const n = Math.max(1, Math.ceil(Math.abs(sweep) / (Math.PI / 6))), pts = [];
+    for (let i = 0; i <= n; i++) { const th = a0 + sweep * i / n; pts.push({ x: avoid.x + Math.cos(th) * R, z: avoid.z + Math.sin(th) * R }); }
+    return [...pts, b];
   }
   function walk(l, sp) {
     const o = l.F.obj.position; l.path = route({ x: o.x, z: o.z }, sp);
