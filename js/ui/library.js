@@ -78,19 +78,20 @@ function paneBooks(pane, ctx) {
     if (burning) return;
     const r = B.burn(g.id, times); if (!r.ok) return;
     burning = true; sfx.book();
-    /* 연출: 책이 떠올라 종이로 흩날리며 사라짐(3D 무대). 화면을 누르면 바로 결과로 */
+    /* 연출: 중앙 홀 화로 정화 컷신(3D 무대, 동안 패널은 물러남). 화면을 누르면 바로 결과로 */
     if (ctx.stage.burnBook) {
+      ctx.root.classList.add("burning");
       const skip = document.createElement("div"); skip.id = "burn-skip"; skip.innerHTML = "";
       skip.addEventListener("pointerdown", () => ctx.stage.finishNow && ctx.stage.finishNow());
       ctx.root.appendChild(skip);
       const cover = new URL(D.bookCoverSrc(g), document.baseURI).href;
       try { await ctx.stage.burnBook({ cover, n: r.n }); } catch (e) { console.warn("[library] 소각 연출 오류", e); }
-      skip.remove();
+      skip.remove(); ctx.root.classList.remove("burning");
     } else if (ctx.stage.cheer) ctx.stage.cheer();
     burning = false;
     if (!ctx.root.isConnected || ctx.root.dataset.screen !== "library") return;
     const box = document.createElement("div"); box.id = "burn-result";
-    box.innerHTML = `<div class="rcard"><p class="eyebrow">「${esc(g.concept)}」 ${r.n}권 소각</p><ul>${r.cards.map(c => `<li class="burn-get${c.isNew ? " new" : ""}${(((c.k === "page" ? D.PAGE_BY[c.id] : D.KEY_BY[c.id]) || {}).rarity) === "L" ? " legend" : ""}">
+    box.innerHTML = `<div class="rcard"><p class="eyebrow">「${esc(g.concept)}」 ${r.n}권 정화</p><ul>${r.cards.map(c => `<li class="burn-get${c.isNew ? " new" : ""}${(((c.k === "page" ? D.PAGE_BY[c.id] : D.KEY_BY[c.id]) || {}).rarity) === "L" ? " legend" : ""}">
       <span class="k">${c.k === "page" ? "책장" : "장서복"}</span><b>${esc(c.name)}</b>${c.n > 1 ? `<span class="num">×${c.n}</span>` : ""}${c.isNew ? `<em>NEW</em>` : ""}</li>`).join("")}</ul>
       ${(r.merged || []).map(m => `<p class="merge-note">세 권의 책이 모두 찼어 · ${esc((D.FLOORS.find(f => f.id === (D.GUEST_BY[m.id] || {}).floorId) || {}).name || "층")}에 가면 책들이 합쳐져 「${esc(m.concept)}」 보스가 나타나</p>`).join("")}
       <button type="button" id="burn-ok" class="primary">확인</button></div>`;

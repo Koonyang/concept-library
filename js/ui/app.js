@@ -96,15 +96,17 @@ function leaveSub() { if (sub) { sub.unmount(); sub = null; } }
 
 /* ---------- 이동 ---------- */
 function showFloor(id) { if (shownFloor === id) return; shownFloor = id; stage.setFloor(G.data.floorStage(id)); }
+/* 도서관 중앙 홀(2026-12-09): 첫 화면·도서관 화면 무대. 화로가 있어 소각이 화로 정화 컷신이 된다 */
+function showHall() { if (shownFloor === "@hall") return; shownFloor = "@hall"; stage.setFloor({ kind: "hall", accent: "#b9a6ff", props: [] }); }
 function leaveBattle() { leaveSub(); if (battle) { battle.unmount(); battle = null; } G.battle.leave(); }
 const nav = {
   /* 첫 화면: 무대에 지금 사서 한 명만, 층 카드 없음(메뉴 → 접대) */
-  home() { leaveBattle(); renderHome(root); chrome("home"); playBgm("lobby"); if (floorId) showFloor(floorId);
+  home() { leaveBattle(); renderHome(root); chrome("home"); playBgm("lobby"); showHall();
     if (stage.showLibrarian) stage.showLibrarian(G.save.activeLibrarianId || "kyu").catch(() => {}); },
   floors() { leaveBattle(); stage.setUnits([], null); renderFloors(root, nav); chrome("floors"); playBgm("lobby"); if (floorId) showFloor(floorId); },
   preview(id) { showFloor(id); },
   floor(id) { floorId = id; try { localStorage.setItem("concept-library-floor", id); } catch (e) {} sfx.tap(); showFloor(id); renderGuests(root, id, nav, undefined, stage); chrome("floors"); },
-  library(tab, pick, o) { leaveBattle(); if (!(o && o.quiet)) sfx.tap(); if (floorId) showFloor(floorId); renderLibrary(root, stage, nav, tab, pick); chrome("library"); playBgm("lobby"); },   /* pick: 책 탭에서 미리 고를 손님 id */
+  library(tab, pick, o) { leaveBattle(); if (!(o && o.quiet)) sfx.tap(); showHall(); renderLibrary(root, stage, nav, tab, pick); chrome("library"); playBgm("lobby"); },   /* pick: 책 탭에서 미리 고를 손님 id */
   moon() { leaveBattle(); sfx.tap(); stage.setUnits([], null); shownFloor = null; stage.setFloor({ kind: "observatory", accent: "#a99be0", props: ["orb", "bookpile"] });
     sub = renderMoon(root, stage, nav, { chrome: on => { const n = root.querySelector("#nav"); if (on && !n) chrome("moon"); if (!on) { n && n.remove(); setBtn.remove(); } } }); playBgm("lobby"); },
   async battle(gid) {
@@ -116,7 +118,6 @@ const nav = {
 
 let saved = null; try { saved = localStorage.getItem("concept-library-floor"); } catch (e) {}
 floorId = G.data.FLOORS.some(f => f.id === saved) ? saved : G.data.FLOORS[0].id;
-showFloor(floorId);
 nav.home();
 document.addEventListener("pointerdown", () => playBgm(), { once: true });
 window.__app = { stage, nav, bgmOf: gid => BGM[bgmOf(G.data.GUEST_BY[gid])] };

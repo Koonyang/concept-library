@@ -504,6 +504,8 @@ button { font: inherit; color: inherit; }
 #enemy-info .ei-card { font-size: 13.5px; font-weight: 700; }
 @media (max-aspect-ratio: 1/1) { #enemy-info, #card-detail { top: calc(max(8px, env(safe-area-inset-top)) + 148px); width: calc(100vw - 24px); } }
 #burn-skip { position: absolute; inset: 0; z-index: 8; cursor: pointer; }
+/* 화로 정화 컷신 동안 패널·서랍은 물러난다(2026-12-09) */
+#ui.burning > *:not(#burn-skip) { opacity: 0; pointer-events: none; transition: opacity .25s; }
 #burn-skip .hint { position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); font-size: 11px; color: var(--muted); padding: 3px 10px; border-radius: 999px; background: var(--glass); }
 
 /* ---------- 합 표시: 양쪽 책장 판(각 캐릭터 옆, 세로는 머리 위). 자리는 battle.js placeClash 가 transform 으로 ---------- */

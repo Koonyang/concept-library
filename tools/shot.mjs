@@ -20,6 +20,8 @@
      lore · lore-seal · lore-book        손님 이야기(--guest): 첫 접대 시작 화면 / 결과 앞 1차 각인 / 손님 정보의 기록(★3, 전부 열림)
      faces                               다섯 모델 얼굴 가까이(정면·비스듬히·옆), 실제 게임과 같은 입 메우기 적용
      set:<kind> · sets                   무대 세트 하나(전투 3:3, UI 숨김) / 세트 8종 전부. kind: court archive clock observatory crypt greenhouse workshop scriptorium
+     burnk:<k>                           화로 정화 컷신을 20초로 늘려 진행도 k(0~1)에서 찍음
+     burn[:ms]                           도서관 책 탭에서 1권 소각 → ms(기본 1500) 뒤 중앙 홀 화로 정화 컷신 한 순간
      deploy                              = home floors library moon battle assign resolve (배포 전 확인용)
    크기: land=844×390(기본, 2026-12-04 가로 전용), port=390×844, both. --scale 2 = 2배 해상도(폰과 같은 선명도). faces·outfit 은 land 만.
    결과: shots/shot/<장면>-<가로>x<세로>.png (git 에 안 올림). 페이지 오류가 있으면 끝에 출력하고 종료 코드 1.
@@ -114,6 +116,16 @@ async function run(scene, w, h) {
       await p.evaluate(party3); await p.evaluate(async () => { window.__battle.unmount(); Game.battle.leave(); window.__battle = await window.__mount(); });
       await p.evaluate(k => { window.__stage.setFloor({ kind: k, accent: "#d9a35a", props: ["scales", "candles"] }); document.getElementById("ui").style.visibility = "hidden"; }, scene.slice(4));
       await p.evaluate(() => window.__stage.debug.kkReady); await p.waitForTimeout(1500);
+    } else if (scene.startsWith("burnk:")) {   /* burnk:<0~1> 화로 정화 컷신을 20초로 늘려 그 진행도(k)에서 찍음 */
+      await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
+      await p.evaluate(() => { const G = __studyGame; G.acq.addBooks(G.save, "pomodoro", 2); Game.persist(); window.__app.nav.library("books", "pomodoro"); });
+      await p.waitForTimeout(2500);
+      await p.evaluate(() => { document.getElementById("ui").classList.add("burning"); const D = Game.data; window.__app.stage.burnBook({ cover: new URL(D.bookCoverSrc(D.GUEST_BY.pomodoro), document.baseURI).href, n: 1, ms: 20000 }); });
+      await p.waitForTimeout(20000 * +scene.split(":")[1]);
+    } else if (scene.startsWith("burn")) {   /* burn[:ms] 도서관 책 탭에서 1권 소각 → ms 뒤(기본 1500) 화로 정화 컷신 한 순간 */
+      await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
+      await p.evaluate(() => { const G = __studyGame; G.acq.addBooks(G.save, "pomodoro", 2); Game.persist(); window.__app.nav.library("books", "pomodoro"); });
+      await p.waitForTimeout(2500); await p.click("#btn-burn1"); await p.waitForTimeout(+(scene.split(":")[1] || 1500));
     } else if (["home", "floors", "library", "moon"].includes(scene)) {
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
       if (scene !== "home") await p.evaluate(s => window.__app.nav[s](), scene);

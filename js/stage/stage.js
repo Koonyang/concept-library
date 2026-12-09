@@ -19,7 +19,7 @@ import { buildProp } from "./props.js";
 import { loadCharacters, loadMonsters, makeFigure } from "./characters.js";
 import { lookOf, MAGIC_MODELS } from "./looks.js";
 import { SPECIAL_MOVES, libMove, LIB_CLIP } from "./moves.js";
-import { CUSTOM_FX, registerFx, TIERS, tierRank, burst, flash, ring, fragments, dropBook, burnBook as burnBookFx, bonkBook, BONK_HIT_AT, typeFx, preloadCover, legendFx, LEGEND_GOLD, mergeBooks as mergeBooksFx, MERGE_MS } from "./fx.js";
+import { CUSTOM_FX, registerFx, TIERS, tierRank, burst, flash, ring, fragments, dropBook, burnBook as burnBookFx, furnaceBurn, bonkBook, BONK_HIT_AT, typeFx, preloadCover, legendFx, LEGEND_GOLD, mergeBooks as mergeBooksFx, MERGE_MS } from "./fx.js";
 export { registerFx };
 
 const PIXEL_RATIO_MAX = 1.5;
@@ -51,6 +51,7 @@ export const CLASH_MS = 1000, STEP_MS = 200, MAX_MS = 1600, FAST_MS = 350, HIT_A
 export const SLOW_MS = 150, SLOW_SCALE = 0.25;   /* 맞는 순간 슬로우(실제 ms, 배율) */
 /* 도서관 책 소각 연출 시간(ms) */
 export const BURN_MS = 1400, BURN_FAST_MS = 400;
+export const BURN_HALL_MS = 3000, BURN_HALL_FAST_MS = 600;   /* 중앙 홀 화로 정화 컷신(2026-12-09) */
 /* 오답 연출 시간(ms): 책이 떨어져 맞고 튕겨 사라질 때까지 */
 export const BONK_MS = 600;
 export const MON_WAIT_MS = 2500;
@@ -121,7 +122,7 @@ export async function createStage(canvas) {
   key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.03;
   Object.assign(key.shadow.camera, { left: -11, right: 11, top: 9, bottom: -9, near: 1, far: 30 }); key.shadow.camera.updateProjectionMatrix(); scene.add(key.target);
   const rim = new THREE.DirectionalLight(0xffffff, 0); rim.position.set(4, 3, -5); scene.add(rim);
-  let world = null, flicker = [], dust = null, setUpdate = null;
+  let world = null, flicker = [], dust = null, setUpdate = null, furnace = null;   /* furnace: 세트가 돌려준 화로 {mouth, surge, heat}(중앙 홀만) */
   const tickers = new Set();          /* (dt, now) => void — 캐릭터·연출이 매 프레임 쓰는 것 */
   const debug = { special: { n: 0, flash: 0, live: false, ry0: 0 }, kind: null, mood: null, setUpdates: 0, props: [], frames: 0, lastTier: null, bookDrops: 0, lastPlayMs: 0, pixelRatio, slow: { n: 0, minScale: 1 } };
   /* 연출용 빛 묶음: 늘 장면에 있고 꺼져 있다가 fx.light 로 빌려 쓴다 */
@@ -135,7 +136,8 @@ export async function createStage(canvas) {
   }
   const camShake = { amp: 0 };
   const camBase = { pos: CAM.pos.clone(), look: CAM.look.clone() };   /* 화면 비율에 따라 resize 가 정한다 */
-  const focus = { k: 0, target: 0, x: 0, z: 0 }, dim = { k: 0, target: 0 }, time = { scale: 1 };
+  const FOCUS0 = { dz: 3.4, dy: -0.7, ly: 0.15 };   /* 당길 때 카메라가 앞으로·아래로 가는 거리, 바라보는 높이 */
+  const focus = { k: 0, target: 0, x: 0, z: 0, ...FOCUS0 }, dim = { k: 0, target: 0 }, time = { scale: 1 };
   /* 대기 중 카메라 흔들림: 전투(유닛이 있을 때)는 끈다 — 머리 위 주사위가 카메라를 따라 움직이다 막대에 부딪혀 튀지 않게 */
   let sway = 0.3, unitsReady = false;   /* unitsReady: 유닛 표(figures)가 만들어진 뒤에만 resize 가 자리를 다시 잡는다 */
   let lightBase = { hemi: 1, key: 1, rim: 0 };
@@ -157,6 +159,7 @@ export async function createStage(canvas) {
     const set = new THREE.Group(); set.name = "set:" + kind; world.add(set);
     const K = makeKit(T, accent, { env: makeEnv(renderer, T) }), built = SET.build(set, K) || {}; finishSet(K, set); debug.kkReady = K.kkReady; debug.kk = K.kkList.length;
     setUpdate = typeof built.update === "function" ? built.update : null;
+    furnace = built.furnace || null; debug.furnace = furnace ? furnace.mouth.slice() : null;
     T.lights.forEach(([x, y, z, c, inten, dist], i) => { const L = setLights[i]; L.position.set(x, y, z); L.color.set(c); L.distance = dist; L.intensity = inten;
       flicker.push({ L, base: inten, i, still: !T.flicker }); });
     /* 소품 */
@@ -194,8 +197,8 @@ export async function createStage(canvas) {
   function placeCamera(now) {
     const fk = focus.k, P = camBase.pos, L = camBase.look;
     cam.position.set(P.x + Math.sin(now / 4200) * sway * (1 - fk) + focus.x * 0.55 * fk + (Math.random() - 0.5) * camShake.amp,
-      P.y - 0.7 * fk + (Math.random() - 0.5) * camShake.amp, P.z - 3.4 * fk);
-    cam.lookAt(L.x + (focus.x - L.x) * fk, L.y + 0.15 * fk, focus.z * fk);
+      P.y + focus.dy * fk + (Math.random() - 0.5) * camShake.amp, P.z - focus.dz * fk);
+    cam.lookAt(L.x + (focus.x - L.x) * fk, L.y + focus.ly * fk, focus.z * fk);
     cam.updateMatrixWorld();
   }
   resize();
@@ -312,10 +315,11 @@ export async function createStage(canvas) {
     const dt = Math.min(0.05, rawMs / 1000); last = now;
     adaptResolution(rawMs);
     for (const f of tickers) f(dt, now);
-    focus.k += (focus.target - focus.k) * Math.min(1, dt * 9); dim.k += (dim.target - dim.k) * Math.min(1, dt * 9);
+    focus.k += (focus.target - focus.k) * Math.min(1, dt * 9); debug.focusK = focus.k; dim.k += (dim.target - dim.k) * Math.min(1, dt * 9);
     const lit = 1 - dim.k * 0.85;
     hemi.intensity = lightBase.hemi * lit; key.intensity = lightBase.key * (1 - dim.k * 0.6); rim.intensity = lightBase.rim * lit;
-    for (const { L, base, i, still } of flicker) L.intensity = (still ? base : base + Math.sin(now / 170 + i * 2) * 0.12 + Math.sin(now / 53 + i) * 0.05) * lit;
+    const fh = furnace ? 1 + 1.2 * furnace.heat : 1;
+    for (const { L, base, i, still } of flicker) L.intensity = (still ? base : base + Math.sin(now / 170 + i * 2) * 0.12 + Math.sin(now / 53 + i) * 0.05) * lit * (i === 0 ? fh : 1);
     if (setUpdate) setUpdate(now, dt);
     if (dust) { dust.rotation.y = Math.sin(now / 20000) * 0.15;   /* 크게 돌면 뒤쪽 입자가 카메라 앞으로 온다 */ dust.position.y = Math.sin(now / 3000) * 0.1; }
     camShake.amp *= 0.86;
@@ -724,13 +728,35 @@ export async function createStage(canvas) {
     return new THREE.Vector3(p.x + (wide ? 0.85 : 0.55), p.y + ht * 0.62, p.z + 0.9);
   }
   let burnTok = null;
+  /* 소각: 중앙 홀(화로가 있는 세트)이면 화로 정화 컷신, 아니면 사서 앞 허공에서 흩날림 */
   async function burnBook(o = {}) {
     if (burnTok) finishNow();
+    if (furnace) return burnFurnace(o);
     const tok = burnTok = { abort: false, fast: !!o.fast, waits: new Set() };
     const B = burnBookFx(fx, burnPoint(), o.cover || null, new THREE.Color(debug.spark || 0xffb46a).getHex(), o.n || 1);
     debug.burn = B.info; debug.burns = (debug.burns || 0) + 1;
     try { await tween(tok, tok.fast ? BURN_FAST_MS : BURN_MS, k => B.set(k)); }
     finally { B.end(); if (burnTok === tok) burnTok = null; B.info.papers = 0; }
+    cheer();
+  }
+  /* 화로 정화 컷신(2026-12-09 큐 양 B안): 카메라가 화로 앞으로 다가감 → 책이 화로로 → 불길이 치솟고 오염이 타 없어짐
+     → 정화된 낱장이 카메라 쪽으로 → 카메라 복귀. 3초(fast 0.6초), finishNow 로 바로 끝 */
+  async function burnFurnace(o) {
+    const tok = burnTok = { abort: false, fast: !!o.fast, waits: new Set() }, F = furnace;
+    const mouth = new THREE.Vector3(...F.mouth);
+    const pull = { dz: Math.max(3.4, camBase.pos.z - mouth.z - 7.2), dy: mouth.y + 1.0 - camBase.pos.y, ly: mouth.y + 0.75 - camBase.look.y };   /* 화로 앞 7.2m: 불꽃·고리까지 화면에 다 들어오게 */
+    const toward = new THREE.Vector3(camBase.pos.x, camBase.pos.y + pull.dy, camBase.pos.z - pull.dz);
+    const from = mouth.clone().add(new THREE.Vector3(-3.0, 0.5, 3.2));   /* 사서 쪽(왼쪽 앞)에서 날아든다: 카메라가 다가간 뒤 화면 왼쪽 아래에서 들어오게 */
+    const B = furnaceBurn(fx, from, mouth, toward, o.cover || null, 0xffc890, o.n || 1);
+    debug.burn = B.info; debug.burns = (debug.burns || 0) + 1;
+    Object.assign(focus, { x: mouth.x, z: mouth.z }, pull); focus.target = 1;
+    const sm = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+    try { await tween(tok, tok.fast ? BURN_HALL_FAST_MS : (o.ms || BURN_HALL_MS), k => {   /* o.ms: 화면 확인용 느린 재생(tools/shot.mjs burnk) */ B.set(k); F.surge(sm((k - 0.36) / 0.1) * (1 - sm((k - 0.78) / 0.17)));
+      if (k >= 0.86) focus.target = 0; }); }
+    finally { B.end(); F.surge(0); focus.target = 0; if (tok.abort || tok.fast) { focus.k = 0; debug.focusK = 0; }
+      if (burnTok === tok) burnTok = null; B.info.papers = 0; B.info.smudge = 0; }
+    if (!tok.abort && !tok.fast) await new Promise(r => setTimeout(r, 120));
+    if (focus.target === 0) Object.assign(focus, FOCUS0);
     cheer();
   }
   /* ---------- 보스 책 합쳐짐 (접대 화면) ---------- */

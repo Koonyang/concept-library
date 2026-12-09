@@ -8,11 +8,15 @@ import * as crypt from "./crypt.js";
 import * as greenhouse from "./greenhouse.js";
 import * as workshop from "./workshop.js";
 import * as scriptorium from "./scriptorium.js";
+import * as hall from "./hall.js";
 
 const NAMES = { court: "법정 서고", archive: "등불 문서고", clock: "시계 기록실", observatory: "천문 열람실", crypt: "지하 서고", greenhouse: "온실 서고", workshop: "기계 공방", scriptorium: "필사실" };
 const MODS = { archive, court, clock, observatory, crypt, greenhouse, workshop, scriptorium };
 export const SET_KINDS = Object.keys(NAMES);
 export const DEFAULT_KIND = "archive";
 export const SETS = Object.fromEntries(SET_KINDS.map(k => { const m = MODS[k] || archive; return [k, { name: NAMES[k], T: m.T, build: m.build }]; }));
+/* 도서관 중앙 홀(2026-12-09): 첫 화면·도서관 화면 무대. 층 세트가 아니라 SET_KINDS 엔 없다 */
+export const HUB_KIND = "hall";
+SETS[HUB_KIND] = { name: "중앙 홀", T: hall.T, build: hall.build };
 const MOOD_KIND = { lamp: "archive", moon: "clock" };
 export function resolveKind(cfg) { cfg = cfg || {}; return SETS[cfg.kind] ? cfg.kind : (!cfg.kind && MOOD_KIND[cfg.mood]) || DEFAULT_KIND; }

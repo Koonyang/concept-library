@@ -33,7 +33,7 @@ assets/models/characters/  KayKit Adventurers 5종 + anims.glb (tools/assets/bui
 ```
 
 ## 3. 화면
-`#ui[data-screen]`: `home`(첫 화면: 무대·제목·서랍만, 2026-12-05) → 서랍 [접대] → `floors` → `guests` → `battle` → `result` → (다시 접대 | 다음 손님 | 층으로), 그리고 `library`, `moon`.
+`#ui[data-screen]`: `home`(첫 화면: 중앙 홀 무대·제목·서랍만, 2026-12-05·12-09) → 서랍 [접대] → `floors` → `guests` → `battle` → `result` → (다시 접대 | 다음 손님 | 층으로), 그리고 `library`, `moon`.
 - 메뉴는 왼쪽 위 책갈피 서랍(`js/ui/nav.js`, `NAV_ITEMS` 배열에 항목 추가): 접대·도서관·계시. 기본 화면에만 있고 전투·퀴즈 진행·결과에선 숨긴다(큐 양 결정).
 - 도서관(`js/ui/library.js`): 하위 탭 책(소각) · 덱(서고 모양: 왼쪽 책 더미 = 덱, 서랍 = 여러 개 고르는 필터, 색인 탭 = 정렬, 펼친 책 = 목록, NEW 도장 `save.pageNew`·획득 시각 `save.pageGot`, 정답·오답 범위) · 사서(고르기·접대 명단·장서복) · 기프트(부위 칸·착용·세트). 장착·덱을 바꿔도 목록 스크롤은 그대로(`keepScroll`). 무대엔 지금 사서 한 명(`stage.showLibrarian`).
 - 달의 계시(`js/ui/moon.js`): intro → quiz(시간 막대, 정답 0.17초·오답 0.65초 표시 중 시계 멈춤) → bridge(재현시/건너뛰기) → result. 떠나면 시계를 정리한다.
@@ -121,6 +121,7 @@ assets/models/characters/  KayKit Adventurers 5종 + anims.glb (tools/assets/bui
 - 공통 부품 `sets/kit.js`: 같은 재질 부품은 정점 색을 구워 한 메시로 합친다(`K.P` 보통, `K.G` 빛남). `K.shelf`(책은 인스턴스 하나), `K.dais("oct"|"round"|"square")`(윗면 y=0, 둘레 바닥 -0.22), `K.arch`, `K.column`, `K.planks`·`K.grid`·`K.rings`, `gearInto`. 끝에 풋라이트·핀 조명 웅덩이를 붙인다. 커튼은 없다.
 - 재질: `K.W` 나무 · `K.S` 돌 · `K.M` 금속 · `K.C` 천(`sets/textures.js` 캔버스 질감 + bumpMap + 세트 빛으로 만든 반사 환경 `makeEnv`). `K.P` 에 넣은 부품도 색으로 자동 배정(갈색→나무, 회색→돌, 밝은 놋쇠→금속, 나머지 그대로; `T.autoMat:false` 면 끔). 그림자는 꺼 둠(`stage.js SHADOWS`, 켜면 왼쪽 위 key 빛 하나 PCFSoft 1024 · 세트는 받기만 · 캐릭터와 소품이 드리움). P·소품도 나무·돌과 같은 기능(지도·bump·반사·정점 색)이라 셰이더 하나를 같이 씀. 소프트웨어 렌더러 테스트는 시간 기준 ×2.5(`tests/stage.test.mjs SLOW`). 그래픽 카드 없는 브라우저(SwiftShader 등)에선 무대를 절반 해상도(픽셀 비율 0.5)로 그린다(`softwareGL`, 스크린샷은 `window.__stageFullRes=true` 로 원래 해상도).
 - KayKit 소품(CC0): `K.kk("D:barrel_large", x, z, {h, ry, y, s})` 로 자리만 적으면 `sets/kaykit.js` 가 팩 파일(`assets/models/props/<팩>.glb`, `npm run assets:props`)을 받아 팩마다 하나로 합쳐 붙인다(팩 = 텍스처 하나 = 그리기 1번). h 는 높이(미터). 앞 글자 D 던전·F 가구·H 할로윈·R 식당·M 중세, 쓸 수 있는 이름은 `tools/assets/build-props.mjs` 의 PACKS(더 쓰려면 이름 넣고 다시 빌드). 받기 전엔 안 보이다 나타난다. `debug.kkReady`(Promise)·`debug.kk`(개수).
+- **중앙 홀 `hall`**(2026-12-09, `sets/hall.js`): 첫 화면·도서관 화면 무대. 층 세트가 아니라 `SET_KINDS`(8종) 밖, `SETS.hall`·`HUB_KIND`. 뒤 가운데 화로(z -5.8, 아래 보라→위 주황 불꽃 혀 8개 가산 혼합, 떠 있는 고리·책·불씨). `build` 가 `furnace:{mouth, surge(v)}` 를 돌려주면 `stage.burnBook` 이 화로 정화 컷신(3초, fast 0.6초, `fx.furnaceBurn`): 카메라가 화로 앞 7.2m 까지 당김(`focus.dz/dy/ly`) → 얼룩진 책이 왼쪽에서 화로로 → 불길 치솟음·잿빛 오염 입자 → 정화된 낱장이 카메라 쪽으로 → 복귀. 화로 없는 무대는 예전 허공 소각. 동안 UI 는 `#ui.burning` 으로 물러남. 확인 `node tools/shot.mjs burnk:0.3`(20초로 늘려 진행도 k 에서 찍음).
 - 세트의 얼굴(알아볼 모양)은 뒤 가운데(z≈-9, y≤4.3: 가로 화면 위 끝)에, 세로 화면은 더 위(y~9)까지 보이므로 뒷벽을 높이 올린다.
 - 빛: 세트 3 + 소품 3(안 쓰면 꺼 둠) + 연출 1 이 늘 같아 층을 바꿔도 셰이더를 다시 만들지 않는다.
 - 그리기 호출 ≤45, 삼각형 ≤3만(테스트, 지금 세트마다 18~24 · 0.7~1.8만). 공유 단위 상자는 `userData.keep`. 확인: `node tools/shot.mjs set:<kind>` / `sets`(8종, UI 숨김).
