@@ -6,6 +6,7 @@
    대상이 있는 내 주사위 탭 = 대상만 해제, 대상 없이 책장만 끼운 주사위 탭 = 책장 해제. 책장을 끼우고 대상이 없는 주사위가 있으면 [개막] 안 됨. 책장 없는 주사위는 개막하면 사라짐
    연출 중: 화면 탭 = 남은 교환 빨리 감기, 450ms 이상 누르기 = 막 끝까지 건너뛰기 */
 import { sfx } from "./sfx.js";
+import { playLore, loreOn, LORE_LABEL } from "./lore.js";
 
 const HOLD_MS = 450;
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -37,6 +38,9 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
   let sel = null, selCard = null, busy = false, alive = true, raf = 0, barSnap = null, msgT = 0;
 
   await stage.setUnits(B().units, guest);
+  /* 손님 이야기: 이 회차의 발현을 처음 만날 때 한 번(1차는 탈출·도서관 상황부터) */
+  const intro = loreOn() && G.lore ? G.lore.intro(guestId) : null;
+  if (intro && intro.paras.length) await playLore(root, intro.paras, { eyebrow: intro.act === 1 ? guest.concept : LORE_LABEL.rise(intro.act), cover: G.data.bookCoverSrc(guest) });
 
   /* ---------- 그리기 ---------- */
   const units = side => B().units.filter(u => !side || u.side === side);

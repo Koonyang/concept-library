@@ -1,6 +1,7 @@
 /* 도서관: 책 · 덱 · 사서 · 기프트 (하위 탭). renderLibrary(root, stage, nav, tab)
    규칙은 Game.books / deck / libs, 무대에는 지금 사서 한 명(stage.showLibrarian, 3D 담당). 장착·덱을 바꿔도 목록 스크롤은 그대로 둔다. */
 import { sfx } from "./sfx.js";
+import { coverWrap } from "./lore.js";
 
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const G = () => window.Game, SG = () => window.__studyGame;
@@ -66,8 +67,8 @@ function paneBooks(pane, ctx) {
   const rarOf = e => ((e.k === "page" ? D.PAGE_BY[e.id] : D.KEY_BY[e.id]) || {}).rarity || "N";
   pane.innerHTML = `<div class="books-wrap">
     <div class="book-list" data-scroll="books">${held.map(x => `<button type="button" class="book-item${x.id === bookSel ? " sel" : ""}" data-guest="${x.id}">
-      <img src="${esc(D.bookCoverSrc(x))}" alt="" width="40" height="51"><span class="nm">${esc(x.concept)}</span><span class="cnt num">${B.shown(x.id)}권</span></button>`).join("")}</div>
-    <div class="book-detail"><div class="bd-head"><img src="${esc(D.bookCoverSrc(g))}" alt="" width="72" height="91"><div><h2>${esc(g.concept)}</h2><p class="num">${n}권 보유</p></div></div>
+      ${coverWrap(`<img src="${esc(D.bookCoverSrc(x))}" alt="" width="40" height="51">`, G().mastery(x.id))}<span class="nm">${esc(x.concept)}</span><span class="cnt num">${B.shown(x.id)}권</span></button>`).join("")}</div>
+    <div class="book-detail"><div class="bd-head">${coverWrap(`<img src="${esc(D.bookCoverSrc(g))}" alt="" width="72" height="91">`, G().mastery(g.id))}<div><h2>${esc(g.concept)}</h2><p class="num">${n}권 보유</p></div></div>
       <ul class="pool" data-scroll="pool">${pool.map(e => `<li class="${e.count >= e.cap ? "done" : ""}${rarOf(e) === "L" ? " legend" : ""}"><span class="k">${e.k === "page" ? "책장" : "장서복"}</span><span class="nm">${esc(nameOf(e))}</span>
         <span class="num own">${e.count}/${e.cap}</span><span class="num rate">${e.count >= e.cap ? "다 모음" : Math.round(e.rate * 100) + "%"}</span></li>`).join("")}</ul>
       <div class="acts"><button type="button" id="btn-burn1"${n ? "" : " disabled"}>1권 소각</button><button type="button" id="btn-burnall" class="primary"${n > 1 ? "" : " disabled"}>전부 소각 (${n})</button></div></div></div>`;

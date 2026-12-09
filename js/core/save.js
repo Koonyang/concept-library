@@ -99,7 +99,7 @@ function defaultSave(){
     muted:false, sfxMuted:false, bgmMuted:true,
     decks:[], activeDeckId:"deck-1",
     librarians:{[LIB_DEFAULT_ID]:mkLibrarian(LIB_DEFAULT_ID,"큐 양")}, activeLibrarianId:LIB_DEFAULT_ID, libV:2, party:[LIB_DEFAULT_ID],
-    recallStats:{}, mastery:{}, bossMerged:{},
+    recallStats:{}, mastery:{}, bossMerged:{}, loreSeen:{}, missed:{},
     moon:null, moonChunk:0, moonShards:[],
     playLog:[]
   };

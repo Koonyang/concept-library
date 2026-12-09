@@ -162,12 +162,36 @@ function equipGift(id,on){
 }
 function setAudio(o){ if("bgm" in o) save.bgmMuted=!o.bgm; if("sfx" in o) save.sfxMuted=!o.sfx; persist(); }
 
+/* ---------- 손님 이야기(2026-12-09): assets/data/lore.js 의 GUEST_LORE. 회차 = 숙달 별(★0→1차, 다시 찾아온 ★1→2차, ★2→3차).
+   save.loreSeen[손님id]=본 발현 회차(0~3). 발현(rise)은 회차마다 한 번만, 잠재움(seal)은 별이 오를 때 결과 화면에서. ---------- */
+const loreOf=gid=>(typeof GUEST_LORE!=="undefined"&&GUEST_LORE[gid])||null;
+function loreIntro(gid,peek){
+  const L=loreOf(gid); if(!L||!Array.isArray(L.acts)) return null;
+  const m=masteryOf(gid), seen=(save.loreSeen||{})[gid]|0;
+  const act=m.stars===0?1:(m.stars<3&&m.dueNow?m.stars+1:0);
+  if(!act||seen>=act||!L.acts[act-1]) return null;
+  const paras=act===1?[...(L.escape||[]),...(L.hall||[]),...(L.acts[0].rise||[])]:[...(L.acts[act-1].rise||[])];
+  if(!peek){ save.loreSeen={...(save.loreSeen||{}),[gid]:act}; persist(); }
+  return {act,paras};
+}
+function loreSeal(gid,stars){ const L=loreOf(gid), a=L&&L.acts&&L.acts[stars-1]; return a&&stars>=1?{act:stars,paras:[...(a.seal||[])]}:null; }
+/* 손님 정보에서 다시 읽기: 본 발현까지, 받은 별까지, ★3이면 갇히기 전의 기억 */
+function loreBook(gid){
+  const L=loreOf(gid); if(!L) return [];
+  const st=masteryOf(gid).stars, seen=Math.max((save.loreSeen||{})[gid]|0,st), out=[];
+  if(seen>=1) out.push({k:"escape",paras:[...(L.escape||[]),...(L.hall||[])]});
+  (L.acts||[]).forEach((a,i)=>{ if(seen>=i+1) out.push({k:"rise",act:i+1,paras:a.rise||[]}); if(st>=i+1) out.push({k:"seal",act:i+1,paras:a.seal||[]}); });
+  if(st>=3&&L.memory) out.push({k:"memory",paras:L.memory});
+  return out;
+}
+
 /* ---------- 바깥으로 여는 이름 ---------- */
 const Game={
   get save(){ return save; },
   data:{FLOORS,WEAK_POINTS,GUEST_BY,COMBAT_PAGES,PAGE_BY,KEY_PAGES,KEY_BY,EGO_GIFTS,EGO_BY,KEY_QUESTIONS,BOOK_POOLS,COSMETIC_ITEMS,
     floorStage,FLOOR_KINDS,FLOOR_KIND_NAME,DECK_MIN,DECK_MAX,DECK_MAX_COPIES,HAND_MAX,PARTY_MAX,TIER,TIER_ORDER,ATK_TYPES,BOOK_COVER_N,bookCoverIndex,bookCoverSrc},
   mastery:gid=>masteryOf(gid),
+  lore:{intro:loreIntro,seal:loreSeal,book:loreBook,has:gid=>!!loreOf(gid)},
   guestInfo,
   boss:{shown:gid=>bossShown(save,gid),pending:gid=>bossPending(save,gid),markMerged:gid=>{ save.bossMerged={...(save.bossMerged||{}),[gid]:true}; persist(); },open:gid=>bossOpen(save,gid),of:gid=>bossOf(gid),parts:gid=>bossParts(GUEST_BY[gid]).map(id=>({id,concept:(GUEST_BY[id]||{}).concept,maxed:bookMaxed(save,id)}))},   /* {stars 0~3, due, dueNow} 손님 숙달 별·다시 찾아옴 */
   battle:{

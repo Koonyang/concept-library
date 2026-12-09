@@ -1,5 +1,6 @@
 /* 평면 화면 3개(층 고르기·손님 고르기·결과). 각 함수는 root 를 채우고 이벤트를 붙인다. 규칙은 Game, 이동은 nav 콜백. */
 import { sfx } from "./sfx.js";
+import { playLore, loreOn, LORE_LABEL, coverWrap } from "./lore.js";
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const G = () => window.Game;
 const coverUrl = g => G().data.bookCoverSrc(g);
@@ -18,7 +19,7 @@ const done = g => G().save.conqueredIds.includes(g.id);
 function bossCard(g, ready, fresh) {
   const isDone = done(g), m = g._m || { stars: 0 }, b = G().books.shown(g.id);
   return `<button type="button" class="guest-card boss${isDone ? " done" : ""}${fresh ? " fresh" : ""}" data-guest="${g.id}">
-    <img class="cover" src="${coverUrl(g)}" alt="" width="44" height="56" loading="lazy">
+    ${coverWrap(`<img class="cover" src="${coverUrl(g)}" alt="" width="44" height="56" loading="lazy">`, m)}
     <span class="boss-tag">보스</span>
     <span class="txt"><span class="nm">${esc(g.concept)}${m.stars ? ` <span class="stars" aria-label="숙달 ${m.stars}">${starsTxt(m.stars)}</span>` : ""}</span><span class="sub">${gotDots(g.id)}${isDone ? "책이 됨 · 회상" : "합쳐진 책 · 보스"}</span></span>
     ${b ? `<span class="books num">${b}<small>권</small></span>` : ""}</button>`;
@@ -55,6 +56,11 @@ export function renderFloors(root, nav) {
 const TIER_X = t => (G().data.TIER || {})[t];
 const rchip = (type, tier) => `<span class="rchip" data-t="${tier}">${type} <b>×${TIER_X(tier)}</b><i>${tier}</i></span>`;
 const guestById = id => G().data.GUEST_BY[id];
+function loreSection(gid) {
+  const L = (G().lore && G().lore.book(gid)) || []; if (!L.length) return "";
+  const lab = e => e.k === "rise" ? LORE_LABEL.rise(e.act) : e.k === "seal" ? LORE_LABEL.seal(e.act) : LORE_LABEL[e.k];
+  return `<section class="lore-book"><h3>기록</h3>${L.map(e => `<div class="lore-part ${e.k}"><h4>${esc(lab(e))}</h4>${e.paras.map(p => `<p>${esc(p)}</p>`).join("")}</div>`).join("")}</section>`;
+}
 export function renderGuests(root, floorId, nav, openId, stage) {
   const D = G().data, f = D.FLOORS.find(x => x.id === floorId), st = D.floorStage(floorId), ready = G().deck.ready();
   root.dataset.screen = "guests"; root.style.setProperty("--accent", st.accent);
@@ -75,7 +81,7 @@ export function renderGuests(root, floorId, nav, openId, stage) {
   function guestCard(g, ready) {
     const b = G().books.shown(g.id), isDone = done(g);
     return `<button type="button" class="guest-card${isDone ? " done" : ""}${g._m.stars ? " starred" : ""}" data-guest="${g.id}">
-      <img class="cover" src="${coverUrl(g)}" alt="" width="44" height="56" loading="lazy">
+      ${coverWrap(`<img class="cover" src="${coverUrl(g)}" alt="" width="44" height="56" loading="lazy">`, g._m)}
       ${g._m.dueNow ? `<span class="revisit">다시 찾아옴</span>` : ""}
       <span class="txt"><span class="nm">${esc(g.concept)}${g._m.stars ? ` <span class="stars" aria-label="숙달 ${g._m.stars}">${starsTxt(g._m.stars)}</span>` : ""}</span><span class="sub">${gotDots(g.id)}${isDone ? "책이 됨 · 회상" : "새 손님"}</span></span>
       ${b ? `<span class="books num">${b}<small>권</small></span>` : ""}</button>`;
@@ -89,7 +95,7 @@ export function renderGuests(root, floorId, nav, openId, stage) {
     const parts = isBoss ? G().boss.parts(g.id) : [];
     root.innerHTML = `${head(view.from ? "보스로" : "손님 목록으로")}
       <div class="guest-detail${isBoss ? " boss" : ""}">
-        <div class="gd-top"><img class="cover" src="${coverUrl(g)}" alt="" width="54" height="69">
+        <div class="gd-top">${coverWrap(`<img class="cover" src="${coverUrl(g)}" alt="" width="54" height="69">`, m)}
           <div class="gd-title"><h2>${esc(g.concept)}${m.stars ? ` <span class="stars" aria-label="숙달 ${m.stars}">${starsTxt(m.stars)}</span>` : ""}</h2>
             <p class="sub">${esc(g.subject)}${I.sourceNote ? " · " + esc(I.sourceNote) : ""}</p>
             <p class="chips"><span>문항 <b class="num">${I.questions}</b></span><span>핵심 <b class="num">${I.keyQuestions}</b></span><span>적 <b class="num">${I.enemies.length}</b>명</span>${isBoss ? `<span class="bossflag">보스</span>` : ""}${isDone ? `<span>책이 됨</span>` : ""}</p></div></div>
@@ -101,6 +107,7 @@ export function renderGuests(root, floorId, nav, openId, stage) {
               return `<button type="button" class="drawer-row${p.maxed ? " maxed" : ""}" data-part="${p.id}"><img src="${coverUrl(pg)}" alt="" width="22" height="28"><span class="nm">${esc(pg.concept)}${pm.stars ? ` <span class="stars">${starsTxt(pm.stars)}</span>` : ""}</span><span class="st">${p.maxed ? "책 완성" : gotDots(p.id).replace(/ · $/, "")}</span></button>`; }).join("")}</section>` : ""}
           <section><h3>보상</h3><p class="pool-tx">${poolTx || "—"}</p>${I.gifts ? `<p class="mini">에고 기프트 ${I.gifts}종이 나올 수 있어</p>` : isBoss ? `<p class="mini">하위 손님들의 에고 기프트</p>` : ""}</section>
           <p class="expl">${esc(I.explanation)}</p>
+          ${loreSection(g.id)}
         </div>
         <div class="gd-acts"><button type="button" id="btn-deck">덱 편성</button>
           <button type="button" id="btn-go" class="primary"${ready && open ? "" : " disabled"}>${!open ? "하위 손님 책을 모두 모으면 열려" : isDone ? "회상 시작" : "접대 시작"}</button></div>
@@ -131,9 +138,16 @@ export function renderGuests(root, floorId, nav, openId, stage) {
 export function renderResult(root, r, nav) {
   const D = G().data, g = D.GUEST_BY[r.guestId];
   root.dataset.screen = "result";
+  /* 별이 올랐으면 그 회차의 잠재움·각인 이야기를 먼저(탭으로 넘기고 길게 눌러 건너뜀) */
+  const seal = r.won && r.mastery && r.mastery.after > r.mastery.before && loreOn() && G().lore ? G().lore.seal(r.guestId, r.mastery.after) : null;
+  if (seal && seal.paras.length && !r._lored) {
+    root.innerHTML = "";
+    playLore(root, seal.paras, { eyebrow: LORE_LABEL.seal(seal.act), cover: coverUrl(g) }).then(() => { if (root.dataset.screen === "result") renderResult(root, { ...r, _lored: true }, nav); });
+    return;
+  }
   const gifts = (r.gifts || []).map(x => `<li><b>${esc(x.libName)}</b> · 에고 기프트 <span>${esc(x.item.name)}</span> <small>${esc(x.item.slot)}</small></li>`).join("");
   const body = r.won
-    ? `<img class="cover big" src="${coverUrl(g)}" alt="${esc(g.concept)} 책 표지" width="120" height="152">
+    ? `${coverWrap(`<img class="cover big" src="${coverUrl(g)}" alt="${esc(g.concept)} 책 표지" width="120" height="152">`, r.won ? { stars: r.mastery ? r.mastery.after : 0 } : null)}
        <div class="txt"><p class="eyebrow">${r.isRecall ? "회상 완료" : "접대 완료"}</p><h1>${esc(g.concept)}</h1>
        <p>${r.isRecall ? "다시 한 번 손님을 책으로 돌려보냈어." : "손님이 서고의 책이 됐어."}</p>
        <ul class="gains"><li><b>책</b> · ${esc(g.concept)} ×${r.bookGain} <small>보유 ${r.books}권</small></li>${r.mastery && r.mastery.after > r.mastery.before ? `<li class="mastery"><b>숙달</b> · <span class="stars">${starsTxt(r.mastery.after)}</span> <small>${r.mastery.after >= 3 ? "완전히 익혔어" : "다음엔 며칠 뒤 다시 찾아와"}</small></li>` : ""}${gifts || `<li class="muted">이번엔 기프트가 떨어지지 않았어</li>`}</ul>

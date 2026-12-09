@@ -144,4 +144,28 @@ ok(errs.length===0,"오류 없음",errs);
     [...document.querySelectorAll(".set-panel button")].find(b=>b.dataset.k==="tx").click(); await new Promise(r=>setTimeout(r,100));
     return {note,n,leak:!!document.getElementById("tx-out")}; });
   ok(/2판/.test(r.note)&&r.n===2&&!r.leak,"플레이 기록: 판 수 표시, 복사 칸에 기록 JSON, 저장 옮기기 칸엔 안 남음",r); }
+/* 2026-12-09 손님 이야기: 자동 테스트에선 안 틀고(?lore=1 이면 틂), 탭 = 다음 문단, 길게 누르기 = 건너뛰기 → 전투. 손님 정보에 기록, 표지 각인 */
+{ await p.goto(BASE); await p.waitForFunction(()=>window.__app,null,{timeout:30000});
+  await p.evaluate(()=>{ Game.save.loreSeen={}; Game.persist(); window.__app.nav.battle("beccaria"); });
+  await p.waitForSelector("#question.on",{timeout:30000}); const off=await p.evaluate(()=>({lore:!!document.getElementById("lore"),seen:(Game.save.loreSeen||{}).beccaria|0}));
+  ok(!off.lore&&off.seen===0,"자동 테스트(webdriver)에서는 이야기를 안 틀고 본 것으로도 안 침",off);
+  await p.goto(BASE+"?lore=1"); await p.waitForFunction(()=>window.__app,null,{timeout:30000});
+  await p.evaluate(()=>{ const s=Game.save; s.loreSeen={}; s.conqueredIds=s.conqueredIds.filter(x=>x!=="beccaria"); delete (s.mastery||{}).beccaria; Game.persist(); window.__app.nav.battle("beccaria"); });
+  await p.waitForSelector("#lore .lore-text",{timeout:30000}); await p.waitForTimeout(500);
+  const t0=await p.textContent("#lore .lore-text"); const box=await (await p.$("#lore")).boundingBox();
+  await p.mouse.click(box.x+box.width/2,box.y+box.height/2); await p.waitForTimeout(150); const t1=await p.textContent("#lore .lore-text");
+  await p.mouse.move(box.x+box.width/2,box.y+box.height/2); await p.mouse.down(); await p.waitForTimeout(650); await p.mouse.up();
+  await p.waitForSelector("#question.on",{timeout:30000}); const after=await p.evaluate(()=>({lore:!!document.getElementById("lore"),seen:(Game.save.loreSeen||{}).beccaria|0,help:/탭|누르/.test(document.body.textContent)}));
+  ok(t0&&t1&&t0!==t1,"탭하면 다음 문단",[t0.slice(0,20),t1.slice(0,20)]);
+  ok(!after.lore&&after.seen===1,"길게 누르면 건너뛰고 전투(1차 발현을 본 것으로 기록)",after);
+  await p.evaluate(()=>{ window.__app.nav.floors(); }); await p.waitForTimeout(200);
+  const d=await p.evaluate(async()=>{ const s=Game.save, now=Date.now(); s.conqueredIds=[...new Set([...s.conqueredIds,"beccaria","bentham"])];
+    s.mastery={...s.mastery,beccaria:{stars:3,at:now,due:now+864e5*30},bentham:{stars:1,at:0,due:now-1000}}; s.loreSeen={beccaria:3}; Game.persist();
+    window.__app.nav.floor("crime"); await new Promise(r=>setTimeout(r,300));
+    const card=id=>document.querySelector(`.guest-card[data-guest="${id}"] .cover-w`);
+    const o={settled:card("beccaria")?.classList.contains("settled"),seals:card("beccaria")?.querySelectorAll(".seal i.on").length,faded:card("bentham")?.classList.contains("faded")};
+    document.querySelector('.guest-card[data-guest="beccaria"]').click(); await new Promise(r=>setTimeout(r,200));
+    o.parts=[...document.querySelectorAll(".lore-book .lore-part h4")].map(h=>h.textContent); return o; });
+  ok(d.settled&&d.seals===3&&d.faded,"표지 각인: ★3 정착·눈금 3, 다시 찾아온 손님은 흐림",d);
+  ok(d.parts.length===8&&d.parts[0]==="탈출"&&d.parts[7]==="갇히기 전의 기억","손님 정보 기록: ★3이면 8구역 전부",d.parts); }
 console.log("fails",fails); await b.close(); server.close(); process.exit(fails?1:0);

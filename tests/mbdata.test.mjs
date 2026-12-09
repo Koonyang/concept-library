@@ -451,4 +451,39 @@ ok(errs.length===0,"no errors",errs);
   ok(r.due3===true&&r.m3b.stars===3&&r.m3b.dueNow===false,"★3 뒤엔 7일마다 찾아오고, 이기면 다음으로",r);
   ok(r.legacy.stars===1&&r.legacy.dueNow===true,"예전 저장의 정복 손님은 ★1·다시 찾아옴",r.legacy);
   ok(r.rate.due>r.rate.notDue,"다시 찾아온 손님은 기프트 확률↑",r.rate); }
+/* 2026-12-09 손님 이야기: 모든 손님에 3회차, 회차 = 숙달 별, 발현은 회차마다 한 번, 기억은 ★3 */
+{ const r=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi, o={}; const DAY=864e5; let now=Date.UTC(2026,11,1); A.setNow(()=>now);
+    const L=typeof GUEST_LORE!=="undefined"?GUEST_LORE:{}, nz=a=>Array.isArray(a)&&a.length>0&&a.every(x=>typeof x==="string"&&x.length>10&&x.length<=160);
+    o.bad=Game.data.WEAK_POINTS.filter(g=>{ const l=L[g.id]; return !l||!nz(l.escape)||!nz(l.hall)||!nz(l.memory)||!Array.isArray(l.acts)||l.acts.length!==3||!l.acts.every(a=>nz(a.rise)&&nz(a.seal)); }).map(g=>g.id);
+    const s=G.save, gid="pomodoro", win=acc=>{ A.create(gid,{rng:()=>0.5}); const rec=A.reception; rec.sessionTotal=10; rec.sessionCorrect=Math.round(acc*10); A.mb.outcome="win";
+      const first=!s.conqueredIds.includes(gid); if(first){ s.conqueredIds=[...s.conqueredIds,gid]; A.reception.isRecall=false; } const res=Game.battle.settle(); Game.battle.leave(); return res; };
+    s.conqueredIds=s.conqueredIds.filter(x=>x!==gid); delete (s.mastery||{})[gid]; s.loreSeen={};
+    o.book0=Game.lore.book(gid).length; o.peek=Game.lore.intro(gid,true); o.seen0=(s.loreSeen||{})[gid]|0;
+    const i1=Game.lore.intro(gid); o.i1={act:i1&&i1.act,n:i1&&i1.paras.length,want:L[gid].escape.length+L[gid].hall.length+L[gid].acts[0].rise.length}; o.i1b=Game.lore.intro(gid);
+    const w1=win(0.9); o.seal1=Game.lore.seal(gid,w1.mastery.after); o.i2early=Game.lore.intro(gid);
+    now+=DAY*1.1; o.i2=Game.lore.intro(gid); o.i2b=Game.lore.intro(gid); win(0.9); o.st2=Game.mastery(gid).stars;
+    o.bookMid=Game.lore.book(gid).map(e=>e.k+(e.act||""));
+    now+=DAY*3.1; o.i3=Game.lore.intro(gid); win(0.9); o.bookEnd=Game.lore.book(gid).map(e=>e.k+(e.act||""));
+    now+=DAY*7.1; o.i4=Game.lore.intro(gid);
+    A.setNow(null); return o; });
+  ok(r.bad.length===0,"손님마다 이야기(탈출·도서관·기억·3회차 발현/잠재움)",r.bad);
+  ok(r.book0===0&&r.peek&&r.peek.act===1&&r.seen0===0,"처음엔 기록 없음, 미리 보기(peek)는 본 것으로 치지 않음",r);
+  ok(r.i1.act===1&&r.i1.n===r.i1.want&&r.i1b===null,"1차: 탈출·도서관·발현을 한 번만",r.i1);
+  ok(r.seal1&&r.seal1.act===1&&r.seal1.paras.length>0&&r.i2early===null,"첫 정복 → 1차 각인, 다시 찾아오기 전엔 발현 없음",r);
+  ok(r.i2&&r.i2.act===2&&r.i2b===null&&r.st2===2,"다시 찾아온 ★1 → 2차 발현 한 번",r);
+  ok(r.bookMid.join()==="escape,rise1,seal1,rise2,seal2","★2 기록: 탈출~2차 각인까지, 기억은 아직",r.bookMid);
+  ok(r.i3&&r.i3.act===3&&r.bookEnd.join()==="escape,rise1,seal1,rise2,seal2,rise3,seal3,memory"&&r.i4===null,"★3 → 3차 발현·각인 + 갇히기 전의 기억, 그 뒤엔 발현 없음",r); }
+/* 2026-12-09 재발현: 다시 찾아온 손님은 지난번 마지막으로 틀린 문제를 먼저(틀린 순서대로), 맞히면 목록에서 빠짐 */
+{ const r=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi, s=G.save, o={}, gid="beccaria", now=Date.now();
+    const ids=Game.data.GUEST_BY[gid].questions.map(q=>q.id), want=[ids[ids.length-1],ids[ids.length-2]];
+    s.conqueredIds=[...new Set([...s.conqueredIds,gid])];
+    s.missed={...(s.missed||{}),[gid]:want.slice()}; s.mastery={...s.mastery,[gid]:{stars:1,at:0,due:now-1000}};
+    o.first=[]; A.create(gid,{rng:()=>0.3}); for(let k=0;k<2;k++){ o.first.push(Game.battle.state.question.id); A.answer(k===0); if(k===0){ A.resolveOnly(); A.nextScene(); } }
+    o.after=(s.missed[gid]||[]).slice(); Game.battle.leave();
+    s.missed={...s.missed,[gid]:want.slice()}; s.mastery={...s.mastery,[gid]:{stars:1,at:now,due:now+864e5}};
+    A.create(gid,{rng:()=>0.3}); o.notDue=Game.battle.state.question.id; Game.battle.leave();
+    return {...o,want}; });
+  ok(r.first.join()===r.want.join(),"다시 찾아온 손님: 지난번 틀린 문제를 먼저",r);
+  ok(r.after.join()===r.want[1],"맞힌 문제는 틀린 목록에서 빠지고, 또 틀린 건 남음",r.after);
+  ok(r.notDue!==r.want[0]||r.want[0]===undefined,"다시 찾아온 날이 아니면 원래 순서(무작위)",r.notDue); }
 console.log("fails",fails); await b.close(); server.close(); process.exit(fails?1:0);

@@ -223,7 +223,7 @@ function mbCreate(guestId,o){
       light:0,maxLight:0,emotion:0,status:[],dice:[],leader:!!S.leader,body:enemyBody(guest,e),form:enemyForm(guest,e,S),model:(e&&typeof e.model==="string")?e.model:null,expr:"idle"});   /* model: 겉모습만(무대 js/stage/monsters.js), 규칙은 안 씀 */
     x[id]={cu:mkUnit(S.maxHp,S.maxStagger,S.resist),S,e,pageIdx:0,qIdx:Math.floor(rng()*Math.max(1,(e.q||[]).length)),diePages:[],orig:[]};
   });
-  const m={pace:{Q:mbQuestionCount(guest),minScene:Math.ceil(MB.PACE.minRatio*mbQuestionCount(guest)),held:0,drains:0,last:null},droppedEnemies:dropped,guestId,guest,isRecall:save.conqueredIds.includes(guest.id),combo:0,rng,trace:{at:Date.now(),ans:[],pages:{}},x,qpool:mbQuestionPool(guest),bonus:0,cur:null,log:[],events:[],
+  const m={pace:{Q:mbQuestionCount(guest),minScene:Math.ceil(MB.PACE.minRatio*mbQuestionCount(guest)),held:0,drains:0,last:null},droppedEnemies:dropped,guestId,guest,isRecall:save.conqueredIds.includes(guest.id),missed:masteryOf(guest.id).dueNow?((save.missed||{})[guest.id]||[]).slice():[],combo:0,rng,trace:{at:Date.now(),ans:[],pages:{}},x,qpool:mbQuestionPool(guest),bonus:0,cur:null,log:[],events:[],
     seq:0,outcome:null,cards:{},battle:{scene:0,phase:"question",question:{fromUnit:null,id:null,answered:false,correct:null},units}};
   for(const u of units) if(u.side==="ally"){ x[u.id].log=m.log; }
   return m;
@@ -316,6 +316,9 @@ function mbQOwner(qid,live){ return live.find(u=>((mb.x[u.id].e.q)||[]).includes
 function mbNextQid(live){
   const Q=mb.qs, all=Object.keys(mb.qpool);
   const unasked=all.filter(id=>!Q.asked.includes(id));
+  /* 2026-12-09 다시 찾아온 손님(재발현)은 지난번 마지막으로 틀린 문제를 먼저 들고 온다(mb.missed, 틀린 순서대로) */
+  const miss=(mb.missed||[]).find(id=>unasked.includes(id));
+  if(miss) return {qid:miss,u:mbQOwner(miss,live)};
   if(unasked.length){
     const own=[]; for(const u of live) for(const id of (mb.x[u.id].e.q||[])) if(unasked.includes(id)&&!own.some(o=>o.id===id)) own.push({id,u});
     /* 2026-12-02: 같은 적의 문제끼리도 순서를 섞는다(예전엔 그 적의 첫 문제부터 고정) */
@@ -377,6 +380,7 @@ function mbAnswer(correct){
   correct=!!correct; const rec=reception, guest=mb.guest;
   B.question.answered=true; B.question.correct=correct; mb.combo=correct?(mb.combo||0)+1:0;   /* 연속 정답 콤보 */
   if(mb.qs&&B.question.id!=null){ mb.qs.last[B.question.id]=correct; if(!correct) mb.qs.wrongAt[B.question.id]=mb.qs.n; }
+  if(B.question.id!=null){ const qid=B.question.id, ms=((save.missed||{})[guest.id]||[]).filter(x=>x!==qid); if(!correct) ms.push(qid); save.missed={...(save.missed||{}),[guest.id]:ms}; }   /* 손님별 마지막으로 틀린 문제(다음 재방문 때 먼저) */
   if(mb.trace) mb.trace.ans.push([B.question.id,correct?1:0,mb.cur&&mb.cur.isKey?1:0,mb.cur&&mb.cur.q&&mb.cur.q.variant||0]);   /* 플레이 기록 */
   if(rec){ rec.sessionTotal=(rec.sessionTotal||0)+1; if(correct) rec.sessionCorrect=(rec.sessionCorrect||0)+1; }
   const rst=ensureRecall(guest.id); rst.total++; if(correct) rst.correct++;

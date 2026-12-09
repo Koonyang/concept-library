@@ -642,3 +642,33 @@ button { font: inherit; color: inherit; }
 @keyframes fresh-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
 .guest-card.fresh { animation: legend-pulse 1.6s ease-in-out 3; box-shadow: 0 0 16px var(--legend-glow); }
 @media (max-aspect-ratio: 1/1) { .merge-banner { top: calc(max(14px, env(safe-area-inset-top)) + 62px); max-width: calc(100vw - 32px); } }
+
+/* ---------- 손님 이야기(2026-12-09): 검은 전체 화면에 문단 하나씩 ---------- */
+#lore { position: absolute; inset: 0; z-index: 40; background: rgba(6,7,9,.9); display: grid; place-items: center; padding: 16px 28px; box-sizing: border-box; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: none; }
+#lore .lore-card { width: min(560px, 100%); display: grid; justify-items: center; gap: 12px; text-align: center; }
+#lore .lore-cover { width: 32px; height: 41px; object-fit: cover; border-radius: 3px; box-shadow: 0 4px 14px rgba(0,0,0,.6), 0 0 18px rgba(240,170,80,.18); }
+#lore .lore-eyebrow { margin: 0; font-size: 11px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
+#lore .lore-text { margin: 0; min-height: 5.4em; font-size: 14.5px; line-height: 1.8; color: var(--fg); word-break: keep-all; text-wrap: pretty; }
+#lore .lore-text.in { animation: lore-in .38s ease-out both; }
+#lore .lore-text.full { animation: none; opacity: 1; }
+@keyframes lore-in { from { opacity: 0; transform: translateY(5px); filter: blur(2px); } to { opacity: 1; transform: none; filter: none; } }
+#lore .lore-dots { display: flex; gap: 5px; } #lore .lore-dots i { width: 5px; height: 5px; border-radius: 50%; background: rgba(255,255,255,.16); }
+#lore .lore-dots i.on { background: var(--accent); }
+
+/* 표지 각인: 별 수만큼 빛나는 눈금, ★3 정착(금빛 테), 다시 찾아옴(각인이 옅어짐) */
+.cover-w { position: relative; display: inline-block; flex: none; line-height: 0; }
+.cover-w .seal { position: absolute; left: 50%; bottom: 3px; transform: translateX(-50%); display: flex; gap: 2px; padding: 2px 3px; border-radius: 3px; background: rgba(8,6,4,.62); }
+.cover-w .seal i { width: 4px; height: 4px; transform: rotate(45deg); background: rgba(255,255,255,.18); }
+.cover-w .seal i.on { background: #ffcf7a; box-shadow: 0 0 4px #ff9d3a, 0 0 1px #fff; }
+.cover-w.settled > img { box-shadow: 0 0 0 1px rgba(255,207,122,.75), 0 0 10px rgba(255,170,70,.45), 0 2px 6px rgba(0,0,0,.5); }
+.cover-w.faded > img { filter: grayscale(.75) brightness(.72) contrast(.9); }
+.cover-w.faded .seal i.on { background: #b9a07a; box-shadow: none; }
+#result .cover-w .seal { bottom: 6px; gap: 4px; padding: 3px 5px; } #result .cover-w .seal i { width: 7px; height: 7px; }
+.bd-head .cover-w .seal { bottom: 4px; gap: 3px; } .bd-head .cover-w .seal i { width: 5px; height: 5px; }
+
+/* 손님 정보의 기록 */
+.gd-scroll .lore-book { gap: 6px; }
+.lore-part h4 { margin: 0 0 2px; font-size: 10.5px; font-weight: 700; color: var(--muted); letter-spacing: .06em; }
+.lore-part p { margin: 0 0 4px; font-size: 11.5px; line-height: 1.65; color: #d4d2cc; word-break: keep-all; }
+.lore-part.memory h4 { color: #ffcf7a; }
+#result .cover-w.settled > img.cover.big { box-shadow: 0 0 0 1px rgba(255,207,122,.8), 0 0 22px rgba(255,170,70,.45), 0 10px 30px rgba(0,0,0,.6); }

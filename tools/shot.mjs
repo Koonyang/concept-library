@@ -16,7 +16,8 @@
      finisher                            최후의 일격 충격파가 퍼지는 순간(가로만)
      transfer                            설정 → 저장 옮기기 칸(내보낸 코드 + 가져오기 확인 단계)
      playlog                             설정 → 플레이 기록 칸(기록 2판을 넣고 [기록 복사하기]를 누른 뒤)
-     guests                              손님 고르기(숙달 별·다시 찾아옴 칩)
+     guests                              손님 고르기(숙달 별·다시 찾아옴 칩, 표지 각인 눈금·정착·흐림)
+     lore · lore-seal · lore-book        손님 이야기(--guest): 첫 접대 시작 화면 / 결과 앞 1차 각인 / 손님 정보의 기록(★3, 전부 열림)
      faces                               다섯 모델 얼굴 가까이(정면·비스듬히·옆), 실제 게임과 같은 입 메우기 적용
      set:<kind> · sets                   무대 세트 하나(전투 3:3, UI 숨김) / 세트 8종 전부. kind: court archive clock observatory crypt greenhouse workshop scriptorium
      deploy                              = home floors library moon battle assign resolve (배포 전 확인용)
@@ -87,6 +88,15 @@ async function run(scene, w, h) {
       await p.evaluate(FLOOR => { const s = Game.save, now = Date.now(); s.conqueredIds = ["beccaria", "bentham", "deterrence", "business-value"];
         s.mastery = { beccaria: { stars: 2, at: now, due: now + 864e5 * 3 }, bentham: { stars: 3, at: now, due: now + 864e5 * 7 } }; window.__app.nav.floor(FLOOR); }, FLOOR);
       await p.waitForTimeout(1500);
+    } else if (scene === "lore" || scene === "lore-seal" || scene === "lore-book") {   /* 손님 이야기(?lore=1: 자동 테스트에서도 튼다) */
+      await p.goto(BASE + "index.html?lore=1"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
+      if (scene === "lore") { await p.evaluate(g => { window.__app.nav.battle(g); }, GUEST); await p.waitForSelector("#lore", { timeout: 30000 }); await p.waitForTimeout(900); }
+      else if (scene === "lore-seal") { await p.evaluate(async g => { const { renderResult } = await import("./js/ui/screens.js"); const root = document.getElementById("ui") || document.body;
+          renderResult(root, { guestId: g, won: true, isRecall: false, bookGain: 1, books: 1, mastery: { before: 0, after: 1 }, gifts: [], correct: 7, total: 8 }, window.__app.nav); }, GUEST);
+        await p.waitForSelector("#lore"); await p.waitForTimeout(900); }
+      else { await p.evaluate(g => { const s = Game.save, now = Date.now(); s.conqueredIds = [g]; s.mastery = { [g]: { stars: 3, at: now, due: now + 864e5 * 30 } }; s.loreSeen = { [g]: 3 };
+          window.__app.nav.floor(Game.data.GUEST_BY[g].floorId); }, GUEST); await p.waitForTimeout(600); await p.click(`.guest-card[data-guest="${GUEST}"]`);
+        await p.evaluate(() => { const sc = document.querySelector(".gd-scroll"); const lb = document.querySelector(".lore-book"); if (sc && lb) sc.scrollTop = lb.offsetTop - sc.offsetTop - 4; }); await p.waitForTimeout(600); }
     } else if (scene === "deck" || scene === "deck-drawer") {
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
       await p.evaluate(() => { const s = Game.save, D = Game.data, all = Object.values(D.PAGE_BY); for (const p of all) s.pageCounts[p.id] = 2;
