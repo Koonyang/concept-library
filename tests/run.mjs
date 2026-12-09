@@ -1,9 +1,9 @@
 /* 테스트 전부: node tests/run.mjs [이름 일부 ...]
    바뀐 파일에 맞는 것만: node tests/run.mjs --changed [기준, 기본 origin/main] (커밋 안 한 변경 포함), --dry 면 고르기만 하고 안 돌림
-   tests/*.test.mjs 와 tests/overlap-check.mjs(겹침 검사, 10화면)를 병렬로 돌리고 요약.
+   tests/*.test.mjs 와 tests/overlap-check.mjs(겹침 검사, 10화면)를 병렬로 돌리고 요약. 지난번 오래 걸린 것부터 시작(shots/test-logs/times.json).
    환경변수: LIB_ROOT(기본 저장소 맨 위), CHROME_PATH, JOBS(동시 실행 수, 기본 3), TEST_TIMEOUT(초, 기본 900),
             NO_OVERLAP=1(겹침 검사 빼기). 로그는 shots/test-logs/<이름>.log, 스크린샷은 shots/ (git 에 안 올림) */
-import { readdirSync, mkdirSync, createWriteStream, existsSync } from "fs";
+import { readdirSync, mkdirSync, createWriteStream, existsSync, readFileSync, writeFileSync } from "fs";
 import { spawn, execSync } from "child_process";
 import { join } from "path";
 import { LIB_ROOT } from "./lib/browser.mjs";
@@ -46,8 +46,12 @@ let filters = process.argv.slice(2).filter(a => a !== "--dry");
 const ci = filters.indexOf("--changed");
 if (ci >= 0) { const base = filters[ci + 1] && !filters[ci + 1].startsWith("-") ? filters[ci + 1] : "origin/main"; filters = changedFilters(base); if (!filters) process.exit(0); }
 let files = readdirSync(TESTS).filter((f) => f.endsWith(".test.mjs")).sort();
-if (!process.env.NO_OVERLAP && existsSync(join(TESTS, "overlap-check.mjs"))) files.unshift("overlap-check.mjs");   /* 가장 오래 걸리니 먼저 시작 */
+if (!process.env.NO_OVERLAP && existsSync(join(TESTS, "overlap-check.mjs"))) files.unshift("overlap-check.mjs");
 if (filters.length) files = files.filter((f) => filters.some((x) => f.includes(x)));
+/* 오래 걸리는 것부터 시작(지난번 걸린 시간 기준, 처음 보는 테스트는 맨 앞) — 느린 것이 끝에 혼자 남지 않게 */
+const TIMES = join(LOGS, "times.json");
+let times = {}; try { times = JSON.parse(readFileSync(TIMES, "utf8")); } catch (e) {}
+files.sort((a, b) => (times[b] ?? 1e9) - (times[a] ?? 1e9));
 const JOBS = Math.max(1, +(process.env.JOBS || 3));   /* 3D(swiftshader) 테스트는 무거워 너무 많이 돌리면 타이밍 검사가 흔들린다. 4코어에서 3 = 약 5분20초(2026-12-04), 흔들리면 JOBS=2 */
 const TIMEOUT = 1000 * +(process.env.TEST_TIMEOUT || 900);
 
@@ -73,6 +77,8 @@ async function lane() { while (queue.length) { const f = queue.shift(); const r 
 console.log(`LIB_ROOT=${LIB_ROOT}  ${files.length} files, ${JOBS} at a time`);
 if (process.argv.includes("--dry")) { console.log(files.join(" ")); process.exit(0); }   /* 돌리지 않고 고른 것만 보기 */
 await Promise.all(Array.from({ length: Math.min(JOBS, files.length) }, lane));
+for (const r of results) if (r.ok) times[r.f] = r.s;
+try { writeFileSync(TIMES, JSON.stringify(times)); } catch (e) {}
 const bad = results.filter((r) => !r.ok);
 console.log(`\n${results.length - bad.length}/${results.length} passed${bad.length ? " — failed: " + bad.map((r) => r.f).join(", ") : ""}`);
 console.log(`logs: ${LOGS}`);

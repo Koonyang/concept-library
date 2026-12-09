@@ -46,6 +46,8 @@ while(!(await p.evaluate(()=>window.__end))&&scenes<40){
     await p.waitForFunction(()=>window.__end||document.querySelector("#question.on"),null,{timeout:8000}).catch(()=>{});
     skipChecked=await p.evaluate(l=>({layerOn:l,held:window.__held,playsAfter:window.__plays}),layerOn);
   }
+  if(scenes>2){ /* 3막부터는 길게 눌러 건너뛰기(화면 조작)로 빨리 — 연출을 다 보면 이 검사만 2분이 넘는다 */
+    if(await p.waitForSelector("#skip-layer.on",{timeout:3000}).then(()=>true,()=>false)){ await p.mouse.move(422,200); await p.mouse.down(); await p.waitForTimeout(700); await p.mouse.up(); } }
   await p.waitForFunction(()=>window.__end||(Game.battle.state&&Game.battle.state.phase==="question"&&document.querySelector("#question.on")),null,{timeout:30000});
   if(scenes===1) doubleChecked=(await p.evaluate(()=>Game.battle.state?Game.battle.state.scene:-1))-sc0;
 }
