@@ -12,6 +12,8 @@
 <script type="module">
   const q=new URLSearchParams(location.search), gid=q.get("guest")||"pomodoro";
   const { createStage } = await import("../js/stage/stage.js"), { mountBattle } = await import("../js/ui/battle.js");
+  /* ?party=n: 장서복을 다 열고 사서 n명으로 (사서 3명이 기본, 2026-12-05·12-09 Ruina 정렬 — 사서 1명은 그냥 어려움) */
+  { const n=+q.get("party")||0; if(n>1){ const G=window.__studyGame, s=G.save; s.unlockedKeyIds=G.data.KEY_PAGES.map(k=>k.id); G.libs.sync(s); const ids=["kyu","lib2","lib3"].slice(0,n); ["novice","reading-room","archivist"].forEach((k,i)=>ids[i]&&G.libs.equipKey(s,ids[i],k)); G.libs.setParty(s,ids); } }
   const stage=await createStage(document.getElementById("stage")); stage.setFloor(Game.data.floorStage(Game.data.GUEST_BY[gid].floorId));
   window.__stage=stage; window.__end=null;
   window.__mount=()=>mountBattle(document.getElementById("ui"), stage, gid, {onEnd:r=>{ window.__end=r; }});

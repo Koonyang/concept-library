@@ -11,7 +11,7 @@ await new Promise(r=>server.listen(0,"127.0.0.1",r)); const BASE="http://127.0.0
 const b=await launchBrowser(chromium,{args:["--no-sandbox","--use-gl=swiftshader","--enable-webgl","--ignore-gpu-blocklist"]});
 let fails=0; const ok=(c,n,o)=>{if(!c)fails++;console.log(c?"PASS":"FAIL",n,o===undefined?"":JSON.stringify(o).slice(0,700));};
 const p=await (await b.newContext({viewport:{width:844,height:390}})).newPage(); const errs=[]; p.on("pageerror",e=>errs.push(e.message)); p.on("console",m=>{if(m.type()==="error")errs.push(m.text());});
-const go=async(gid="pomodoro")=>{ await p.goto(BASE+"tests/battle.html?guest="+gid); await p.waitForFunction(()=>window.__ready,null,{timeout:20000}); };
+const go=async(gid="pomodoro",party=0)=>{ await p.goto(BASE+"tests/battle.html?guest="+gid+(party?"&party="+party:"")); await p.waitForFunction(()=>window.__ready,null,{timeout:20000}); };
 /* 한 막: 정답 → 내 주사위마다 카드 → 적 → (개막은 따로) */
 async function answer(correct){
   await p.waitForSelector("#question.on",{timeout:8000});
@@ -28,7 +28,7 @@ async function assignAll(){
     const t=await p.$('.speed-die[data-side="enemy"]')||await p.$('.enemy-target'); if(t) await t.click();
   }
 }
-await go();
+await go("pomodoro",3);   /* 사서 3명이 기본(2026-12-09 Ruina 정렬: 적은 사서 3명 기준 고정, 사서 1명은 그냥 어려움) */
 await p.evaluate(()=>{ let z=4; Math.random=()=>{z|=0;z=z+0x6D2B79F5|0;let t=Math.imul(z^z>>>15,1|z);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}; });
 let scenes=0, doubleChecked=null, skipChecked=null;
 while(!(await p.evaluate(()=>window.__end))&&scenes<40){
