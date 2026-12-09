@@ -1,5 +1,6 @@
 /* 책갈피 서랍(큐 양 결정: 메뉴는 서랍, 앞으로 늘어남). 기본 화면에서만 붙인다.
    mountNav(root, {current, go}) — current: "floors"|"library"|"moon", go(key) */
+import { sfx } from "./sfx.js";
 export const NAV_ITEMS = [
   { key: "floors", label: "접대", sub: "층을 골라 손님 맞이" },
   { key: "library", label: "도서관", sub: "책 소각 · 덱 · 사서 · 기프트" },
@@ -16,7 +17,7 @@ export function mountNav(root, { current, go }) {
   root.appendChild(wrap);
   const bm = wrap.querySelector("#nav-bm"), dr = wrap.querySelector("#nav-drawer"), scrim = wrap.querySelector("#nav-scrim");
   const set = open => { dr.classList.toggle("open", open); scrim.classList.toggle("on", open); bm.setAttribute("aria-expanded", String(open)); dr.setAttribute("aria-hidden", String(!open)); };
-  bm.addEventListener("click", () => set(!dr.classList.contains("open")));
+  bm.addEventListener("click", () => { const open = !dr.classList.contains("open"); if (open) sfx.bookmark(); set(open); });
   scrim.addEventListener("click", () => set(false));
   const esc = e => { if (e.key === "Escape") set(false); }; document.addEventListener("keydown", esc);
   dr.addEventListener("click", e => { const it = e.target.closest(".nav-item"); if (!it) return; set(false); if (it.dataset.go !== current || current === "floors") go(it.dataset.go); });

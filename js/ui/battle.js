@@ -351,6 +351,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
   function placeClash() {
     if (!clashEv) return;
     const W = innerWidth, H = innerHeight, land = W >= H, want = [];
+    const sr0 = el.stack.classList.contains("on") && el.stack.querySelector(".st-row") ? el.stack.getBoundingClientRect() : null, sr = sr0 && sr0.width ? sr0 : null;
     for (const p of el.clash.querySelectorAll(".cp-side")) {
       const left = p.classList.contains("l"), id = p.dataset.unit, pt = id && B().units.some(u => u.id === id) ? pointOf(id) : { x: left ? W * 0.3 : W * 0.7, y: H * 0.45 };
       /* 크기는 내용·화면 방향이 바뀔 때만 잰다(매 프레임 레이아웃을 강제하지 않게) */
@@ -360,7 +361,13 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
       if (land) { x = left ? pt.x - 36 - w : pt.x + 36; y = pt.y - 10; }
       else { const lo = left ? 8 : W / 2 + 4, hi = left ? W / 2 - 4 - w : W - 8 - w; x = Math.min(Math.max(pt.x - w / 2, lo), Math.max(lo, hi)); y = pt.y - 8 - h; }
       x = Math.min(Math.max(x, 6), W - w - 6);
-      const floor = topFloor(x, w); if (y < floor) y = floor; if (y + h > H - 6) y = Math.max(floor, H - 6 - h);
+      let floor = topFloor(x, w); if (y < floor) y = floor; if (y + h > H - 6) y = Math.max(floor, H - 6 - h);
+      /* 바닥 주사위 더미와 겹치면: 옆으로 비켜서고(내 판은 왼쪽, 상대 판은 오른쪽), 자리가 없으면 더미 위로 */
+      if (sr && x < sr.right + 4 && x + w > sr.left - 4 && y < sr.bottom + 4 && y + h > sr.top - 4) {
+        const nx = left ? sr.left - 6 - w : sr.right + 6;
+        if (nx >= 6 && nx + w <= W - 6) { x = nx; floor = topFloor(x, w); if (y < floor) y = floor; }
+        else if (sr.top - 6 - h >= floor) y = sr.top - 6 - h;
+      }
       want.push({ p, x, y, w, h });
     }
     clashDirty = false;

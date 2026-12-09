@@ -48,5 +48,19 @@
     "lowpass": 5000,
     "highpass": 120,
     "peak": -8
+  },
+  "bookmark": {
+    "seconds": 0.6,
+    "text": "a single page of a small pocket notebook being flipped over quickly by a thumb, light soft paper flip, close microphone, dry, no music",
+    "lowpass": 6500,
+    "highpass": 250,
+    "peak": -7
+  },
+  "burn": {
+    "seconds": 1.8,
+    "text": "old paper pages catching fire in a fireplace, a soft whoosh of flame igniting then crackling and hissing embers, warm, no music",
+    "lowpass": 9000,
+    "highpass": 80,
+    "peak": -5
   }
 }

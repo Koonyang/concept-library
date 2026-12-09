@@ -13,6 +13,7 @@ const filt = { floor: new Set(), type: new Set(), cost: new Set(), rarity: new S
 const DRAWERS = [["floor", "층"], ["type", "종류"], ["cost", "빛"], ["rarity", "등급"]];
 const SORTS = [["cost", "비용"], ["emotion", "감정"], ["got", "획득"], ["rarity", "등급"], ["name", "이름"]];
 let openDrawer = null, sortBy = { key: "cost", dir: 1 };
+let trayAnim = false;   /* 필터 칸을 막 열었을 때만 미끄러지는 연출 */
 let newShown = new Set();   /* 이번에 덱 탭에 들어올 때 NEW 였던 책장(탭을 떠날 때까지 도장 유지) */
 let bookSel = null;
 /* 탭 바꾸기(2026-12-05 큐 양): 띡 바뀌지 않고 밑의 알약이 미끄러져 가고 내용이 그쪽에서 밀려 들어온다. 소리는 서랍 여는 소리 */
@@ -77,7 +78,7 @@ function paneBooks(pane, ctx) {
   const burn = async times => {
     if (burning) return;
     const r = B.burn(g.id, times); if (!r.ok) return;
-    burning = true; sfx.book();
+    burning = true; sfx.burn();
     /* 연출: 중앙 홀 화로 정화 컷신(3D 무대, 동안 패널은 물러남). 화면을 누르면 바로 결과로 */
     if (ctx.stage.burnBook) {
       ctx.root.classList.add("burning");
@@ -118,7 +119,9 @@ function paneDeck(pane, ctx) {
   const rk = p => RARITIES.indexOf(p.rarity || "N"), nm = (a, b) => String(a.name).localeCompare(String(b.name), "ko");
   const by = { cost: (a, b) => (a.cost || 0) - (b.cost || 0), emotion: (a, b) => (a.emotion || 0) - (b.emotion || 0), rarity: (a, b) => rk(a) - rk(b), name: nm,
     got: (a, b) => G().deck.gotAt(a.id) - G().deck.gotAt(b.id) };
-  const list = owned.filter(pass).sort((a, b) => sortBy.dir * by[sortBy.key](a, b) || (a.cost || 0) - (b.cost || 0) || rk(a) - rk(b) || nm(a, b));
+  /* NEW 도장 책장은 정렬과 상관없이 맨 위(2026-12-09 큐 양: 찾기 힘듦) */
+  const isNew = p => newShown.has(p.id) ? 1 : 0;
+  const list = owned.filter(pass).sort((a, b) => isNew(b) - isNew(a) || sortBy.dir * by[sortBy.key](a, b) || (a.cost || 0) - (b.cost || 0) || rk(a) - rk(b) || nm(a, b));
   G().deck.seen(list.filter(p => newShown.has(p.id)).map(p => p.id));   /* 화면에 나온 NEW 는 본 것으로(도장은 탭을 떠날 때까지) */
   /* 덱 = 눕혀 쌓은 책 더미. 같은 책장은 한 권에 ×2 */
   const uniq = []; for (const id of ids) { const u = uniq.find(x => x.id === id); if (u) u.n++; else if (D.PAGE_BY[id]) uniq.push({ id, n: 1 }); }
@@ -131,7 +134,7 @@ function paneDeck(pane, ctx) {
       return `<button type="button" class="slot-card r-${p.rarity || "N"}" data-page="${u.id}" style="--w:${W[i % 6]}%;--x:${X[i % 6]}px"><span class="c num">${p.cost || 0}</span><span class="nm">${esc(p.name)}</span>${u.n > 1 ? `<span class="x num">×${u.n}</span>` : ""}</button>`; }).join("")}</div></div>
     <div class="deck-bar"><div class="drawers">${DRAWERS.map(([k, l]) => `<button type="button" class="drawer${openDrawer === k ? " open" : ""}" data-drawer="${k}" aria-expanded="${openDrawer === k}"><span class="lb">${l}</span><span class="hd"></span>${filt[k].size ? `<span class="n num">${filt[k].size}</span>` : ""}</button>`).join("")}</div>
       <div class="sorts"><span class="l">정렬</span>${SORTS.map(([k, l]) => `<button type="button" class="sort-tab${sortBy.key === k ? " on" : ""}" data-sort="${k}">${l}${sortBy.key === k ? `<span class="ar">${sortBy.dir > 0 ? "▲" : "▼"}</span>` : ""}</button>`).join("")}</div></div>
-    <div class="deck-book"><div class="tray${openDrawer ? " on" : ""}">${openDrawer ? `<div class="tray-in">${opts[openDrawer].map(([v, l]) => `<button type="button" class="chip${filt[openDrawer].has(v) ? " on" : ""}" data-f="${openDrawer}" data-v="${v}">${l}</button>`).join("")}${filt[openDrawer].size ? `<button type="button" class="chip clear" data-f="${openDrawer}" data-v="">비우기</button>` : ""}</div>` : ""}</div>
+    <div class="deck-book"><div class="tray${openDrawer ? " on" : ""}${openDrawer && trayAnim ? " slide-in" : ""}">${openDrawer ? `<div class="tray-in">${opts[openDrawer].map(([v, l]) => `<button type="button" class="chip${filt[openDrawer].has(v) ? " on" : ""}" data-f="${openDrawer}" data-v="${v}">${l}</button>`).join("")}${filt[openDrawer].size ? `<button type="button" class="chip clear" data-f="${openDrawer}" data-v="">비우기</button>` : ""}</div>` : ""}</div>
       <div id="deck-pool" data-scroll="pool"><div class="run"><span>장서 목록${chosen.length ? " · " + esc(chosen.join(" · ")) : ""}</span><span class="num">${list.length}장</span></div>
       ${list.length ? list.map(p => { const xk = G().deck.exclusiveOf(p.id), lock = !G().deck.usable(p.id), k = inDeck(p.id), lim = lock ? k : k + G().deck.room(p.id), full = k >= lim, el = G().deck.elsewhere(p.id);   /* 같은 책장은 사서 셋이 합쳐 가진 장수까지(2026-12-03) */
       return `<button type="button" class="pool-card r-${p.rarity || "N"}${k ? " in" : ""}${full ? " full" : ""}${lock ? " locked" : ""}" data-page="${p.id}" data-types="${(p.dice || []).map(d => d.type).join(",")}">
@@ -140,7 +143,13 @@ function paneDeck(pane, ctx) {
   const redraw = () => keepScroll(pane, () => paneDeck(pane, ctx));
   pane.querySelector("#deck-pool").addEventListener("click", e => { const c = e.target.closest(".pool-card"); if (!c) return; const r = G().deck.toggle(c.dataset.page); if (r.ok) sfx.tap(); redraw(); });
   pane.querySelector("#deck-slots").addEventListener("click", e => { const c = e.target.closest(".slot-card"); if (!c) return; G().deck.toggle(c.dataset.page, { slot: true }); sfx.tap(); redraw(); });
-  pane.querySelector(".drawers").addEventListener("click", e => { const b = e.target.closest(".drawer"); if (!b) return; openDrawer = openDrawer === b.dataset.drawer ? null : b.dataset.drawer; sfx.tap(); redraw(); });
+  trayAnim = false;
+  /* 필터 탭: 처음 열 때는 아래 칸이 미끄러져 내려오고, 다른 탭으로 바꾸면 내용만 바뀌고, 같은 탭을 다시 누르면 미끄러져 닫힌다 */
+  pane.querySelector(".drawers").addEventListener("click", e => { const b = e.target.closest(".drawer"); if (!b) return; sfx.tap();
+    if (openDrawer === b.dataset.drawer) { openDrawer = null; const t = pane.querySelector(".tray"); b.classList.remove("open"); b.setAttribute("aria-expanded", "false");
+      t.style.maxHeight = t.scrollHeight + "px"; void t.offsetHeight; t.classList.remove("on", "slide-in"); t.style.maxHeight = "0px";
+      setTimeout(() => { if (!openDrawer && t.isConnected) redraw(); }, 210); return; }
+    trayAnim = !openDrawer; openDrawer = b.dataset.drawer; redraw(); });
   pane.querySelector(".sorts").addEventListener("click", e => { const b = e.target.closest(".sort-tab"); if (!b) return; const k = b.dataset.sort;
     sortBy = sortBy.key === k ? { key: k, dir: -sortBy.dir } : { key: k, dir: k === "got" ? -1 : 1 }; sfx.tap(); keepScroll(pane, () => paneDeck(pane, ctx)); pane.querySelector("#deck-pool").scrollTop = 0; });
   pane.querySelector(".tray").addEventListener("click", e => { const c = e.target.closest(".chip"); if (!c) return; const f = filt[c.dataset.f];

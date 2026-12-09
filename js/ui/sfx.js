@@ -1,9 +1,9 @@
 /* 효과음: 도서관 소리(종이·나무, ElevenLabs로 만든 assets/audio/sfx/*.mp3, 프롬프트는 tools/sfx/prompts.json).
    첫 사용자 입력 뒤에 AudioContext 를 만들고 파일을 받는다(브라우저 규칙). 파일이 아직 없으면 예전 합성음으로 대신한다.
-   sfx.tap() clash() hit() book() drawer() stagger() wrong() correct(), sfx.setMuted(bool) */
-const FILES = { tap: ["tap-1", "tap-2", "tap-3"], correct: ["correct"], wrong: ["wrong"], clash: ["correct"], hit: ["hit"], stagger: ["stagger"], book: ["book"], drawer: ["drawer"] };
+   sfx.tap() clash() hit() book() drawer() bookmark() burn() stagger() wrong() correct(), sfx.setMuted(bool) */
+const FILES = { tap: ["tap-1", "tap-2", "tap-3"], correct: ["correct"], wrong: ["wrong"], clash: ["correct"], hit: ["hit"], stagger: ["stagger"], book: ["book"], drawer: ["drawer"], bookmark: ["bookmark"], burn: ["burn"] };
 /* 합 들어갈 때(clash)도 정답과 같은 핑거스냅(2026-11-20 큐 양: 둔탁한 나무 소리 대신) */
-const VOL = { tap: 0.15, correct: 0.8, wrong: 0.9, clash: 0.75, hit: 0.8, stagger: 0.7, book: 0.8, drawer: 0.7 };   // 소리별 크기(탭은 자주 나니 작게)
+const VOL = { tap: 0.15, correct: 0.8, wrong: 0.9, clash: 0.75, hit: 0.8, stagger: 0.7, book: 0.8, drawer: 0.7, bookmark: 0.6, burn: 0.85 };   // 소리별 크기(탭은 자주 나니 작게)
 const bufs = {}; let loading = false, lastTap = -1;
 function load(c) {
   if (loading) return; loading = true;
@@ -46,7 +46,7 @@ export const sfx = {
   primed: false,
   prime() { sfx.primed = true; ac(); },
   setMuted(m) { muted = !!m; if (muted && ctx) ctx.suspend().catch(() => {}); },
-  tap() { play("tap") || tone(880, 0.05, { type: "triangle", gain: 0.12 }); },
+  tap() { play("tap") || noise(0.05, { gain: 0.08, hp: 1200, lp: 4500 }); },   /* 파일을 아직 못 받았을 때도 삑 소리 대신 종이 스침 */
   correct() { play("correct") || (tone(660, 0.09, { type: "triangle", gain: 0.18 }), tone(990, 0.12, { type: "triangle", gain: 0.16, delay: 0.07 })); },
   wrong() { play("wrong") || tone(220, 0.22, { type: "square", gain: 0.08, slide: 0.6 }); },
   clash() { play("clash") || (noise(0.12, { gain: 0.35, hp: 1500 }), tone(320, 0.18, { type: "triangle", gain: 0.2, slide: 0.5 })); },
@@ -54,6 +54,10 @@ export const sfx = {
   stagger() { play("stagger") || tone(500, 0.25, { type: "sawtooth", gain: 0.06, slide: 0.4 }); },
   /* 도서관 탭 바꾸기: 나무 서랍이 그륵 열리는 소리(2026-12-05 큐 양, 책장 넘기는 소리 대신) */
   drawer() { play("drawer") || noise(0.28, { gain: 0.3, hp: 120, lp: 1400 }); },
+  /* 책갈피 메뉴 펼치기: 작은 수첩 한 장 넘기는 소리(2026-12-09 큐 양, 기계음 같던 탭 대신) */
+  bookmark() { play("bookmark") || noise(0.12, { gain: 0.18, hp: 900, lp: 5000 }); },
+  /* 화로에 책 태우기: 불이 확 붙어 타닥거리는 소리(2026-12-09 큐 양, 책 펼치는 소리 대신) */
+  burn() { play("burn") || (noise(0.5, { gain: 0.3, hp: 200, lp: 3000 }), noise(0.08, { gain: 0.2, hp: 2000, lp: 8000, delay: 0.3 })); },
   book() { play("book") || (tone(523, 0.18, { gain: 0.16 }), tone(784, 0.25, { gain: 0.14, delay: 0.1 }), tone(1046, 0.35, { gain: 0.12, delay: 0.2 })); },
 };
 ["pointerdown", "keydown"].forEach(ev => document.addEventListener(ev, () => sfx.prime(), { capture: true, passive: true, once: false }));

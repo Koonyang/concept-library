@@ -50,6 +50,9 @@ let slotSpread = 1;          /* 서로 마주 보되 카메라 쪽으로 조금 
 /* 교환 연출 시간(ms): 합 1.0초, 단계가 늘면 +0.2초, 최대 1.6초. 빨리 감기 0.35초. 맞는 순간은 40% 지점 */
 export const CLASH_MS = 1000, STEP_MS = 200, MAX_MS = 1600, FAST_MS = 350, HIT_AT = 0.4;
 export const SLOW_MS = 150, SLOW_SCALE = 0.25;   /* 맞는 순간 슬로우(실제 ms, 배율) */
+/* 히트렉(2026-12-09 큐 양: 타격감): 맞는 순간 캐릭터 동작을 실제 HITLAG_MS 동안 멈추고 맞은 쪽만 잘게 떨린다(빨리 감기는 짧게).
+   한 방이 최대 체력의 HEAVY_HIT 이상이면 더 길게 멈추고 화면(카메라)을 HEAVY_SHAKE 만큼 흔든다 */
+export const HITLAG_MS = 70, HITLAG_HEAVY_MS = 120, HITLAG_FAST_MS = 30, HEAVY_HIT = 0.25, HEAVY_SHAKE = 0.32;
 /* 도서관 책 소각 연출 시간(ms) */
 export const BURN_MS = 1400, BURN_FAST_MS = 400;
 export const BURN_HALL_MS = 3000, BURN_HALL_FAST_MS = 600;   /* 중앙 홀 화로 정화 컷신(2026-12-09) */
@@ -125,7 +128,7 @@ export async function createStage(canvas) {
   const rim = new THREE.DirectionalLight(0xffffff, 0); rim.position.set(4, 3, -5); scene.add(rim);
   let world = null, flicker = [], dust = null, setUpdate = null, furnace = null, lifeSpots = null, lifeAvoid = null, life = null;   /* lifeSpots: 일상 자리(중앙 홀), life: 돌고 있는 일상(life.js) */   /* furnace: 세트가 돌려준 화로 {mouth, surge, heat}(중앙 홀만) */
   const tickers = new Set();          /* (dt, now) => void — 캐릭터·연출이 매 프레임 쓰는 것 */
-  const debug = { special: { n: 0, flash: 0, live: false, ry0: 0 }, kind: null, mood: null, setUpdates: 0, props: [], frames: 0, lastTier: null, bookDrops: 0, lastPlayMs: 0, pixelRatio, slow: { n: 0, minScale: 1 } };
+  const debug = { special: { n: 0, flash: 0, live: false, ry0: 0 }, kind: null, mood: null, setUpdates: 0, props: [], frames: 0, lastTier: null, bookDrops: 0, lastPlayMs: 0, pixelRatio, slow: { n: 0, minScale: 1 }, hitlag: { n: 0, maxMs: 0 }, heavyHits: 0 };
   /* 연출용 빛 묶음: 늘 장면에 있고 꺼져 있다가 fx.light 로 빌려 쓴다 */
   const fxLights = Array.from({ length: FX_LIGHTS }, () => { const L = new THREE.PointLight(0xffffff, 0, 6, 2); L.userData.free = true; scene.add(L); return L; });
   const setLights = Array.from({ length: SET_LIGHTS }, () => { const L = new THREE.PointLight(0xffffff, 0, 10, 2); L.name = "setLight"; scene.add(L); return L; });
@@ -418,13 +421,24 @@ export async function createStage(canvas) {
     life = createLife({ figs, spots: lifeSpots, avoid: lifeAvoid, ...(o.first ? { first: o.first } : {}) }); debug.life = life.info; debug.lifeN = figs.length;
   }
   tickers.add(dt => { if (life) life.update(dt * time.scale); });
+  /* 히트렉: freezeUntil 까지 캐릭터 동작 0배(슬로우 배율 time.scale 과 따로 둔다), 맞은 쪽은 제자리에서 좌우로 떨림 */
+  let freezeUntil = 0; const jolts = new Map();
+  const animScale = () => performance.now() < freezeUntil ? 0 : time.scale;
+  function hitlag(f, ms, dir) {
+    if (!f || ms <= 0) return; freezeUntil = Math.max(freezeUntil, performance.now() + ms); debug.hitlag.n++; debug.hitlag.maxMs = Math.max(debug.hitlag.maxMs, ms);
+    const o = f.F.obj, prev = jolts.get(f); if (prev) prev.end();
+    const base = o.position.x, t0 = performance.now(), amp = ms >= HITLAG_HEAVY_MS ? 0.06 : 0.035;
+    const tick = () => { const k = (performance.now() - t0) / ms; if (k >= 1) return j.end(); o.position.x = base + Math.sign(dir || 1) * amp * (1 - k) * (Math.floor(k * 8) % 2 ? -0.6 : 1); };
+    const j = { end: () => { if (!tickers.has(tick)) return; tickers.delete(tick); o.position.x = base; jolts.delete(f); } };
+    tickers.add(tick); jolts.set(f, j);
+  }
   /* 서 있는 사서가 Cheer 한 번 하고 Idle 로. 그새 사서가 치워져도 3초 안에 끝난다 */
   function cheer() {
     const list = [...figures.values()].filter(f => f.side === "ally" && !f.dead);
     const capped = pr => Promise.race([pr, new Promise(r => setTimeout(r, 3000))]);
     return Promise.all(list.map(f => capped(f.F.act("Cheer", { once: true })).then(() => { if (figures.get(f.unit.id) === f && f.F.current === "Cheer") f.F.act("Idle", { fadeMs: 200 }); })));
   }
-  tickers.add(dt => { for (const { F } of figures.values()) F.update(dt * time.scale); });
+  tickers.add(dt => { const k = animScale(); for (const { F } of figures.values()) F.update(dt * k); });
   /* 전설(L) 장서복을 입은 사서: 발밑에서 숨 쉬는 금빛 고리 + 몸을 감고 오르는 금 조각 (2026-12-02) */
   function attachAura(f) {
     const F = f.F, h = F.height || 1.8, g = new THREE.Group();
@@ -609,7 +623,11 @@ export async function createStage(canvas) {
       burst(fx, hp, spark, rank >= 1 ? 28 : 14, rank >= 1 ? 2 : 1.5); flash(fx, hp, spark, rank >= 3 ? 2.6 : 1.6);
       if (rank >= 3) ring(fx, hp, spark, 4);
       if (legendCard) { legendFx(fx, legendCard, hp); debug.legend = (debug.legend || 0) + 1; }
-      camShake.amp = Math.max(camShake.amp, fast ? 0.06 : (rank >= 2 ? 0.2 : 0.12));
+      /* 히트렉 + 큰 피해(최대 체력의 HEAVY_HIT 이상)면 화면 흔들림 */
+      const hitF = st.dmg && figures.get(st.dmg.unit), heavy = !!(hitF && hitF.unit && hitF.unit.maxHp && st.dmg.hp >= hitF.unit.maxHp * HEAVY_HIT);
+      if (heavy) debug.heavyHits++;
+      camShake.amp = Math.max(camShake.amp, heavy ? (fast ? HEAVY_SHAKE * 0.5 : HEAVY_SHAKE) : fast ? 0.04 : (rank >= 2 ? 0.12 : 0.07));
+      if (hitF && !tok.abort) hitlag(hitF, fast ? HITLAG_FAST_MS : heavy ? HITLAG_HEAVY_MS : HITLAG_MS, hitF.F.obj.position.x - mid.x);
       if (!fast) {   /* 찰나의 슬로우: 실제 SLOW_MS 동안 SLOW_SCALE 배, 그다음 SSR 은 0.4배 300ms 더 */
         time.scale = SLOW_SCALE; debug.slow.n++; debug.slow.minScale = Math.min(debug.slow.minScale, SLOW_SCALE);
         setTimeout(() => { if (performance.now() < slowHoldUntil) return; time.scale = rank >= 4 ? 0.25 : rank >= 3 ? 0.4 : 1; setTimeout(() => { if (performance.now() >= slowHoldUntil) time.scale = 1; }, 300); }, SLOW_MS);
