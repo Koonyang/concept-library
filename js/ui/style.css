@@ -416,6 +416,7 @@ button { font: inherit; color: inherit; }
 .key-card, .gift-card { position: relative; display: grid; gap: 2px; text-align: left; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--glass-hi); }
 .key-card b, .gift-card b { font-size: 13px; padding-right: 36px; } .key-card span, .gift-card .tx { font-size: 11px; color: var(--muted); }
 .key-card.on, .gift-card.on { border-color: var(--accent); } .key-card.locked { opacity: .45; }
+.key-card .kstat { font-style: normal; font-size: 10.5px; color: var(--accent); opacity: .85; }
 /* 기프트 */
 .gifts-wrap { display: grid; grid-template-columns: 200px 1fr; gap: 10px; min-height: 0; }
 .gift-side { display: grid; align-content: start; gap: 6px; padding: 10px; border-radius: 12px; background: var(--glass-hi); border: 1px solid var(--line); overflow-y: auto; min-height: 0; }

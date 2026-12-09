@@ -155,18 +155,19 @@ const bal=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi, C=G.engine.
   out.hasHP=!!(A.MB.HP&&A.MB.PACE&&A.MB.DICE);
   const H=A.MB.HP; out.noOld=A.MB.SCALE===undefined&&A.MB.SCALE_ENEMY===undefined&&A.enemyScale===undefined; out.pace={hold:A.MB.PACE.hold,drain:A.MB.PACE.drain};
   for(const g of G.data.WEAK_POINTS){ A.create(g.id); const B=A.mb.battle, en=B.units.filter(u=>u.side==="enemy"), al=B.units.filter(u=>u.side==="ally"), Q=A.questionCount(g.id), S=1;
-    const sum=en.reduce((t,u)=>t+u.maxHp,0), tot=A.enemyHpTotal(g.id,al.length), per=tot/Q/(H.enemyHpPerQ[g.weakness]*H.party[al.length-1]);
-    if(Math.abs(sum-tot*S)>(en.length+H.minHp)*S) out.bad.push(g.id+":sum "+sum+"/"+tot*S);
-    const pm=per/(g.enemyHpMul||1);   /* 보스 판 길이 배율(guest.enemyHpMul) */
-    if(pm<0.95||pm>1+H.floorStep*3+0.05) out.bad.push(g.id+":perQ "+per);
-    const X=A.internals(), qn=u=>Math.max(1,(X[u.id].e.q||[]).length), sq=en.reduce((t,u)=>t+qn(u),0);
-    for(const u of en){ const exp=Math.max(H.minHp,Math.round(tot*qn(u)/sq))*S; if(u.maxHp!==exp) out.bad.push(g.id+":"+u.key+" hp "+u.maxHp+"≠"+exp+" (q "+qn(u)+"/"+sq+")"); }
+    const X=A.internals(), qn=u=>Math.max(1,(X[u.id].e.q||[]).length), fi=Math.max(0,G.data.FLOORS.findIndex(f=>f.id===g.floorId));
+    for(const u of en){ const exp=Math.max(H.minHp,Math.round((H.unitHp+H.perQ*qn(u))*(u.leader?H.leaderHp:1)*(H.weakHp[g.weakness]||1)*(1+H.floorStep*fi)*(g.enemyHpMul||1)));
+      if(u.maxHp!==exp) out.bad.push(g.id+":"+u.key+" hp "+u.maxHp+"≠"+exp+" (q "+qn(u)+")"); }
+    if(!A.mb.droppedEnemies.length&&Math.abs(en.reduce((t,u)=>t+u.maxHp,0)-A.enemyHpTotal(g.id))>en.length) out.bad.push(g.id+":total");
     if(g.id==="defamation-truth") out.dt=en.map(u=>({key:u.key,q:qn(u),hp:u.maxHp,st:u.maxStagger,leader:u.leader}));
-    if(al.some(u=>u.maxHp!==A.allyStats(A.libMods(u.libId),g.id).hp)) out.bad.push(g.id+":allyHp");
+    if(al.some(u=>u.maxHp!==A.allyStats(A.libMods(u.libId),g.id,al.length,u.libId).hp)) out.bad.push(g.id+":allyHp");
     if(A.mb.pace.Q!==Q||A.mb.pace.minScene!==Math.ceil(A.MB.PACE.minRatio*Q)) out.bad.push(g.id+":pace"); }
   const g7=G.data.WEAK_POINTS.find(g=>A.questionCount(g.id)>=6&&A.questionCount(g.id)<=8)||G.data.WEAK_POINTS[0], g14=G.data.WEAK_POINTS.slice().sort((a,b)=>A.questionCount(b.id)-A.questionCount(a.id))[0];
-  s.level=12; out.lv={h7:A.allyStats({},g7.id).hp,s7:A.allyStats({},g7.id).st,base:{hp:H.allyHp,st:H.allySt,perLv:H.allyHpPerLv,stPerLv:H.allyStPerLv},long:A.allyStats({},g14.id).hp,q7:A.questionCount(g7.id),q14:A.questionCount(g14.id)}; A.create(g7.id); out.lv.unitIgnoresLevel=A.mb.battle.units.filter(u=>u.side==="ally").every(u=>u.maxStagger===A.allyStats({},g7.id).st); delete s.level;
-  out.party=[1,2,3].map(n=>A.enemyHpTotal(g7.id,n));
+  s.level=12; out.lv={h7:A.allyStats({},g7.id).hp,s7:A.allyStats({},g7.id).st,long:A.allyStats({},g14.id).hp,q7:A.questionCount(g7.id),q14:A.questionCount(g14.id)}; A.create(g7.id); out.lv.unitIgnoresLevel=A.mb.battle.units.filter(u=>u.side==="ally").every(u=>u.maxStagger===A.allyStats({},g7.id,1,u.libId).st); delete s.level;
+  /* 2026-12-09 Ruina 정렬: 적은 사서 수와 무관(사서 3명 기준 고정), 사서 능력치는 장서복에서 */
+  { const pick=n=>{ s.unlockedKeyIds=G.data.KEY_PAGES.map(k=>k.id); G.libs.sync(s); G.libs.setParty(s,["kyu","lib2","lib3"].slice(0,n)); A.create(g7.id); const X=A.internals();
+      return A.mb.battle.units.filter(u=>u.side==="enemy").map(u=>[u.maxHp,u.maxStagger,X[u.id].S.speedDice,JSON.stringify(X[u.id].S.pages)]); };
+    const k0=(s.unlockedKeyIds||[]).slice(), p0=(s.party||[]).slice(); out.party=[pick(1),pick(3)].map(x=>JSON.stringify(x)); s.unlockedKeyIds=k0; G.libs.sync(s); if(p0.length) G.libs.setParty(s,p0); }
   const pace0={...A.MB.PACE}; A.MB.PACE.hold=true; A.MB.PACE.drain=true;   /* 기본은 둘 다 꺼짐 — 켰을 때 동작만 확인 */
   /* 보정 ①: minScene 전 우두머리는 1에서 버팀 */
   A.create(g7.id); { const m=A.mb, L=m.battle.units.find(u=>u.side==="enemy"&&u.leader), X=m.x[L.id]; X.cu.hp=1; X.cu.st=99;
@@ -261,9 +262,9 @@ const bal=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi, C=G.engine.
   if(party0.length) G.libs.setParty(s,party0);
   return out; });
 ok(bal.c11.hp===100&&bal.c11.ps===26&&bal.c11.psMax===26&&bal.c11.noLv&&JSON.stringify(bal.c11.gh)==='{"1":28,"2":44,"3":64}'&&JSON.stringify(bal.c11.gs)==='{"1":12,"2":16,"3":22}',"1:1 COMBAT: librarian HP 100 / stagger 26 fixed (no level terms), guest values untouched",bal.c11);
-ok(bal.hasHP&&bal.bad.length===0,"multi enemy HP = MB.HP.enemyHpPerQ × question count × party (× floor), split by each enemy's own question count, ally HP = allyStats, pace Q/minScene",{bad:bal.bad,dt:bal.dt});
-ok(bal.lv.base.perLv===undefined&&bal.lv.base.stPerLv===undefined&&bal.lv.s7===bal.lv.base.st&&bal.lv.unitIgnoresLevel&&bal.lv.long>bal.lv.h7,"librarian multi HP/stagger fixed (no level; save.level ignored); longer guests (more questions) give more HP",bal.lv);
-ok(bal.party[0]<bal.party[1]&&bal.party[1]<bal.party[2],"enemy HP total grows with party size",bal.party);
+ok(bal.hasHP&&bal.bad.length===0,"multi enemy HP = (unitHp + perQ × own questions) × leader × weakness × floor (× guest.enemyHpMul), ally HP = allyStats (outfit), pace Q/minScene",{bad:bal.bad,dt:bal.dt});
+ok(bal.lv.unitIgnoresLevel&&bal.lv.long===bal.lv.h7,"librarian multi HP/stagger fixed by outfit (no level, no question-count scaling)",bal.lv);
+ok(bal.party[0]===bal.party[1],"enemies are the same whatever the party size (HP, stagger, speed dice, pages) — Ruina alignment 2026-12-09",bal.party);
 ok(bal.hold.card&&bal.hold.hp===1&&bal.hold.outcome!=="win"&&bal.hold.held>=1&&bal.hold.scene<bal.hold.min,"pace ①: leader holds at 1 HP before minScene",bal.hold);
 ok(bal.drain.scene===bal.drain.Q&&bal.drain.ok,"pace ②: from scene Q, both sides lose drain×n of max HP at scene end",bal.drain);
 ok(bal.pace.hold===false&&bal.pace.drain===false,"PACE hold / drain are separate switches, both off by default",bal.pace);
@@ -276,12 +277,41 @@ const QO=bal.qorder;
 ok(QO.Q===QO.pool&&QO.uniq===QO.Q,"first Q scenes ask every question exactly once (no repeats)",QO);
 ok(QO.deadQs.length>0&&QO.deadQs.every(q=>QO.first.includes(q))&&QO.deadAskedBy.every(u=>u!==QO.dead),"a downed enemy's questions are still asked, by a living enemy",QO);
 ok(QO.next.length>0&&JSON.stringify(QO.next)===JSON.stringify(QO.wrong.slice(0,QO.next.length))&&QO.noAdjRepeat,"after all questions: wrong ones first (in the order missed), no back-to-back repeat",{next:QO.next,wrong:QO.wrong});
-/* 사서 혼자는 덱 절반이 방어·회피라 막당 맞히는 방 수가 적다 → A안(3~4방)을 지키면 막 수/문제 수 ≈ 1.5 (2026-11-19) */
-ok(bal.simParty===1&&bal.sim70.win>=0.7&&bal.sim70.win<=0.92&&bal.sim70.med>=0.8&&bal.sim70.med<=1.75,"sim solo (no gifts) 70%: wins ~75-90%, scenes/questions ≈ 1~1.5",bal.sim70);
-ok(bal.sim30.win<=0.36,"sim solo 30%: win ≤ 36%",bal.sim30);
-ok(bal.hit.n>500&&bal.hit.med>=0.20&&bal.hit.med<=0.30,"A안: one librarian hit ≈ 20~30% of that enemy's max HP (median, 70% solo + party of 3)",bal.hit);
-ok(bal.hit.fullN>100&&bal.hit.oneShot<=0.05,"A안: a full-HP enemy is one-shot by a single hit ≤ 5% of the time",bal.hit);
+/* 2026-12-09 Ruina 정렬: 사서 1명 승률은 기준 아님(그냥 어렵다, 기록만). 적 크기 ≈ 사서 크기라 한 방 ≈ 10%(7~10방) */
+ok(bal.simParty===1&&bal.sim30.win<=0.36,"sim solo 30%: win ≤ 36% (solo 70% is recorded only: "+bal.sim70.win+")",{s70:bal.sim70,s30:bal.sim30});
+ok(bal.hit.n>500&&bal.hit.med>=0.07&&bal.hit.med<=0.16,"Ruina-size enemies: one librarian hit ≈ 7~16% of that enemy's max HP (median)",bal.hit);
+ok(bal.hit.fullN>100&&bal.hit.oneShot<=0.05,"a full-HP enemy is one-shot by a single hit ≤ 5% of the time",bal.hit);
 ok(bal.giftHp>0&&bal.sim30x3.win<=0.36&&bal.sim70x3.win>=0.75,"sim three librarians with normal gifts: 30% → mostly loses (≤36% target), 70% → wins",{giftHp:bal.giftHp,s30:bal.sim30x3,s70:bal.sim70x3});
+
+/* ---------- 6-b) 장서복 능력치·효과·감정 4 주사위 (2026-12-09 Ruina 정렬) ---------- */
+const kp=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi, s=G.save, o={}, X0=()=>A.internals();
+  const k0=(s.unlockedKeyIds||[]).slice(), p0=(s.party||[]).slice(), eq0=G.libs.keyOf?null:null;
+  s.unlockedKeyIds=G.data.KEY_PAGES.map(k=>k.id); G.libs.sync(s); G.libs.setParty(s,["kyu"]);
+  G.libs.equipKey(s,"kyu","nightfall-coat"); A.create("beccaria"); { const u=A.mb.battle.units.find(u=>u.side==="ally"), X=X0()[u.id], K=A.keyStats("nightfall-coat");
+    o.nf={hp:u.maxHp,exp:K.hp+(A.libMods("kyu").hp||0),st:u.maxStagger,kst:K.st,speed:X.speed,kspeed:K.speed,n:X.nDice,bleed:(u.status||[]).filter(x=>x.id==="bleed").reduce((t,x)=>t+x.stacks,0)}; }
+  G.libs.equipKey(s,"kyu","novice"); A.create("beccaria"); { const u=A.mb.battle.units.find(u=>u.side==="ally"); o.nov={hp:u.maxHp,base:A.MB.KEY_BASE.hp+(A.libMods("kyu").hp||0),bleed:(u.status||[]).length};
+    A.answer(true); A.resolveOnly(); u.emotion=A.MB.emoDieAt; A.nextScene(); o.emo={dice:u.dice.length,n:X0()[u.id].nDice}; }
+  /* 효과 계산(mbPassiveAdd): 방어·반격 / 같은 적 노리기 / 전용 책장 */
+  { const foe={id:"e1"}, mk=(dice)=>({id:"a1",side:"ally",dice}), att={type:"참격"}, grd={type:"방어"};
+    o.guard=[mbPassiveAdd(mk([]),{guardAdd:2},null,foe,grd),mbPassiveAdd(mk([]),{guardAdd:2},{counter:true},foe,{type:"회피"}),mbPassiveAdd(mk([]),{guardAdd:2},null,foe,att)];
+    A.create("beccaria"); const B=A.mb.battle, al=B.units.filter(u=>u.side==="ally");
+    const me=al[0]; me.dice=[{card:"turn-page",target:{unit:"e1",die:null}}];
+    o.focusAlone=mbPassiveAdd(me,{focusAdd:2},null,foe,att);
+    o.excl=[mbPassiveAdd(mk([{card:"mirror-turn"}]),{exclusiveAdd:2,page:"mirror-turn"},null,foe,att),mbPassiveAdd(mk([{card:"turn-page"}]),{exclusiveAdd:2,page:"mirror-turn"},null,foe,att),mbPassiveAdd(mk([{card:"mirror-turn"}]),{exclusiveAdd:2,page:"mirror-turn"},null,foe,grd)]; }
+  /* 타인 점유: 빛 2 이상 책장 2장 → 다음 막 책장 +1 */
+  G.libs.equipKey(s,"kyu","possession-coat"); A.create("beccaria"); { const u=A.mb.battle.units.find(u=>u.side==="ally"), X=X0()[u.id]; A.answer(true);
+    u.dice.forEach(d=>{ d.card="stamp-seal"; d.target=null; }); const h0=X.handIds.length; A.resolveOnly(); o.heavy={drew:X.heavyDrew||0,pending:X.pendingDraw};
+    A.nextScene(); o.heavy.hand=X.handIds.length; o.heavy.h0=h0; }
+  G.libs.equipKey(s,"kyu","novice"); s.unlockedKeyIds=k0; G.libs.sync(s); if(p0.length) G.libs.setParty(s,p0);
+  return o; });
+ok(kp.nf.hp===kp.nf.exp&&kp.nf.st===kp.nf.kst&&JSON.stringify(kp.nf.speed)===JSON.stringify(kp.nf.kspeed)&&kp.nf.n===2,"outfit stats: HP / stagger / speed range / speed dice come from the equipped outfit",kp.nf);
+ok(kp.nov.hp===kp.nov.base&&kp.nov.bleed===0,"novice outfit uses KEY_BASE",kp.nov);
+ok(kp.nf.bleed>=2,"밤과 낮: librarian starts each scene with bleed 2 on self",kp.nf);
+ok(kp.emo.dice===kp.emo.n+1,"emotion ≥ emoDieAt gives +1 speed die",kp.emo);
+ok(JSON.stringify(kp.guard)==="[2,2,0]","주거의 평온: +2 on guard dice and counter pages only",kp.guard);
+ok(kp.focusAlone===0,"쟁의 현장: no bonus when no other librarian targets the same enemy",kp);
+ok(JSON.stringify(kp.excl)==="[2,0,0]","위계와 위력: attack dice +2 only in a scene using 「등 뒤의 거울」",kp.excl);
+ok(kp.heavy.drew===1&&kp.heavy.hand>kp.heavy.h0-2+1,"타인 점유: two cost-2 pages in one scene → draw 1 more next scene",kp.heavy);
 
 /* ---------- 7) 저장 v2: 사서 레벨 제거 — 예전 저장(level/xp/maxHp)을 불러도 문제없고 필드는 사라진다 ---------- */
 await p.evaluate(()=>{ const G=__studyGame, K=G.gifts.SAVE_KEY, cur=JSON.parse(localStorage.getItem(K)||"{}");

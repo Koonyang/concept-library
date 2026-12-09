@@ -7,26 +7,23 @@
       units:[{id, side, slot, libId?, key?, topic?, name, hp, maxHp, stagger, maxStagger, staggered, light, maxLight, emotion,
               status:[{id,stacks,turns}], dice:[{speed, card, target:{unit,die}|null}]}]}
    무대 그리기·조작은 assets/ui/battle-stage.js (UI/UX 담당). 기믹 훅: MB_HOOKS.onSceneStart/onSceneEnd/onAnswer/onClash */
-const MB={ allyDice:2, allySpeed:[2,6], leaderSpeed:[2,6], followerSpeed:[1,5], followerHp:.5, followerSt:.6, followerDie:-1,
+const MB={ allyDice:2, allySpeed:[2,5], leaderSpeed:[2,6], followerSpeed:[1,5], followerHp:.5, followerSt:.6, followerDie:-1,
   maxEnemies:5, ENEMY_MAX:3, stepMs:520,
   /* 다대다 전용 체력·흐트러짐 (1:1 COMBAT.playerStartHp/guestHp 등과 별개).
-     기준(2026-11-19 A안): 숫자는 모두 주사위 단위. 적 하나는 평균 3~4방(사서 한 방 중앙 ≈ 그 적 최대 체력 25~30%, 꽉 찬 적 한 방 사망 ≤5%),
-       판 길이는 대략 문제 수만큼의 막(한 막 문제 1개). 사서 혼자는 손에 공격 카드가 적어 막당 맞히는 방 수가 적어 판이 조금 길다(≈1.5×).
-     사서(레벨 없음): allyHp × 문제 수 배율 × allyParty[사서 수−1] (+ 기프트·장서복 hp), 흐트러짐 allySt × allyParty.
-       문제 수 배율 = clamp(문제 수 / qRef, qMin, qMax) — 문제가 많은 손님은 막이 길어 사서도 그만큼 버틴다.
-     적 무리 전체 체력 = enemyHpPerQ[weakness] × 문제 수 × party[사서 수−1] × (1 + floorStep×층 순서) → 적마다 맡은 문제 수(e.q) 비율로 나눔 (고정값 없음).
+     2026-12-09 Ruina 정렬 재설계(docs/superpowers/specs/2026-12-09-ruina-alignment-design.md): 사서 수 보정 전부 없음. 적은 손님마다 고정(사서 3명 기준),
+       사서 1~2명이면 그냥 어렵다. 숫자는 모두 주사위 단위, 적 하나 체력 ≈ 사서 체력의 0.5~1.5배.
+     사서: 장서복(핵심 책장) stats {hp, st, speed, dice} (없으면 KEY_BASE) + 기프트·장서복 효과 hp. 감정 emoDieAt 이상이면 속도 주사위 +1.
+     적 하나 체력 = (unitHp + perQ × 그 적이 맡은 문제 수) × (우두머리 leaderHp) × weakHp[weakness] × (1 + floorStep×층 순서) × guest.enemyHpMul(특별한 손님만).
+       문제를 나눠 갖는 대신 적마다 바탕 체력이 있어 작은 손님의 적도 사서와 비슷한 크기(옛 방식은 8~20).
      흐트러짐 = 체력 × leaderSt / followerSt (우두머리는 한 판에 한 번쯤 흐트러지게). */
-  HP:{ allyHp:100, allySt:24, allyParty:[1,1.25,1.55], qRef:7, qMin:0.85, qMax:2,
-       enemyHpPerQ:{1:4,2:4,3:4.4}, party:[1,1.2,1.25], floorStep:0.05,
+  KEY_BASE:{ hp:60, st:25, speed:[2,5], dice:2 }, emoDieAt:4, allyDiceMax:4,
+  HP:{ unitHp:28, perQ:1, leaderHp:1.2, weakHp:{1:1,2:1,3:0.95}, floorStep:0.05,
        leaderSt:1.1, followerSt:0.7, minHp:6, minSt:4 },
-  /* 다대다 적 속도 주사위 수: 우두머리 기본 leaderDice[weakness], 사서가 늘면 partyLeader/partyFollower[사서 수−1] 만큼 더 (최대 3).
-     사서 1명(주사위 2) vs 적 3명이 한쪽으로 몰리지 않고, 사서 3명이면 적 주사위도 그만큼 늘어 판 길이가 문제 수에 맞게 유지된다 */
-  /* 값은 시뮬레이션(npm run sim: 전 손님 × 정답률 30/70/100%, 사서 1·2·3명, 기프트 0·4, 각 200판, PACE 끔)으로 맞춤. 결과표는 docs/battle.md */
-  DICE:{ leaderDice:{1:1,2:1,3:2}, partyLeader:[0,1,2], partyFollower:[0,1,2],
-    /* 적 책장 주사위 크기: 1:1 은 GUEST_SCALE[weakness] (1·1.2·1.45). 다대다는 적이 여럿이라 scale[weakness] 로 덜 키운다 */
-    scale:{1:1.15,2:1.15,3:1.32}, bigScale:0.9,
-    /* 사서 수에 따라 적 책장 주사위 크기 (사서 1·2·3명). 혼자일 때 작게 → 사서 체력을 주사위 단위로 줄일 수 있다 */
-    partyScale:[0.55,0.9,1.25] },
+  /* 적 속도 주사위 수: 우두머리 leaderDice[weakness], 졸개 followerDice (최대 3). 사서 수와 무관 */
+  /* 값은 시뮬레이션(npm run sim)으로 맞춤. 결과표는 docs/battle.md */
+  DICE:{ leaderDice:{1:2,2:2,3:3}, followerDice:1,
+    /* 적 책장 주사위 크기: 1:1 은 GUEST_SCALE[weakness] (1·1.2·1.45). 다대다는 scale[weakness] */
+    scale:{1:1,2:1,3:1.15}, bigScale:0.9 },
   /* 판 길이 보정 (문제 수 Q 기준, 한 막 = 문제 1개). 기본 둘 다 끔 — hold / drain 을 따로 켤 수 있다.
      ① 우두머리는 minRatio×Q 막(올림) 전에는 체력 1에서 버틴다 — 문제가 남았는데 무리가 다 녹지 않게.
      ② Q+grace 막째부터 막이 끝날 때마다 양쪽 모두(사서·적) 최대 체력의 drain×(넘긴 막 수) 를 잃는다 — 문제를 다 냈는데 질질 끌지 않게.
@@ -81,6 +78,14 @@ function mbPowerOn(pw,u,foe){
   if(pw.when==="foeBleed") return !!foe&&mbSt(foe,"bleed")>0;
   return false;
 }
+/* 장서복 효과(passive)로 이 주사위 범위에 더할 값. d=주사위 {type}, page=책장, foe=교환 상대 */
+function mbPassiveAdd(u,pv,page,foe,d){ let k=0;
+  if(pv.guardAdd&&(d.type==="방어"||(page&&page.counter))) k+=pv.guardAdd;   /* 주거의 평온 */
+  if(isAttack(d.type)){
+    if(pv.focusAdd&&foe&&u.dice.some(x=>x.card&&x.target&&x.target.unit===foe.id)&&mbLive("ally").some(o=>o!==u&&o.dice.some(x=>x.card&&x.target&&x.target.unit===foe.id))) k+=pv.focusAdd;   /* 쟁의 현장 */
+    if(pv.exclusiveAdd&&pv.page&&u.dice.some(x=>x.card===pv.page)) k+=pv.exclusiveAdd;   /* 위계와 위력 */
+  }
+  return k; }
 let mb=null;
 /* 다대다가 기본. ?multi=0 또는 save.multiBattle===false 면 기존 1:1 접대 (?multi=1 은 저장값보다 우선해 다대다) */
 function multiEnabled(){ try{ if(/[?&]multi=0(&|$)/.test(location.search)) return false; if(/[?&]multi=1(&|$)/.test(location.search)) return true; }catch(e){} return save.multiBattle!==false; }
@@ -105,31 +110,33 @@ function libDeckIds(id){
 /* 다대다 적 체력 묶음: 손님 문제 수(Q)·사서 수·weakness·층에 비례. ctx 없으면 손님 데이터로 (사서 1명) */
 function mbQuestionCount(guest){ return Math.max(1,Object.keys(mbQuestionPool(guest)).length); }
 function mbFloorIdx(guest){ const i=FLOORS.findIndex(f=>f.id===guest.floorId); return i<0?0:i; }
-function mbEnemyHpTotal(guest,nParty){
-  const H=MB.HP, w=guest.weakness||1, n=Math.max(1,Math.min(H.party.length,nParty||1));
-  return Math.round((H.enemyHpPerQ[w]||H.enemyHpPerQ[1])*mbQuestionCount(guest)*H.party[n-1]*(1+H.floorStep*mbFloorIdx(guest))*(guest.enemyHpMul||1));   /* enemyHpMul: 문제가 아주 많은 보스의 판 길이 맞춤 */
-}
-/* 적 한 명의 몫 = 그 적이 맡은 문제 수(e.q, 최소 1). ordered 가 없으면 손님 데이터(상한 전) 기준 */
+/* 적 한 명의 몫 = 그 적이 맡은 문제 수(e.q, 최소 1) */
 function mbEnemyQ(e){ return Math.max(1,((e&&e.q)||[]).length); }
-function mbEnemyCtx(guest,nParty,ordered){
-  const list=ordered||(guest.enemies&&guest.enemies.length?guest.enemies:[{leader:true,q:(guest.questions||[]).map(q=>q.id)}]);
-  return {total:mbEnemyHpTotal(guest,nParty),sumW:list.reduce((t,e)=>t+mbEnemyQ(e),0),nParty:nParty||1};
-}
-function mbAllyStats(mods,guest,nParty){
-  const H=MB.HP, qs=guest?Math.max(H.qMin,Math.min(H.qMax,mbQuestionCount(guest)/H.qRef)):1;
-  const n=Math.max(1,Math.min((H.allyParty||[1]).length,nParty||1)), ap=(H.allyParty||[1])[n-1]||1;
-  return {hp:Math.round(H.allyHp*qs*ap)+((mods&&mods.hp)||0), st:Math.round(H.allySt*ap)};
+function mbEnemyList(guest){ return guest.enemies&&guest.enemies.length?guest.enemies:[{leader:true,q:(guest.questions||[]).map(q=>q.id)}]; }
+function mbEnemyHp(guest,e,lead){ const H=MB.HP, w=guest.weakness||1;
+  return Math.max(H.minHp,Math.round((H.unitHp+H.perQ*mbEnemyQ(e))*(lead?H.leaderHp:1)*(H.weakHp[w]||1)*(1+H.floorStep*mbFloorIdx(guest))*(guest.enemyHpMul||1))); }
+/* 적 무리 전체 체력(시뮬·테스트용): 상한 전 손님 데이터 기준 */
+function mbEnemyHpTotal(guest){ const L=mbEnemyList(guest); return L.reduce((t,e,i)=>t+mbEnemyHp(guest,e,!!e.leader||(i===0&&!L.some(x=>x.leader))),0); }
+function mbEnemyCtx(guest,nParty,ordered){ return {nParty:nParty||1}; }
+/* 장서복 능력치 (2026-12-09): KEY_PAGES[].stats 를 KEY_BASE 위에 덮는다 */
+function keyStats(kp){ const b=MB.KEY_BASE, k=(kp&&kp.stats)||{}; return {hp:k.hp||b.hp, st:k.st||b.st, speed:(k.speed||b.speed).slice(), dice:k.dice||b.dice}; }
+function libKeyStats(libId){ return keyStats(libId?libsKeyOf(save,libId):null); }
+function libPassive(libId){ const k=libId&&libsKeyOf(save,libId); return (k&&k.passive)||null; }
+/* 사서 체력·흐트러짐: 장서복 능력치 + 효과(mods.hp). 손님·사서 수와 무관 (guest·nParty 는 옛 호출 모양 때문에 받기만 함) */
+function mbAllyStats(mods,guest,nParty,libId){
+  const K=libKeyStats(libId);
+  return {hp:K.hp+((mods&&mods.hp)||0), st:K.st};
 }
 function enemyStats(guest,e,idx,ctx){
   const kit=guestCombat(guest), w=guest.weakness||1, lead=!!e.leader||(idx===0&&!(guest.enemies||[]).some(x=>x.leader));
   ctx=ctx||mbEnemyCtx(guest,1);
-  const H=MB.HP, hp=Math.max(H.minHp,Math.round(ctx.total*mbEnemyQ(e)/Math.max(1,ctx.sumW))), st=Math.max(H.minSt,Math.round(hp*(lead?H.leaderSt:H.followerSt)));
-  const rs=(MB.DICE.scale[w]||1)*(MB.DICE.partyScale[(ctx&&ctx.nParty||1)-1]||1)/(GUEST_SCALE[w]||1), sc=d=>Math.abs(rs-1)<1e-9?d:{type:d.type,min:Math.max(1,Math.round(d.min*rs)),max:Math.max(2,Math.round(d.max*rs))};
+  const H=MB.HP, hp=mbEnemyHp(guest,e,lead), st=Math.max(H.minSt,Math.round(hp*(lead?H.leaderSt:H.followerSt)));
+  const rs=(MB.DICE.scale[w]||1)/(GUEST_SCALE[w]||1), sc=d=>Math.abs(rs-1)<1e-9?d:{type:d.type,min:Math.max(1,Math.round(d.min*rs)),max:Math.max(2,Math.round(d.max*rs))};
   kit.pages=kit.pages.map(p=>({name:p.name,dice:p.dice.map(sc)})); if(kit.big){ const bs=MB.DICE.bigScale||1; kit.big={...kit.big,dice:kit.big.dice.map(sc).map(d=>bs===1?d:{type:d.type,min:Math.max(1,Math.round(d.min*bs)),max:Math.max(2,Math.round(d.max*bs))})}; }
   const sh=d=>{ const lo=Math.max(1,d.min+MB.followerDie); return {type:d.type,min:lo,max:Math.max(lo,d.max+MB.followerDie)}; };
   const base=lead
-    ? {leader:true,maxHp:hp,maxStagger:st,speedDice:(MB.DICE.leaderDice[w]||1)+(MB.DICE.partyLeader[ctx.nParty-1]||0),speed:MB.leaderSpeed.slice(),resist:kit.resist,pages:kit.pages,big:kit.big,bigEvery:kit.bigEvery}
-    : {leader:false,maxHp:hp,maxStagger:st,speedDice:1+(MB.DICE.partyFollower[ctx.nParty-1]||0),speed:MB.followerSpeed.slice(),resist:kit.resist,
+    ? {leader:true,maxHp:hp,maxStagger:st,speedDice:MB.DICE.leaderDice[w]||2,speed:MB.leaderSpeed.slice(),resist:kit.resist,pages:kit.pages,big:kit.big,bigEvery:kit.bigEvery}
+    : {leader:false,maxHp:hp,maxStagger:st,speedDice:MB.DICE.followerDice||1,speed:MB.followerSpeed.slice(),resist:kit.resist,
        pages:kit.pages.map(p=>({name:p.name,dice:p.dice.map(sh)})),big:null,bigEvery:0};
   const o=Object.assign(base,ENEMY_STATS[e.key]||{});
   o.speedDice=Math.max(1,Math.min(3,o.speedDice|0));
@@ -198,11 +205,11 @@ function mbCreate(guestId,o){
   const rng=o.rng||Math.random, units=[], x={};
   party.forEach((libId,i)=>{
     const L=libOf(save,libId), t=libMods(libId), id="a"+(i+1);
-    const AS=mbAllyStats(t,guest,party.length), hpMax=AS.hp, stMax=AS.st, emo=libStartEmotion(libId), sl=libStartLight(libId);
+    const AS=mbAllyStats(t,guest,party.length,libId), KS=libKeyStats(libId), hpMax=AS.hp, stMax=AS.st, emo=libStartEmotion(libId), sl=libStartLight(libId);
     units.push({id,side:"ally",slot:i,libId,name:L.name,hp:hpMax,maxHp:hpMax,stagger:stMax,maxStagger:stMax,staggered:false,
       light:sl,maxLight:Math.min(COMBAT.maxLightCap,Math.max(sl,COMBAT.baseLight+emo)),emotion:emo,emotionCharge:0,emotionMax:COMBAT.emotionMax,chargesPerEmotion:COMBAT.chargesPerEmotion,status:[],dice:[],expr:"idle"});
     x[id]={cu:mkUnit(hpMax,stMax,FLAT_RESIST),mods:t,charge:0,deckIds:shuffle(libDeckIds(libId)),handIds:[],discardIds:[],
-      seq:[],pendingDraw:0,pendingLight:0,breathe:0,nDice:MB.allyDice,speed:MB.allySpeed.slice(),log:null};
+      seq:[],pendingDraw:0,pendingLight:0,breathe:0,nDice:KS.dice,speed:KS.speed,passive:libPassive(libId),log:null};
   });
   const all=(guest.enemies&&guest.enemies.length?guest.enemies:[{key:guest.id,name:guest.concept,topic:guest.concept,leader:true,q:(guest.questions||[]).map(q=>q.id)}]);
   const cap=mbEnemyCap(guest), lead=all.filter(e=>e.leader).slice(0,cap), keep=[...lead,...all.filter(e=>!e.leader).slice(0,Math.max(0,cap-lead.length))];
@@ -222,7 +229,7 @@ function mbCreate(guestId,o){
   return m;
 }
 function mbRollDice(u){
-  const X=mb.x[u.id], n=u.side==="ally"?X.nDice:X.S.speedDice, sp=u.side==="ally"?X.speed:X.S.speed;
+  const X=mb.x[u.id], n=u.side==="ally"?Math.min(MB.allyDiceMax,X.nDice+((u.emotion||0)>=MB.emoDieAt?1:0)):X.S.speedDice, sp=u.side==="ally"?X.speed:X.S.speed;
   const sh=mbSt(u,"haste")-mbSt(u,"bind");   /* 신속·속박 */
   u.dice=(u.hp<=0||X.cu.stag>0)?[]:Array.from({length:n},()=>({speed:Math.max(1,randInt(mb.rng,sp[0],sp[1])+sh),card:null,target:null}));
 }
@@ -249,6 +256,7 @@ function mbStartScene(){
     if(u.hp<=0){ u.dice=[]; continue; }
     if(B.scene>1){ if(cu.stag===2) cu.stag=1; else if(cu.stag===1){ cu.stag=0; cu.st=cu.stMax; } }
     mbStatusStart(u);
+    if(u.side==="ally"&&X.passive&&X.passive.selfBleed){ mbGive(u,"bleed",X.passive.selfBleed); X.selfBled=X.passive.selfBleed; }   /* 밤과 낮의 장서복 */
     mbSync(u);
     if(u.side==="ally"){
       if(B.scene>1) u.light=Math.max(0,Math.min(u.maxLight,u.light+libLightRegen(u.libId)+X.breathe+X.pendingLight));
@@ -554,6 +562,10 @@ function mbResolveBegin(){
   for(const u of B.units){ if(u.hp<=0||mb.x[u.id].cu.stag>0) continue; u.dice.forEach((d,i)=>{ if(d.card&&!mbIsCounter(u,i)) acts.push({u,i,d}); }); }
   acts.sort((a,b)=>b.d.speed-a.d.speed||(a.u.side===b.u.side?0:a.u.side==="ally"?-1:1)||a.u.slot-b.u.slot||a.i-b.i);
   for(const u of B.units) mb.x[u.id].heldEvade=[];
+  /* 타인 점유의 장서복: 한 막에 빛 cost 이상 책장을 uses 번 쓰면 다음 막 책장 +draw */
+  for(const u of mbLive("ally")){ const X=mb.x[u.id], hd=X.passive&&X.passive.heavyDraw; if(!hd) continue;
+    const n=u.dice.filter(d=>d.card&&PAGE_BY[d.card]&&PAGE_BY[d.card].cost>=hd.cost).length;
+    if(n>=hd.uses){ X.pendingDraw+=hd.draw; X.heavyDrew=(X.heavyDrew||0)+1; } }
   /* 반격 책장: 처음부터 "남은 회피" 자리에 둔다 → 이 사서를 일방 공격하는 교환에만 맞선다 */
   for(const u of mbLive("ally")){ if(mb.x[u.id].cu.stag>0) continue; u.dice.forEach((d,i)=>{ if(d.card&&mbIsCounter(u,i)) mb.x[u.id].heldEvade.push({die:i,idx:0,counter:true}); }); }
   return {acts,k:0,done:new Set(),events:[],ended:false};
@@ -587,6 +599,7 @@ function mbResolveNext(R){
       { const na=mbNightAdd(u); if(na){ lo+=na; hi+=na; } }   /* 밤 막 오답 */
       if(isAttack(d.type)){ const k=mbSt(u,"str")-mbSt(u,"feeble"); if(k){ lo=Math.max(1,lo+k); hi=Math.max(lo,hi+k); } }
       if(page&&page.power&&mbPowerOn(page.power,u,foe)){ lo+=page.power.add||0; hi+=page.power.add||0; }
+      if(u.side==="ally"&&X.passive){ const k=mbPassiveAdd(u,X.passive,page,foe,d); if(k){ lo+=k; hi+=k; } }   /* 장서복 효과 (2026-12-09) */
       if((X.paraLeft||0)>0){ X.paraLeft--; hi=lo; }
       return [lo,hi]; };
     /* 흐트러짐 배율은 1:1 과 같다: 정답이면 사서→적 흐트러짐 피해만 ×correctStagger(핵심 ×keyCorrectStagger), 적→사서 는 ×1 (resolveScene 기본값) */
@@ -609,10 +622,16 @@ function mbResolveNext(R){
         for(const f of page.fx){
           const on=f.on==="use"?used:f.on==="hit"?hit:f.on==="win"?winSide===side:f.on==="lose"?(winSide&&winSide!==side&&winSide!=="tie"):false;
           if(!on) continue;
-          if(f.give){ const who=f.to==="self"?u:foe, n=mbGive(who,f.give,f.n||1); if(n) fxOut.push({unit:who.id,kind:"give",status:f.give,n}); }
+          if(f.give){ const who=f.to==="self"?u:foe, pv=u.side==="ally"&&mb.x[u.id].passive, plus=(pv&&pv.bleedPlus&&f.give==="bleed"&&who!==u)?pv.bleedPlus:0, n=mbGive(who,f.give,(f.n||1)+plus); if(n) fxOut.push({unit:who.id,kind:"give",status:f.give,n}); }
           if(f.light&&u.side==="ally"){ const b=u.light; u.light=Math.min(u.maxLight,u.light+f.light); if(u.light>b) fxOut.push({unit:u.id,kind:"light",n:u.light-b}); }
           if(f.nextLight&&u.side==="ally"){ mb.x[u.id].pendingLight+=f.nextLight; fxOut.push({unit:u.id,kind:"nextLight",n:f.nextLight}); }   /* 다음 막 빛 ±n (빛 카드 2026-12-05) */
           if(f.draw&&u.side==="ally"){ mb.x[u.id].pendingDraw+=f.draw; fxOut.push({unit:u.id,kind:"draw",n:f.draw}); }   /* 다음 막 책장 n장 더 */
+        } }
+      /* 장서복 효과: 방어로 합 승리 → 다음 막 힘 / 합 패배 → 다음 막 힘 */
+      { const pv=mb.x[ally.id].passive;
+        if(pv&&ally.hp>0&&clashNow){
+          if(pv.guardWinStr&&winSide==="ally"&&steps.some(st=>st.outcome==="P"&&st.pd&&st.pd.type==="방어")){ const n=mbGive(ally,"str",pv.guardWinStr); if(n) fxOut.push({unit:ally.id,kind:"give",status:"str",n}); }
+          if(pv.loseStr&&winSide==="enemy"){ const n=mbGive(ally,"str",pv.loseStr); if(n) fxOut.push({unit:ally.id,kind:"give",status:"str",n}); }
         } } }
     /* 남은 회피 갱신: 이번에 다시 쓴 회피는 지면 빠지고, 새로 남은 회피는 그 유닛 목록에 더한다 */
     for(const [u,die,h] of [[ally,allyDie,steps.heldP],[enemy,enemyDie,steps.heldG]]){ if(die==null) continue; const L=mb.x[u.id].heldEvade=mb.x[u.id].heldEvade||[];

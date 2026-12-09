@@ -184,7 +184,7 @@ const Game={
     newIds:()=>(save.pageNew||[]).filter(id=>ownedCount(save,id)>0), gotAt:id=>(save.pageGot||{})[id]||0,
     seen(ids){ const k=new Set(ids||[]); const before=(save.pageNew||[]).length; save.pageNew=(save.pageNew||[]).filter(id=>!k.has(id)); if(save.pageNew.length!==before) persist(); }},
   libs:{list:()=>libsList(save),pick:pickLibrarian,rename:(id,name)=>{ const r=libRename(save,id,name); if(r.ok) persist(); return r; },toggleParty,equipKey,equipGift,unlockedCount:()=>libUnlockedCount(save),nextAt:()=>libNextAt(save),
-    keyOf:id=>libsKeyOf(save,id),giftTotals:id=>giftTotals(save,id),activeSets:id=>activeSets(save,id),bonusLabel},
+    keyOf:id=>libsKeyOf(save,id),keyStats:id=>keyStats(KEY_PAGES.find(k=>k.id===id)),giftTotals:id=>giftTotals(save,id),activeSets:id=>activeSets(save,id),bonusLabel},
   moon:MoonCore, moonBonus:()=>moonBonus(save,todaySeoul()),
   checkShort, setAudio, persist, exportSave, importSave, exportPlayLog, playLog:()=>(save.playLog||[]).slice(),
   reset(){ save=defaultSave(); ensureDecks(save); persist(); return save; }
@@ -215,7 +215,7 @@ window.__studyGame={
     plan(){ return mbPlan(); }, ready(){ return mbReady(); }, untargeted(){ return mbUntargeted(); },
     resolve(){ const ev=battleResolve(); return ev; }, resolveOnly:()=>mbResolve(),
     enemyCap:(gid)=>mbEnemyCap(GUEST_BY[gid]), questionCount:(gid)=>mbQuestionCount(GUEST_BY[gid]), enemyHpTotal:(gid,n)=>mbEnemyHpTotal(GUEST_BY[gid],n),
-    allyStats:(mods,gid,n)=>mbAllyStats(mods,gid?GUEST_BY[gid]:null,n||(mb?mb.battle.units.filter(u=>u.side==="ally").length:1)),
+    allyStats:(mods,gid,n,libId)=>mbAllyStats(mods,gid?GUEST_BY[gid]:null,n,libId), keyStats:(id)=>keyStats(KEY_PAGES.find(k=>k.id===id)), libKeyStats:(libId)=>libKeyStats(libId),
     resolveBegin:()=>mbResolveBegin(), resolveNext:R=>mbResolveNext(R), resolveEnd:R=>mbResolveEnd(R),
     usable:(uid,cid)=>mbUsable(mbUnit(uid),PAGE_BY[cid]), ENEMY_BODY, enemyBody:(gid,e)=>enemyBody(GUEST_BY[gid],e||{}),
     startScene(){ mbStartScene(); return mb.battle; }, relink:()=>mbRelink(), isClash:(u,i)=>mbIsClash(u,i),

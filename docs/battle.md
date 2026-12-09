@@ -16,7 +16,7 @@
 | 레벨 없음 | 사서 레벨·경험치 제거. 성장은 책장·핵심 책장(장서복)·기프트만. 1:1 사서 HP 100·흐트러짐 26 고정(+기프트·장서복) | `COMBAT.playerStartHp`, `COMBAT.playerStagger`, `playerStaggerMax`, `effectiveMaxHp` |
 | PACE 꺼짐 | 판 길이 보정 hold(우두머리 버팀)·drain(양쪽 체력 감소)는 따로 켜는 스위치, 둘 다 기본 `false`. 밸런스는 HP만으로 | `MB.PACE`, `mbPaceHold`, `mbPaceDrain` |
 | 피해 = 주사위 값 | (2026-11-19) 숨은 배율 없음. 체력 피해 = `max(1, floor(값 × TIER[상성] × 이름 있는 보정))`. 보정은 상성 TIER(흐트러진 동안 치명 ×2), 사서→적 기프트·장서복 `dmgPct`, 적→사서 오답 막 `MB.WRONG`, 방어에 막히면 차이만. 정답/오답은 주사위 범위(`COMBAT.pct`)로, 흐트러짐은 정답 배율·`staggerPct`. 체력·흐트러짐도 주사위 단위(예전 `MB.SCALE_ENEMY` 1명 20·2명 10·3명 7 없앰) | `resolveScene`, `hitUnit`, `mbResolveNext` |
-| A안: 적 하나 3~4방 | 사서가 적을 때린 한 방(체력 피해) 중앙값 ≈ 그 적 최대 체력의 25~30%, 체력이 가득한 적이 한 방에 쓰러지는 비율 ≤5%. 숫자 크기는 사서 쪽 너프로 맞춤(사서 157/39 → 100/24, 사서 수 배율 `allyParty`) | `MB.HP`, `tools/sim/balance.mjs`(한 방 중앙·한 방 사망 열) |
+| 적 크기 ≈ 사서 크기 (2026-12-09) | Ruina 정렬: 사서 수 보정 없음, 적은 손님마다 고정(사서 3명 기준). 사서 한 방 중앙 ≈ 그 적 최대 체력 7~16%(7~10방), 꽉 찬 적 한 방 사망 ≤5%. 옛 A안(3~4방)은 폐기 | `MB.HP`, `MB.KEY_BASE`, `KEY_PAGES[].stats`, `tools/sim/balance.mjs` |
 
 ## 2. 엔진 구조
 
@@ -47,12 +47,13 @@
 | 끝 | `mbFinish`(승: 책 획득·첫 정복 기록, 패: phase lose) |
 | 화면 연결 | `beginMultiReception`, `mbRefresh`, `mbStageOpts`, `mbPaintStats`, `mbStatRow`, `mbShowStepEvents` |
 
-### 다대다 체력 공식 (`MB.HP`, 지금 값)
-모든 숫자는 주사위 단위(숨은 배율 없음, 2026-11-19).
-- 사서: `hp = round(allyHp × clamp(문제 수 / qRef, qMin, qMax) × allyParty[사서 수−1]) + 기프트·장서복 hp`, `st = round(allySt × allyParty[사서 수−1])`. allyHp 100, allySt 24, allyParty [1, 1.25, 1.55], qRef 7, qMin 0.85, qMax 2. (전: 157 / 39, 사서 수 배율 없음)
-- 적 무리 전체 = `enemyHpPerQ[weakness] × 문제 수 × party[사서 수−1] × (1 + floorStep × 층 순서)`. enemyHpPerQ {1:4, 2:4, 3:4.4}, party [1, 1.2, 1.25], floorStep 0.05. (전: {1:2.07, 2:2.07, 3:2.28}, [1, 2.05, 3.2], 그 위에 ×SCALE_ENEMY)
-- 적 하나: `hp = max(minHp 6, round(전체 × 그 적의 문제 수 / 전체 문제 수))`, 흐트러짐 = `max(minSt 4, round(hp × leaderSt 1.1 | followerSt 0.7))`.
-- 적 주사위: 손님 키트 값을 `MB.DICE.scale[weakness] × partyScale[사서 수−1] / GUEST_SCALE[weakness]` 로 다시 맞춤(scale {1:1.15, 2:1.15, 3:1.32}, partyScale [0.55, 0.9, 1.25] (전 [1, 1.1, 1.2]), 큰 공격 ×bigScale 0.9). 주사위 수: 우두머리 `leaderDice[w] + partyLeader`, 부하 `1 + partyFollower`.
+### 다대다 체력 공식 (`MB.HP`, 지금 값 — 2026-12-09 Ruina 정렬)
+모든 숫자는 주사위 단위(숨은 배율 없음). 사서 수는 어떤 수치에도 들어가지 않는다. 설계서 `docs/superpowers/specs/2026-12-09-ruina-alignment-design.md`.
+- 사서 = 장서복 능력치 `KEY_PAGES[].stats {hp, st, speed, dice}`(없으면 `MB.KEY_BASE` 60 / 25 / 2~5 / 2) + 기프트·장서복 효과 hp. 층이 뒤일수록 체력 65→70→75, 속도 2~5→2~6→3~6. 감정 `MB.emoDieAt`(4) 이상이면 속도 주사위 +1(최대 `allyDiceMax` 4). `keyStats`, `libKeyStats`, `mbAllyStats`.
+- 적 하나: `hp = max(minHp, round((unitHp 28 + perQ 1 × 그 적이 맡은 문제 수) × (우두머리 leaderHp 1.2) × weakHp[w] {1:1,2:1,3:0.95} × (1 + floorStep 0.05 × 층 순서) × guest.enemyHpMul))`. 흐트러짐 = `max(minSt, round(hp × leaderSt 1.1 | followerSt 0.7))`. `mbEnemyHp`.
+  `enemyHpMul` 은 기믹이 무거운 손님만: property-theft 0.85(헷갈림 쌍), theft-intent 0.72(밤 막). (옛 0.5~0.65 는 사서 체력 상한 qMax 때문이었음 — 없앰)
+- 적 주사위: 손님 키트 값 × `MB.DICE.scale[w] {1:1, 2:1, 3:1.15} / GUEST_SCALE[w]`, 큰 공격 ×bigScale 0.9. 주사위 수: 우두머리 `leaderDice[w]` {1:2, 2:2, 3:3}, 졸개 `followerDice` 1.
+- 장서복 효과(passive, 최신 5벌): `KEY_PAGES[].passive` — selfBleed·bleedPlus(밤과 낮), heavyDraw(타인 점유), guardAdd·guardWinStr(주거의 평온), focusAdd(쟁의 현장), exclusiveAdd·page·loseStr(위계와 위력). 주사위 범위는 `mbPassiveAdd`, 나머지는 `mbStartScene`(자기 출혈)·`mbResolveBegin`(책장 뽑기)·`mbResolveNext`(출혈 +·힘).
 
 ### 기믹 책장·상태 (2026-11-23)
 책장(사서 `COMBAT_PAGES`·적 `GUEST_COMBAT[손님].pages/big`)에 선택 필드를 붙이면 숫자 말고 효과가 생긴다. 정의·처리는 `js/core/battle.js` 머리(`MB_STATUS`, `mbGive`, `mbStatusStart/End`, `mbPowerOn`)와 `mbResolveNext`.
@@ -167,8 +168,26 @@
   분석: 복사한 글을 파일로 저장 → `npm run playlog -- <파일>`(`tools/playlog/report.mjs`: 손님별 승률·막 수·정답률, 많이 틀린 문제, 책장 사용, 실제 정답률로 시뮬과 견주는 명령 `ACC=… GUESTS=… npm run sim`).
 
 ## 6. 밸런스 기준과 최신 시뮬 결과
-기준(큐 양): 정답률 70% 사서 혼자(기프트 없음) 승률 약 75~90%, (문제 20개 이상 고난이도 손님은 60~75%, 2026-12-02), 정답률 30% 혼자 ≤36%, 사서 셋 + 기프트 보통 30% ≤36%(2026-11-25 35→36)·70% 이김, 막 수 ≈ 손님 문제 수.
-2026-11-19 A안 추가: 적 하나는 평균 3~4방 — 사서 한 방 중앙 ≈ 그 적 최대 체력 25~30%(2026-11-25 비김 재굴림 뒤 24~30%, 2026-11-30 12문제짜리 손님이 늘어 21~30%, 2026-12-01 손님 15명째로 20~30%), 꽉 찬 적 한 방 사망 ≤5%.
+**지금 기준(2026-12-09 Ruina 정렬):** 사서 3명 기준. 정답률 70% 승률 75~90%(문제 20개 이상 고난이도 손님 60~75%), 정답률 30% ≤36%, 한 방 중앙 7~16%, 꽉 찬 적 한 방 사망 ≤5%. 사서 1명 승률은 기준 아님(그냥 어렵다).
+
+2026-12-09 `N=100 CFG='[[0,1],[0,3],[4,3]]' npm run sim` (장서복 truth-robe·protection-coat·bid-coat, 20손님 × 100판):
+
+| 기프트 | 사서 | 정답률 | 승률% | 평균 막 | 막/문제 중앙 | 한 방 중앙% | 적 주사위/막 | 사서 주사위/막 |
+|---|---|---|---|---|---|---|---|---|
+| 0 | 1 | 30% | 0 | 3.2 | 0.29 | 9 | 3.8 | 1.5 |
+| 0 | 1 | 70% | 0 | 5.2 | 0.43 | 9 | 3.8 | 1.6 |
+| 0 | 1 | 100% | 13 | 11.7 | 0.95 | 11 | 3.5 | 1.6 |
+| 0 | 3 | 30% | 15 | 10.0 | 0.83 | 9 | 3.5 | 3.6 |
+| 0 | 3 | 70% | 82 | 10.3 | 0.83 | 11 | 2.8 | 4.5 |
+| 0 | 3 | 100% | 100 | 6.3 | 0.60 | 15 | 2.6 | 5.6 |
+| 4 | 3 | 30% | 16 | 10.1 | 0.86 | 9 | 3.5 | 3.6 |
+| 4 | 3 | 70% | 85 | 10.2 | 0.83 | 11 | 2.8 | 4.6 |
+
+꽉 찬 적 한 방 사망 0%. 정답률 70% 사서 3명 손님별: 작은 손님 83~99%, defamation-truth 79, insult 71, business-value 73, business-boss 80, property-theft 63, theft-intent 52(기프트 4: 63).
+장서복 효과 1벌 착용(나머지 둘 효과 없음, 5손님 × 60판, 70%): 없음 70% → 밤과 낮 72 · 타인 점유 78 · 위계와 위력 80 · 주거의 평온 83 (시뮬 AI는 효과를 의식하지 않음).
+
+### 옛 기록 (2026-11-19 A안 — 폐기된 기준, 참고용)
+기준(큐 양, 옛): 정답률 70% 사서 혼자 75~90%, 사서 하나 한 방 25~30%.
 
 2026-11-19 `node tools/sim/balance.mjs`, 손님마다 200판(한 줄 = 11손님 × 200판). 한 방 중앙 = 사서가 적을 때린 체력 피해 하나 ÷ 그 적 최대 체력의 중앙값, 방/막 = 막마다 사서가 적에게 맞힌 방 수:
 
@@ -216,7 +235,8 @@
 npm install                              # playwright-core
 node tools/sim/balance.mjs               # 표 출력 (30초 남짓). 한 방 중앙%·꽉 찬 적 한 방 사망%·방/막 열 포함
 N=100 CFG='[[0,1]]' node tools/sim/balance.mjs
-HPO='{"enemyHpPerQ":{"1":4.2,"2":4.2,"3":4.6},"allyParty":[1,1.3,1.6]}' node tools/sim/balance.mjs   # 값 바꿔 보기 (코드 수정 없이)
+HPO='{"unitHp":30,"perQ":1.2,"KEY_BASE":{"hp":65}}' node tools/sim/balance.mjs   # 값 바꿔 보기 (코드 수정 없이)
+OUTFITS=nightfall-coat,protection-coat,bid-coat node tools/sim/balance.mjs        # 사서 장서복 바꿔 보기
 node tools/sim/hp.mjs                    # 손님별 실제 체력·흐트러짐·주사위 수
 ```
 - AI는 단순(사서 주사위마다 쓸 수 있는 가장 센 카드, 그 주사위를 노린 적 주사위와 합 → 사서를 노린 적 주사위 → 체력 낮은 적). 사람·더 공격적인 AI 는 30% 승률이 더 높게 나온 적이 있다(약 0.47). 시드 고정.

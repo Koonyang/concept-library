@@ -368,7 +368,7 @@ const WEAK_POINTS = [
      boss.parts = 하위 손님 id. 기프트는 하위 손님 기프트가 각자 원래 확률로 나온다(api.js battleSettle). 책에서는 전설(L) 책장·장서복만 나온다 */
   {
     id:"business-boss", floorId:"criminal-law", concept:"업무방해죄의 대서고", subject:"형법", weakness:2, archetype:"mage", palette:"amber", accessory:"orb", book:7,
-    boss:{ parts:["business-value","business-means","business-dispute"], title:"업무방해죄" }, enemyHpMul:0.65,
+    boss:{ parts:["business-value","business-means","business-dispute"], title:"업무방해죄" },
     sourceNote:"형법 · 업무방해죄 요건 1~4 총정리 (보스)",
     explanation:"업무는 보호가치가 있어야 하고(형사법을 어긴 업무는 보호받지 못함, 계약 만료·고용된 의료인은 보호), 위력으로 공무를 방해해도 업무방해죄는 아닙니다. 위계는 상대를 속여 판단을 그르치게 하는 것으로, 우리 공무·국립대학은 공무방해, 외국 공무·사립대학은 업무방해입니다. 위력은 압박의 강도와 관계로 판단합니다. 쟁의행위는 목적·절차를 어기면(구조조정 반대, 찬반투표·조정신청 없음) 업무방해죄가 성립하고, 찬반투표를 위한 작업 중단과 서면 신고 위반(과태료)은 성립하지 않습니다. 적법한 직장폐쇄 뒤 퇴거 불응은 퇴거불응죄, 침입은 주거침입죄입니다.",
     questions:[
@@ -408,7 +408,7 @@ const WEAK_POINTS = [
     id:"property-theft", floorId:"criminal-law", concept:"재산죄 일반론·절도죄·친족상도례", subject:"형법", weakness:2, archetype:"fixer", palette:"crimson", accessory:"chain", book:5,
     sourceNote:"형법 · 재산죄 일반론, 절도죄, 친족상도례 (12/06)",
     explanation:"재산죄는 영득죄(절도·강도·장물: 내게 재산 이득)와 비영득죄(손괴)로 나뉘고, 객체는 재물(절도·횡령·손괴)과 재산상 이익(배임·컴퓨터등사용사기)으로 갈리며, 강도·사기·공갈은 둘 다입니다. 배임죄·컴퓨터등사용사기죄는 재산상 이익만 객체라 장물죄의 본범이 될 수 없습니다. 재산상 이익은 비트코인을 포함해 법률상 적법 여부와 관계없이 경제적 가치가 있는 것 모두입니다. 현금카드를 강취해 돈을 뽑으면 절도죄가 따로 성립하지만 갈취했다면 따로 성립하지 않습니다. 절도는 타인 소유·타인 점유의 물건을 가져가는 것이고 형법상 점유는 민법상 점유와 다릅니다: 상속을 받았어도 사실상 지배가 넘어오기 전이면 점유가 없어 절도가 아닙니다. 공동점유는 서로 타인 점유이고, 상하점유는 상위자 단독 점유가 원칙이지만 신뢰로 처분이 위임되면 하위자 단독 점유라 횡령이 됩니다(배달기사·수금 직원·화물 운전수). 영득의 불법성은 영득 행위 자체만 보아, 반환청구권이 있는 물건도 남의 점유에서 가져가면 절도입니다. 신용카드·현금카드·도장은 쓰고 제자리에 두면 사용절도라 절도가 아니지만(뽑은 현금은 절도), 예금통장은 절도입니다. 친족상도례는 근친·원친 구분 없이 친고죄이고 사실혼·강도·손괴에는 적용되지 않으며, 친족 인식은 필요 없고 행위 시를 기준으로 합니다. 사돈, 편취하려고 한 무효 혼인, 소유자·점유자 중 한쪽만 친족인 경우, 친족 통장으로 이체한 경우(피해자는 금융기관)는 적용되지 않고, 사위와 장인, 행위 뒤 인지된 혼외자(인지는 출생 시로 소급)는 적용됩니다.",
-    enemyHpMul:0.55,   /* 문제 30개: 사서 체력은 문제 수 상한(qMax)에서 멈추므로 적 체력을 줄여 주거침입(23개)과 승률 맞춤(시뮬 70%: 50·55·18%) */
+    enemyHpMul:0.85,   /* 헷갈림 쌍 기믹이 무거워 적 체력을 조금 낮춤 (2026-12-09 시뮬 70%) */
     gimmick:{ confuse:{ pair:["property-theft-hand","property-theft-courier"], heal:0.15 } },
     questions:[
       { id:"property-theft-q0", type:"mc", prompt:"재산상 이익만을 객체로 하는 범죄는?", options:["절도죄","배임죄","손괴죄","횡령죄"], correctIndex:1,
@@ -462,7 +462,7 @@ const WEAK_POINTS = [
     id:"theft-intent", floorId:"criminal-law", concept:"불법영득의사·절도의 객체·착수와 기수", subject:"형법", weakness:2, archetype:"beast", palette:"steel", accessory:"hourglass", book:1,
     sourceNote:"형법 · 절도죄: 불법영득의사, 타인 점유·타인 소유, 명의신탁, 착수와 기수 (12/09)",
     explanation:"불법영득의사가 있어야 절도입니다. 도주용 오토바이를 쓰고 돌려주지 않거나, 휴대전화를 쓰고 알리지 않은 채 정문 화분 밑에 두고 가거나, 점유자의 뜻에 반해 리스 차량을 강제로 가져가 반환했다면(소유자 승낙이 추정돼도) 인정됩니다. 살해 증거를 없애려고, 항의 표시로 비자금 서류를, 강간 목적으로 손가방을, 부족한 총기를 채우려고 가져간 경우와 사격장에서 총기를 지닌 채 달아난 경우는 인정되지 않습니다. 점유는 대체로 원주인의 시야(인지)가 기준입니다: 당구장에 떨어진 금반지는 당구장 주인의 점유, 착용해 보겠다며 받은 금목걸이를 걸고 달아나면 사기가 아니라 절도, 묘 관리만 맡은 관리인이 석등을 가져가도 절도, 남의 땅에 허락 없이 심은 나무는 토지 소유자의 것입니다. 정보(도면 출력)와 전화의 송수신 기능은 재물이 아니고, 지하철·고속버스에 두고 내린 물건은 점유이탈물(운전자가 실제로 발견하면 절도), 피해자가 내어 준 오토바이를 타고 달아나면 절도가 아니며(횡령 별론), 어업권자가 따로 있어도 자연 번식 중인 조개는 절도의 객체가 아닙니다. 명의신탁은 대내적으로 신탁자(돈 낸 사람), 대외적으로 수탁자(이름 낸 사람)의 소유라, 명의자가 실소유자의 물건을 가져가면 절도이고, 양도담보도 이와 비슷하게 봅니다(양도담보권자가 넘긴 담보물을 제3자가 가져가면 절도 아님, 권리행사방해 별론). 절도의 착수는 들어와서 물색할 때, 기수는 물건을 들어 올릴 때입니다. 야간주거침입절도는 주거침입에 착수한 때(문고리를 돌릴 때), 야간 손괴 후 침입하는 특수절도는 손괴한 때 착수하지만, 주간에는 손괴해도 착수가 아니니 시간을 꼭 확인합니다. 자동차 문 손잡이를 당기거나 소매치기가 손을 뻗어 더듬으면 착수, 차 안을 들여다보거나 스치고 지나간 정도는 아닙니다. 입목은 캐낸 순간 기수라 그 뒤 운반만 도우면 절도 공범이 아니고(장물 운반 별론), 시동 없이 내리막길에서 핸드브레이크만 풀어 10m 굴린 차는 운전이 아니라 실질적 지배가 없어 기수가 아닙니다(착수는 인정).",
-    enemyHpMul:0.5,   /* 문제 33개: property-theft(30개, 0.55)와 판 길이 맞춤 */
+    enemyHpMul:0.72,   /* 밤 막 기믹이 무거워 적 체력을 조금 낮춤 (2026-12-09 시뮬 70%) */
     gimmick:{ night:{ every:2, add:1 } },
     questions:[
       { id:"theft-intent-q0", type:"ox", prompt:"판례: 도주용으로 남의 오토바이를 타고 간 뒤 돌려주지 않은 경우 절도죄가 성립한다.", options:["O","X"], correctIndex:0 },
@@ -837,20 +837,20 @@ const COMBAT_PAGES = [
    show(Mage_Hat·Knight_Helmet·*_Cape = 모자·투구·망토), cloth·body(옷 색), props(소품). exclusivePage = 이 장서복 전용 책장 id. novice 는 사서 기본 모습 */
 const KEY_PAGES = [
   {id:"novice",name:"초보 사서의 장서복",text:"기본 착장. 특별한 효과는 없다.",perk:"none",coat:0},
-  {id:"reading-room",name:"열람실의 장서복",text:"열람의 기율을 입는다. 접대 시작 빛 +1.",perk:"light",coat:1,look:{hand:"book",top:"Rogue",cloth:"#3fb0a6",body:"#5a8c88",hide:["hat","cape"],props:[{name:"lantern",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}},
-  {id:"midnight",name:"심야 사서",text:"밤을 허비하지 않는 자세. 감정 단계 1로 시작.",perk:"emotion",coat:2,look:{hand:"wand",top:"Mage",cloth:"#6b5ce0",body:"#4a4a8a",hide:["hat","cape"],show:["Mage_Cape"],props:[{name:"orb",bone:"hand.l",scale:0.3}]}},
-  {id:"archivist",name:"소장관의 망토",text:"서고를 지키는 자의 옷. 매 턴 빛 회복 +1.",perk:"recover",coat:3,look:{hand:"sword",top:"Knight",cloth:"#d0463a",body:"#8a3a3a",hide:["hat","cape"],show:["Knight_Cape"]}},
-  {id:"classical-robe",name:"고전주의 재판관의 법복",text:"합리의 저울을 입는다. 최대 체력 +10.",perk:"hp10",coat:4,look:{hand:"staff",top:"Mage",cloth:"#f0e6cc",body:"#d8cdb2",hide:["hat","cape","book","1H_Wand","1H_Sword","Knife"],show:["Mage_Hat","2H_Staff"],props:[{name:"scales",bone:"back",scale:0.45,pos:[0.3,0.4,-0.2]}]}},
-  {id:"panopticon-coat",name:"파놉티콘 감시관의 외투",text:"모든 곳을 보는 눈. 흐트러짐 피해 +10%.",perk:"stagger10",coat:5,look:{hand:"sword",top:"Knight",cloth:"#a86e3c",body:"#7a5a3e",hide:["hat","cape"],show:["Knight_Helmet"],props:[{name:"lantern",bone:"hand.l",scale:0.5}]}},
-  {id:"truth-robe",name:"진실과 공익의 법복",text:"진실을 비추는 등불을 든다. 접대 시작 빛 +1.",perk:"light",coat:6,look:{hand:"wand",top:"Barbarian",cloth:"#9a52c8",body:"#6a3a8a",hide:["hat","cape"],show:["Rogue_Cape"],props:[{name:"lantern",bone:"hand.l",scale:0.5},{name:"scroll",bone:"back",scale:0.4,pos:[0.3,0.4,-0.2]}]}},
-  {id:"social-norm-coat",name:"사회상규의 장서복",text:"선을 넘지 않는 말을 입는다. 감정 단계 1로 시작.",perk:"emotion",coat:7,look:{hand:"knife",top:"Rogue",cloth:"#b8434a",body:"#6a2a2e",hide:["hat"],props:[{name:"banner",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}},
-  {id:"dwelling-coat",name:"주거의 평온의 장서복",text:"들어오는 발과 버티는 발을 가려낸다. 최대 체력 +10.",perk:"hp10",coat:12,look:{hand:"lantern",top:"Knight",cloth:"#c9b48a",body:"#6a5a3e",hide:["cape"],props:[{name:"cage",bone:"back",scale:0.42,pos:[0.28,0.42,-0.22]}]}},
-  {id:"protection-coat",name:"보호가치의 장서복",text:"보호받을 업무만 입는다. 최대 체력 +10.",perk:"hp10",coat:8,look:{hand:"sword",top:"Knight",cloth:"#7f93aa",body:"#4a5a6a",hide:["hat","cape"],props:[{name:"gear",bone:"back",scale:0.45,pos:[0.3,0.4,-0.2]}]}},
-  {id:"bid-coat",name:"공정한 입찰의 장서복",text:"공정을 해치지 않으면 죄가 되지 않는다. 접대 시작 빛 +1.",perk:"light",coat:9,look:{hand:"wand",top:"Mage",cloth:"#8a6ab8",body:"#5a4a7a",hide:["cape"],props:[{name:"chain",bone:"back",scale:0.45,pos:[0.3,0.4,-0.2]}]}},
-  {id:"deception-coat",name:"위계와 위력의 장서복",text:"속임과 압박을 가려낸다. 감정 단계 1로 시작.",perk:"emotion",coat:10,exclusivePage:"mirror-turn",look:{hand:"knife",top:"Rogue",cloth:"#3a9a96",body:"#2a6a68",hide:["hat"],props:[{name:"mirror",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}},
-  {id:"dispute-coat",name:"쟁의 현장의 장서복",text:"정당성의 선을 가려낸다. 흐트러짐 피해 +10%.",perk:"stagger10",coat:11,look:{hand:"axe",top:"Barbarian",cloth:"#b0583a",body:"#6a3a28",hide:["hat","cape"],props:[{name:"banner",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}},
-  {id:"possession-coat",name:"타인 점유의 장서복",text:"누구의 지배 아래 있는지를 가려낸다. 감정 단계 1로 시작.",perk:"emotion",coat:13,look:{hand:"knife",top:"Rogue",cloth:"#8a2f3c",body:"#4a2a30",hide:["cape"],show:["Rogue_Cape"],props:[{name:"chain",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}},
-  {id:"nightfall-coat",name:"밤과 낮의 장서복",text:"착수의 시각을 가려낸다. 접대 시작 빛 +1.",perk:"light",coat:14,look:{hand:"lantern",top:"Rogue",cloth:"#3a4a6a",body:"#2a3448",hide:["cape"],show:["Rogue_Cape"],props:[{name:"hourglass",bone:"back",scale:0.42,pos:[0.28,0.42,-0.22]}]}}
+  {id:"reading-room",name:"열람실의 장서복",text:"열람의 기율을 입는다. 접대 시작 빛 +1.",perk:"light",stats:{hp:65,st:26,speed:[2,5]},coat:1,look:{hand:"book",top:"Rogue",cloth:"#3fb0a6",body:"#5a8c88",hide:["hat","cape"],props:[{name:"lantern",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}},
+  {id:"midnight",name:"심야 사서",text:"밤을 허비하지 않는 자세. 감정 단계 1로 시작.",perk:"emotion",stats:{hp:65,st:26,speed:[2,5]},coat:2,look:{hand:"wand",top:"Mage",cloth:"#6b5ce0",body:"#4a4a8a",hide:["hat","cape"],show:["Mage_Cape"],props:[{name:"orb",bone:"hand.l",scale:0.3}]}},
+  {id:"archivist",name:"소장관의 망토",text:"서고를 지키는 자의 옷. 매 턴 빛 회복 +1.",perk:"recover",stats:{hp:65,st:26,speed:[2,5]},coat:3,look:{hand:"sword",top:"Knight",cloth:"#d0463a",body:"#8a3a3a",hide:["hat","cape"],show:["Knight_Cape"]}},
+  {id:"classical-robe",name:"고전주의 재판관의 법복",text:"합리의 저울을 입는다. 최대 체력 +10.",perk:"hp10",stats:{hp:70,st:28,speed:[2,6]},coat:4,look:{hand:"staff",top:"Mage",cloth:"#f0e6cc",body:"#d8cdb2",hide:["hat","cape","book","1H_Wand","1H_Sword","Knife"],show:["Mage_Hat","2H_Staff"],props:[{name:"scales",bone:"back",scale:0.45,pos:[0.3,0.4,-0.2]}]}},
+  {id:"panopticon-coat",name:"파놉티콘 감시관의 외투",text:"모든 곳을 보는 눈. 흐트러짐 피해 +10%.",perk:"stagger10",stats:{hp:70,st:28,speed:[2,6]},coat:5,look:{hand:"sword",top:"Knight",cloth:"#a86e3c",body:"#7a5a3e",hide:["hat","cape"],show:["Knight_Helmet"],props:[{name:"lantern",bone:"hand.l",scale:0.5}]}},
+  {id:"truth-robe",name:"진실과 공익의 법복",text:"진실을 비추는 등불을 든다. 접대 시작 빛 +1.",perk:"light",stats:{hp:75,st:30,speed:[3,6]},coat:6,look:{hand:"wand",top:"Barbarian",cloth:"#9a52c8",body:"#6a3a8a",hide:["hat","cape"],show:["Rogue_Cape"],props:[{name:"lantern",bone:"hand.l",scale:0.5},{name:"scroll",bone:"back",scale:0.4,pos:[0.3,0.4,-0.2]}]}},
+  {id:"social-norm-coat",name:"사회상규의 장서복",text:"선을 넘지 않는 말을 입는다. 감정 단계 1로 시작.",perk:"emotion",stats:{hp:75,st:30,speed:[3,6]},coat:7,look:{hand:"knife",top:"Rogue",cloth:"#b8434a",body:"#6a2a2e",hide:["hat"],props:[{name:"banner",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}},
+  {id:"dwelling-coat",name:"주거의 평온의 장서복",text:"들어오는 발과 버티는 발을 가려낸다. 방어·반격 주사위 +2. 방어로 합에서 이기면 다음 막 힘 1.",perk:"none",stats:{hp:92,st:34,speed:[2,4]},passive:{guardAdd:2,guardWinStr:1},coat:12,look:{hand:"lantern",top:"Knight",cloth:"#c9b48a",body:"#6a5a3e",hide:["cape"],props:[{name:"cage",bone:"back",scale:0.42,pos:[0.28,0.42,-0.22]}]}},
+  {id:"protection-coat",name:"보호가치의 장서복",text:"보호받을 업무만 입는다. 최대 체력 +10.",perk:"hp10",stats:{hp:75,st:30,speed:[3,6]},coat:8,look:{hand:"sword",top:"Knight",cloth:"#7f93aa",body:"#4a5a6a",hide:["hat","cape"],props:[{name:"gear",bone:"back",scale:0.45,pos:[0.3,0.4,-0.2]}]}},
+  {id:"bid-coat",name:"공정한 입찰의 장서복",text:"공정을 해치지 않으면 죄가 되지 않는다. 접대 시작 빛 +1.",perk:"light",stats:{hp:75,st:30,speed:[3,6]},coat:9,look:{hand:"wand",top:"Mage",cloth:"#8a6ab8",body:"#5a4a7a",hide:["cape"],props:[{name:"chain",bone:"back",scale:0.45,pos:[0.3,0.4,-0.2]}]}},
+  {id:"deception-coat",name:"위계와 위력의 장서복",text:"속임과 압박을 가려낸다. 「등 뒤의 거울」을 쓴 막엔 공격 주사위 +2. 합에서 지면 다음 막 힘 1.",perk:"none",stats:{hp:75,st:30,speed:[3,6]},passive:{exclusiveAdd:2,page:"mirror-turn",loseStr:1},coat:10,exclusivePage:"mirror-turn",look:{hand:"knife",top:"Rogue",cloth:"#3a9a96",body:"#2a6a68",hide:["hat"],props:[{name:"mirror",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}},
+  {id:"dispute-coat",name:"쟁의 현장의 장서복",text:"정당성의 선을 가려낸다. 다른 사서와 같은 적을 노리면 공격 주사위 +2.",perk:"none",stats:{hp:75,st:38,speed:[3,6]},passive:{focusAdd:2},coat:11,look:{hand:"axe",top:"Barbarian",cloth:"#b0583a",body:"#6a3a28",hide:["hat","cape"],props:[{name:"banner",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}},
+  {id:"possession-coat",name:"타인 점유의 장서복",text:"누구의 지배 아래 있는지를 가려낸다. 한 막에 빛 2 이상 책장을 2장 쓰면 다음 막 책장 +1.",perk:"none",stats:{hp:75,st:30,speed:[3,6]},passive:{heavyDraw:{cost:2,uses:2,draw:1}},coat:13,look:{hand:"knife",top:"Rogue",cloth:"#8a2f3c",body:"#4a2a30",hide:["cape"],show:["Rogue_Cape"],props:[{name:"chain",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}},
+  {id:"nightfall-coat",name:"밤과 낮의 장서복",text:"착수의 시각을 가려낸다. 막마다 자신에게 출혈 2. 주는 출혈 +2.",perk:"none",stats:{hp:62,st:28,speed:[3,7]},passive:{selfBleed:2,bleedPlus:2},coat:14,look:{hand:"lantern",top:"Rogue",cloth:"#3a4a6a",body:"#2a3448",hide:["cape"],show:["Rogue_Cape"],props:[{name:"hourglass",bone:"back",scale:0.42,pos:[0.28,0.42,-0.22]}]}}
 ];
 
 /* 책 소각 풀 — 모든 비기본 책장/핵심 책장은 최소 한 손님의 책에서 나온다 (acqAudit가 검사) */

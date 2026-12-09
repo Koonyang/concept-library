@@ -97,7 +97,7 @@ async function run(scene, w, h) {
       await p.waitForTimeout(1500);
     } else if (scene === "libs") {   /* 사서 탭: 사서 셋 열림, 이름 칸 */
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
-      await p.evaluate(() => { const s = Game.save; s.unlockedKeyIds = Game.data.KEY_PAGES.slice(0, 11).map(k => k.id); Game.persist(); window.__app.nav.library("libs"); });
+      await p.evaluate(() => { const s = Game.save; s.unlockedKeyIds = Game.data.KEY_PAGES.map(k => k.id); Game.persist(); window.__app.nav.library("libs"); });
       await p.waitForTimeout(1500);
     } else if (scene.startsWith("set:")) {   /* 무대 세트: 전투 3:3 을 세우고 UI 를 숨긴다 */
       await p.goto(BASE + "tests/battle.html?guest=" + GUEST); await p.waitForFunction(() => window.__ready, null, { timeout: 30000 });

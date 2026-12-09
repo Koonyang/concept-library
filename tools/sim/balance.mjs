@@ -6,6 +6,7 @@
      N         손님·조건마다 판 수 (기본 200)
      CFG       [[기프트 수, 사서 수], ...] (기본 [[0,1],[0,2],[0,3],[4,3]]). 기프트 0=없음, 4=사서마다 4부위(보통), 8=8부위+세트 1개
      HPO       MB 덮어쓰기 JSON. MB.HP 키 + DICE / PACE / WRONG, 그리고 PCT(COMBAT.pct 덮어쓰기, 예: {"PCT":{"guestRight":0.1}}), HEAL(실험: 막 끝 사서 회복, 최대 체력 비율 {"correct":0.15,"wrong":0}). 예) HPO='{"enemyHpPerQ":{"1":4.2,"2":4.2,"3":4.6},"allyParty":[1,1.3,1.6]}'
+     OUTFITS   사서 장서복 쉼표 목록(kyu,lib2,lib3 순서, 기본 truth-robe,protection-coat,bid-coat = 형법의 층 효과 없는 장서복). HPO 의 KEY_BASE 로 장서복 기본값 덮어쓰기
      GUESTS    손님 id 쉼표 목록 (기본 전부)
      ACC       정답률 쉼표 목록 (기본 0.3,0.7,1). 플레이 기록과 견줄 때 큐 양의 실제 정답률을 넣는다(npm run playlog 이 알려 줌)
      OUT       원자료 JSON 저장 경로 (선택)
@@ -23,9 +24,9 @@ const b=await launchBrowser(chromium,{args:["--no-sandbox"],headless:true});
 const p=await b.newPage(); p.on("pageerror",e=>console.log("ERR",String(e)));
 await p.goto("http://127.0.0.1:"+server.address().port+"/?multi=1");await p.waitForFunction(()=>window.__studyGame&&__studyGame.battleApi);
 const ACC_LIST=process.env.ACC?process.env.ACC.split(",").map(Number):[.3,.7,1], ACC_SHOW=ACC_LIST.includes(0.7)?0.7:ACC_LIST[0];
-const res=await p.evaluate(({N,HPO,CFG,GUESTS,DECK,ACC})=>{
+const res=await p.evaluate(({N,HPO,CFG,GUESTS,DECK,ACC,OUTFITS})=>{
   const HEAL=HPO&&HPO.HEAL; if(HEAL) delete HPO.HEAL;
-  const G=__studyGame, A=G.battleApi, s=G.save; if(HPO&&A.MB.HP) for(const k in HPO){ if(k==="DICE") Object.assign(A.MB.DICE,HPO[k]); else if(k==="PACE") Object.assign(A.MB.PACE,HPO[k]); else if(k==="WRONG") Object.assign(A.MB.WRONG,HPO[k]); else if(k==="PCT") Object.assign(G.engine.COMBAT.pct,HPO[k]); else A.MB.HP[k]=HPO[k]; }
+  const G=__studyGame, A=G.battleApi, s=G.save; if(HPO&&A.MB.HP) for(const k in HPO){ if(k==="DICE") Object.assign(A.MB.DICE,HPO[k]); else if(k==="KEY_BASE") Object.assign(A.MB.KEY_BASE,HPO[k]); else if(k==="emoDieAt") A.MB.emoDieAt=HPO[k]; else if(k==="PACE") Object.assign(A.MB.PACE,HPO[k]); else if(k==="WRONG") Object.assign(A.MB.WRONG,HPO[k]); else if(k==="PCT") Object.assign(G.engine.COMBAT.pct,HPO[k]); else A.MB.HP[k]=HPO[k]; }
   function mul(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
   const KEYS=["novice","reading-room","midnight","archivist","classical-robe","panopticon-coat","truth-robe","pad8","pad9","pad10"];
   const persistOrig=null;
@@ -36,8 +37,8 @@ const res=await p.evaluate(({N,HPO,CFG,GUESTS,DECK,ACC})=>{
     const GS={0:{},4:{머리:"fading-ribbon",눈:"recall-lens",손:"sand-heart",발:"blind-spot-pin"},8:{손:"sand-heart",가슴:"cycle-crest",목:"short-rest-charm",눈:"recall-lens",얼굴:"underlined-mark",등:"interval-gear",머리:"fading-ribbon",발:"blind-spot-pin"}}[lv]||{};
     if(DECK){ s.decks=[{id:"deck-sim",name:"sim",pageIds:DECK.slice()}]; s.activeDeckId="deck-sim"; for(const L of Object.values(s.librarians||{})) if(L&&typeof L==="object") L.deckId=null; }
     if(party>=3) s.pageCounts=Object.assign(s.pageCounts||{},Object.fromEntries(G.data.COMBAT_PAGES.filter(x=>!x.starter&&!x.exclusiveKey&&x.rarity==="R").slice(0,4).map(x=>[x.id,2])));   /* 장서복 10벌이면 책장도 더 가짐 — 사서 셋 덱이 다 6장 이상 */
-    s.unlockedKeyIds=KEYS.slice(0,party===1?1:party===2?5:10); G.libs.sync(s);
-    if(party>=2) G.libs.equipKey(s,"lib2","archivist"); if(party>=3) G.libs.equipKey(s,"lib3","classical-robe");
+    s.unlockedKeyIds=G.data.KEY_PAGES.map(k=>k.id); G.libs.sync(s);   /* 2026-12-09: 사서 셋 다 열고, 장서복은 OUTFITS 로 */
+    ["kyu","lib2","lib3"].forEach((id,i)=>G.libs.equipKey(s,id,OUTFITS[i]||"novice"));
     for(const id of ["kyu","lib2","lib3"]){ const L=G.gifts.libOf(s,id); L.gifts.owned=Object.values(GS); L.gifts.equipped={...GS}; }
     const spr=G.libs.setParty(s,["kyu","lib2","lib3"].slice(0,party)); 
     A.create(gid,{rng}); const m=A.mb; if(m.battle.units.filter(u=>u.side==="ally").length!==party) throw new Error("party "+party+" got "+m.battle.units.filter(u=>u.side==="ally").length); const qn=Object.keys(m.qpool).length;
@@ -87,7 +88,7 @@ const res=await p.evaluate(({N,HPO,CFG,GUESTS,DECK,ACC})=>{
   }
   Object.assign(s,JSON.parse(save0));
   return out;
-},{N,HPO:process.env.HPO?JSON.parse(process.env.HPO):null,CFG:process.env.CFG?JSON.parse(process.env.CFG):null,GUESTS:process.env.GUESTS?process.env.GUESTS.split(","):null,DECK:process.env.DECK?process.env.DECK.split(","):null,ACC:process.env.ACC?process.env.ACC.split(",").map(Number):null});
+},{N,HPO:process.env.HPO?JSON.parse(process.env.HPO):null,CFG:process.env.CFG?JSON.parse(process.env.CFG):null,GUESTS:process.env.GUESTS?process.env.GUESTS.split(","):null,DECK:process.env.DECK?process.env.DECK.split(","):null,ACC:process.env.ACC?process.env.ACC.split(",").map(Number):null,OUTFITS:(process.env.OUTFITS||"truth-robe,protection-coat,bid-coat").split(",")});
 await b.close(); server.close();
 if(process.env.OUT) writeFileSync(process.env.OUT,JSON.stringify(res));
 const hitsRaw=res.map(x=>{ const h=x.hitsRaw; delete x.hitsRaw; return h; });
