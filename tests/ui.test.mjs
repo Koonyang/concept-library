@@ -11,7 +11,8 @@ await new Promise(r=>server.listen(0,"127.0.0.1",r)); const BASE="http://127.0.0
 const b=await launchBrowser(chromium,{args:["--no-sandbox","--use-gl=swiftshader","--enable-webgl","--ignore-gpu-blocklist"]});
 let fails=0; const ok=(c,n,o)=>{if(!c)fails++;console.log(c?"PASS":"FAIL",n,o===undefined?"":JSON.stringify(o).slice(0,700));};
 const p=await (await b.newContext({viewport:{width:844,height:390}})).newPage(); const errs=[]; p.on("pageerror",e=>errs.push(e.message)); p.on("console",m=>{if(m.type()==="error")errs.push(m.text());});
-const go=async(gid="pomodoro",party=0)=>{ await p.goto(BASE+"tests/battle.html?guest="+gid+(party?"&party="+party:"")); await p.waitForFunction(()=>window.__ready,null,{timeout:20000}); };
+let partyUsed=false;   /* ?party=n 는 저장에 남으므로, 사서 1명 검사로 돌아올 땐 저장을 비운다 */
+const go=async(gid="pomodoro",party=0)=>{ if(partyUsed&&!party){ await p.evaluate(()=>localStorage.clear()); partyUsed=false; } if(party) partyUsed=true; await p.goto(BASE+"tests/battle.html?guest="+gid+(party?"&party="+party:"")); await p.waitForFunction(()=>window.__ready,null,{timeout:20000}); };
 /* 한 막: 정답 → 내 주사위마다 카드 → 적 → (개막은 따로) */
 async function answer(correct){
   await p.waitForSelector("#question.on",{timeout:8000});
