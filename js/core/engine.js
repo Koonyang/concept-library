@@ -186,7 +186,8 @@ const GUEST_COMBAT={
       {name:"속임과 압박의 두 얼굴",dice:[{type:"방어",min:3,max:6},{type:"타격",min:2,max:5}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."},
       {name:"닫힌 철문의 파수",dice:[{type:"관통",min:2,max:5},{type:"회피",min:3,max:5}],fx:[{on:"use",give:"bind",n:1}],text:"[사용 시] 다음 막 속박 1."}],
     big:{name:"업무방해죄의 대심판",dice:[{type:"타격",min:7,max:11},{type:"참격",min:3,max:6}],fx:[{on:"hit",give:"bleed",n:2}],text:"[적중] 출혈 2."}},
-  "property-theft":{names:["몰래 쥔 손","빼돌린 짐","남의 지배"],bigName:"불법영득의 의사",atk:"관통",alt:"참격"}
+  "property-theft":{names:["몰래 쥔 손","빼돌린 짐","남의 지배"],bigName:"불법영득의 의사",atk:"관통",alt:"참격"},
+  "theft-intent":{names:["더듬는 손끝","돌려주지 않는 손","캐낸 입목"],bigName:"야간의 착수",atk:"관통",alt:"타격"}
 };
 const GUEST_SCALE=[0,1,1.2,1.45];
 function guestCombat(g){
@@ -352,6 +353,11 @@ const KEY_QUESTIONS={
     {id:"property-theft-k0",type:"mc",hard:true,prompt:"남의 현금카드를 빼앗아 현금을 인출했을 때, 인출한 현금에 대한 절도죄가 따로 성립하는지로 옳은 것은?",
       options:["강취면 따로 성립, 갈취면 따로 성립하지 않음","강취·갈취 모두 따로 성립","강취·갈취 모두 따로 성립하지 않음","갈취면 따로 성립, 강취면 따로 성립하지 않음"],correctIndex:0},
     {id:"property-theft-k1",type:"short",hard:true,prompt:"불법영득의사 없이 남의 물건을 잠깐 쓰고 돌려놓는 것으로, 신용카드·현금카드·도장은 여기에 해당해 절도가 아니지만 예금통장은 해당하지 않는다. 이것을 무엇이라 하나?",answer:"사용절도",accept:["사용 절도"]}
+  ],
+  "theft-intent":[
+    {id:"theft-intent-k0",type:"mc",hard:true,prompt:"낮에 남의 집 문을 부수고 들어가 훔칠 물건을 찾던 중 붙잡혔다. 절도의 실행의 착수 시기는?",
+      options:["문을 부수기 시작한 때","문을 다 부수고 집에 들어간 때","집 안에서 물색을 시작한 때","물건을 들어 올린 때"],correctIndex:2},
+    {id:"theft-intent-k1",type:"short",hard:true,prompt:"살해 증거를 없애려고 피해자의 물건을 가져간 경우 절도죄가 되지 않는 것은 (    )가 없기 때문이다.",answer:"불법영득의사",accept:["불법영득의 의사","불법 영득 의사","영득의사"]}
   ]
 };
 function keyQsOf(g){

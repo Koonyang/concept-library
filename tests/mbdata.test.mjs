@@ -344,7 +344,13 @@ const gm=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi, out={};
     const ev=A.resolveOnly(), rs=ev.filter(v=>v.by&&v.by.unit===e.id).flatMap(v=>v.steps.map(s=>s.gRange)).filter(Boolean); out.para={n:rs.length,flat:rs.every(r=>r[0]===r[1])}; }
   /* ⑦ 보호: 맞을 때마다 체력 피해 −(엔진 hitUnit) */
   { const E=G.engine, u1=E.mkUnit(100,50), u2=E.mkUnit(100,50); const a=E.hitUnit(u1,"참격",6,{}), b=E.hitUnit(u2,"참격",6,{flat:-2}); out.prot={a:a.hp,b:b.hp}; }
+  /* ⑧ 밤 막(절도죄 착수·기수 손님): 짝수 막이 밤, 밤에 틀리면 적 주사위 +1 */
+  { const {B}=prep(["turn-page"],"theft-intent"); const e=B.units.find(u=>u.side==="enemy"&&u.dice.length&&u.dice[0].card);
+    const d1=Game.battle.cardInfo(e.dice[0].card).dice[0]; out.night={n1:!!B.night,day:[d1.min,d1.rightMin]};
+    A.resolveOnly(); A.nextScene(); out.night.n2=!!B.night; A.answer(false);
+    const e2=B.units.find(u=>u.side==="enemy"&&u.dice.length&&u.dice[0].card); const d2=Game.battle.cardInfo(e2.dice[0].card).dice[0]; out.night.wrong=[d2.min,d2.wrongMin,d2.max,d2.wrongMax]; }
   A.begin("beccaria"); return out; });
+ok(!gm.night.n1&&gm.night.n2&&gm.night.day[0]===gm.night.day[1]&&gm.night.wrong[0]===gm.night.wrong[1]+1&&gm.night.wrong[2]===gm.night.wrong[3]+1,"기믹 밤 막: 2막이 밤, 밤에 틀리면 적 주사위 +1",gm.night);
 ok(gm.bleed.st0.some(s=>s.id==="bleed"&&s.stacks===6&&!s.pending)&&gm.bleed.events>=1&&gm.bleed.lost>=6,"기믹 출혈: 바로 켜지고, 공격 주사위를 굴리면 그만큼 체력을 잃고 줄어듦",gm.bleed);
 ok(gm.pend.s0.join()==="haste?4"&&gm.pend.s1.join()==="haste4"&&gm.pend.sp1.every(v=>v>=5)&&gm.pend.s2===0,"기믹 다음 막 상태: 대기 → 다음 막 켜짐(신속 +4) → 그다음 막 사라짐",gm.pend);
 ok(gm.power.range&&[gm.power.base,gm.power.baseK].some(b=>gm.power.range[0]===b[0]+4&&gm.power.range[1]===b[1]+4),"기믹 조건부 위력: 특정된 한 사람 — 적이 하나면 +4",gm.power);

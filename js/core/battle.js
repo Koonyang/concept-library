@@ -145,9 +145,9 @@ function enemyStats(guest,e,idx,ctx){
          7) 그래도 없으면 공격 ≥ 0.75 → basic, 아니면 knowledge */
 const ENEMY_BODY={};
 for(const [b,ks] of Object.entries({
-  human:["beccaria-author","beccaria-no-revenge","tc-scale-knight","bentham-preacher","bentham-warden","legality-gatekeeper","legality-whim-judge","deterrence-brakeman","limits-article-ten","meta-scribe","defamation-advocate","defamation-accuser","insult-curser","insult-megaphone","business-value-force","business-value-shop","credit-bid-colluder","business-means-impostor","residence-intrusion-guest","property-theft-hand","business-dispute-banner","business-dispute-stoppage","business-boss-crown","business-boss-twin"],
+  human:["beccaria-author","beccaria-no-revenge","tc-scale-knight","bentham-preacher","bentham-warden","legality-gatekeeper","legality-whim-judge","deterrence-brakeman","limits-article-ten","meta-scribe","defamation-advocate","defamation-accuser","insult-curser","insult-megaphone","business-value-force","business-value-shop","credit-bid-colluder","business-means-impostor","residence-intrusion-guest","property-theft-hand","theft-intent-night","business-dispute-banner","business-dispute-stoppage","business-boss-crown","business-boss-twin"],
   machine:["tc-fine-collector","bentham-accountant","deterrence-tracker","limits-dim-lobe","pomodoro-clockwork","pomodoro-intruder","recall-echo","spaced-sentinel","meta-mirror","credit-bid-server","business-means-caller","residence-intrusion-knob","business-dispute-gate","business-boss-gate"],
-  puppet:["beccaria-rack-ghost","tc-harshness","deterrence-same-price","limits-shadow","recall-reread","spaced-cram-night","defamation-rumormonger","insult-crowd","business-value-broker","credit-bid-rumor","business-means-checkpoint","residence-intrusion-lodger","property-theft-courier","property-theft-kin"]})) for(const k of ks) ENEMY_BODY[k]=b;
+  puppet:["beccaria-rack-ghost","tc-harshness","deterrence-same-price","limits-shadow","recall-reread","spaced-cram-night","defamation-rumormonger","insult-crowd","business-value-broker","credit-bid-rumor","business-means-checkpoint","residence-intrusion-lodger","property-theft-courier","property-theft-kin","theft-intent-keeper","theft-intent-nominee"]})) for(const k of ks) ENEMY_BODY[k]=b;
 const MB_ARCH_FORM={fixer:"basic",knight:"basic",beast:"basic",scholar:"knowledge",mage:"knowledge",puppet:"ritual"};
 const MB_BODIES=["human","machine","puppet"], MB_FLOOR_BODY={crime:"human","criminal-law":"human",cognition:"machine",memory:"puppet"};
 function mbHash(str){ let h=0; for(const ch of String(str)) h=(h*31+ch.charCodeAt(0))>>>0; return h; }
@@ -241,6 +241,7 @@ function mbPaceHold(u){ if(!MB.PACE.hold||!u||u.side!=="enemy"||!u.leader) retur
   if(X.cu.hp<=0&&mb.battle.scene<mb.pace.minScene){ X.cu.hp=1; mb.pace.held++; mb.log.push(`${u.name}이(가) 아직 버틴다.`); } }
 function mbStartScene(){
   const B=mb.battle; B.scene++; mb.events=[];
+  { const g=mb.guest&&mb.guest.gimmick&&mb.guest.gimmick.night; B.night=!!g&&B.scene%(g.every||2)===0; }
 
   for(const u of B.units) u.expr="idle";
   for(const u of B.units){
@@ -378,6 +379,7 @@ function mbAnswer(correct){
   mb.log.push(correct?`${B.scene}막 문제 정답 — 이번 막 내 주사위가 커지고 손님 주사위가 작아진다`:`${B.scene}막 문제 오답 — 해설 · ${guest.explanation}`);
   B.phase="assign";
   mbConfuse(correct);
+  if(!correct&&mbNightAdd({side:"enemy"})) mb.log.push(`${B.scene}막은 밤 — 손님 주사위가 커진다.`);
   mbEmit("onAnswer",{correct,id:B.question.id,isKey:!!(mb.cur&&mb.cur.isKey),fromUnit:B.question.fromUnit});
   persist();
   return true;
@@ -391,6 +393,13 @@ function mbConfuse(correct){
   const other=B.units.find(u=>u.side==="enemy"&&u.hp>0&&u.key!==from.key&&g.pair.includes(u.key)); if(!other) return;
   const cu=mb.x[other.id].cu, b=cu.hp; cu.hp=Math.min(other.maxHp,cu.hp+Math.max(1,Math.round(other.maxHp*(g.heal||0.15)))); mbSync(other);
   if(cu.hp>b){ B.question.heal={unit:other.id,hp:cu.hp-b}; mb.log.push(`${other.name}이(가) 헷갈림을 틈타 체력 ${cu.hp-b}을 되찾았다.`); }
+}
+/* 밤 막(docs/gimmicks.md 4-J, 2026-12-09 절도죄 착수·기수): guest.gimmick.night={every:2, add:1}.
+   every 번째 막마다 밤(battle.night=true, 상태판 "N막 · 밤"). 밤인 막에 그 막 문제를 틀리면 적 주사위 최솟값·최댓값 +add(야간엔 착수가 앞당겨짐) */
+function mbNightAdd(u){
+  const g=mb&&mb.guest&&mb.guest.gimmick&&mb.guest.gimmick.night, B=mb&&mb.battle;
+  if(!g||!B||!B.night||!u||u.side!=="enemy"||!B.question.answered||B.question.correct) return 0;
+  return g.add||1;
 }
 /* 적 주사위 대상 다시 잇기: 원래 노린 대상으로 되돌린 뒤, 배치한 순서대로 "내 주사위가 더 빠르면 그 적 주사위를 나에게 끌어온다" */
 function mbRelink(){
@@ -515,7 +524,8 @@ function mbCardInfo(cid,uid,die){
     return {id:P.id,name:P.name,cost:P.cost||0,emotionReq:pageEmotionReq(P),usable:us.usable,reason:us.reason,dice,text:P.text||"",side:"ally",emotion:pageEmotionReq(P),unit:u?u.id:null,counter:!!P.counter,gimmick:!!(P.fx||P.power||P.counter)};
   }
   if(!mb) return null;
-  const edice=ds=>(ds||[]).map(d=>{ const r=guestDieRange(d,true,qs.isKey), w=guestDieRange(d,false,qs.isKey), cur=qs.answered?(qs.correct?r:w):[d.min,d.max];
+  const na=mbNightAdd({side:"enemy"});
+  const edice=ds=>(ds||[]).map(d=>{ const r=guestDieRange(d,true,qs.isKey), w=guestDieRange(d,false,qs.isKey), c0=qs.answered?(qs.correct?r:w):[d.min,d.max], cur=[c0[0]+na,c0[1]+na];
     return {type:MB_TYPE_EN[d.type]||d.type,min:cur[0],max:cur[1],baseMin:d.min,baseMax:d.max,rightMin:r[0],rightMax:r[1],wrongMin:w[0],wrongMax:w[1],ko:d.type}; });
   const C=mb.cards[cid];
   if(C) return {id:cid,name:C.name,cost:0,emotionReq:0,usable:null,reason:null,dice:edice(C.dice),text:C.text||(C.big?"이 손님의 큰 일격":""),side:"enemy",big:!!C.big,unit:cid.split("@")[0]};
@@ -574,6 +584,7 @@ function mbResolveNext(R){
     /* 굴림 범위 + 기믹: 힘·허약(공격 주사위), 조건부 위력(power), 마비(이번 막 남은 수만큼 최솟값) */
     const wrap=(u,page,foe,base)=>d=>{ let [lo,hi]=base(d); const X=mb.x[u.id];
       if(u.side==="ally"){ const cb=mbComboBonus(); lo+=cb; hi+=cb; }   /* 연속 정답 콤보 */
+      { const na=mbNightAdd(u); if(na){ lo+=na; hi+=na; } }   /* 밤 막 오답 */
       if(isAttack(d.type)){ const k=mbSt(u,"str")-mbSt(u,"feeble"); if(k){ lo=Math.max(1,lo+k); hi=Math.max(lo,hi+k); } }
       if(page&&page.power&&mbPowerOn(page.power,u,foe)){ lo+=page.power.add||0; hi+=page.power.add||0; }
       if((X.paraLeft||0)>0){ X.paraLeft--; hi=lo; }
