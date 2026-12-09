@@ -13,7 +13,7 @@ let fails=0; const ok=(c,n,o)=>{if(!c)fails++;console.log(c?"PASS":"FAIL",n,o===
 const p=await (await b.newContext({viewport:{width:844,height:390}})).newPage(); const errs=[]; p.on("pageerror",e=>errs.push(e.message)); p.on("console",m=>{if(m.type()==="error")errs.push(m.text());});
 import { statSync, readdirSync } from "fs";
 const DIR=join(ROOT,"assets/models/characters"), CHARS=["Knight","Barbarian","Mage","Rogue","Rogue_Hooded"];
-const ANIMS=["Idle","Running_A","1H_Melee_Attack_Slice_Diagonal","1H_Melee_Attack_Stab","2H_Melee_Attack_Chop","Spellcast_Shoot","Block","Block_Hit","Dodge_Backward","1H_Melee_Attack_Slice_Horizontal","1H_Melee_Attack_Chop","Blocking","Dodge_Left","Dodge_Right","Hit_A","Hit_B","Death_A","Cheer"];
+const ANIMS=["Idle","Running_A","1H_Melee_Attack_Slice_Diagonal","1H_Melee_Attack_Stab","2H_Melee_Attack_Chop","Spellcast_Shoot","Block","Block_Hit","Dodge_Backward","1H_Melee_Attack_Slice_Horizontal","1H_Melee_Attack_Chop","Blocking","Dodge_Left","Dodge_Right","Hit_A","Hit_B","Death_A","Cheer","Sit_Chair_Down","Sit_Chair_Idle","Sit_Chair_StandUp","Sit_Floor_Down","Sit_Floor_Idle","Sit_Floor_StandUp","Walking_A","Interact","PickUp","Use_Item","Spellcast_Long"];   /* 뒤 11개 = 중앙 홀 일상(2026-12-10) */
 const files=[...CHARS.map(c=>c+".glb"),"anims.glb"].map(f=>join(DIR,f));
 const exist=files.map(f=>existsSync(f));
 ok(exist.every(Boolean),"파일 6개 있음",exist);
