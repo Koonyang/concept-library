@@ -103,8 +103,8 @@ export function build(g, K) {
       const t = now / 1000, h = heat;
       cones.forEach(c => { const ph = c.userData.ph, w = 1 + Math.sin(t * 5.3 + ph) * 0.08 + Math.sin(t * 13 + ph * 2) * 0.04;
         c.scale.set(w * (1 + h * 0.3), (1 + Math.sin(t * 3.4 + ph * 1.7) * 0.16 + Math.sin(t * 8.1 + ph) * 0.06) * (1 + h * 0.7), w * (1 + h * 0.3));
-        c.rotation.z = Math.sin(t * 1.9 + ph) * 0.06; c.rotation.x = Math.sin(t * 2.3 + ph * 0.7) * 0.06; c.material.opacity = c.userData.op * (1 - h * 0.25); });
-      glowM.opacity = 0.38 + Math.sin(t * 2.2) * 0.05 + h * 0.2; glow.scale.setScalar(4.2 * (1 + h * 0.5)); warmM.opacity = 0.3 + Math.sin(t * 3.1) * 0.04 + h * 0.3; warm.scale.setScalar(2.6 * (1 + h * 0.6));
+        c.rotation.z = Math.sin(t * 1.9 + ph) * 0.06; c.rotation.x = Math.sin(t * 2.3 + ph * 0.7) * 0.06; c.material.opacity = c.userData.op * (1 - h * 0.45); });
+      glowM.opacity = 0.38 + Math.sin(t * 2.2) * 0.05 + h * 0.1; glow.scale.setScalar(4.2 * (1 + h * 0.5)); warmM.opacity = 0.3 + Math.sin(t * 3.1) * 0.04 + h * 0.3; warm.scale.setScalar(2.6 * (1 + h * 0.6));
       seeds.forEach((s, i) => { const k = (t * s.sp * (1 + h * 2) + s.ph) % 1, a = s.a + k * 2;
         ep[i * 3] = Math.cos(a) * s.r * (1 + k); ep[i * 3 + 1] = k * (3.2 + h * 1.5); ep[i * 3 + 2] = Math.sin(a) * s.r * (1 + k); });
       eg.attributes.position.needsUpdate = true; em.opacity = 0.85;

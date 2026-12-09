@@ -734,7 +734,7 @@ export async function createStage(canvas) {
     if (furnace) return burnFurnace(o);
     const tok = burnTok = { abort: false, fast: !!o.fast, waits: new Set() };
     const B = burnBookFx(fx, burnPoint(), o.cover || null, new THREE.Color(debug.spark || 0xffb46a).getHex(), o.n || 1);
-    debug.burn = B.info; debug.burns = (debug.burns || 0) + 1;
+    B.info.mode = "air"; debug.burn = B.info; debug.burns = (debug.burns || 0) + 1;
     try { await tween(tok, tok.fast ? BURN_FAST_MS : BURN_MS, k => B.set(k)); }
     finally { B.end(); if (burnTok === tok) burnTok = null; B.info.papers = 0; }
     cheer();
