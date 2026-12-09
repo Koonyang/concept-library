@@ -15,6 +15,16 @@ export const ARCH_MODEL = { knight:"Knight", fixer:"Rogue", scholar:"Mage", mage
 /* 따르는 적은 몸(body: human/machine/puppet, 코어 enemyBody)으로 모델을 골라 우두머리와 다르게 보이게 */
 export const BODY_MODEL = { human:"Rogue", machine:"Knight", automaton:"Knight", puppet:"Rogue_Hooded" };
 export const LIB_PALETTE = { kyu:"teal", lib2:"steel", lib3:"bone" };
+/* 4번째 사서부터(2026-12-10 큐 양: 장서복 15개마다 한 명): 새 머리 모델 없이 있는 머리 모양 3종 × 머리색 × 옷 색 조합으로 서로 다르게.
+   libN → 머리 모양 HAIR_SHAPES[(N-4)%3], 머리색 HAIR_TINTS[(N-4)%len], 옷 색 EXTRA_PALETTES[(N-4)%len] */
+const HAIR_SHAPES = ["kyu", "lib2", "lib3"];
+const HAIR_TINTS = ["#6b3a2a", "#d9b46a", "#3a3248", "#a8473a", "#5a6a4a", "#c9c2d6", "#2a4a6a", "#8a5a8a"];
+const EXTRA_PALETTES = ["violet", "rust", "verdant", "amber", "crimson", "violet", "rust", "verdant"];
+export function libStyle(id) {
+  if (LIB_PALETTE[id]) return { palette: LIB_PALETTE[id], hair: "Hair_" + id, hairColor: null };
+  const n = Math.max(0, (parseInt(String(id).replace(/^lib/, ""), 10) || 4) - 4);
+  return { palette: EXTRA_PALETTES[n % EXTRA_PALETTES.length], hair: "Hair_" + HAIR_SHAPES[n % 3], hairColor: HAIR_TINTS[n % HAIR_TINTS.length] };
+}
 /* 손님 모델마다 보일 손 무기(나머지 무기 메시는 숨김) */
 export const WEAPONS = {
   Knight: ["1H_Sword"], Mage: ["1H_Wand"], Barbarian: ["2H_Axe"], Rogue: ["Knife"], Rogue_Hooded: ["Knife"],
@@ -47,8 +57,9 @@ export function lookOf(unit, guest, keyPage) {
     const kp = keyPage === undefined ? keyPageOf(id) : keyPage, L = (kp && kp.look && typeof kp.look === "object") ? kp.look : {};
     const show = [].concat(L.show || []), hand = HAND_ATTACK[L.hand] ? L.hand : "book";
     if (L.top && !TOP_OUTFIT[L.top]) console.warn("[stage] 모르는 상의:", L.top);
-    const look = { chibi: true, libId: id, librarian: true, palette: PALETTES[LIB_PALETTE[id]] || PALETTES.teal, accessory: null, scale: 1.0,
-      hair: "Hair_" + id, outfit: TOP_OUTFIT[L.top] || "Basic", hat: show.map(n => HAT_OF[n]).find(Boolean) || null, cape: show.some(n => /_Cape$/.test(n)),
+    const st = libStyle(id);
+    const look = { chibi: true, libId: id, librarian: true, palette: PALETTES[st.palette] || PALETTES.teal, accessory: null, scale: 1.0,
+      hair: st.hair, hairColor: st.hairColor, outfit: TOP_OUTFIT[L.top] || "Basic", hat: show.map(n => HAT_OF[n]).find(Boolean) || null, cape: show.some(n => /_Cape$/.test(n)),
       cloth: L.cloth || null, cloth2: L.body || null, hand, magic: HAND_ATTACK[hand] === "magic",
       props: [].concat(L.props || []).filter(q => q && q.name) };
     if (kp && kp.rarity === "L") look.aura = "gold";   /* 전설 장서복: 금빛 오라(stage.js attachAura) */

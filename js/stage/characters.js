@@ -218,7 +218,10 @@ function chibiFigure(look) {
   const want = new Set(["Chibi", look.hair, "Outfit_" + look.outfit]); if (look.hat) want.add("Hat_" + look.hat); if (look.cape) want.add("Cape");
   const cloth = look.cloth ? new THREE.Color(look.cloth) : richer(look.palette.accent);
   const cloth2 = look.cloth2 ? new THREE.Color(look.cloth2) : cloth.clone().multiplyScalar(0.55);
-  const colorOf = m => { const r = (m.name || "").replace(/\.\d+$/, ""); return r === "cloth" ? cloth : r === "cloth2" ? cloth2 : ROLE[r] != null ? new THREE.Color(ROLE[r]) : m.color; };
+  /* 머리색 바꾸기(4번째 사서부터, looks.js libStyle): 머리 재질 hair_<모양>(_under 는 조금 밝게), 하이라이트 hair_hl 은 그대로 */
+  const hairC = look.hairColor ? new THREE.Color(look.hairColor) : null;
+  const hairOf = r => !hairC || !/^hair_/.test(r) || r === "hair_hl" ? null : /_under$/.test(r) ? hairC.clone().lerp(new THREE.Color(0xffffff), 0.22) : hairC;
+  const colorOf = m => { const r = (m.name || "").replace(/\.\d+$/, ""); return hairOf(r) || (r === "cloth" ? cloth : r === "cloth2" ? cloth2 : ROLE[r] != null ? new THREE.Color(ROLE[r]) : m.color); };
   const rig = obj.getObjectByName("Rig") || obj;
   for (const top of rig.children) if (!top.isBone && /^(Chibi|Hair_|Outfit_|Hat_|Cape)/.test(top.name)) top.visible = want.has(top.name);
   const skinned = [];

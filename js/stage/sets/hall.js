@@ -5,6 +5,7 @@
 import * as THREE from "three";
 
 const FX = 0, FZ = -5.8;          /* 화로 자리 */
+const CHAIR_Y = 0.0;              /* 의자에 앉은 꼬마 높이 보정(Sit_Chair 클립 기준) */
 export const T = {
   bg: 0x0b0918, fog: [0x120e26, 12, 27],
   floor: 0x2c2840, floorEdge: 0x1c182e, shelf: 0x261f36, column: 0x5a5078,
@@ -95,9 +96,25 @@ export function build(g, K) {
    .kk("F:book_set", -5.4, -5.4, { h: 0.35, y: 0.45, ry: 0.4 }).kk("F:armchair_pillows", 6.3, -3.8, { h: 1.0, ry: -0.8 })
    .kk("F:cabinet_small_decorated", 6.2, -6.4, { h: 1.1, ry: -0.5 }).kk("F:lamp_table", 6.2, -6.4, { h: 0.55, y: 1.1, ry: -0.5 });
 
+  /* 바닥에 쌓인 책(바닥에 앉아 읽는 자리 옆) */
+  [[-3.5, -0.5, 0.3], [-3.45, -0.48, 0.1], [-3.55, -0.52, -0.2]].forEach(([x, z, r], i) => P.box(cols[(i + 2) % cols.length], x, 0.05 + i * 0.09, z, 0.42, 0.08, 0.55, [0, r, 0]));
+
+  /* 일상 자리(js/stage/life.js): 사서들이 여기서 지내고 오간다. ry = 바라보는 방향 */
+  const look = (x, z, tx, tz) => Math.atan2(tx - x, tz - z), fw = (x, z, ry, d) => [x + Math.sin(ry) * d, z + Math.cos(ry) * d];
+  const spot = (id, kind, x, z, ry, y = 0) => ({ id, kind, x, z, ry, y });
+  const [clx, clz] = fw(-6.4, -3.6, 0.8, 0.14), [crx, crz] = fw(6.3, -3.8, -0.8, 0.14);
+  const spots = [
+    spot("chairL", "chair", clx, clz, 0.8, CHAIR_Y), spot("chairR", "chair", crx, crz, -0.8, CHAIR_Y),
+    spot("shelfL", "shelf", -3.4, -8.15, Math.PI), spot("shelfR", "shelf", 3.4, -8.15, Math.PI),
+    spot("warmL", "warm", -1.8, -3.6, look(-1.8, -3.6, FX, FZ)), spot("warmR", "warm", 1.8, -3.6, look(1.8, -3.6, FX, FZ)),
+    spot("floor", "floor", -2.8, -0.9, 0.5),
+    spot("talkA", "talk", 2.3, -1.1, look(2.3, -1.1, 3.4, -1.8)), spot("talkB", "talk", 3.4, -1.8, look(3.4, -1.8, 2.3, -1.1)),
+    spot("desk", "desk", -4.95, -4.85, look(-4.95, -4.85, -5.4, -5.4)), spot("cabinet", "desk", 5.65, -5.75, look(5.65, -5.75, 6.2, -6.4)),
+  ];
   let heat = 0;
   return {
     propSlots: [[-3.2, -6.4], [3.2, -6.4], [-6.4, -1.8], [6.4, -1.8], [-6.0, 0.8], [6.0, 0.8]],
+    spots, avoid: { x: FX, z: FZ, r: 2.3 },
     furnace: { mouth: [FX, 1.6, FZ], surge(v) { heat = Math.max(0, Math.min(1, v)); }, get heat() { return heat; } },
     update(now) {
       const t = now / 1000, h = heat;

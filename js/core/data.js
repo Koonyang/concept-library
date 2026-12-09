@@ -929,12 +929,15 @@ function mkLibrarian(id,name){ return {id,name,keyPage:null,deckId:null,gifts:{o
 /* ---- 사서 여러 명 (다대다 전투 준비) ----
    save.librarians[id].keyPage = 입은 장서복(핵심 책장) id, .deckId = 쓰는 덱 id.
    옛 필드 save.equippedKeyId / save.activeDeckId 는 활성 사서(activeLibrarianId, 기본 kyu)의 별칭으로 계속 동기화된다.
-   해금: 장서복 5개 → 2번째(lib2), 10개 → 3번째(lib3). 저장하지 않고 unlockedKeyIds.length 로 계산.
+   해금: 장서복 5개 → 2번째(lib2), 10개 → 3번째(lib3), 그 뒤로 15개마다 한 명(25·40·55…, 2026-12-10 큐 양). 저장하지 않고 unlockedKeyIds.length 로 계산.
+   접대에 나가는 건 그대로 최대 PARTY_MAX(3)명 — 바꿀 땐 큐 양 지시로만.
    save.party = 접대에 나가는 사서 id 순서 (slot 0..2). */
-const LIB_ORDER=[LIB_DEFAULT_ID,"lib2","lib3"];
-const LIB_UNLOCK_AT=[0,5,10];
+const LIB_MAX=12;   /* 사서 id 를 미리 만들어 두는 수(lib2…lib12). 장서복이 더 늘면 이 수만 올린다 */
+const LIB_ORDER=[LIB_DEFAULT_ID,...Array.from({length:LIB_MAX-1},(_,i)=>"lib"+(i+2))];
+const LIB_UNLOCK_AT=LIB_ORDER.map((_,i)=>i<3?i*5:10+15*(i-2));
 /* 기본 이름. 이름은 사서마다 마음대로 바꾼다(2026-12-03 큐 양) — save.librarians[id].name. 옛 기본 이름 "큐 양"은 새 기본 이름으로 */
-const LIB_NAMES={kyu:"첫 번째 사서",lib2:"두 번째 사서",lib3:"세 번째 사서"};
+const LIB_ORDINALS=["첫","두","세","네","다섯","여섯","일곱","여덟","아홉","열","열한","열두","열세","열네","열다섯"];
+const LIB_NAMES=Object.fromEntries(LIB_ORDER.map((id,i)=>[id,(LIB_ORDINALS[i]||String(i+1))+" 번째 사서"]));
 const LIB_NAME_MAX=12, LIB_OLD_NAMES={kyu:["큐 양"]};
 function libRename(s,id,name){ syncLibs(s); const L=s.librarians&&s.librarians[id]; if(!L) return {ok:false};
   L.name=[...String(name==null?"":name).replace(/\s+/g," ").trim()].slice(0,LIB_NAME_MAX).join("")||LIB_NAMES[id]||id; return {ok:true,name:L.name}; }

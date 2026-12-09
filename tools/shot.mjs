@@ -20,6 +20,7 @@
      lore · lore-seal · lore-book        손님 이야기(--guest): 첫 접대 시작 화면 / 결과 앞 1차 각인 / 손님 정보의 기록(★3, 전부 열림)
      faces                               다섯 모델 얼굴 가까이(정면·비스듬히·옆), 실제 게임과 같은 입 메우기 적용
      set:<kind> · sets                   무대 세트 하나(전투 3:3, UI 숨김) / 세트 8종 전부. kind: court archive clock observatory crypt greenhouse workshop scriptorium
+     life[:초]                           첫 화면 중앙 홀 일상(장서복 전부 해금 → 사서 4명), 초(기본 2) 뒤
      burnk:<k>                           화로 정화 컷신을 20초로 늘려 진행도 k(0~1)에서 찍음
      burn[:ms]                           도서관 책 탭에서 1권 소각 → ms(기본 1500) 뒤 중앙 홀 화로 정화 컷신 한 순간
      deploy                              = home floors library moon battle assign resolve (배포 전 확인용)
@@ -33,6 +34,7 @@ import { extname, join, normalize } from "path";
 import { LIB_ROOT, launchBrowser } from "../tests/lib/browser.mjs";
 
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf("--" + k); return i >= 0 ? args.splice(i, 2)[1] : d; };
+const LIBS_N = opt("libs", "0");
 const SCALE = +opt("scale", "1"), YAW = +opt("yaw", "0"), SIZE = opt("size", "land"), GUEST = opt("guest", "beccaria"), FLOOR = opt("floor", "crime"), OUT = join(LIB_ROOT, opt("out", "shots/shot"));
 let scenes = args.filter(a => !a.startsWith("--")); if (!scenes.length) scenes = ["deploy"];
 const SET_KINDS = ["court", "archive", "clock", "observatory", "crypt", "greenhouse", "workshop", "scriptorium"];
@@ -116,6 +118,11 @@ async function run(scene, w, h) {
       await p.evaluate(party3); await p.evaluate(async () => { window.__battle.unmount(); Game.battle.leave(); window.__battle = await window.__mount(); });
       await p.evaluate(k => { window.__stage.setFloor({ kind: k, accent: "#d9a35a", props: ["scales", "candles"] }); document.getElementById("ui").style.visibility = "hidden"; }, scene.slice(4));
       await p.evaluate(() => window.__stage.debug.kkReady); await p.waitForTimeout(1500);
+    } else if (scene.startsWith("life")) {   /* life[:초] 첫 화면 중앙 홀 일상: 장서복 전부 해금(사서 4명) 뒤 초(기본 2) 지나서 */
+      await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
+      await p.evaluate(() => { const G = __studyGame, s = G.save; s.unlockedKeyIds = G.data.KEY_PAGES.map(k => k.id); G.libs.sync(s); Game.persist(); window.__app.nav.home(); });
+      if (+LIBS_N > 0) { await p.waitForTimeout(1500); await p.evaluate(n => window.__app.stage.showLife(window.__studyGame.libs.ORDER.slice(0, n)), +LIBS_N); }
+      await p.waitForTimeout(1000 * +(scene.split(":")[1] || 2));
     } else if (scene.startsWith("burnk:")) {   /* burnk:<0~1> 화로 정화 컷신을 20초로 늘려 그 진행도(k)에서 찍음 */
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
       await p.evaluate(() => { const G = __studyGame; G.acq.addBooks(G.save, "pomodoro", 2); Game.persist(); window.__app.nav.library("books", "pomodoro"); });

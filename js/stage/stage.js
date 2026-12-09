@@ -19,6 +19,7 @@ import { buildProp } from "./props.js";
 import { loadCharacters, loadMonsters, makeFigure } from "./characters.js";
 import { lookOf, MAGIC_MODELS } from "./looks.js";
 import { SPECIAL_MOVES, libMove, LIB_CLIP } from "./moves.js";
+import { createLife } from "./life.js";
 import { CUSTOM_FX, registerFx, TIERS, tierRank, burst, flash, ring, fragments, dropBook, burnBook as burnBookFx, furnaceBurn, bonkBook, BONK_HIT_AT, typeFx, preloadCover, legendFx, LEGEND_GOLD, mergeBooks as mergeBooksFx, MERGE_MS } from "./fx.js";
 export { registerFx };
 
@@ -60,7 +61,7 @@ const ATTACK_ANIM = { 참격: "1H_Melee_Attack_Slice_Diagonal", 관통: "1H_Mele
 
 function nullStage() {
   const done = () => Promise.resolve();
-  return { ok: false, setFloor() {}, resize() {}, setUnits: done, sceneEnd: done, showLibrarian: done, cheer: done, play: done, burnBook: done, mergeBooks: done, wrongBonk: done, finishNow() {}, syncUnits() {}, setStaggered() {}, setCharging() {}, chargingIds: () => [], unitPoint: () => null, setArrows() {}, flashUnit: () => false, figure: () => null, timeScale: () => 1,
+  return { ok: false, setFloor() {}, resize() {}, setUnits: done, sceneEnd: done, showLibrarian: done, showLife: done, cheer: done, play: done, burnBook: done, mergeBooks: done, wrongBonk: done, finishNow() {}, syncUnits() {}, setStaggered() {}, setCharging() {}, chargingIds: () => [], unitPoint: () => null, setArrows() {}, flashUnit: () => false, figure: () => null, timeScale: () => 1,
     ring: () => null, onFrame() {}, dispose() {}, debug: { mood: null, props: [], frames: 0 } };
 }
 
@@ -122,7 +123,7 @@ export async function createStage(canvas) {
   key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.03;
   Object.assign(key.shadow.camera, { left: -11, right: 11, top: 9, bottom: -9, near: 1, far: 30 }); key.shadow.camera.updateProjectionMatrix(); scene.add(key.target);
   const rim = new THREE.DirectionalLight(0xffffff, 0); rim.position.set(4, 3, -5); scene.add(rim);
-  let world = null, flicker = [], dust = null, setUpdate = null, furnace = null;   /* furnace: 세트가 돌려준 화로 {mouth, surge, heat}(중앙 홀만) */
+  let world = null, flicker = [], dust = null, setUpdate = null, furnace = null, lifeSpots = null, lifeAvoid = null, life = null;   /* lifeSpots: 일상 자리(중앙 홀), life: 돌고 있는 일상(life.js) */   /* furnace: 세트가 돌려준 화로 {mouth, surge, heat}(중앙 홀만) */
   const tickers = new Set();          /* (dt, now) => void — 캐릭터·연출이 매 프레임 쓰는 것 */
   const debug = { special: { n: 0, flash: 0, live: false, ry0: 0 }, kind: null, mood: null, setUpdates: 0, props: [], frames: 0, lastTier: null, bookDrops: 0, lastPlayMs: 0, pixelRatio, slow: { n: 0, minScale: 1 } };
   /* 연출용 빛 묶음: 늘 장면에 있고 꺼져 있다가 fx.light 로 빌려 쓴다 */
@@ -160,6 +161,7 @@ export async function createStage(canvas) {
     const K = makeKit(T, accent, { env: makeEnv(renderer, T) }), built = SET.build(set, K) || {}; finishSet(K, set); debug.kkReady = K.kkReady; debug.kk = K.kkList.length;
     setUpdate = typeof built.update === "function" ? built.update : null;
     furnace = built.furnace || null; debug.furnace = furnace ? furnace.mouth.slice() : null;
+    lifeSpots = Array.isArray(built.spots) && built.spots.length ? built.spots : null; lifeAvoid = built.avoid || null;
     T.lights.forEach(([x, y, z, c, inten, dist], i) => { const L = setLights[i]; L.position.set(x, y, z); L.color.set(c); L.distance = dist; L.intensity = inten;
       flicker.push({ L, base: inten, i, still: !T.flicker }); });
     /* 소품 */
@@ -342,6 +344,7 @@ export async function createStage(canvas) {
   let unitsRoot = null, unitsSeq = 0;
   /* 있던 유닛을 다 치우고(자원 정리) 빈 묶음을 새로 만든다 */
   function resetUnits() {
+    if (life) { life.dispose(); life = null; debug.life = null; }
     if (unitsRoot) { scene.remove(unitsRoot); for (const f of figures.values()) disposeFigure(f); }
     figures.clear(); unitsRoot = new THREE.Group(); unitsRoot.name = "units"; scene.add(unitsRoot);
   }
@@ -381,7 +384,7 @@ export async function createStage(canvas) {
      목록 패널을 피한다: 가로(aspect ≥ 1)는 패널이 오른쪽 64% → 화면 왼쪽 1/3 가운데쯤, 세로는 패널이 아래 54% → 가운데 위쪽 */
   const LIB_POSE = { wideX: -2.6, tallX: 0, z: 0.4, ry: 0.35 };
   function placeLibrarian() {
-    if (!debug.librarian) return; const f = figures.get("lib:" + debug.librarian); if (!f) return;
+    if (!debug.librarian || life) return; const f = figures.get("lib:" + debug.librarian); if (!f) return;
     const w = canvas.clientWidth || canvas.width, h = canvas.clientHeight || canvas.height, x = w / h >= 1 ? LIB_POSE.wideX : LIB_POSE.tallX;
     f.F.obj.position.set(x, 0, LIB_POSE.z); f.home.copy(f.F.obj.position);
   }
@@ -397,6 +400,24 @@ export async function createStage(canvas) {
     if (look.aura) attachAura(figures.get(u.id));
     placeLibrarian();
   }
+  /* 중앙 홀 일상(2026-12-10): 가진 사서 전원이 홀 자리(세트 spots)에서 지내고 오간다(life.js). 자리가 없는 무대면 첫 사서 한 명만.
+     자리보다 사서가 많으면 자리 수 − 1 명까지(한 자리는 비워 둬야 오갈 수 있음) */
+  async function showLife(ids, o = {}) {   /* o.first: 첫 이동까지 초 범위(테스트용) */
+    ids = (ids || []).filter(Boolean); if (!ids.length) ids = ["kyu"];
+    if (!lifeSpots) return showLibrarian(ids[0]);
+    const my = ++unitsSeq; await loadCharacters(); if (my !== unitsSeq) return;
+    resetUnits(); guestNow = null; debug.librarian = ids[0]; sway = 0.3;
+    const figs = ids.slice(0, lifeSpots.length - 1).map(id => {
+      const u = { id: "lib:" + id, side: "ally", libId: id, hp: 1 }, look = lookOf(u, null), F = makeFigure(look);
+      F.obj.scale.setScalar(look.scale); F.act("Idle"); unitsRoot.add(F.obj); inFront(F.obj);
+      const ringM = sideRing(RING.ally); ringM.visible = false; F.obj.add(ringM); F.look = look;
+      const f = { F, home: F.obj.position.clone(), homeRy: 0, side: "ally", unit: u, look, dead: false, ring: ringM, ringR: RING.ally.r };
+      figures.set(u.id, f); if (look.aura) attachAura(f);
+      return { F, id };
+    });
+    life = createLife({ figs, spots: lifeSpots, avoid: lifeAvoid, ...(o.first ? { first: o.first } : {}) }); debug.life = life.info; debug.lifeN = figs.length;
+  }
+  tickers.add(dt => { if (life) life.update(dt * time.scale); });
   /* 서 있는 사서가 Cheer 한 번 하고 Idle 로. 그새 사서가 치워져도 3초 안에 끝난다 */
   function cheer() {
     const list = [...figures.values()].filter(f => f.side === "ally" && !f.dead);
@@ -827,7 +848,7 @@ export async function createStage(canvas) {
     ok: true, three: THREE, scene, camera: cam, renderer, debug, camShake, tickers,
     setFloor, resize,
     timeScale: () => time.scale,
-    setUnits, showLibrarian, cheer, unitPoint, setArrows, flashUnit, ring: ringInfo, figure: id => (figures.get(id) || {}).F || null, figures,
+    setUnits, showLibrarian, showLife, cheer, unitPoint, setArrows, flashUnit, ring: ringInfo, figure: id => (figures.get(id) || {}).F || null, figures,
     play, finishNow, sceneEnd, burnBook, mergeBooks, wrongBonk, setStaggered, setCharging, chargingIds, syncUnits, fx,
     onFrame(f) { tickers.add(f); return () => tickers.delete(f); },
     dispose() { cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener("visibilitychange", wake); if (world) disposeTree(world); renderer.dispose(); },

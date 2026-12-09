@@ -290,6 +290,28 @@ ok(hb.fastMs<=900*SLOW,"화로 컷신 fast: 0.9초 안",hb);
 ok(hb.skipMs<=300&&hb.focusSkip===0,"화로 컷신 finishNow: 0.3초 안에 끝나고 카메라 바로 제자리",hb);
 ok(hb.b.g<=hb.a.g&&hb.b.t<=hb.a.t&&hb.b.k<=hb.a.k,"화로 컷신 반복해도 지오메트리·텍스처·ticker 안 늘어남",hb);
 ok(hb.floorMode==="air"&&hb.floorFurnace===null,"층 무대에선 예전처럼 허공 소각",hb);
+/* ---------- 중앙 홀 일상(2026-12-10): 사서 전원이 홀 자리에서 지내고 오감 ---------- */
+await goStage();
+const lf=await p.evaluate(async()=>{ const o={}, S=await __stageMod.createStage(document.getElementById("stage"));
+  S.setFloor({kind:"hall",props:[]}); const ids=__studyGame.libs.ORDER.slice(0,8);
+  await S.showLife(ids,{first:[0.1,0.4]}); o.n=S.debug.lifeN; o.figs=S.figures.size;
+  const hairs=new Set(), seen=new Set(); for(const [id,f] of S.figures){ hairs.add(f.look.hair+"|"+f.look.hairColor+"|"+JSON.stringify(f.look.palette)); }
+  o.distinct=hairs.size;
+  const pos0=[...S.figures.values()].map(f=>f.F.obj.position.clone());
+  let peakW=0; for(let i=0;i<60;i++){ await new Promise(r=>setTimeout(r,250)); peakW=Math.max(peakW,S.debug.life.walking); } o.peakW=peakW; o.info=JSON.parse(JSON.stringify(S.debug.life));
+  o.moved=[...S.figures.values()].filter((f,i)=>f.F.obj.position.distanceTo(pos0[i])>0.3).length;
+  o.clips=[...S.figures.values()].map(f=>f.F.current);
+  /* 화로 안으로 들어간 사람 없음 */
+  o.inFire=[...S.figures.values()].filter(f=>Math.hypot(f.F.obj.position.x-0,f.F.obj.position.z+5.8)<1.6).length;
+  const g0=S.renderer.info.memory.geometries; await S.setUnits([],null); o.afterReset={life:S.debug.life,figs:S.figures.size};
+  S.setFloor(Game.data.floorStage("crime")); await S.showLife(ids); o.floorFigs=S.figures.size;
+  return o; });
+ok(lf.n===8&&lf.figs===8,"일상: 사서 8명이 홀에 나옴(자리 11곳 − 1까지)",lf);
+ok(lf.distinct===8,"일상: 4번째부터도 머리 모양·머리색·옷 색 조합이 서로 다름",lf.distinct);
+ok(lf.peakW>=1&&lf.peakW<=2&&lf.moved>=1,"일상: 누군가 일어나 걸어감(한 번에 2명까지)",lf);
+ok(lf.inFire===0,"일상: 화로 안을 지나가지 않음",lf);
+ok(lf.afterReset.life===null&&lf.afterReset.figs===0,"일상: 다른 화면으로 가면 정리됨",lf.afterReset);
+ok(lf.floorFigs===1,"일상: 자리가 없는 무대(층)에선 사서 한 명만",lf);
 /* ---------- 오답 연출(wrongBonk): 사서 머리에 책이 "콩", 움찔, 짧은 화면 흔들림 ---------- */
 await goStage();
 await p.evaluate(setup3v3);

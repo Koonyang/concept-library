@@ -37,9 +37,9 @@ const old=await p.evaluate(()=>{ const s=__studyGame.save; return {k:s.librarian
 ok(old.k==="archivist"&&old.d===old.ad&&old.party.join()==="kyu","migration: pre-librarian save also migrates",old);
 
 // 3) unlock counts (computed from unlockedKeyIds.length)
-const cnt=await p.evaluate(()=>{ const L=__studyGame.libs, f=n=>({unlockedKeyIds:Array.from({length:n},(_,i)=>"k"+i)}); return [0,1,4,5,9,10,12].map(n=>[n,L.unlockedCount(f(n)),L.nextAt(f(n))]); });
-const exp={0:[1,5],1:[1,5],4:[1,5],5:[2,10],9:[2,10],10:[3,null],12:[3,null]};
-ok(cnt.every(([n,c,x])=>c===exp[n][0]&&x===exp[n][1]),"unlock: 4→1, 5→2, 10→3 librarians; nextAt 5/10/null",cnt);
+const cnt=await p.evaluate(()=>{ const L=__studyGame.libs, f=n=>({unlockedKeyIds:Array.from({length:n},(_,i)=>"k"+i)}); return [0,1,4,5,9,10,12,24,25,39,40,55].map(n=>[n,L.unlockedCount(f(n)),L.nextAt(f(n))]); });
+const exp={0:[1,5],1:[1,5],4:[1,5],5:[2,10],9:[2,10],10:[3,25],12:[3,25],24:[3,25],25:[4,40],39:[4,40],40:[5,55],55:[6,70]};
+ok(cnt.every(([n,c,x])=>c===exp[n][0]&&x===exp[n][1]),"unlock: 5→2, 10→3, 그 뒤 15개마다(25→4, 40→5, 55→6)",cnt);
 
 // 4) 5 key pages → lib2 appears; equip & swap
 await setLS({libV:2,librarians:{kyu:{id:"kyu",name:"큐 양",gifts:{owned:[],equipped:{}},pity:{}}},unlockedKeyIds:["novice","reading-room","midnight","archivist","classical-robe"],equippedKeyId:"midnight"});

@@ -16,7 +16,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const CACHE = join(ROOT, "tools/assets/.cache"), OUT = join(ROOT, "assets/models/characters");
 const SRC = "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/main/addons/kaykit_character_pack_adventures/Characters/gltf/";
 export const CHARS = ["Knight", "Barbarian", "Mage", "Rogue", "Rogue_Hooded"];
-export const ANIMS = ["Idle","Running_A","1H_Melee_Attack_Slice_Diagonal","1H_Melee_Attack_Stab","2H_Melee_Attack_Chop","Spellcast_Shoot","Block","Block_Hit","Dodge_Backward","1H_Melee_Attack_Slice_Horizontal","1H_Melee_Attack_Chop","Blocking","Dodge_Left","Dodge_Right","Hit_A","Hit_B","Death_A","Cheer"];
+export const ANIMS = ["Idle","Running_A","1H_Melee_Attack_Slice_Diagonal","1H_Melee_Attack_Stab","2H_Melee_Attack_Chop","Spellcast_Shoot","Block","Block_Hit","Dodge_Backward","1H_Melee_Attack_Slice_Horizontal","1H_Melee_Attack_Chop","Blocking","Dodge_Left","Dodge_Right","Hit_A","Hit_B","Death_A","Cheer","Sit_Chair_Down","Sit_Chair_Idle","Sit_Chair_StandUp","Sit_Floor_Down","Sit_Floor_Idle","Sit_Floor_StandUp","Walking_A","Interact","PickUp","Use_Item","Spellcast_Long"];   /* 2026-12-10: 뒤 11개 = 중앙 홀 일상(앉기·걷기·책장 만지기 등) */
 mkdirSync(CACHE, { recursive: true }); mkdirSync(OUT, { recursive: true });
 
 for (const c of CHARS) {
