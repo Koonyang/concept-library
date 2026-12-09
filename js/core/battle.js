@@ -622,7 +622,9 @@ function mbResolveNext(R){
       const winSide=clashNow?(wins>loss?"ally":steps.some(st=>st.outcome!=="tie"&&st.outcome!=="none")?"enemy":"tie"):null;
       for(const [u,foe,page,key,tgt,side] of [[ally,enemy,pPage,"pd","G","ally"],[enemy,ally,gPage,"gd","P","enemy"]]){
         if(!page||!page.fx||u.hp<=0) continue;
-        const used=steps.some(st=>st[key]), hit=steps.some(st=>st.events.some(e=>e.target===tgt&&e.kind==="hit"&&e.hp>0));
+        /* [사용 시] 는 책장을 낸 첫 교환에서만: 남겨 둔 회피가 다시 맞선 교환(held)에선 또 발동하지 않는다 (2026-12-09, 다시 숨 고르기 드로우 불어남) */
+        const reusedHere=!!held&&(side==="ally"?tu===ally:tu===enemy);
+        const used=!reusedHere&&steps.some(st=>st[key]), hit=steps.some(st=>st.events.some(e=>e.target===tgt&&e.kind==="hit"&&e.hp>0));
         for(const f of page.fx){
           const on=f.on==="use"?used:f.on==="hit"?hit:f.on==="win"?winSide===side:f.on==="lose"?(winSide&&winSide!==side&&winSide!=="tie"):false;
           if(!on) continue;
