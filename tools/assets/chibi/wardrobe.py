@@ -364,8 +364,8 @@ def WARDROBE(E):
         P = sleeves("g", 0.19, 0.014, "cloth", cuff_role="gold", cuff_h=0.02)
         P.append(bodice("gn", 0.024, "cloth", side=1))
         P.append(bodice("gd", 0.024, "trim", side=-1))
-        P += skirt("gn", 0.2, 0.1, (0.128, 0.113), (0.165, 0.14), "cloth", 90, 270, hem_role="gold")
-        P += skirt("gd", 0.2, 0.1, (0.128, 0.113), (0.165, 0.14), "trim", 270, 450, hem_role="gold")
+        P += skirt("gn", 0.2, 0.1, (0.128, 0.113), (0.165, 0.14), "cloth", 270, 450, hem_role="gold")
+        P += skirt("gd", 0.2, 0.1, (0.128, 0.113), (0.165, 0.14), "trim", 90, 270, hem_role="gold")
         P.append(collar("g", "gold", z=0.466, off=0.03, h=0.018))
         p, n = front(-0.05, 0.37, 0.028); P.append(G.disc("gsun", p, n, 0.016, 0.007, "gold", keep=TORSO))
         for i in range(8):
