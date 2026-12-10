@@ -397,23 +397,7 @@ function legendVerdict(fx, pos, color = LEGEND_GOLD) {
     mat.opacity = k < 0.65 ? 0.85 : 0.85 * (1 - (k - 0.65) / 0.35); if (L) L.intensity = (1 - k) * 6;
   }, () => { beam.geometry.dispose(); ringGeo.dispose(); mat.dispose(); L && L.release(); });
 }
-/* 세 갈래의 봉인: 서로 기운 금빛 고리 셋이 돌며 조여들었다가 한 점으로 닫히며 번쩍인다 */
-function legendSeals(fx, pos, color = LEGEND_GOLD) {
-  const g = new THREE.Group(); g.position.copy(pos);
-  const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false });
-  const geo = new THREE.TorusGeometry(1, 0.045, 4, 40);
-  const tilts = [[Math.PI / 2, 0], [Math.PI / 5, Math.PI / 3], [-Math.PI / 5, -Math.PI / 3]];
-  const rings = tilts.map(([x, z]) => { const r = new THREE.Mesh(geo, mat); r.rotation.set(x, 0, z); g.add(r); return r; });
-  const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.25, 0), mat); core.scale.setScalar(0.01); g.add(core);
-  const L = borrow(fx, color, 7, pos.clone().add(new THREE.Vector3(0, 0, 0.6)));
-  fx.add(g, 1000, k => {
-    const close = Math.min(1, k / 0.6), sc = 2.4 - close * 2.1;
-    rings.forEach((r, i) => { r.scale.setScalar(Math.max(0.05, sc)); r.rotation.y = k * (5 + i * 2) * (i % 2 ? -1 : 1); });
-    const pop = Math.max(0, (k - 0.6) / 0.4); core.scale.setScalar(0.01 + pop * 3.2);
-    mat.opacity = k < 0.7 ? 0.9 : 0.9 * (1 - (k - 0.7) / 0.3); if (L) L.intensity = (0.5 + pop * 6) * (1 - pop * 0.7);
-  }, () => { geo.dispose(); core.geometry.dispose(); mat.dispose(); L && L.release(); });
-}
-export const LEGEND_FX = { "three-seals": legendSeals };   /* 새 전설 책장은 여기에 전용 연출을 등록(없으면 legendVerdict) */
+export const LEGEND_FX = {};   /* 맞을 때마다 한 번 터지는 전설 연출(없으면 legendVerdict). 교환 내내 이어지는 장치는 legend.js LEGEND_RIGS(「세 갈래의 봉인」) */
 export function legendFx(fx, cardId, pos) { (LEGEND_FX[cardId] || legendVerdict)(fx, pos); }
 
 /* ---------- 보스 책 합쳐짐 연출 (2026-12-02 큐 양) ----------

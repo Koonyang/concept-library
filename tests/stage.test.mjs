@@ -583,6 +583,30 @@ const warm=await p.evaluate(async()=>{ Game.battle.leave(); Game.battle.begin("b
   const p1=progs(); return {n0:p0.length,n1:p1.length,newProgs:p1.filter(x=>!p0.includes(x)),firstK:S.debug.finisher.firstK,frames:S.debug.finisher.waveFrames}; });
 ok(warm.newProgs.length===0,"최후의 일격(첫 쓰러짐) 동안 새 셰이더 컴파일 없음",warm);
 ok(warm.frames>0&&warm.firstK!=null&&warm.firstK<0.2,"충격파는 첫 프레임에서 처음부터 그려짐(멈칫이 있어도 건너뛰지 않음)",warm);
+/* ---------- 전설 「세 갈래의 봉인」 장치(2026-12-10 큐 양: 주사위마다 같은 이펙트가 번쩍이고 끝나지 않게) ----------
+   주사위 하나 = 봉인 띠 하나(이긴 주사위는 몸에 물려 상대 정지, 진 주사위는 부서짐) → 마지막에 자물쇠로 잠금 → 사라짐 */
+await goStage();
+const lg=await p.evaluate(async()=>{ Game.battle.leave(); Game.battle.begin("beccaria"); const U=Game.battle.state.units, a=U.find(u=>u.side==="ally").id, e=U.find(u=>u.side==="enemy").id;
+  const S=await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await S.setUnits(U, Game.data.GUEST_BY.beccaria);
+  const LG=await import("/js/stage/legend.js"); await LG.loadLegendModels(); await new Promise(r=>setTimeout(r,300));
+  const progs=()=>S.renderer.info.programs.map(p=>p.name+"|"+p.cacheKey.length), p0=progs();
+  const E=S.figures.get(e); let frozeSeen=0; const watch=setInterval(()=>{ if((E.frozenUntil||0)>performance.now()) frozeSeen++; },20);
+  const ev={kind:"clash",a:{unit:a,card:"three-seals"},b:{unit:e},target:e,win:"ally",steps:[
+    {aDie:{type:"참격"},bDie:{type:"참격"},winner:"a",dmg:{unit:e,hp:2,stagger:1}},
+    {aDie:{type:"방어"},bDie:{type:"관통"},winner:"b",dmg:{unit:a,hp:1,stagger:1}},
+    {aDie:{type:"회피"},bDie:{type:"참격"},winner:"a",aResult:"evade"}],result:{dead:[],staggered:[]}};
+  const t0=performance.now(); await S.play(ev); const ms=performance.now()-t0; clearInterval(watch);
+  const info={...S.debug.legendRig}; const p1=progs();
+  await new Promise(r=>setTimeout(r,1500)); const doneLater=S.debug.legendRig.done;
+  const t1=performance.now(); await S.play(ev,{fast:true}); const fastMs=performance.now()-t1;
+  const pr=S.play(ev); await new Promise(r=>setTimeout(r,500)); S.finishNow(); await pr; const skip={done:S.debug.legendRig.done, frozen:(E.frozenUntil||0)>performance.now()};
+  return {info,ms,fastMs,frozeSeen,doneLater,skip,newProgs:p1.filter(x=>!p0.includes(x)),geo:!!LG.LEGEND_RIGS["three-seals"]}; });
+ok(lg.info.seals===3&&lg.info.ok===2&&lg.info.failed===1,"봉인: 주사위 셋 = 띠 셋(이긴 둘 물림, 진 하나 부서짐)",lg);
+ok(lg.info.locked&&lg.frozeSeen>0&&lg.info.frozenMs>=700,"마지막에 자물쇠로 잠김 + 상대 동작 정지",lg);
+ok(lg.ms>2400&&lg.ms<6000*SLOW,"전설 교환: 봉인 박자 + 잠금이 보일 만큼 길고, 너무 길지 않음",lg);
+ok(lg.fastMs<2000*SLOW,"빨리 감기는 잠금을 기다리지 않음",lg);
+ok(lg.doneLater&&lg.skip.done&&!lg.skip.frozen,"끝나면 장치가 치워지고, 건너뛰면 바로 치우고 정지도 풂",lg);
+ok(lg.newProgs.length===0,"봉인 디졸브 재질은 미리 데워져 처음 쓸 때 셰이더를 새로 안 만듦",lg);
 /* @@NEXT@@ */
 ok(errs.filter(e=>!/Error creating WebGL context/.test(e)).length===0,"오류 없음 (nogl 페이지의 WebGL 생성 실패 로그는 의도)",errs);
 console.log("fails",fails); await b.close(); server.close(); process.exit(fails?1:0);

@@ -21,6 +21,7 @@ import { lookOf, MAGIC_MODELS } from "./looks.js";
 import { SPECIAL_MOVES, libMove, LIB_CLIP } from "./moves.js";
 import { createLife } from "./life.js";
 import { CUSTOM_FX, registerFx, TIERS, tierRank, burst, flash, ring, fragments, dropBook, burnBook as burnBookFx, furnaceBurn, bonkBook, BONK_HIT_AT, typeFx, preloadCover, legendFx, LEGEND_GOLD, mergeBooks as mergeBooksFx, MERGE_MS } from "./fx.js";
+import { LEGEND_RIGS, SEAL_BEAT_MS, loadLegendModels, sealRig } from "./legend.js";
 export { registerFx };
 
 const PIXEL_RATIO_MAX = 1.5;
@@ -377,6 +378,7 @@ export async function createStage(canvas) {
       });
     }
     preloadCover(coverUrl(), t => renderer.initTexture(t));   /* 이 전투 책 표지를 미리(셰이더 데우기는 빛 구성이 바뀌는 setFloor 에서) */
+    if ((units || []).some(u => u.side === "ally")) loadLegendModels();   /* 전설 책장 장치 모델(36KB): 사서가 있는 전투면 미리 */
   }
   /* 화면 비율이 바뀌면 전투 유닛 자리를 다시 잡는다(제자리에 서 있는 유닛만 옮김) */
   function placeUnits() {
@@ -438,7 +440,8 @@ export async function createStage(canvas) {
     const capped = pr => Promise.race([pr, new Promise(r => setTimeout(r, 3000))]);
     return Promise.all(list.map(f => capped(f.F.act("Cheer", { once: true })).then(() => { if (figures.get(f.unit.id) === f && f.F.current === "Cheer") f.F.act("Idle", { fadeMs: 200 }); })));
   }
-  tickers.add(dt => { const k = animScale(); for (const { F } of figures.values()) F.update(dt * k); });
+  /* f.frozenUntil: 그 유닛만 동작 정지(전설 봉인 등), 히트렉과 따로 */
+  tickers.add(dt => { const k = animScale(), t = performance.now(); for (const f of figures.values()) f.F.update(t < (f.frozenUntil || 0) ? 0 : dt * k); });
   /* 전설(L) 장서복을 입은 사서: 발밑에서 숨 쉬는 금빛 고리 + 몸을 감고 오르는 금 조각 (2026-12-02) */
   function attachAura(f) {
     const F = f.F, h = F.height || 1.8, g = new THREE.Group();
@@ -562,6 +565,7 @@ export async function createStage(canvas) {
       warm.position.copy(cam.position).add(cam.getWorldDirection(new THREE.Vector3()).multiplyScalar(3));
       for (const k of ["참격", "관통", "타격", "방어", "회피"]) typeFx(fake, k, far);
       if (!dummyCover) { const c = document.createElement("canvas"); c.width = c.height = 1; dummyCover = c.toDataURL(); }
+      sealRig(fake, { obj: new THREE.Object3D(), height: 1.6 }).group.traverse(n => { n.visible = true; });   /* 전설 봉인 디졸브 재질 */
       burst(fake, far, 0xffffff, 2); flash(fake, far, 0xffffff); ring(fake, far, 0xffffff); fragments(fake, far, [0xffffff], 2); dropBook(fake, far, dummyCover, 0xffffff); bonkBook(fake, far);
       warm.add(new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.1), new THREE.MeshBasicMaterial({ map: chargeTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })));   /* 큰 일격 경고 기운 */
       warm.traverse(n => { if (n.material) [].concat(n.material).forEach(m => { m.colorWrite = false; m.depthWrite = false; }); if (n.isMesh) n.frustumCulled = false; });
@@ -592,6 +596,9 @@ export async function createStage(canvas) {
     const steps = ev.steps || [], tier = tok.tier, rank = tierRank(tier), fast = tok.fast;
     /* 한 교환 = 달려가기(~0.3) → 맞기(0.4, 단계가 여럿이면 0.8까지) → 밀려남 0.12 → 돌아오기 0.2 (×dur).
        빨리 감기는 그 합이 FAST_MS 가 되게 dur 를 줄인다 */
+    /* 전설(L) 책장: 쓴 쪽 책장 id(그 책장 전용 연출을 고른다). 장치(LEGEND_RIGS)가 있는 책장은 단계 사이를 봉인 박자(SEAL_BEAT_MS)로 늘린다 */
+    const legendCard = rank >= 4 ? [ev.a && ev.a.card, ev.b && ev.b.card].find(c => cardTier(c) === "L") : null;
+    const rigMaker = legendCard && LEGEND_RIGS[legendCard];
     const span = (steps.length > 1 ? 0.8 : HIT_AT) + 0.32;
     const dur = fast ? FAST_MS / span : Math.min(MAX_MS, CLASH_MS + STEP_MS * Math.max(0, steps.length - 1));
     const runMs = dur * 0.3, hitMs = dur * HIT_AT;
@@ -621,22 +628,30 @@ export async function createStage(canvas) {
     if (ev.kind === "clash" && B && !libStep(tok, B, "b", st0, left(hitMs), cardB, fast)) B.F.act(attackClip(B, dieType(st0, "b")), { once: true, speed: fast ? 2.2 : 1.3, fadeMs: 60 });
     await sleep(tok, left(hitMs));
     /* 맞는 순간들: 40%~80% 사이에 단계마다 */
-    const hitSpan = steps.length > 1 ? (dur * 0.4) / (steps.length - 1) : 0, hp = mid.clone().setY(1.35), deadNow = (ev.result && ev.result.dead) || [];
+    const hitSpan = steps.length > 1 ? (rigMaker && !fast ? SEAL_BEAT_MS : (dur * 0.4) / (steps.length - 1)) : 0, hp = mid.clone().setY(1.35), deadNow = (ev.result && ev.result.dead) || [];
     const spark = new THREE.Color(rank >= 4 ? LEGEND_GOLD : (debug.spark || 0xffd28a)).getHex();
-    /* 전설(L) 책장: 쓴 쪽 책장 id(그 책장 전용 연출을 고른다) */
-    const legendCard = rank >= 4 ? [ev.a && ev.a.card, ev.b && ev.b.card].find(c => cardTier(c) === "L") : null;
+    /* 전설 장치: 책장 쓴 쪽의 상대에게 건다(legend.js). 단계마다 rig.seal, 끝에 rig.lock */
+    let rig = null, holder = null, opp = null;
+    if (rigMaker) { const w = ev.a && ev.a.card === legendCard ? "a" : "b"; holder = w === "a" ? A : B; opp = w === "a" ? (ev.kind === "clash" && B ? B : T) : A;
+      if (opp && !opp.dead) { const o3 = opp.F.obj;
+        rig = rigMaker(fx, { obj: o3, height: opp.F.height * o3.scale.y }, { clock: () => performance.now(), light: borrowLight, speed: fast ? 2.5 : 1,
+          flash: (p, c, sz) => flash(fx, p, c, sz), burst: (p, c, n, sp) => burst(fx, p, c, n, sp), shake: a => { camShake.amp = Math.max(camShake.amp, fast ? a * 0.5 : a); },
+          freeze: ms => { opp.frozenUntil = Math.max(opp.frozenUntil || 0, performance.now() + ms); } });
+        debug.legendRig = rig.info; } }
     for (let i = 0; i < Math.max(1, steps.length); i++) {
       if (tok.abort) break;
       const st = steps[i] || {};
-      burst(fx, hp, spark, rank >= 1 ? 28 : 14, rank >= 1 ? 2 : 1.5); flash(fx, hp, spark, rank >= 3 ? 2.6 : 1.6);
-      if (rank >= 3) ring(fx, hp, spark, 4);
-      if (legendCard) { legendFx(fx, legendCard, hp); debug.legend = (debug.legend || 0) + 1; }
+      /* 전설 장치가 있으면 큰 번쩍임·고리는 빼고 장치가 그 단계를 말한다(화면을 덮지 않게) */
+      burst(fx, hp, spark, rig ? 12 : rank >= 1 ? 28 : 14, rig ? 1.2 : rank >= 1 ? 2 : 1.5); flash(fx, hp, spark, rig ? 1 : rank >= 3 ? 2.6 : 1.6);
+      if (rank >= 3 && !rig) ring(fx, hp, spark, 4);
+      if (rig) { rig.seal(i, !(st.dmg && holder && st.dmg.unit === holder.unit.id)); debug.legend = (debug.legend || 0) + 1; }
+      else if (legendCard) { legendFx(fx, legendCard, hp); debug.legend = (debug.legend || 0) + 1; }
       /* 히트렉 + 큰 피해(최대 체력의 HEAVY_HIT 이상)면 화면 흔들림 */
       const hitF = st.dmg && figures.get(st.dmg.unit), heavy = !!(hitF && hitF.unit && hitF.unit.maxHp && st.dmg.hp >= hitF.unit.maxHp * HEAVY_HIT);
       if (heavy) debug.heavyHits++;
       camShake.amp = Math.max(camShake.amp, heavy ? (fast ? HEAVY_SHAKE * 0.5 : HEAVY_SHAKE) : fast ? 0.04 : (rank >= 2 ? 0.12 : 0.07));
       if (hitF && !tok.abort) hitlag(hitF, fast ? HITLAG_FAST_MS : heavy ? HITLAG_HEAVY_MS : HITLAG_MS, hitF.F.obj.position.x - mid.x);
-      if (!fast) {   /* 찰나의 슬로우: 실제 SLOW_MS 동안 SLOW_SCALE 배, 그다음 SSR 은 0.4배 300ms 더 */
+      if (!fast && !rig) {   /* 찰나의 슬로우(전설 장치는 빼고 — 상대만 멈추고 사서 동작은 제 속도): 실제 SLOW_MS 동안 SLOW_SCALE 배, 그다음 SSR 은 0.4배 300ms 더 */
         time.scale = SLOW_SCALE; debug.slow.n++; debug.slow.minScale = Math.min(debug.slow.minScale, SLOW_SCALE);
         setTimeout(() => { if (performance.now() < slowHoldUntil) return; time.scale = rank >= 4 ? 0.25 : rank >= 3 ? 0.4 : 1; setTimeout(() => { if (performance.now() >= slowHoldUntil) time.scale = 1; }, 300); }, SLOW_MS);
       }
@@ -658,10 +673,17 @@ export async function createStage(canvas) {
         await sleep(tok, lead);
       }
     }
+    /* 전설 장치: 마지막 단계 뒤 잠금. 책장 쓴 쪽은 손을 들어 잠그는 동작, 잠김이 보일 때까지 기다린다(빨리 감기는 안 기다림) */
+    let late = 0;
+    if (rig && !tok.abort) { const t1 = performance.now(), lockMs = rig.lock();
+      if (!fast) { if (holder && !holder.dead) sleep(tok, Math.max(0, rig.info.lockIn - 150)).then(() => { if (!tok.abort && !holder.dead) holder.F.act("Spellcast_Long", { once: true, speed: 1.5, fadeMs: 80 }); });
+        await sleep(tok, lockMs); }
+      late = performance.now() - t1; }
+    if (rig && tok.abort) { rig.end(); if (opp) opp.frozenUntil = 0; }
     /* 진 쪽 밀려남 */
     const loser = ev.win === "ally" ? (A.side === "enemy" ? A : B) : ev.win === "enemy" ? (A.side === "ally" ? A : B) : (ev.kind !== "clash" ? T : null);
     if (loser && !loser.dead) { const from = loser.F.obj.position.clone(), to = from.clone().add(new THREE.Vector3(Math.sign(loser.home.x) * 0.3, 0, 0));
-      await tween(tok, left(hitMs + hitSpan * Math.max(0, steps.length - 1) + dur * 0.12), k => loser.F.obj.position.lerpVectors(from, to, ease(k))); }
+      await tween(tok, left(hitMs + hitSpan * Math.max(0, steps.length - 1) + dur * 0.12 + late), k => loser.F.obj.position.lerpVectors(from, to, ease(k))); }
     dim.target = 0;
     /* 쓰러짐 → 조각 → 책 */
     const dead = (ev.result && ev.result.dead) || [];
@@ -669,7 +691,7 @@ export async function createStage(canvas) {
     /* 흐트러짐 표시 */
     for (const id of (ev.result && ev.result.staggered) || []) setStaggered(id, true);
     /* 제자리로 돌아가지 않는다: 남은 시간만 채우고 다음 합으로(막이 끝나면 sceneEnd) */
-    const endAt = hitMs + hitSpan * Math.max(0, steps.length - 1) + dur * 0.32;
+    const endAt = hitMs + hitSpan * Math.max(0, steps.length - 1) + dur * 0.32 + late;
     if (!dead.length) await sleep(tok, left(endAt));
     if (tok.moves) await Promise.all(tok.moves);   /* 전용 모션이 정면으로 돌아올 때까지 */
     for (const f of [A, B, T]) if (f && !f.dead && f.F.current !== "Idle" && !/Death/.test(f.F.current || "")) f.F.act("Idle", { fadeMs: 120 });

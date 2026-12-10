@@ -14,6 +14,7 @@
      libmove:<참격|관통|타격|방어|회피>    전투 3:3 에서 첫 사서가 첫 적 앞에서 그 종류 기본 몸동작의 때리는 순간에 멈춘 모습(가로만)
      fx:<참격|관통|타격|방어|회피>         그 종류 로우폴리 타격 이펙트를 첫 적 몸에 멈춰 세운 모습(가로만)
      finisher                            최후의 일격 충격파가 퍼지는 순간(가로만)
+     legend:<ms>[:fail] · legend          전설 「세 갈래의 봉인」 장치를 첫 적에 걸고 ms 시점에 멈춘 모습(가로만). legend = 9 순간 전부
      transfer                            설정 → 저장 옮기기 칸(내보낸 코드 + 가져오기 확인 단계)
      playlog                             설정 → 플레이 기록 칸(기록 2판을 넣고 [기록 복사하기]를 누른 뒤)
      guests                              손님 고르기(숙달 별·다시 찾아옴 칩, 표지 각인 눈금·정착·흐림)
@@ -39,7 +40,7 @@ const CLOSE = args.includes("--close") && !!args.splice(args.indexOf("--close"),
 const SCALE = +opt("scale", "1"), YAW = +opt("yaw", "0"), SIZE = opt("size", "land"), GUEST = opt("guest", "beccaria"), LIB = opt("lib", "kyu"), FLOOR = opt("floor", "crime"), OUT = join(LIB_ROOT, opt("out", "shots/shot"));
 let scenes = args.filter(a => !a.startsWith("--")); if (!scenes.length) scenes = ["deploy"];
 const SET_KINDS = ["court", "archive", "clock", "observatory", "crypt", "greenhouse", "workshop", "scriptorium"];
-scenes = scenes.flatMap(s => s === "deploy" ? ["home", "floors", "library", "moon", "battle", "assign", "resolve"] : s === "sets" ? SET_KINDS.map(k => "set:" + k) : [s]);
+scenes = scenes.flatMap(s => s === "legend" ? [150, 400, 520, 1000, 1500, 1700, 1950, 2400, 2800].map(t => "legend:" + t) : s === "deploy" ? ["home", "floors", "library", "moon", "battle", "assign", "resolve"] : s === "sets" ? SET_KINDS.map(k => "set:" + k) : [s]);
 mkdirSync(OUT, { recursive: true });
 
 const MIME = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".woff2": "font/woff2", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".webp": "image/webp", ".mp3": "audio/mpeg", ".glb": "model/gltf-binary" };
@@ -49,7 +50,7 @@ await new Promise(r => server.listen(0, "127.0.0.1", r)); const BASE = "http://1
 const browser = await launchBrowser(chromium, { args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist", "--enable-unsafe-swiftshader"] });
 const errs = [], saved = [];
 const SIZES = { land: [844, 390], port: [390, 844] };
-const sizesFor = s => (/^(faces|outfit:|pose:|libmove:|fx:|finisher)/.test(s) || SIZE === "land") ? [SIZES.land] : SIZE === "port" ? [SIZES.port] : [SIZES.land, SIZES.port];
+const sizesFor = s => (/^(faces|outfit:|pose:|libmove:|fx:|legend|finisher)/.test(s) || SIZE === "land") ? [SIZES.land] : SIZE === "port" ? [SIZES.port] : [SIZES.land, SIZES.port];
 
 /* monsters 장면: 적 차례대로 이 모델(우두머리가 첫 적) — 겹침 검사 --monsters 와 같음 */
 const MONSTER_MODELS = ["dragon", "slime_pink", "puppet_mage", "robot_large"];
@@ -196,6 +197,20 @@ async function run(scene, w, h) {
         const pos = o.position.clone().add(new THREE.Vector3(0, F.height * o.scale.y * 0.55, 0.3));
         FX.typeFx({ add: (obj, ms, step) => { S.scene.add(obj); step(0.25, 0, 0); } }, kind, pos, 1); }, kind);
       await p.waitForTimeout(600);
+    } else if (scene.startsWith("legend:")) {   /* legend:<ms>[:fail] 전설 「세 갈래의 봉인」 장치를 첫 적에 걸고 시계를 ms 까지 돌려 멈춘 모습(봉인 0·620·1240ms, 바로 잠금). fail = 두 번째 봉인 짐 */
+      const [, t, fail] = scene.split(":");
+      await p.goto(BASE + "tests/stage.html"); await p.waitForFunction(() => window.__stageMod);
+      await p.evaluate(async ([T, fail]) => { Game.battle.leave(); Game.battle.begin("beccaria"); const U = Game.battle.state.units, e = U.find(u => u.side === "enemy").id, a = U.find(u => u.side === "ally").id;
+        const S = await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await S.setUnits(U, Game.data.GUEST_BY.beccaria);
+        const FX = await import("/js/stage/fx.js"), LG = await import("/js/stage/legend.js"); await LG.loadLegendModels();
+        const F = S.figure(a), E = S.figure(e), ep = E.obj.position; U.filter(u => u.id !== a && u.id !== e).forEach(u => { const G = S.figure(u.id); if (G) G.obj.visible = false; });
+        F.obj.position.set(ep.x + Math.sign(F.obj.position.x - ep.x) * 1.25, 0, ep.z); F.obj.rotation.y = Math.atan2(ep.x - F.obj.position.x, ep.z - F.obj.position.z); E.obj.rotation.y = Math.atan2(F.obj.position.x - ep.x, 0);
+        const live = [], fake = { add: (obj, ms, step, done) => { S.scene.add(obj); const en = { obj, ms, step, done, el: 0 }; live.push(en); step(0, 0, 0); return en; }, kill: en => { const i = live.indexOf(en); if (i >= 0) { live.splice(i, 1); S.scene.remove(en.obj); } }, light: S.debug.fxApi.light };
+        const rig = LG.sealRig(fake, { obj: E.obj, height: E.height * E.obj.scale.y }, { light: fake.light, flash: (p, c, z) => FX.flash(fake, p, c, z), burst: (p, c, n, sp) => FX.burst(fake, p, c, n, sp) });
+        const plan = [[0, () => rig.seal(0, true)], [620, () => rig.seal(1, !fail)], [1240, () => { rig.seal(2, true); rig.lock(); }]];
+        for (let el = 0; el <= T; el += 16) { for (const q of plan) if (!q.done && q[0] <= el) { q.done = true; q[1](); }
+          for (const en of [...live]) { en.el = Math.min(en.el + 16, 1e9); const k = Math.min(1, en.el / en.ms); en.step(k, 0.016, en.el); if (k >= 1) fake.kill(en); } } }, [+t, fail === "fail"]);
+      await p.waitForTimeout(700);
     } else if (scene === "finisher") {   /* 최후의 일격: 마지막 적을 쓰러뜨리는 한 방의 충격파가 퍼지는 순간 */
       await p.goto(BASE + "tests/stage.html"); await p.waitForFunction(() => window.__stageMod);
       await p.evaluate(async () => { Game.battle.leave(); Game.battle.begin("beccaria"); const U = Game.battle.state.units, a = U.find(u => u.side === "ally").id, e = U.find(u => u.side === "enemy").id;

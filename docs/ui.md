@@ -130,6 +130,7 @@ assets/models/characters/  KayKit Adventurers 5종 + anims.glb (tools/assets/bui
 ## 7-5. 전설(L) 등급·보스·손패 (2026-12-02)
 - 등급 색: N 갈색 · R 파랑 · SR 보라 · SSR 진한 자주 · **L 전설 노랑**(`--legend`). 손패 카드는 양피지(접힌 모서리·위쪽 띠 없음), 희귀도는 왼쪽 제본 색. L 카드는 금빛 맥동 + 빛이 훑고 지나감.
 - 무대: `TIERS`에 L(rank 4) — SSR 연출보다 더 어둡게(0.8)·더 느리게(0.25배) + 금빛 불꽃 + 책장 전용 연출 `LEGEND_FX[pageId]`(없으면 판결 기둥). `debug.legend` 는 발동 횟수.
+- **전설 장치(2026-12-10)** `js/stage/legend.js` `LEGEND_RIGS[pageId]`: 교환 하나 동안 이어지는 연출. 「세 갈래의 봉인」= 상대 발밑 세 갈래 문양(살 셋 = 주사위 셋) → 주사위마다 금 띠 하나가 몸 크기 1.75배로 디졸브되며 나타나 조여들어 가슴·허리·무릎에 물림(상대 동작 정지 `f.frozenUntil`, 살 하나 켜짐), 그 주사위를 지면 띠가 금 가며 부서짐 → 마지막 단계 뒤 가슴 앞 작은 자물쇠가 나타나 고리가 내리꽂히며 잠김(사서 `Spellcast_Long`, 상대 더 길게 정지) → 가장자리부터 금빛으로 타며 사라짐. 장치가 있는 교환은 단계 사이 `SEAL_BEAT_MS`(620ms), 찰나 슬로우·SSR 고리·큰 번쩍임 대신 장치가 말한다. 모델 `assets/models/fx/legend-seal.glb`(Blender `tools/assets/blender/legend-seal.py`, `npm run assets:legend`). 확인 `node tools/shot.mjs legend`(9 순간), `debug.legendRig`.
 - 전설 장서복(`rarity:"L"`)을 입은 사서: `lookOf` 가 `aura:"gold"` → `attachAura`(발밑 금빛 고리 + 몸을 감고 오르는 금 조각). `debug.auras`.
 - 손패: 꾹 누르기(0.42초) = `#card-detail`(이름·등급·비용·주사위·효과 전문·플레이버), 떼면 닫힘·고르지 않음. 주사위 3개 이상 카드(`.many`)는 글자를 줄이고 기믹 줄은 상세로.
 - 주사위 연결 표시: 고른 내 주사위를 노리는 적 주사위 / 정보창을 연 적 주사위가 노리는 내 주사위 = `.linked`(파랑 `--link`).
