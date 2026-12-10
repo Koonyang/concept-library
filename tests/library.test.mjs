@@ -70,9 +70,9 @@ ok(c0.length<types2.length&&c0.every(c=>c==="0"),"서랍끼리 = 그리고",{n:c
 await p.click('.chip.clear[data-f="cost"]'); await p.click('.drawer[data-drawer="type"]'); await p.click('.chip.clear[data-f="type"]');
 ok((await p.$$("#deck-pool .pool-card")).length>types2.length,"비우기 → 전부");
 /* NEW 도장 책장은 정렬과 상관없이 맨 위(2026-12-09), 나머지가 정렬을 따른다 */
-const cards=async()=>p.$$eval("#deck-pool .pool-card",e=>e.map(x=>({n:x.querySelector(".top b").textContent,nw:!!x.querySelector(".new-stamp")})));
+const poolCards=async()=>p.$$eval("#deck-pool .pool-card",e=>e.map(x=>({n:x.querySelector(".top b").textContent,nw:!!x.querySelector(".new-stamp")})));
 const newTop=l=>{ const i=l.findIndex(c=>!c.nw); return i<0||l.slice(i).every(c=>!c.nw); }, rest=l=>l.filter(c=>!c.nw).map(c=>c.n);
-await p.click('.sort-tab[data-sort="name"]'); const cA=await cards(); await p.click('.sort-tab[data-sort="name"]'); const cB=await cards(); const nA=rest(cA), nB=rest(cB);
+await p.click('.sort-tab[data-sort="name"]'); const cA=await poolCards(); await p.click('.sort-tab[data-sort="name"]'); const cB=await poolCards(); const nA=rest(cA), nB=rest(cB);
 ok(newTop(cA)&&newTop(cB),"NEW 책장은 정렬해도 맨 위",{newN:cA.filter(c=>c.nw).length});
 ok(nA.join()===[...nA].sort((a,b)=>a.localeCompare(b,"ko")).join()&&nB.join()===[...nA].reverse().join(),"이름 정렬, 다시 누르면 반대로");
 await p.click('.sort-tab[data-sort="cost"]');
