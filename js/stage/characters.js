@@ -216,14 +216,16 @@ const partOf = (n, root) => { let x = n; while (x.parent && x.parent !== root &&
 function chibiFigure(look) {
   /* holder(자리·방향) → body(사서 전투 몸동작 moves.js libMove, 평소엔 0) → obj(뼈대·클립) */
   const obj = SkeletonUtils.clone(chibi), holder = new THREE.Group(), body = new THREE.Group(); body.name = "body"; holder.add(body); body.add(obj);
-  const want = new Set(["Chibi", look.hair, "Outfit_" + look.outfit]); if (look.hat) want.add("Hat_" + look.hat); if (look.cape) want.add("Cape");
+  const rig = obj.getObjectByName("Rig") || obj;
+  /* 모자를 쓰면 머리에 눌린 머리카락(Hair_<모양>_hat, hair.py hatted): 부푼 머리가 모자를 뚫고 나오지 않게 */
+  const hair = look.hat && rig.children.some(n => n.name === look.hair + "_hat") ? look.hair + "_hat" : look.hair;
+  const want = new Set(["Chibi", hair, "Outfit_" + look.outfit]); if (look.hat) want.add("Hat_" + look.hat); if (look.cape) want.add("Cape");
   const cloth = look.cloth ? new THREE.Color(look.cloth) : richer(look.palette.accent);
   const cloth2 = look.cloth2 ? new THREE.Color(look.cloth2) : cloth.clone().multiplyScalar(0.55);
   /* 머리색 바꾸기(4번째 사서부터, looks.js libStyle): 머리 재질 hair_<모양>(_under 는 조금 밝게), 하이라이트 hair_hl 은 그대로 */
   const hairC = look.hairColor ? new THREE.Color(look.hairColor) : null;
   const hairOf = r => !hairC || !/^hair_/.test(r) || r === "hair_hl" ? null : /_under$/.test(r) ? hairC.clone().lerp(new THREE.Color(0xffffff), 0.22) : hairC;
   const colorOf = m => { const r = (m.name || "").replace(/\.\d+$/, ""); return hairOf(r) || (r === "cloth" ? cloth : r === "cloth2" ? cloth2 : ROLE[r] != null ? new THREE.Color(ROLE[r]) : m.color); };
-  const rig = obj.getObjectByName("Rig") || obj;
   for (const top of rig.children) if (!top.isBone && /^(Chibi|Hair_|Outfit_|Hat_|Cape)/.test(top.name)) top.visible = want.has(top.name);
   const skinned = [];
   obj.traverse(n => {

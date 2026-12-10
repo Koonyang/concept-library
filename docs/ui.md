@@ -155,7 +155,7 @@ assets/models/characters/  KayKit Adventurers 5종 + anims.glb (tools/assets/bui
 
 ## 9. 복장 추가법 (장서복 `look`, 3D 무대)
 복장 하나 = `js/core/data.js`의 `KEY_PAGES[i]`에 `look` 한 줄. 무대 코드는 고치지 않는다. 사서가 그 장서복을 입으면 전투(`setUnits`)와 도서관(`showLibrarian`)에서 바로 보인다.
-**사서 = 자작 꼬마(2026-12-03, `assets/models/characters/Chibi.glb`, 만들기 `npm run assets:chibi`)**: 큰 머리 2등신 몸 하나 + 사서별 머리카락(`Hair_kyu` 투블럭·`Hair_lib2` 단발·`Hair_lib3` 옆넘김) + 옷 5벌(`Outfit_Basic/Robe/Coat/Light/Armor`) + 모자(`Hat_Wizard/Helmet`) + `Cape`. 툰 재질 + 외곽선, 키 1.4(`CHIBI_H`). 동작은 KayKit `anims.glb`를 꼬마 뼈에 옮겨 쓴다. glb 를 못 받으면 자리표시 도형. 손님(적)은 KayKit 그대로.
+**사서 = 자작 꼬마(2026-12-03, `assets/models/characters/Chibi.glb`, 만들기 `npm run assets:chibi`)**: 큰 머리 2등신 몸 하나 + 사서별 머리카락(`Hair_kyu` 투블럭·`Hair_lib2` 단발·`Hair_lib3` 옆넘김) — 모자를 쓰면 머리에 눌린 `Hair_<모양>_hat`(hair.py `hatted`, 2026-12-10: 부푼 머리가 모자를 뚫지 않게) + 옷 5벌(`Outfit_Basic/Robe/Coat/Light/Armor`) + 모자(`Hat_Wizard/Helmet`) + `Cape`. 툰 재질 + 외곽선, 키 1.4(`CHIBI_H`). 동작은 KayKit `anims.glb`를 꼬마 뼈에 옮겨 쓴다. glb 를 못 받으면 자리표시 도형. 손님(적)은 KayKit 그대로.
 ```js
 look: { top:"Knight",                     // 옷: Mage→Robe · Knight→Armor · Rogue→Light · Barbarian→Coat (없으면 Novice = 초보 사서 앞치마)
         hand:"sword",                     // 손 물건: book(기본)·wand·staff·orb·sword·knife·axe·lantern — book·wand·staff·orb 는 마법(관통 = Spellcast_Shoot, 7-7)

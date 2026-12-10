@@ -8,7 +8,7 @@
      gimmick                             기믹: 모욕죄 손님(--guest 무시), 손패를 기믹 책장으로, 상태 칩(출혈·신속 등), 반격 책장 하나 놓음
      einfo                               적 주사위 하나를 누른 모습(정보창 + 그 주사위의 대상 선만 실선)
      aim                                 내 주사위 전부를 첫 적의 주사위 하나에 놓은 뒤(합 하나 + 나머지 일방 공격 화살표)
-     outfit:<장서복 id>                  사서(kyu)가 그 장서복을 입은 모습, tests/stage.html  예) outfit:archivist  (--yaw 2.6 이면 돌려서 등 쪽, --close 면 가까이서)
+     outfit:<장서복 id>                  사서(kyu, --lib lib3 이면 그 사서)가 그 장서복을 입은 모습, tests/stage.html  예) outfit:archivist  (--yaw 2.6 이면 돌려서 등 쪽, --close 면 가까이서)
      monsters · monsters-assign          괴물 적 확인: 손님(--guest) 적에 model 을 넣고(우두머리 dragon, 나머지 slime_pink·puppet_mage·robot_large) battle·assign 과 같은 화면
      pose:<클립>[@0.45]                  사서(kyu)가 그 동작(anims.glb 클립)의 그 순간(0~1)에 멈춘 모습, 옆에서(--yaw 로 돌림)
      libmove:<참격|관통|타격|방어|회피>    전투 3:3 에서 첫 사서가 첫 적 앞에서 그 종류 기본 몸동작의 때리는 순간에 멈춘 모습(가로만)
@@ -36,7 +36,7 @@ import { LIB_ROOT, launchBrowser } from "../tests/lib/browser.mjs";
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf("--" + k); return i >= 0 ? args.splice(i, 2)[1] : d; };
 const LIBS_N = opt("libs", "0");
 const CLOSE = args.includes("--close") && !!args.splice(args.indexOf("--close"), 1);
-const SCALE = +opt("scale", "1"), YAW = +opt("yaw", "0"), SIZE = opt("size", "land"), GUEST = opt("guest", "beccaria"), FLOOR = opt("floor", "crime"), OUT = join(LIB_ROOT, opt("out", "shots/shot"));
+const SCALE = +opt("scale", "1"), YAW = +opt("yaw", "0"), SIZE = opt("size", "land"), GUEST = opt("guest", "beccaria"), LIB = opt("lib", "kyu"), FLOOR = opt("floor", "crime"), OUT = join(LIB_ROOT, opt("out", "shots/shot"));
 let scenes = args.filter(a => !a.startsWith("--")); if (!scenes.length) scenes = ["deploy"];
 const SET_KINDS = ["court", "archive", "clock", "observatory", "crypt", "greenhouse", "workshop", "scriptorium"];
 scenes = scenes.flatMap(s => s === "deploy" ? ["home", "floors", "library", "moon", "battle", "assign", "resolve"] : s === "sets" ? SET_KINDS.map(k => "set:" + k) : [s]);
@@ -157,14 +157,15 @@ async function run(scene, w, h) {
     } else if (scene.startsWith("outfit:")) {
       const id = scene.slice(7);
       await p.goto(BASE + "tests/stage.html"); await p.waitForFunction(() => window.__stageMod);
-      const ok = await p.evaluate(async ([id, yaw, close]) => { const K = Game.data.KEY_PAGES, A = K.find(k => k.id === id); if (!A) return false;
+      const ok = await p.evaluate(async ([id, yaw, close, lib]) => { const K = Game.data.KEY_PAGES, A = K.find(k => k.id === id); if (!A) return false;
         if (A !== K[0]) K[0].look = A.look ? JSON.parse(JSON.stringify(A.look)) : undefined;
-        const S = await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await S.showLibrarian("kyu");
+        if (lib !== "kyu") { const L = Game.libs, k0 = L.keyOf.bind(L); L.keyOf = x => x === lib ? A : k0(x); }
+        const S = await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await S.showLibrarian(lib);
         const F = S.figure([...S.figures.keys()][0]);
         if (yaw) F.obj.rotation.y += yaw;   /* --yaw 라디안: 등 소품 보기 */
         if (close) { const T = S.three, c = F.obj.getWorldPosition(new T.Vector3()); c.y += 0.68;   /* --close: 옷 확인용 가까운 정면(카메라 고정) */
           S.scene.onBeforeRender = (r, sc, cam) => { cam.position.set(c.x, c.y + 0.1, c.z + 3.3); cam.lookAt(c.x, c.y, c.z); cam.updateMatrixWorld(); }; }
-        return true; }, [id, YAW, CLOSE]);
+        return true; }, [id, YAW, CLOSE, LIB]);
       if (!ok) { errs.push(`${scene}: 그런 장서복 id 없음`); return; }
       await p.waitForTimeout(1500);
     } else if (scene.startsWith("pose:")) {   /* pose:<클립>[@0.45] 사서(kyu, 기본 장서복)가 그 동작의 그 순간에 멈춘 모습(옆에서). 사서 전투 동작 고를 때 */

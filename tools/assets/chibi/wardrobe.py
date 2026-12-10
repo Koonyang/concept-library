@@ -10,6 +10,7 @@ def WARDROBE(E):
     BODY, shell, shirt, shirt_cuts, legs, pants_cuts, NECK, lathe = (E[k] for k in ("BODY", "shell", "shirt", "shirt_cuts", "legs", "pants_cuts", "NECK", "lathe"))
     S = G.Surf([BODY])
     SN = G.Surf([BODY], keep=lambda c: abs(c.x) < 0.1)   # 몸통·목만(깃·목도리용)
+    ST = G.Surf([BODY], keep=lambda c: abs(c.x) < 0.14 and c.z < 0.5)   # 몸통·어깨만(머리 뺌, 멜빵용)
     ARM_L, ARM_R = {"upperarm.l", "lowerarm.l", "wrist.l", "hand.l"}, {"upperarm.r", "lowerarm.r", "wrist.r", "hand.r"}
     TORSO = {"hips", "spine", "chest"}
 
@@ -329,9 +330,9 @@ def WARDROBE(E):
         P.append(G.band("ubt", S, (0, 0, 0.215), (0, 0, 1), 0.022, 0.04, 0.004, "cloth", keep=TORSO))
         for s in (1, -1):
             pts = []
-            for i in range(10):   # 멜빵: 앞 → 어깨 → 등
-                t = i / 9; z = 0.37 + 0.12 * math.sin(math.pi * t); y = -1 + 2 * t
-                p, n = S.into(Vector((0.055 * s, 0, z)), (0, y * 0.9, math.sin(math.pi * t) + 0.05)); pts.append((p + n * 0.02, n))
+            for i in range(13):   # 멜빵: 앞 → 어깨 → 등. 몸 속에서 밖으로 쏘아 몸통 표면에(위에서 쏘면 머리·턱에 걸려 얼굴로 솟았다)
+                t = i / 12; y = -1 + 2 * t
+                p, n = ST.out(Vector((0.07 * s, 0, 0.37 + 0.03 * math.sin(math.pi * t))), (0, y * 0.9, math.sin(math.pi * t) + 0.05)); pts.append((p + n * 0.02, n))
             P.append(G.strip(f"us{s}", pts, 0.018, 0.005, "cloth", keep=TORSO))
             p, n = front(0.055 * s, 0.36, 0.03); P.append(G.button(f"usb{s}", p, n, 0.01, "metal", keep=TORSO))
         p, n = front(0, 0.3, 0.026); P.append(G.slab("up", p, n, 0.05, 0.04, 0.008, "cloth2", keep=TORSO))

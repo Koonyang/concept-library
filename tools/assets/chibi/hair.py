@@ -106,6 +106,10 @@ STYLES = {   # 이름: (거리장 함수, 머리색) — 색은 분명하게(검
     "lib3": (lambda: s_mushroom(swept=True, tuft=True), "f2c14e"),  # 세 번째 사서(남): 금발, 옆으로 넘긴 앞머리 + 뒤 뻗침
 }
 
+def hatted(F):
+    """모자 쓸 때 머리(Hair_<이름>_hat, 2026-12-10): 머리에 바짝 눌린 머리카락. 모자 둘레(챙 높이 반지름 ≈0.27)보다 안쪽이라
+    부푼 옆머리·정수리·뻗침이 모자를 뚫고 나오지 않는다. 얼굴 창·앞머리 끝은 그대로"""
+    return smax(F, ell((C.x, C.y + 0.004, C.z), (R.x + 0.03, R.y + 0.034, R.z + 0.026)), 0.012)
 def halo(h, color):
     """천사링: 정수리 앞쪽 띠 모양 면들에 밝은 재질(머리색 + 흰색 섞기)"""
     c = [int(color[i:i + 2], 16) for i in (0, 2, 4)]; lum = sum(c) / 765
@@ -117,19 +121,20 @@ def halo(h, color):
         band = 50 - 12 * (abs(th) / 70) ** 2
         if abs(th) < 70 and band - 4 < ph < band + 4 and v.length > R.z: p.material_index = idx; n += 1
     return m if n else None
-def bake(F, name, color):
+def bake(F, name, color, mname=None):
+    mname = mname or name   # 재질 이름(모자용 눌린 머리도 같은 머리색 재질: js 머리색 바꾸기가 hair_<모양> 을 찾는다)
     h = to_mesh(F, "Hair_" + name); h.data.name = h.name
     for o in bpy.context.scene.objects: o.select_set(False)
     h.select_set(True); bpy.context.view_layer.objects.active = h
     s = h.modifiers.new("s", "SMOOTH"); s.factor = 0.5; s.iterations = 3; bpy.ops.object.modifier_apply(modifier="s")
     d = h.modifiers.new("d", "DECIMATE"); d.ratio = min(1.0, 5000 / max(1, len(h.data.polygons))); bpy.ops.object.modifier_apply(modifier="d")
-    bpy.ops.object.shade_smooth(); h.data.materials.append(mat("hair_" + name, color))
-    if name in TWO_SHADE:   # 투블럭 아랫단: 머리 표면 가까운 면에 밝은 재질
+    bpy.ops.object.shade_smooth(); h.data.materials.append(mat("hair_" + mname, color))
+    if mname in TWO_SHADE:   # 투블럭 아랫단: 머리 표면 가까운 면에 밝은 재질
         c = [int(color[i:i + 2], 16) for i in (0, 2, 4)]
-        h.data.materials.append(mat("hair_" + name + "_under", "".join("%02x" % int(x + (255 - x) * 0.22) for x in c)))
+        h.data.materials.append(mat("hair_" + mname + "_under", "".join("%02x" % int(x + (255 - x) * 0.22) for x in c)))
         for p in h.data.polygons:
             q = p.center - C; k = math.sqrt((q.x / R.x) ** 2 + (q.y / R.y) ** 2 + (q.z / R.z) ** 2)
-            if (k - 1) * R.x < TWO_SHADE[name] and p.center.z < C.z + 0.04: p.material_index = 1
+            if (k - 1) * R.x < TWO_SHADE[mname] and p.center.z < C.z + 0.04: p.material_index = 1
     # 천사링(halo)은 줄임 메시에서 들쭉날쭉해 보여 뺐다 — 윤기는 툰 셰이딩으로
     g = h.vertex_groups.new(name="head"); g.add(range(len(h.data.vertices)), 1.0, "REPLACE")
     h.parent = RIG; a = h.modifiers.new("Armature", "ARMATURE"); a.object = RIG
@@ -138,7 +143,8 @@ def bake(F, name, color):
 
 for nm, (fn, col) in STYLES.items():
     if ONLY and nm not in ONLY: continue
-    bake(fn(), nm, col)
+    F = fn(); bake(F, nm, col)
+    bake(hatted(F), nm + "_hat", col, nm)
 for o in bpy.context.scene.objects: o.select_set(True)
 bpy.ops.export_scene.gltf(filepath=OUT, export_format="GLB", use_selection=True, export_animations=False, export_skins=True, export_apply=False)
 print("OK", OUT)
