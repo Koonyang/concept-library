@@ -836,7 +836,7 @@ const COMBAT_PAGES = [
    top(옷: Mage 로브 · Knight 갑옷 · Rogue 가벼운 옷 · Barbarian 외투), hand(book 기본·wand·staff·orb·sword·knife·axe·lantern),
    show(Mage_Hat·Knight_Helmet·*_Cape = 모자·투구·망토), cloth·body(옷 색), props(소품). exclusivePage = 이 장서복 전용 책장 id. novice 는 사서 기본 모습 */
 const KEY_PAGES = [
-  {id:"novice",name:"초보 사서의 장서복",text:"기본 착장. 특별한 효과는 없다.",perk:"none",coat:0,look:{outfit:"Novice"}},
+  {id:"novice",name:"초보 사서의 장서복",text:"기본 착장. 특별한 효과는 없다.",perk:"none",coat:0},
   {id:"reading-room",name:"열람실의 장서복",text:"열람의 기율을 입는다. 접대 시작 빛 +1.",perk:"light",stats:{hp:65,st:26,speed:[2,5]},coat:1,look:{hand:"book",top:"Rogue",outfit:"Reading",cloth:"#3fb0a6",body:"#5a8c88",hide:["hat","cape"],props:[{name:"lantern",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}},
   {id:"midnight",name:"심야 사서",text:"밤을 허비하지 않는 자세. 감정 단계 1로 시작.",perk:"emotion",stats:{hp:65,st:26,speed:[2,5]},coat:2,look:{outfit:"Midnight",hat:"Night",hand:"wand",top:"Mage",cloth:"#6b5ce0",body:"#4a4a8a",hide:["hat","cape"],show:["Mage_Cape"],props:[{name:"orb",bone:"hand.l",scale:0.3}]}},
   {id:"archivist",name:"소장관의 망토",text:"서고를 지키는 자의 옷. 매 턴 빛 회복 +1.",perk:"recover",stats:{hp:65,st:26,speed:[2,5]},coat:3,look:{outfit:"Archivist",hand:"sword",top:"Knight",cloth:"#d0463a",body:"#8a3a3a",hide:["hat","cape"],show:["Knight_Cape"]}},

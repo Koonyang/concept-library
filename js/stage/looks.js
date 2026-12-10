@@ -60,7 +60,7 @@ export function lookOf(unit, guest, keyPage) {
     if (L.top && !TOP_OUTFIT[L.top]) console.warn("[stage] 모르는 상의:", L.top);
     const st = libStyle(id);
     const look = { chibi: true, libId: id, librarian: true, palette: PALETTES[st.palette] || PALETTES.teal, accessory: null, scale: 1.0,
-      hair: st.hair, hairColor: st.hairColor, outfit: L.outfit || TOP_OUTFIT[L.top] || "Basic", hat: L.hat !== undefined ? L.hat : (show.map(n => HAT_OF[n]).find(Boolean) || null), cape: show.some(n => /_Cape$/.test(n)),
+      hair: st.hair, hairColor: st.hairColor, outfit: L.outfit || TOP_OUTFIT[L.top] || "Novice", hat: L.hat !== undefined ? L.hat : (show.map(n => HAT_OF[n]).find(Boolean) || null), cape: show.some(n => /_Cape$/.test(n)),
       cloth: L.cloth || null, cloth2: L.body || null, hand, magic: HAND_ATTACK[hand] === "magic",
       props: [].concat(L.props || []).filter(q => q && q.name) };
     if (kp && kp.rarity === "L") look.aura = "gold";   /* 전설 장서복: 금빛 오라(stage.js attachAura) */

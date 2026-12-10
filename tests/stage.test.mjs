@@ -174,7 +174,7 @@ const lk=await p.evaluate(async([LOOK,KF,PR])=>{ const o={}, KF_=eval(KF), PR_=e
   delete K[0].look; await S.setUnits(Game.battle.state.units,g); o.restored=PR_(KF_(S)); o.lookGone=!("look" in K[0]);
   Game.battle.leave(); return o; },[LOOK_RED,kyuFig,probe]);
 ok(lk.kyuKey==="novice"&&lk.isFirst&&!lk.hadLook,"kyu 기본 장서복 = novice = KEY_PAGES[0], 원래 look 없음",lk);
-ok(lk.plain&&lk.plain.chibi&&JSON.stringify(lk.plain.vis)==='["Chibi","Hair_kyu","Outfit_Basic"]'&&lk.plain.hand==="Spellbook_open"&&lk.plain.props.length===0,"look 없으면 꼬마 기본(몸·kyu 머리·기본 옷, 손에 책, 소품 없음)",lk.plain);
+ok(lk.plain&&lk.plain.chibi&&JSON.stringify(lk.plain.vis)==='["Chibi","Hair_kyu","Outfit_Novice"]'&&lk.plain.hand==="Spellbook_open"&&lk.plain.props.length===0,"look 없으면 꼬마 기본(몸·kyu 머리·기본 옷, 손에 책, 소품 없음)",lk.plain);
 ok(lk.plain.toon&&lk.plain.outline>=3,"꼬마: 툰 재질 + 외곽선",lk.plain);
 ok(lk.others.length>=1&&lk.others.every(x=>x.vis.includes("Hair_"+x.lib)&&x.vis.filter(v=>/^Hair_/.test(v)).length===1),"사서마다 자기 머리카락 하나만",lk.others);
 ok(lk.red&&lk.red.vis.includes("Outfit_Robe")&&lk.red.vis.includes("Hat_Wizard")&&lk.red.hand==="1H_Wand"&&lk.red.orbInLeft,"look: top Mage→로브, show Mage_Hat→마법사 모자, hand wand, 왼손 뼈에 prop:orb",lk.red);
@@ -186,7 +186,7 @@ ok(!lk.lib2.vis.includes("Hat_Wizard")&&!lk.lib2.orbInLeft,"장서복(look) 바�
 ok(lk.cheerNow==="Cheer"&&lk.cheerAfter==="Idle","cheer: Cheer 한 번 하고 Idle 로",lk);
 ok(lk.b.k<=lk.a.k&&lk.b.g<=lk.a.g+2&&lk.b.t<=lk.a.t+2,"showLibrarian·setUnits 반복해도 ticker·지오메트리·텍스처가 늘지 않음",lk);
 ok(lk.twice===1,"showLibrarian 을 겹쳐 불러도 사서는 한 명",lk);
-ok(JSON.stringify(lk.restored.vis)==='["Chibi","Hair_kyu","Outfit_Basic"]'&&lk.restored.props.length===0&&lk.lookGone,"임시 look 되돌림 → 원래 모습",lk.restored);
+ok(JSON.stringify(lk.restored.vis)==='["Chibi","Hair_kyu","Outfit_Novice"]'&&lk.restored.props.length===0&&lk.lookGone,"임시 look 되돌림 → 원래 모습",lk.restored);
 await p.route(/\.glb$/, r=>r.fulfill({status:404,body:""}));
 { const before=errs.length; await goStage();
   const ph=await p.evaluate(async([LOOK,KF,PR])=>{ const K=Game.data.KEY_PAGES; K[0].look=eval("("+LOOK+")"); K[0].look.props.push({name:"lantern",bone:"back"},{name:"quill",bone:"head"},{name:"bookpile",bone:"hand.l"});
