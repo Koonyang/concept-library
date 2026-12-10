@@ -162,63 +162,102 @@ export function burnBook(fx, pos, coverUrl, glowColor, n = 1) {
   return { group: g, info, set, end() { fx.kill(entry); } };
 }
 
-/* 중앙 홀 화로 정화(2026-12-09 큐 양: 소각 = 오염을 태워 책장을 쓸 수 있게 함).
-   from(사서 앞) 에서 책이 호를 그리며 화로 입구 mouth 로 들어가고(0.05~0.42) → 잿빛 오염 입자가 불길 위로 올라 사라지고(0.42~0.8)
-   → 깨끗하게 빛나는 낱장이 떠올라 toward(카메라 쪽) 로 날아온다(0.62~0.97). 시간은 부르는 쪽이 정한다(B.set(k), B.end()).
-   B.info = {mode:"furnace", papers: 지금 보이는 정화된 낱장, smudge: 지금 보이는 오염 입자, total, group} */
+/* 디졸브: 재질에 노이즈로 녹아 없어지는 셰이더를 붙인다(가장자리부터 안쪽으로, 타는 테두리는 불빛).
+   u = {uD:{value:0~1.05}, uEdge:{value:Color}} 를 부르는 쪽이 갖고 값을 바꾼다 */
+function addDissolve(mat, u) {
+  mat.onBeforeCompile = sh => {
+    sh.uniforms.uD = u.uD; sh.uniforms.uEdge = u.uEdge;
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vDp;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvDp = position;");
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>
+varying vec3 vDp; uniform float uD; uniform vec3 uEdge;
+float dH(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float dN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(dH(i), dH(i + vec3(1,0,0)), f.x), mix(dH(i + vec3(0,1,0)), dH(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(dH(i + vec3(0,0,1)), dH(i + vec3(1,0,1)), f.x), mix(dH(i + vec3(0,1,1)), dH(i + vec3(1,1,1)), f.x), f.y), f.z); }`)
+      .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
+float dn = (0.45 * dN(vDp * 9.0) + 0.2 * dN(vDp * 23.0) + 0.35 * (1.0 - clamp(length(vDp.xz) / 0.5, 0.0, 1.0)) - 0.12) / 0.76;
+if (dn < uD) discard;
+float dEdge = uD > 0.001 ? 1.0 - smoothstep(0.0, 0.09, dn - uD) : 0.0;`)
+      .replace("#include <dithering_fragment>", "gl_FragColor.rgb = mix(gl_FragColor.rgb, uEdge * 2.4, dEdge);\n#include <dithering_fragment>");
+  };
+  mat.customProgramCacheKey = () => "dissolve";
+}
+
+/* 중앙 홀 화로 정화(2026-12-09 큐 양: 소각 = 오염을 태워 책장을 쓸 수 있게 함. 2026-12-10 고침: 검은 연기 → 화로 빛 불티, 책은 디졸브).
+   from(사서 앞) 에서 책이 호를 그리며 화로 위로 날아가(0.04~0.36) → 불 속으로 천천히 가라앉으며 얼룩이 먼저 달아오르고
+   가장자리부터 불빛 테두리로 타 들어가 사라진다(0.36~0.66). 타는 동안 책 자리에서 오염이 화로 빛(주황→보라) 불티로 피어올라 불길과 섞인다
+   → 다 타면 깨끗하게 빛나는 낱장이 불 속에서 떠올라 toward(카메라 쪽) 로 날아온다(0.64~0.97). 시간은 부르는 쪽이 정한다(B.set(k), B.end()).
+   B.info = {mode:"furnace", papers: 지금 보이는 정화된 낱장, smudge: 지금 보이는 오염 불티, total, group} */
 export function furnaceBurn(fx, from, mouth, toward, coverUrl, glowColor, n = 1) {
   const g = new THREE.Group();
-  const glow = new THREE.Color(glowColor), white = new THREE.Color(0xffffff), char = new THREE.Color(0x2a1a12);
-  const book = new THREE.Group(); g.add(book);
-  const side = new THREE.MeshStandardMaterial({ color: 0x5a3a28, flatShading: true, transparent: true });
-  const top = new THREE.MeshStandardMaterial({ color: 0xffffff, map: coverTex(coverUrl), emissive: glow, emissiveIntensity: 0.25, transparent: true });
-  const pageMat = new THREE.MeshStandardMaterial({ color: 0xefe6cf, transparent: true });
-  const coverGeo = new THREE.BoxGeometry(0.62, 0.1, 0.8), pageGeo = new THREE.BoxGeometry(0.56, 0.08, 0.74);
-  const pg = new THREE.Mesh(pageGeo, pageMat); pg.position.set(0.02, 0.005, 0);
-  /* 오염 얼룩: 표지 위 잿빛 반점(타면서 걷힘) */
-  const stainMat = new THREE.MeshBasicMaterial({ color: 0x3a3440, transparent: true, opacity: 0.75, depthWrite: false });
-  const stainGeo = new THREE.CircleGeometry(0.16, 7), stains = [];
-  for (let i = 0; i < 4; i++) { const s = new THREE.Mesh(stainGeo, stainMat); s.rotation.x = -Math.PI / 2; s.position.set((i % 2 - 0.5) * 0.3, 0.056, (i < 2 ? -0.2 : 0.18)); s.scale.setScalar(0.7 + (i % 3) * 0.25); stains.push(s); }
-  book.add(pg, new THREE.Mesh(coverGeo, [side, side, top, side, side, side]), ...stains);
-  const nb = Math.min(3, Math.max(1, Math.floor(n || 1)));   /* 여러 권이면 뒤따르는 책 그림자(최대 2권 더) */
-  const ghosts = []; for (let i = 1; i < nb; i++) { const c = book.clone(); g.add(c);   /* 지오메트리·재질은 같이 씀 */ ghosts.push(c); }
-  /* 오염 입자(보통 혼합, 어두운 연기) */
-  const NS = 34 + Math.min(20, 4 * nb), sp = new Float32Array(NS * 3), smoke = [];
-  for (let i = 0; i < NS; i++) { const r = Math.random; smoke.push({ t0: 0.42 + r() * 0.22, life: 0.18 + r() * 0.14, x: (r() - 0.5) * 0.9, z: (r() - 0.5) * 0.6, vx: (r() - 0.5) * 1.2, vy: 1.6 + r() * 1.6, ph: r() * 6.28 }); }
-  const sg = new THREE.BufferGeometry(); sg.setAttribute("position", new THREE.BufferAttribute(sp, 3));
-  const sm8 = new THREE.PointsMaterial({ map: glowTex(), color: 0x3a3044, size: 0.9, transparent: true, opacity: 0, depthWrite: false, fog: false });
-  const smokeP = new THREE.Points(sg, sm8); smokeP.frustumCulled = false; smokeP.renderOrder = 10; g.add(smokeP);   /* 가산 혼합 불꽃 뒤에 그려야 어둡게 보인다 */
+  const glow = new THREE.Color(glowColor), hot = new THREE.Color(0xff7a2a);
+  const coverGeo = new THREE.BoxGeometry(0.62, 0.1, 0.8), pageGeo = new THREE.BoxGeometry(0.56, 0.08, 0.74), stainGeo = new THREE.CircleGeometry(0.16, 7);
+  const cover = coverTex(coverUrl), mats = [];
+  /* 책 한 권(여러 권이면 뒤따르는 책, 최대 3권): 권마다 재질·디졸브 값을 따로 둔다 */
+  function makeBook() {
+    const u = { uD: { value: 0 }, uEdge: { value: new THREE.Color(0xffa040) } };
+    const side = new THREE.MeshStandardMaterial({ color: 0x5a3a28, flatShading: true, transparent: true });
+    const top = new THREE.MeshStandardMaterial({ color: 0xffffff, map: cover, emissive: glow.clone(), emissiveIntensity: 0.25, transparent: true });
+    const pageMat = new THREE.MeshStandardMaterial({ color: 0xefe6cf, transparent: true });
+    const stainMat = new THREE.MeshBasicMaterial({ color: 0x3a3440, transparent: true, opacity: 0.75, depthWrite: false });   /* 오염 얼룩: 달아오르며 먼저 탄다 */
+    [side, top, pageMat, stainMat].forEach(m => { addDissolve(m, u); mats.push(m); });
+    const grp = new THREE.Group(), pg = new THREE.Mesh(pageGeo, pageMat); pg.position.set(0.02, 0.005, 0);
+    grp.add(pg, new THREE.Mesh(coverGeo, [side, side, top, side, side, side]));
+    for (let i = 0; i < 4; i++) { const s = new THREE.Mesh(stainGeo, stainMat); s.rotation.x = -Math.PI / 2; s.position.set((i % 2 - 0.5) * 0.3, 0.056, (i < 2 ? -0.2 : 0.18)); s.scale.setScalar(0.7 + (i % 3) * 0.25); grp.add(s); }
+    g.add(grp); return { grp, u, side, top, pageMat, stainMat };
+  }
+  const nb = Math.min(3, Math.max(1, Math.floor(n || 1))), books = []; for (let i = 0; i < nb; i++) books.push(makeBook());
+  const sm = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+  const above = mouth.clone().add(new THREE.Vector3(0, 0.45, 0)), ctl = from.clone().lerp(above, 0.5).add(new THREE.Vector3(0, 1.1, 0));
+  const LAG = 0.07, rotEnd = new THREE.Euler(0.5, 0, 0);
+  /* 책 자리(k, 몇 번째 책): 날기 → 가라앉기. 불티가 이 자리에서 태어나도록 함수로 둔다 */
+  const bp = (k, i, out) => { const q = k - LAG * i, u = sm((q - 0.04) / 0.32);
+    if (u < 1) return out.copy(from).multiplyScalar((1 - u) * (1 - u)).addScaledVector(ctl, 2 * u * (1 - u)).addScaledVector(above, u * u);
+    const d = sm((q - 0.36) / 0.3); return out.copy(above).add(new THREE.Vector3(0, -0.55 * d, 0)); };
+  /* 오염 불티: 타는 책에서 태어나 화로 빛(주황 → 보라)으로 흔들리며 불길 따라 오르다 스러진다(가산 혼합) */
+  const NS = 46 + Math.min(24, 8 * (nb - 1)), sp = new Float32Array(NS * 3), sc = new Float32Array(NS * 4), smoke = [];
+  const cA = new THREE.Color(0xffc070), cB = new THREE.Color(0xff6a2a), cC = new THREE.Color(0x9a4cff), tmpC = new THREE.Color();
+  for (let i = 0; i < NS; i++) { const r = Math.random; smoke.push({ b: i % nb, t0: 0.4 + r() * 0.26, life: 0.16 + r() * 0.14, x: (r() - 0.5) * 0.55, z: (r() - 0.5) * 0.65, vy: 1.0 + r() * 1.3, sw: 0.08 + r() * 0.12, ph: r() * 6.28, born: null }); }
+  const sg = new THREE.BufferGeometry(); sg.setAttribute("position", new THREE.BufferAttribute(sp, 3)); sg.setAttribute("color", new THREE.BufferAttribute(sc, 4));
+  const sm8 = new THREE.PointsMaterial({ map: glowTex(), vertexColors: true, size: 0.6, transparent: true, opacity: 1, depthWrite: false, fog: false, toneMapped: false });
+  const smokeP = new THREE.Points(sg, sm8); smokeP.frustumCulled = false; smokeP.renderOrder = 10; g.add(smokeP);   /* 보통 혼합: 가산이면 밝은 불 속에서 하얗게 묻힌다 */
   /* 정화된 낱장 */
   const NP = Math.min(14, 6 + 2 * nb), paperGeo = new THREE.PlaneGeometry(0.26, 0.34), papers = [];
   for (let i = 0; i < NP; i++) { const r = Math.random;
     const m = new THREE.MeshBasicMaterial({ color: 0xfff4dc, side: THREE.DoubleSide, transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
     const s = new THREE.Mesh(paperGeo, m); s.visible = false; g.add(s);
     const a = i / NP * Math.PI * 2;
-    papers.push({ s, m, t0: 0.6 + 0.12 * (i / NP) + r() * 0.03, life: 0.26 + r() * 0.06,
+    papers.push({ s, m, t0: 0.64 + 0.1 * (i / NP) + r() * 0.03, life: 0.25 + r() * 0.05,
       mid: new THREE.Vector3(mouth.x + Math.cos(a) * (0.6 + r() * 0.5), mouth.y + 1.4 + r() * 0.9, mouth.z + Math.sin(a) * 0.4),
       end: toward.clone().add(new THREE.Vector3(Math.cos(a) * 1.4, (r() - 0.3) * 0.9, -1.2)), spin: (r() - 0.5) * 10, ph: r() * 6.28 }); }
   const haloMat = new THREE.SpriteMaterial({ map: glowTex(), color: 0xfff0d0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
   const halo = new THREE.Sprite(haloMat); halo.position.copy(mouth).add(new THREE.Vector3(0, 1.2, 0)); halo.scale.setScalar(3); g.add(halo);
   let L = borrow(fx, glowColor, 7, mouth.clone().add(new THREE.Vector3(0, 1.2, 1.2)));
   const info = { mode: "furnace", papers: 0, smudge: 0, total: NP, group: g };
-  const sm = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
-  const p = new THREE.Vector3(), ctl = from.clone().lerp(mouth, 0.5).add(new THREE.Vector3(0, 1.1, 0));
-  const place = (obj, q, lag) => { const u = Math.max(0, Math.min(1, q - lag));   /* 2차 베지어: from → ctl → mouth */
-    p.copy(from).multiplyScalar((1 - u) * (1 - u)).addScaledVector(ctl, 2 * u * (1 - u)).addScaledVector(mouth, u * u); obj.position.copy(p);
-    obj.rotation.set(0.6 + u * 2.2, u * 3.5, Math.sin(u * 6) * 0.3); obj.scale.setScalar(Math.max(0.001, 1.15 * (1 - sm((u - 0.85) / 0.15) * 0.8))); obj.visible = u < 1; };
+  const p = new THREE.Vector3(), stain0 = new THREE.Color(0x3a3440);
   function set(k) {
-    const fly = sm((k - 0.05) / 0.37), sink = sm((k - 0.36) / 0.08), burn = sm((k - 0.3) / 0.12);
-    place(book, fly, 0); ghosts.forEach((c, i) => place(c, fly, 0.12 * (i + 1)));
-    book.visible = fly < 1 && sink < 1;
-    const op = sm(k / 0.06) * (1 - sink);
-    [side, top, pageMat].forEach(m => { m.opacity = op; }); stainMat.opacity = 0.75 * op;
-    top.emissiveIntensity = 0.25 + burn * 1.2; top.color.copy(white).lerp(char, burn * 0.4);
-    /* 오염 */
+    let heatAll = 0;
+    books.forEach((B, i) => { const q = k - LAG * i, u = sm((q - 0.04) / 0.32);
+      const heat = sm((q - 0.28) / 0.14), d = Math.min(1, Math.max(0, (q - 0.38) / 0.28)); heatAll = Math.max(heatAll, heat);
+      bp(k, i, B.grp.position);
+      if (u < 1) B.grp.rotation.set(0.6 + u * 2.2, u * 3.5, Math.sin(u * 6) * 0.3);
+      else { const s = sm((q - 0.36) / 0.12); B.grp.rotation.set(2.8 + (rotEnd.x + Math.PI * 2 - 2.8) * s, 3.5 + (q - 0.36) * 1.2, 0); }
+      B.grp.scale.setScalar(1.15 - 0.2 * d);
+      B.u.uD.value = d * 1.05; B.grp.visible = d < 1 && u > 0;
+      const op = sm(q / 0.06); B.stainMat.visible = d < 0.5; [B.side, B.top, B.pageMat].forEach(m => { m.opacity = op; });
+      B.top.emissive.copy(glow).lerp(hot, heat); B.top.emissiveIntensity = 0.25 + heat * 0.9;
+      B.stainMat.color.copy(stain0).lerp(hot, heat); B.stainMat.opacity = 0.75 * op; });
+    /* 오염 불티 */
     let so = 0;
-    smoke.forEach((S, i) => { const s = (k - S.t0) / S.life; const on = s > 0 && s < 1; if (on) so++; const c = Math.max(0, Math.min(1, s));
-      sp[i * 3] = mouth.x + S.x + S.vx * c + Math.sin(c * 7 + S.ph) * 0.12; sp[i * 3 + 1] = mouth.y + 0.6 + S.vy * c * 1.3; sp[i * 3 + 2] = mouth.z + S.z + 0.3 * c; });
-    sg.attributes.position.needsUpdate = true; info.smudge = so;
-    sm8.opacity = so ? 0.95 * sm((k - 0.42) / 0.05) * (1 - sm((k - 0.72) / 0.12)) : 0;
+    smoke.forEach((S, i) => { const s = (k - S.t0) / S.life, j = i * 3, j4 = i * 4;
+      if (s <= 0 || s >= 1) { sc[j4 + 3] = 0; if (s <= 0) S.born = null; return; }
+      if (!S.born) S.born = bp(S.t0, S.b, new THREE.Vector3());
+      so++; const c = s, pull = sm(c / 0.8);
+      sp[j] = S.born.x + S.x * (1 - 0.6 * pull) + Math.sin(c * 8 + S.ph) * S.sw; sp[j + 1] = S.born.y + S.vy * c * 1.4; sp[j + 2] = S.born.z + S.z * (1 - 0.6 * pull);
+      tmpC.copy(cA).lerp(cB, sm(c / 0.35)).lerp(cC, sm((c - 0.4) / 0.6));
+      sc[j4] = tmpC.r; sc[j4 + 1] = tmpC.g; sc[j4 + 2] = tmpC.b; sc[j4 + 3] = sm(c / 0.15) * (1 - sm((c - 0.55) / 0.45)) * (0.8 + 0.2 * Math.sin(k * 90 + S.ph)); });
+    sg.attributes.position.needsUpdate = true; sg.attributes.color.needsUpdate = true; info.smudge = so;
     /* 낱장 */
     let live = 0;
     for (const P of papers) { const s = (k - P.t0) / P.life;
@@ -226,14 +265,14 @@ export function furnaceBurn(fx, from, mouth, toward, coverUrl, glowColor, n = 1)
       const a = sm(s / 0.45), b = sm((s - 0.4) / 0.6);
       P.s.position.copy(mouth).lerp(P.mid, a).lerp(P.end, b); P.s.position.y += Math.sin(s * 9 + P.ph) * 0.06;
       P.s.rotation.set(Math.sin(s * 4 + P.ph) * 0.6, P.spin * s, Math.sin(s * 5) * 0.4);
-      P.m.opacity = sm(s / 0.15) * (1 - sm((s - 0.75) / 0.25)); }
+      P.m.opacity = sm(s / 0.2) * (1 - sm((s - 0.75) / 0.25)); }
     info.papers = live;
-    haloMat.opacity = 0.8 * sm((k - 0.55) / 0.1) * (1 - sm((k - 0.85) / 0.12));
-    if (L) L.intensity = 1.6 * burn * (1 - sm((k - 0.85) / 0.15));
+    haloMat.opacity = 0.75 * sm((k - 0.6) / 0.12) * (1 - sm((k - 0.86) / 0.12));
+    if (L) L.intensity = 1.6 * heatAll * (1 - sm((k - 0.85) / 0.15));
   }
   const entry = fx.add(g, Infinity, () => {}, () => {
     coverGeo.dispose(); pageGeo.dispose(); paperGeo.dispose(); stainGeo.dispose(); sg.dispose();
-    [side, top, pageMat, stainMat, sm8, haloMat].forEach(m => m.dispose()); papers.forEach(P => P.m.dispose());
+    [...mats, sm8, haloMat].forEach(m => m.dispose()); papers.forEach(P => P.m.dispose());
     if (L) { L.release(); L = null; }
   });
   set(0);

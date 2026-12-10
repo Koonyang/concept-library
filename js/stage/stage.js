@@ -55,7 +55,7 @@ export const SLOW_MS = 150, SLOW_SCALE = 0.25;   /* 맞는 순간 슬로우(실�
 export const HITLAG_MS = 70, HITLAG_HEAVY_MS = 120, HITLAG_FAST_MS = 30, HEAVY_HIT = 0.25, HEAVY_SHAKE = 0.32;
 /* 도서관 책 소각 연출 시간(ms) */
 export const BURN_MS = 1400, BURN_FAST_MS = 400;
-export const BURN_HALL_MS = 3000, BURN_HALL_FAST_MS = 600;   /* 중앙 홀 화로 정화 컷신(2026-12-09) */
+export const BURN_HALL_MS = 3400, BURN_HALL_FAST_MS = 600;   /* 중앙 홀 화로 정화 컷신(2026-12-09) */
 /* 오답 연출 시간(ms): 책이 떨어져 맞고 튕겨 사라질 때까지 */
 export const BONK_MS = 600;
 export const MON_WAIT_MS = 2500;
@@ -320,7 +320,7 @@ export async function createStage(canvas) {
     const dt = Math.min(0.05, rawMs / 1000); last = now;
     adaptResolution(rawMs);
     for (const f of tickers) f(dt, now);
-    focus.k += (focus.target - focus.k) * Math.min(1, dt * 9); debug.focusK = focus.k; dim.k += (dim.target - dim.k) * Math.min(1, dt * 9);
+    if (!focus.hold) focus.k += (focus.target - focus.k) * Math.min(1, dt * 9); debug.focusK = focus.k;   /* hold: 컷신이 focus.k 를 직접 몬다 */ dim.k += (dim.target - dim.k) * Math.min(1, dt * 9);
     const lit = 1 - dim.k * 0.85;
     hemi.intensity = lightBase.hemi * lit; key.intensity = lightBase.key * (1 - dim.k * 0.6); rim.intensity = lightBase.rim * lit;
     const fh = furnace ? 1 + 1.2 * furnace.heat : 1;
@@ -786,8 +786,8 @@ export async function createStage(canvas) {
     finally { B.end(); if (burnTok === tok) burnTok = null; B.info.papers = 0; }
     cheer();
   }
-  /* 화로 정화 컷신(2026-12-09 큐 양 B안): 카메라가 화로 앞으로 다가감 → 책이 화로로 → 불길이 치솟고 오염이 타 없어짐
-     → 정화된 낱장이 카메라 쪽으로 → 카메라 복귀. 3초(fast 0.6초), finishNow 로 바로 끝 */
+  /* 화로 정화 컷신(2026-12-09 큐 양 B안, 12-10 카메라 완만히·책 디졸브·불티): 카메라가 화로 앞으로 천천히 다가감 → 책이 화로로 → 불길이 치솟고 오염이 타 없어짐
+     → 정화된 낱장이 카메라 쪽으로 → 카메라 복귀. 3.4초(fast 0.6초), finishNow 로 바로 끝 */
   async function burnFurnace(o) {
     const tok = burnTok = { abort: false, fast: !!o.fast, waits: new Set() }, F = furnace;
     const mouth = new THREE.Vector3(...F.mouth);
@@ -796,11 +796,12 @@ export async function createStage(canvas) {
     const from = mouth.clone().add(new THREE.Vector3(-3.0, 0.5, 3.2));   /* 사서 쪽(왼쪽 앞)에서 날아든다: 카메라가 다가간 뒤 화면 왼쪽 아래에서 들어오게 */
     const B = furnaceBurn(fx, from, mouth, toward, o.cover || null, 0xffc890, o.n || 1);
     debug.burn = B.info; debug.burns = (debug.burns || 0) + 1;
-    Object.assign(focus, { x: mouth.x, z: mouth.z }, pull); focus.target = 1;
+    Object.assign(focus, { x: mouth.x, z: mouth.z }, pull); focus.target = 0; focus.hold = true;
     const sm = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
-    try { await tween(tok, tok.fast ? BURN_HALL_FAST_MS : (o.ms || BURN_HALL_MS), k => {   /* o.ms: 화면 확인용 느린 재생(tools/shot.mjs burnk) */ B.set(k); F.surge(sm((k - 0.36) / 0.1) * (1 - sm((k - 0.78) / 0.17)));
-      if (k >= 0.86) focus.target = 0; }); }
-    finally { B.end(); F.surge(0); focus.target = 0; if (tok.abort || tok.fast) { focus.k = 0; debug.focusK = 0; }
+    const ease = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * x * (x * (x * 6 - 15) + 10);   /* 스무더스텝: 천천히 출발해 완만히 붙고 부드럽게 멈춤(2026-12-10) */
+    try { await tween(tok, tok.fast ? BURN_HALL_FAST_MS : (o.ms || BURN_HALL_MS), k => {   /* o.ms: 화면 확인용 느린 재생(tools/shot.mjs burnk) */ B.set(k); F.surge(sm((k - 0.4) / 0.14) * (1 - sm((k - 0.8) / 0.16)));
+      focus.k = ease(k / 0.36) * (1 - ease((k - 0.82) / 0.18)); }); }
+    finally { B.end(); F.surge(0); focus.target = 0; focus.hold = false; if (tok.abort || tok.fast || focus.k < 0.02) { focus.k = 0; debug.focusK = 0; }
       if (burnTok === tok) burnTok = null; B.info.papers = 0; B.info.smudge = 0; }
     if (!tok.abort && !tok.fast) await new Promise(r => setTimeout(r, 120));
     if (focus.target === 0) Object.assign(focus, FOCUS0);
