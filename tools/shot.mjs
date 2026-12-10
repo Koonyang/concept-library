@@ -162,7 +162,7 @@ async function run(scene, w, h) {
         const S = await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await S.showLibrarian("kyu");
         const F = S.figure([...S.figures.keys()][0]);
         if (yaw) F.obj.rotation.y += yaw;   /* --yaw 라디안: 등 소품 보기 */
-        if (close) { const T = S.three, c = new T.Box3().setFromObject(F.obj).getCenter(new T.Vector3());   /* --close: 옷 확인용 가까운 정면(카메라 고정) */
+        if (close) { const T = S.three, c = F.obj.getWorldPosition(new T.Vector3()); c.y += 0.68;   /* --close: 옷 확인용 가까운 정면(카메라 고정) */
           S.scene.onBeforeRender = (r, sc, cam) => { cam.position.set(c.x, c.y + 0.1, c.z + 3.3); cam.lookAt(c.x, c.y, c.z); cam.updateMatrixWorld(); }; }
         return true; }, [id, YAW, CLOSE]);
       if (!ok) { errs.push(`${scene}: 그런 장서복 id 없음`); return; }

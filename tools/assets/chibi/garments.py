@@ -15,12 +15,13 @@ def init(g): E.update(g)
 # ---- 표면 찾기 ----
 class Surf:
     """메시들(월드 좌표, 모디파이어 무시)로 BVH 를 만들어 광선으로 표면 점·법선을 찾는다"""
-    def __init__(self, objs):
+    def __init__(self, objs, keep=None):
+        """keep(면 중심) 이면 그 면만(목 깃이 T 자세 팔에 걸리지 않게 몸통만 등)"""
         vs, fs = [], []
         for o in objs:
             base = len(vs); mw = o.matrix_world
             vs += [mw @ v.co for v in o.data.vertices]
-            fs += [[base + i for i in p.vertices] for p in o.data.polygons]
+            fs += [[base + i for i in p.vertices] for p in o.data.polygons if keep is None or keep(mw @ p.center)]
         self.t = BVHTree.FromPolygons(vs, fs)
     def out(self, c, d):
         """c(속) 에서 d 방향으로 나가며 처음 만나는 표면"""
@@ -132,3 +133,48 @@ def surface_path(S, z0, z1, x, n, front=True, start=0.4):
 
 def mirror_x(fn):
     return [fn(s) for s in (1, -1)]
+
+def drape(name, prof, role, weights, a0=0.0, a1=360.0, seg=48, thick=0.007):
+    """치마·코트 자락: prof=[(z, rx, ry)] 위→아래, 각도 a0~a1(도, 90 = 정면 -y) 만 두름(앞이 트인 코트·뒷자락)"""
+    full = abs(a1 - a0) >= 359.9; n = seg if full else seg + 1; bm = bmesh.new(); R = []
+    for z, rx, ry in prof:
+        row = []
+        for i in range(n):
+            t = math.radians(a0 + (a1 - a0) * i / seg); row.append(bm.verts.new((rx * math.cos(t), -ry * math.sin(t), z)))
+        R.append(row)
+    for a, b in zip(R, R[1:]):
+        for i in range(seg): j = (i + 1) % n if full else i + 1; bm.faces.new((a[i], b[i], b[j], a[j]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    o = obj(name, bm, role); s = o.modifiers.new("s", "SOLIDIFY"); s.thickness = thick
+    return E["rigged"](o, weights)
+
+def disc(name, pos, normal, r, t, role, keep=None, seg=24, up=(0, 0, 1)):
+    """납작한 원판(배지·눈동자·단추 큰 것)"""
+    bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r, radius2=r * 0.9, depth=t)
+    bmesh.ops.transform(bm, matrix=frame(pos, normal, up) @ Matrix.Translation((0, 0, t * 0.3)), verts=bm.verts)
+    return bind(obj(name, bm, role), keep)
+
+def star(name, pos, normal, r, t, role, keep=None, pts=5, inner=0.45, up=(0, 0, 1)):
+    bm = bmesh.new(); top, bot = [], []
+    for i in range(pts * 2):
+        a = math.pi / 2 + math.pi * i / pts; rr = r if i % 2 == 0 else r * inner
+        top.append(bm.verts.new((rr * math.cos(a), rr * math.sin(a), t / 2))); bot.append(bm.verts.new((rr * math.cos(a), rr * math.sin(a), -t / 2)))
+    bm.faces.new(top); bm.faces.new(bot[::-1])
+    for i in range(len(top)): j = (i + 1) % len(top); bm.faces.new((bot[i], bot[j], top[j], top[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bmesh.ops.transform(bm, matrix=frame(pos, normal, up) @ Matrix.Translation((0, 0, t * 0.3)), verts=bm.verts)
+    return bind(obj(name, bm, role, smooth=False), keep)
+
+def crescent(name, pos, normal, r, t, role, keep=None, up=(0, 0, 1)):
+    """초승달: 원에서 비낀 원을 뺀 모양을 둘레 점으로"""
+    bm = bmesh.new(); top, bot = [], []; N = 16
+    for i in range(N + 1):   # 바깥 호
+        a = math.radians(-120 + 240 * i / N); top.append((r * math.cos(a), r * math.sin(a)))
+    for i in range(N + 1):   # 안쪽 호(되돌아옴)
+        a = math.radians(105 - 210 * i / N); top.append((r * 0.35 + r * 0.8 * math.cos(a), r * 0.8 * math.sin(a)))
+    T = [bm.verts.new((x, y, t / 2)) for x, y in top]; B = [bm.verts.new((x, y, -t / 2)) for x, y in top]
+    for i in range(len(T)): j = (i + 1) % len(T); bm.faces.new((B[i], B[j], T[j], T[i]))
+    bmesh.ops.contextual_create(bm, geom=T); bmesh.ops.contextual_create(bm, geom=B)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bmesh.ops.transform(bm, matrix=frame(pos, normal, up) @ Matrix.Translation((0, 0, t * 0.3)), verts=bm.verts)
+    return bind(obj(name, bm, role), keep)
