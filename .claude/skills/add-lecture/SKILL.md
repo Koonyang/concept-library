@@ -81,7 +81,7 @@ description: 큐 양이 준 인강·강의 노트(텍스트, 사진, PDF)를 읽
 | 7 | `js/core/data.js` | `COMBAT_PAGES` | 새 사서 책장 2–3장 |
 | 8 | `js/core/data.js` | `KEY_PAGES` | 새 장서복 **정확히 1벌**(`look` 포함) |
 | 9 | `js/core/data.js` | `BOOK_POOLS` | 위 책장들 + 장서복 |
-| 10 | `assets/data/lore.js` | `GUEST_LORE` | 손님 이야기(탈출·도서관·기억·3회차). 세계관·형식·문체는 `docs/lore.md` — 그 문서를 통째로 읽고, 표본 `GUEST_LORE.beccaria` 도 읽어 같은 결로 쓴다. 끝에 lore.md 4절 점검표 |
+| 10 | `assets/data/lore.js` | `GUEST_LORE` | 손님 이야기(탈출·도서관·기억·3회차). 세계관·형식·문체는 `docs/lore.md` — 그 문서를 통째로 읽고, 표본 `GUEST_LORE.beccaria`·`theft-intent` 도 읽어 같은 결로 쓴다. 끝에 lore.md 4절 점검표 |
 
 각 상수의 마지막 항목 뒤에 붙인다. 위치는 `node tools/outline.mjs 파일 --ids`(또는 `grep -n "^const 상수" 파일`)로 찾고, 같은 종류의 기존 항목 1~2개를 통째로 읽어 형식을 맞춘다.
 
