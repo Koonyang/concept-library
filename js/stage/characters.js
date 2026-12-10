@@ -161,6 +161,7 @@ function animated(obj, holder, height, handL, handR, clipSet) {
     obj: holder, placeholder: false, current: null, height,
     hand: side => side === "l" ? handL : handR,
     debugClip: () => cur && cur.getClip().name,
+    clipLen: name => { const c = THREE.AnimationClip.findByName(clipSet, name); return c ? c.duration : 0; },
     /* 화면 확인용(tools/shot.mjs pose:): 그 클립의 k(0~1) 순간에 멈춰 세운다 */
     debugPose(name, k) { const clip = THREE.AnimationClip.findByName(clipSet, name); if (!clip) return false;
       mixer.stopAllAction(); const a = actions[name] || (actions[name] = mixer.clipAction(clip)); a.reset(); a.setEffectiveWeight(1); a.play(); a.paused = true; a.time = clip.duration * k; mixer.update(0); cur = a; F.current = name; return true; },

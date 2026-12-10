@@ -5,7 +5,9 @@
 import * as THREE from "three";
 
 const FX = 0, FZ = -5.8;          /* 화로 자리 */
-const CHAIR_Y = 0.0;              /* 의자에 앉은 꼬마 높이 보정(Sit_Chair 클립 기준) */
+/* 안락의자에 앉기(2026-12-10): Sit_Chair 클립은 엉덩이가 발 자리보다 0.28 뒤·0.28 위라, 꼬마 발 자리를 의자 가운데서 앞으로 SEAT_F,
+   위로 SEAT_Y 에 두면 방석(높이 0.41) 위에 등받이에 기대 앉는다. 걸어 오는 끝은 의자 앞 STAND_F(방석 앞 끝 0.65 밖), 그 전에 VIA_F 를 거친다 */
+const SEAT_F = 0.42, SEAT_Y = 0.22, STAND_F = 0.95, VIA_F = 1.6;
 export const T = {
   bg: 0x0b0918, fog: [0x120e26, 12, 27],
   floor: 0x2c2840, floorEdge: 0x1c182e, shelf: 0x261f36, column: 0x5a5078,
@@ -102,9 +104,10 @@ export function build(g, K) {
   /* 일상 자리(js/stage/life.js): 사서들이 여기서 지내고 오간다. ry = 바라보는 방향 */
   const look = (x, z, tx, tz) => Math.atan2(tx - x, tz - z), fw = (x, z, ry, d) => [x + Math.sin(ry) * d, z + Math.cos(ry) * d];
   const spot = (id, kind, x, z, ry, y = 0) => ({ id, kind, x, z, ry, y });
-  const [clx, clz] = fw(-6.4, -3.6, 0.8, 0.14), [crx, crz] = fw(6.3, -3.8, -0.8, 0.14);
+  const chair = (id, cx, cz, ry) => { const at = d => { const [x, z] = fw(cx, cz, ry, d); return { x, z }; };
+    return { ...spot(id, "chair", at(STAND_F).x, at(STAND_F).z, ry), seat: { ...at(SEAT_F), y: SEAT_Y }, via: at(VIA_F) }; };
   const spots = [
-    spot("chairL", "chair", clx, clz, 0.8, CHAIR_Y), spot("chairR", "chair", crx, crz, -0.8, CHAIR_Y),
+    chair("chairL", -6.4, -3.6, 0.8), chair("chairR", 6.3, -3.8, -0.8),
     spot("shelfL", "shelf", -3.4, -8.15, Math.PI), spot("shelfR", "shelf", 3.4, -8.15, Math.PI),
     spot("warmL", "warm", -1.8, -3.6, look(-1.8, -3.6, FX, FZ)), spot("warmR", "warm", 1.8, -3.6, look(1.8, -3.6, FX, FZ)),
     spot("floor", "floor", -2.8, -0.9, 0.5),

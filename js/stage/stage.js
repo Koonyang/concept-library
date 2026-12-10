@@ -579,6 +579,13 @@ export async function createStage(canvas) {
     if (st.dmg) { const w = st.winner === "b" ? "b" : "a", t = dieType(st, w), hitF = figures.get(st.dmg.unit); if (/^(참격|관통|타격)$/.test(t || "")) shot(t, hitF, side(w)); }
     for (const [w, r] of [["a", st.aResult], ["b", st.bResult]]) { if (r === "block") shot("방어", side(w), other(side(w))); else if (r === "evade") shot("회피", side(w), other(side(w))); }
   }
+  /* 합에서 다가가는 쪽: 공격 주사위 쪽, 같은 갈래(공격끼리·수비끼리)면 무작위 */
+  const OFFENSE = /^(참격|관통|타격)$/;
+  function clashMover(ev, A, D, st) {
+    if (ev.kind !== "clash" || D !== figures.get(ev.b && ev.b.unit)) return A;
+    const oa = OFFENSE.test(dieType(st, "a") || ""), ob = OFFENSE.test(dieType(st, "b") || "");
+    const who = oa === ob ? (Math.random() < 0.5 ? A : D) : oa ? A : D; debug.clashMover = who === A ? "a" : "b"; return who;
+  }
   async function playDefault(tok, ev, o) {
     const A = figures.get(ev.a.unit), B = ev.b ? figures.get(ev.b.unit) : null, T = figures.get(ev.target) || B;
     if (!A || !T) return;
@@ -590,10 +597,11 @@ export async function createStage(canvas) {
     const runMs = dur * 0.3, hitMs = dur * HIT_AT;
     /* 기다림은 교환 시작 시각 기준으로 잰다: 프레임이 늦어 한 구간이 밀려도 다음 구간이 줄어 전체 길이는 그대로 */
     const T0 = performance.now(), left = at => Math.max(0, T0 + at - performance.now());
-    /* 한쪽은 제자리, 새로 합 치러 나오는 쪽만 상대 옆으로 걸어간다. 이미 나와 있는 쪽이 제자리(=기다리는 쪽).
-       둘 다 집에 있으면 공격받는 쪽(B/T)이 기다린다. 자리는 막이 끝날 때까지 그대로(sceneEnd 가 되돌림) */
+    /* 한쪽은 제자리, 다가가는 쪽만 상대 옆으로 걸어간다(2026-12-10 큐 양: 맞는 쪽이 맞으러 달려가지 않게).
+       일방 공격 = 공격하는 쪽(A)이 간다. 합 = 공격 주사위(참격·관통·타격) 쪽이 수비 주사위(방어·회피) 쪽으로, 둘이 같은 갈래면 무작위.
+       자리는 막이 끝날 때까지 그대로(sceneEnd 가 되돌림) */
     const D = (ev.kind === "clash" && B) ? B : T;
-    const [anchor, mover] = away(A) && !away(D) ? [A, D] : [D, A];
+    const [anchor, mover] = D === A ? [D, A] : clashMover(ev, A, D, steps[0]) === D ? [A, D] : [D, A];
     const from = mover.F.obj.position.clone(), to = meetSpot(anchor, mover);
     const movers = from.distanceTo(to) > 0.05 ? [[mover, from, to]] : [];
     /* 앞 합에 나와 있던 유닛 중 이번 합에 안 끼는 쪽은 새로 나오는 유닛과 동시에 제자리로(나와 있는 건 늘 2명 안팎) */
@@ -866,7 +874,7 @@ export async function createStage(canvas) {
     ok: true, three: THREE, scene, camera: cam, renderer, debug, camShake, tickers,
     setFloor, resize,
     timeScale: () => time.scale,
-    setUnits, showLibrarian, showLife, cheer, unitPoint, setArrows, flashUnit, ring: ringInfo, figure: id => (figures.get(id) || {}).F || null, figures,
+    setUnits, showLibrarian, showLife, lifeNow: () => ({ life, spots: lifeSpots }), cheer, unitPoint, setArrows, flashUnit, ring: ringInfo, figure: id => (figures.get(id) || {}).F || null, figures,
     play, finishNow, sceneEnd, burnBook, mergeBooks, wrongBonk, setStaggered, setCharging, chargingIds, syncUnits, fx,
     onFrame(f) { tickers.add(f); return () => tickers.delete(f); },
     dispose() { cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener("visibilitychange", wake); if (world) disposeTree(world); renderer.dispose(); },
