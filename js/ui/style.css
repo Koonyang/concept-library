@@ -654,7 +654,7 @@ button { font: inherit; color: inherit; }
 #lore .lore-card { width: min(560px, 100%); display: grid; justify-items: center; gap: 12px; text-align: center; }
 #lore .lore-cover { width: 32px; height: 41px; object-fit: cover; border-radius: 3px; box-shadow: 0 4px 14px rgba(0,0,0,.6), 0 0 18px rgba(240,170,80,.18); }
 #lore .lore-eyebrow { margin: 0; font-size: 11px; letter-spacing: .14em; color: var(--accent); font-weight: 700; }
-#lore .lore-text { margin: 0; min-height: 5.4em; font-size: 14.5px; line-height: 1.8; color: var(--fg); word-break: keep-all; text-wrap: pretty; }
+#lore .lore-text { margin: 0; min-height: 5.4em; font-size: 14.5px; line-height: 1.8; color: var(--fg); word-break: keep-all; white-space: pre-line; text-wrap: pretty; }
 #lore .lore-text.in { animation: lore-in .38s ease-out both; }
 #lore .lore-text.full { animation: none; opacity: 1; }
 @keyframes lore-in { from { opacity: 0; transform: translateY(5px); filter: blur(2px); } to { opacity: 1; transform: none; filter: none; } }
@@ -674,6 +674,7 @@ button { font: inherit; color: inherit; }
 
 /* 손님 정보의 기록 */
 .gd-scroll .lore-book { gap: 6px; }
+.lore-book .lore-part p { white-space: pre-line; }   /* 이야기 문단 안 줄바꿈(\n) = 박자, 2026-12-10 */
 .lore-part h4 { margin: 0 0 2px; font-size: 10.5px; font-weight: 700; color: var(--muted); letter-spacing: .06em; }
 .lore-part p { margin: 0 0 4px; font-size: 11.5px; line-height: 1.65; color: #d4d2cc; word-break: keep-all; }
 .lore-part.memory h4 { color: #ffcf7a; }
