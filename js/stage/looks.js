@@ -33,6 +33,7 @@ export const MAGIC_MODELS = new Set(["Mage"]);          /* 손님: 공격 동작
 
 /* ---- 사서 = 자작 꼬마(assets/models/characters/Chibi.glb, 2026-12-03) ----
    장서복이 옷·손 물건을 정한다(사서별 무기 없음). 옛 look.top(KayKit 상의 이름) → 꼬마 옷 */
+/* look.outfit(그 장서복 전용 옷, Chibi.glb 의 Outfit_<이름>)·look.hat(Hat_<이름>, null 이면 안 씀)이 있으면 top·show 보다 먼저 */
 export const TOP_OUTFIT = { Mage: "Robe", Knight: "Armor", Rogue: "Light", Barbarian: "Coat" };
 /* 손 물건 → 공격 동작 종류(magic 이면 사서 관통 = Spellcast_Shoot, moves.js LIB_CLIP) · 빌려 올 KayKit 메시(없으면 코드 소품 props.js) */
 export const HAND_ATTACK = { book: "magic", wand: "magic", orb: "magic", staff: "magic", sword: "slash", knife: "pierce", axe: "slash", lantern: "blunt" };
@@ -59,7 +60,7 @@ export function lookOf(unit, guest, keyPage) {
     if (L.top && !TOP_OUTFIT[L.top]) console.warn("[stage] 모르는 상의:", L.top);
     const st = libStyle(id);
     const look = { chibi: true, libId: id, librarian: true, palette: PALETTES[st.palette] || PALETTES.teal, accessory: null, scale: 1.0,
-      hair: st.hair, hairColor: st.hairColor, outfit: TOP_OUTFIT[L.top] || "Basic", hat: show.map(n => HAT_OF[n]).find(Boolean) || null, cape: show.some(n => /_Cape$/.test(n)),
+      hair: st.hair, hairColor: st.hairColor, outfit: L.outfit || TOP_OUTFIT[L.top] || "Basic", hat: L.hat !== undefined ? L.hat : (show.map(n => HAT_OF[n]).find(Boolean) || null), cape: show.some(n => /_Cape$/.test(n)),
       cloth: L.cloth || null, cloth2: L.body || null, hand, magic: HAND_ATTACK[hand] === "magic",
       props: [].concat(L.props || []).filter(q => q && q.name) };
     if (kp && kp.rarity === "L") look.aura = "gold";   /* 전설 장서복: 금빛 오라(stage.js attachAura) */

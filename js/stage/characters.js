@@ -186,7 +186,7 @@ function animated(obj, holder, height, handL, handR, clipSet) {
 const CHIBI_H = 1.4;                        /* 꼬마 키(머리카락 포함). 머리 크기가 손님 KayKit 머리와 비슷하게 */
 const CHIBI_BACK = [0, -0.17, -0.21];        /* 등 소품 자리(가슴 뼈 기준, 월드 단위) */
 const OUTLINE = 0x24170f, OUTLINE_W = 0.0075;
-const ROLE = { leather: 0x6a4a36, metal: 0x9aa0ac, trim: 0xf1e6cf, sock: 0xf6f4ef };   /* 장서복 색이 아닌 고정 재질 */
+const ROLE = { leather: 0x6a4a36, metal: 0x9aa0ac, trim: 0xf1e6cf, sock: 0xf6f4ef, shirt: 0xf4efe6, sole: 0xe8dccb, gold: 0xd9a441, ink: 0x2b2633 };   /* 장서복 색이 아닌 고정 재질 */
 let toonGrad = null, outlineMat = null;
 function toonOf(color) {
   if (!toonGrad) { toonGrad = new THREE.DataTexture(new Uint8Array([90, 190, 255]), 3, 1, THREE.RedFormat); toonGrad.minFilter = toonGrad.magFilter = THREE.NearestFilter; toonGrad.needsUpdate = true; }

@@ -17,7 +17,8 @@ BODY = bpy.data.objects["Chibi"]
 MATS = {}
 def mat(role):
     if role in MATS: return MATS[role]
-    base = {"cloth": (0.6, 0.6, 0.6), "cloth2": (0.35, 0.35, 0.35), "leather": (0.16, 0.08, 0.04), "metal": (0.55, 0.56, 0.6), "trim": (0.75, 0.6, 0.3)}[role]
+    base = {"cloth": (0.6, 0.6, 0.6), "cloth2": (0.35, 0.35, 0.35), "leather": (0.16, 0.08, 0.04), "metal": (0.55, 0.56, 0.6), "trim": (0.75, 0.6, 0.3),
+            "shirt": (0.9, 0.88, 0.84), "sole": (0.85, 0.8, 0.72), "gold": (0.7, 0.5, 0.15), "ink": (0.05, 0.04, 0.06), "sock": (0.9, 0.9, 0.88)}[role]
     m = bpy.data.materials.new(role); m.use_nodes = True; m.use_backface_culling = True
     b = m.node_tree.nodes["Principled BSDF"]; b.inputs["Base Color"].default_value = (*base, 1); b.inputs["Roughness"].default_value = 0.8
     MATS[role] = m; return m
@@ -28,9 +29,10 @@ def shell(name, keep, off, role, cuts=()):
     skin = [i for i, m in enumerate(o.data.materials) if m and m.name.startswith("skin")]
     bm = bmesh.new(); bm.from_mesh(o.data)
     bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index not in skin or f.calc_center_median().z > NECK + 0.03], context="FACES")
-    for ax, val in cuts:
-        n = Vector((1, 0, 0)) if ax == "x" else Vector((0, 0, 1))
-        co = n * val
+    for cut in cuts:   # ("x"|"z", 값) 또는 (평면 위 점, 법선)
+        if isinstance(cut[0], str):
+            n = Vector((1, 0, 0)) if cut[0] == "x" else Vector((0, 0, 1)); co = n * cut[1]
+        else: co, n = Vector(cut[0]), Vector(cut[1]).normalized()
         bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=co, plane_no=n)
     bmesh.ops.delete(bm, geom=[f for f in bm.faces if not keep(f.calc_center_median())], context="FACES")
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
@@ -81,13 +83,14 @@ def apply_all(o):
     for m in list(o.modifiers):
         if m.type != "ARMATURE": bpy.ops.object.modifier_apply(modifier=m.name)
 
+FULL = set()
 def join(name, parts):
     for p in parts: apply_all(p)
     for x in bpy.context.scene.objects: x.select_set(False)
     for p in parts: p.select_set(True)
     bpy.context.view_layer.objects.active = parts[0]; bpy.ops.object.join()
     o = bpy.context.object; o.name = o.data.name = name
-    if len(o.data.polygons) > 3000:   # 휴대폰용으로 면 줄이기(가중치는 남음)
+    if len(o.data.polygons) > 3000 and name not in FULL:   # 휴대폰용으로 면 줄이기(가중치는 남음). 새 옷(wardrobe.py)은 그대로
         d = o.modifiers.new("d", "DECIMATE"); d.ratio = 0.5; bpy.ops.object.modifier_apply(modifier="d")
     arms = [m for m in o.modifiers if m.type == "ARMATURE"]
     for m in arms[1:]: o.modifiers.remove(m)
@@ -97,7 +100,7 @@ def join(name, parts):
 
 # ---- 부위 판정(몸 좌표: z 위, x 옆, -y 앞, 팔은 T 자세로 z≈0.40 에서 x 로 뻗음) ----
 NECK = 0.485
-def torso(c): return abs(c.x) <= 0.105 and 0.165 <= c.z <= NECK
+def torso(c): return abs(c.x) <= (0.15 if c.z < 0.37 else 0.105) and 0.165 <= c.z <= NECK   # 배 옆(반지름 0.12)까지 덮어야 옆구리가 안 비침
 def arm(c, to): return 0.08 <= abs(c.x) <= to and 0.33 <= c.z <= 0.48
 def legs(c, top, bot): return abs(c.x) <= 0.16 and bot <= c.z <= top
 def shirt(to): return lambda c: (torso(c) or arm(c, to)) and c.z >= 0.165
@@ -124,6 +127,10 @@ OUT_FITS = {
     "Light": lambda: [shell("a", shirt(0.135), 0.012, "cloth", shirt_cuts(0.135)), shell("b", lambda c: legs(c, 0.235, 0.12), 0.011, "cloth2", pants_cuts(0.235, 0.12)), shoes("c")],
     "Armor": lambda: [shell("a", shirt(0.196), 0.016, "metal", shirt_cuts(0.196)), shell("b", lambda c: legs(c, 0.235, 0.06), 0.010, "cloth2", pants_cuts(0.235, 0.06)), skirt("s", 0.15, 0.0, "cloth"), belt("t"), shoes("c", 0.085)] + pads("p"),
 }
+import os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import garments as G; G.init(globals())
+from wardrobe import WARDROBE, HATS
+_W = WARDROBE(globals()); FULL.update("Outfit_" + n for n in _W); OUT_FITS.update(_W)
 made = [join("Outfit_" + n, fn()) for n, fn in OUT_FITS.items()]
 
 # ---- 모자·망토 ----
@@ -162,7 +169,7 @@ def cape():
     o = rigged(new_obj("Cape", bm, "cloth"), cape_w)
     s = o.modifiers.new("s", "SOLIDIFY"); s.thickness = 0.008
     return join("Cape", [o])
-made += [wizard(), helmet(), cape()]
+made += [wizard(), helmet(), cape()] + [join("Hat_" + n, fn()) for n, fn in HATS(globals()).items()]
 for o in made: print("outfit", o.name, len(o.data.polygons))
 
 for o in bpy.context.scene.objects: o.select_set(True)
