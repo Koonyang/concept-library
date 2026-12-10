@@ -881,8 +881,9 @@ export async function createStage(canvas) {
 
   /* 그 유닛의 발밑 고리를 잠깐 반짝(체력바를 누르면, 2026-11-23): 0.9초 동안 밝아졌다 커졌다 돌아온다 */
   const flashes = new Map();
-  function flashUnit(id) { const f = figures.get(id); if (!f || !f.ring || f.dead) return false; flashes.set(id, performance.now()); debug.flash = id; return true; }
-  tickers.add((dt, now) => { for (const [id, t0] of flashes) { const f = figures.get(id), k = (now - t0) / 900;
+  /* 시간은 장면 dt(0.05초로 자름)로 센다: 느린 기기에서 한 장면이 0.9초를 넘어도 반짝임이 한 번은 보이게 */
+  function flashUnit(id) { const f = figures.get(id); if (!f || !f.ring || f.dead) return false; flashes.set(id, 0); debug.flash = id; return true; }
+  tickers.add(dt => { for (const [id, el] of flashes) { const f = figures.get(id), k = (el + dt * 1000) / 900; flashes.set(id, el + dt * 1000);
     if (!f || !f.ring || k >= 1) { if (f && f.ring) { f.ring.material.opacity = f.ringOp; f.ring.scale.setScalar(1); } flashes.delete(id); continue; }
     const p = Math.sin(Math.PI * k) * (0.6 + 0.4 * Math.cos(k * Math.PI * 6) ** 2);   /* 한 번 크게 + 잔물결 */
     f.ring.material.opacity = f.ringOp + (1 - f.ringOp) * p; f.ring.scale.setScalar(1 + 0.35 * p); } });

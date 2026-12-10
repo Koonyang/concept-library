@@ -172,7 +172,7 @@ await go("beccaria"); await answer(true); await p.waitForTimeout(300);
   await p.waitForFunction(u=>{ const f=window.__stage.figures.get(u); return f&&(f.ring.material.opacity>f.ringOp||f.ring.scale.x>1.01); },uid,{timeout:3000}).catch(()=>{});   /* 느린 렌더러: 반짝임이 첫 장면에 아직 안 그려졌을 수 있음 */
   const fl=await p.evaluate(u=>{ const f=window.__stage.figures.get(u); return {flash:window.__stage.debug.flash,op:f.ring.material.opacity,base:f.ringOp,sc:f.ring.scale.x,ping:document.querySelector(`.unit-bar[data-unit="${u}"]`).classList.contains("ping")}; },uid);
   ok(fl.flash===uid&&(fl.op>fl.base||fl.sc>1.01)&&fl.ping,"체력바를 누르면 그 캐릭터 발밑 고리가 반짝",fl);
-  await p.waitForTimeout(800); const back=await p.evaluate(u=>{ const f=window.__stage.figures.get(u); return {op:f.ring.material.opacity,base:f.ringOp,sc:f.ring.scale.x}; },uid);
+  await p.waitForTimeout(800); await p.waitForFunction(u=>{ const f=window.__stage.figures.get(u); return f&&f.ring.scale.x<1.001; },uid,{timeout:3000}).catch(()=>{});   /* 느린 렌더러: 반짝임 시간은 장면 수로 셈 */ const back=await p.evaluate(u=>{ const f=window.__stage.figures.get(u); return {op:f.ring.material.opacity,base:f.ringOp,sc:f.ring.scale.x}; },uid);
   ok(back.op===back.base&&back.sc===1,"반짝임은 0.9초 뒤 원래대로",back); }
 /* 가로·세로 스크린샷 (배정 단계) */
 for(const [w,h] of [[844,390],[390,844]]){ await p.setViewportSize({width:w,height:h}); await go("beccaria"); await answer(true);
