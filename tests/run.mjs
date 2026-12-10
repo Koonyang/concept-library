@@ -15,7 +15,7 @@ mkdirSync(LOGS, { recursive: true });
 
 /* 바뀐 파일 → 돌릴 테스트(이름 일부). 표에 없는 파일이면 전부. 문서·그림만 바뀌면 없음 */
 const AFFECTS = [
-  [/^(docs\/|legacy\/|shots\/|\.claude\/|[^/]+\.md$|tools\/(sfx|content|deploy)\/|tools\/shot\.mjs$)/, []],
+  [/^(docs\/|legacy\/|shots\/|\.claude\/|[^/]+\.md$|tools\/(sfx|content|deploy|gimmick)\/|tools\/shot\.mjs$)/, []],
   [/^js\/core\/moon\.js$|^js\/ui\/moon\.js$|^assets\/data\//, ["moon", "core", "app", "mbdata"]],
   [/^js\/core\//, ["*"]],
   [/^js\/stage\//, ["stage", "ui", "app", "library", "assets", "overlap"]],
