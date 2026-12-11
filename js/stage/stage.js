@@ -21,7 +21,7 @@ import { lookOf, MAGIC_MODELS } from "./looks.js";
 import { SPECIAL_MOVES, libMove, LIB_CLIP } from "./moves.js";
 import { createLife } from "./life.js";
 import { CUSTOM_FX, registerFx, TIERS, tierRank, burst, flash, ring, fragments, dropBook, burnBook as burnBookFx, furnaceBurn, bonkBook, BONK_HIT_AT, typeFx, preloadCover, legendFx, LEGEND_GOLD, mergeBooks as mergeBooksFx, MERGE_MS } from "./fx.js";
-import { LEGEND_RIGS, SEAL_BEAT_MS, loadLegendModels, sealRig } from "./legend.js";
+import { LEGEND_RIGS, SEAL_BEAT_MS, loadLegendModels, sealRig, nightRig } from "./legend.js";
 export { registerFx };
 
 const PIXEL_RATIO_MAX = 1.5;
@@ -378,7 +378,7 @@ export async function createStage(canvas) {
       });
     }
     preloadCover(coverUrl(), t => renderer.initTexture(t));   /* 이 전투 책 표지를 미리(셰이더 데우기는 빛 구성이 바뀌는 setFloor 에서) */
-    if ((units || []).some(u => u.side === "ally")) loadLegendModels();   /* 전설 책장 장치 모델(36KB): 사서가 있는 전투면 미리 */
+    if ((units || []).some(u => u.side === "ally")) loadLegendModels();   /* 전설 책장 장치 모델(봉인 36KB·밤 22KB): 사서가 있는 전투면 미리 */
   }
   /* 화면 비율이 바뀌면 전투 유닛 자리를 다시 잡는다(제자리에 서 있는 유닛만 옮김) */
   function placeUnits() {
@@ -566,6 +566,7 @@ export async function createStage(canvas) {
       for (const k of ["참격", "관통", "타격", "방어", "회피"]) typeFx(fake, k, far);
       if (!dummyCover) { const c = document.createElement("canvas"); c.width = c.height = 1; dummyCover = c.toDataURL(); }
       sealRig(fake, { obj: new THREE.Object3D(), height: 1.6 }).group.traverse(n => { n.visible = true; });   /* 전설 봉인 디졸브 재질 */
+      nightRig(fake, { obj: new THREE.Object3D(), height: 1.6 }).group.traverse(n => { n.visible = true; });   /* 「밤에 들어 올린 것」 달·손·보석·밤 웅덩이 */
       burst(fake, far, 0xffffff, 2); flash(fake, far, 0xffffff); ring(fake, far, 0xffffff); fragments(fake, far, [0xffffff], 2); dropBook(fake, far, dummyCover, 0xffffff); bonkBook(fake, far);
       warm.add(new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.1), new THREE.MeshBasicMaterial({ map: chargeTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })));   /* 큰 일격 경고 기운 */
       warm.traverse(n => { if (n.material) [].concat(n.material).forEach(m => { m.colorWrite = false; m.depthWrite = false; }); if (n.isMesh) n.frustumCulled = false; });

@@ -19,16 +19,23 @@ export const LOCK_MS = 1250;          /* 잠금 전체(나타남 → 잠김 → 
 export const LOCK_CLICK_MS = 330;     /* 잠금 안에서 철컥 하는 순간 */
 
 /* ---------- 모델 ---------- */
-let parts = null, loading = null;
+let parts = null, loading = null, nparts = null, nloading = null;
 export function loadLegendModels() {
-  if (parts || loading) return loading || Promise.resolve(parts);
+  if (!nparts && !nloading) {   /* 「밤에 들어 올린 것」 모델(22KB) */
+    const nurl = new URL("../../assets/models/fx/legend-night.glb", import.meta.url).href;
+    nloading = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(nurl).then(g => {
+      const P = {}; g.scene.traverse(n => { if (n.isMesh) { n.geometry.userData.keep = true; P[n.name] = n.geometry; } });
+      g.scene.traverse(n => { if (!n.isMesh && n.children.length && n.children.every(c => c.isMesh)) P[n.name] = n.children.map(c => { c.geometry.userData.keep = true; return c.geometry; }); });
+      nparts = P; return P; }).catch(e => { console.warn("legend-night.glb", e); nparts = {}; return nparts; });
+  }
+  if (parts || loading) return Promise.all([loading || Promise.resolve(parts), nloading]).then(() => parts);
   const url = new URL("../../assets/models/fx/legend-seal.glb", import.meta.url).href;
   loading = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url).then(g => {
     const P = {}; g.scene.traverse(n => { if (n.isMesh) { n.geometry.userData.keep = true; P[n.name] = n.geometry; } });
     /* 여러 재질로 나뉜 메시(띠: 금·새긴 글자)는 그룹 안 자식 메시로 들어온다 → 이름 붙은 부모 아래 자식 둘 */
     g.scene.traverse(n => { if (!n.isMesh && n.children.length && n.children.every(c => c.isMesh)) P[n.name] = n.children.map(c => { c.geometry.userData.keep = true; return c.geometry; }); });
     parts = P; return P; }).catch(e => { console.warn("legend-seal.glb", e); parts = {}; return parts; });
-  return loading;
+  return Promise.all([loading, nloading]).then(() => parts);
 }
 /* 모델이 없을 때 대신 쓰는 도형(같은 크기 기준: 띠 반지름 1, 자물쇠 몸통 0.62×0.52, 문양 반지름 1) */
 let fallback = null;
@@ -217,5 +224,156 @@ export function sealRig(fx, target, o = {}) {
   };
 }
 
+/* ---------- 「밤에 들어 올린 것」(lifted-at-night, 절도죄 보스, 주사위 둘) ----------
+   밤    상대 머리 위에 초승달이 디졸브로 떠오르고, 발밑에 별 박힌 밤 웅덩이가 깔린다(야간).
+   착수  첫 주사위: 달에서 금빛 손이 내려와 상대 가슴 앞을 더듬는다. 이기면 손을 말아 쥐고 가슴에서 붉은 보석(물건)을 뽑아 든다 — 상대 정지, 붉은 불티(출혈).
+         지면 손이 가슴에 닿기 전에 멈칫하다 손끝부터 모래처럼 부서진다.
+   기수  둘째 주사위: 보석을 쥔 손이 달까지 들어 올린다. 이기면 보석이 달의 빈 쪽에 박힌다. 지면 보석이 미끄러져 떨어져 깨진다.
+         (첫 주사위를 졌으면 둘째 주사위가 착수를 다시 한다)
+   맺음  들어 올렸으면 달의 빈 쪽이 차올라 보름달 → 밤 웅덩이가 달로 빨려 올라가고 상대는 더 길게 멈춘다 → 전부 금빛으로 타 들어가며 사라진다.
+   모델: assets/models/fx/legend-night.glb (tools/assets/blender/legend-night.py). 못 받았으면 코드 도형 */
+export const NIGHT_REACH_MS = 420;    /* 손이 내려와 쥐기까지(봉인 SEAL_CLAMP_MS 와 같은 박자) */
+export const NIGHT_FULL_MS = 1150;    /* 맺음 전체(차오름 → 보름 → 빨려 올라감) */
+export const NIGHT_CLICK_MS = 360;    /* 맺음 안에서 보름달이 되는 순간 */
+let nfallback = null;
+function ngeos() {
+  const P = nparts || {};
+  if (!nfallback) {
+    const moon = new THREE.RingGeometry(0.62, 1, 40, 1, Math.PI * 0.62, Math.PI * 1.76);
+    nfallback = { Moon: moon, MoonFill: new THREE.CircleGeometry(0.98, 32, -Math.PI * 0.38, Math.PI * 0.76), HandOpen: new THREE.BoxGeometry(0.3, 0.8, 0.12).translate(0, -0.4, 0),
+      HandGrip: new THREE.BoxGeometry(0.32, 0.55, 0.16).translate(0, -0.3, 0), Gem: new THREE.OctahedronGeometry(1, 0), NightPool: new THREE.RingGeometry(0.95, 1, 48).rotateX(-Math.PI / 2) };
+    for (const k in nfallback) nfallback[k].userData.keep = true;
+  }
+  const g = k => P[k] || nfallback[k];
+  return { moon: [].concat(g("Moon")), fill: [].concat(g("MoonFill")), open: [].concat(g("HandOpen")), grip: [].concat(g("HandGrip")), gem: [].concat(g("Gem")), pool: [].concat(g("NightPool")) };
+}
+export function nightRig(fx, target, o = {}) {
+  const sp = o.speed || 1, ms = x => x / sp;
+  const G = ngeos(), H = Math.max(0.9, target.height || 1.6);
+  const bb = new THREE.Box3().setFromObject(target.obj), bw = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2;
+  const R = THREE.MathUtils.clamp(Number.isFinite(bw) && bw > 0 ? bw * 0.85 : H * 0.3, H * 0.28, H * 0.45);
+  const root = new THREE.Group(); root.position.copy(target.obj.position);
+  const mats = [], track = m => { [].concat(m).forEach(x => mats.push(x)); return m; };
+  /* 밤 웅덩이: 어두운 원판(보통 섞기) + 별 무늬(더하기 섞기), 몸 반지름의 1.75배 */
+  const pool = new THREE.Group(); pool.position.y = 0.025; root.add(pool);
+  const shadeM = track(new THREE.MeshBasicMaterial({ color: 0x0c0a24, transparent: true, opacity: 0, depthWrite: false, fog: false }));
+  const shade = new THREE.Mesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), shadeM); pool.add(shade);
+  const starM = track(glowMat(0x9a8cff, 0)), stars = meshOf(G.pool, [starM]); stars.position.y = 0.004; pool.add(stars);
+  /* 달: 머리 위(얼굴을 가리지 않게), 몸 높이의 0.15 */
+  const moonU = U(), moonG = new THREE.Group(), MS = H * 0.15; moonG.scale.setScalar(MS); root.add(moonG);
+  const moon = meshOf(G.moon, track(goldMats(moonU, 6, 0.7))); moonG.add(moon);
+  const fillM = track(glowMat(0xffe7a0, 0)), fill = meshOf(G.fill, [fillM]); fill.position.z = -0.02; moonG.add(fill);
+  /* 손: 달에서 내려와 가슴 앞(카메라 쪽)까지. 손 길이 ≈ 몸 높이의 0.17 */
+  const handU = U(), handMats = track(goldMats(handU, 9, 0.45)), hand = new THREE.Group(), HS = H * 0.2; hand.scale.setScalar(HS); hand.visible = false; root.add(hand);
+  const hOpen = meshOf(G.open, handMats), hGrip = meshOf(G.grip, handMats); hGrip.visible = false; hand.add(hOpen, hGrip);
+  /* 보석(빼앗는 물건): 붉은 빛 */
+  const gemU = U(); gemU.uEdge.value.setHex(0xffb0a0);
+  const gemM = track(dissolvable(new THREE.MeshStandardMaterial({ color: 0xff5a6a, metalness: 0.2, roughness: 0.15, emissive: 0xc0182a, emissiveIntensity: 0.9, flatShading: true }), gemU, 8));
+  const gem = meshOf(G.gem, [gemM]); gem.visible = false; root.add(gem);
+  const GS = H * 0.045;
+  const L = o.light ? o.light(0xb8a8ff, 4, root.position.clone().add(new THREE.Vector3(0, H * 1.1, R * 2.4))) : null;
+  const shards = [], shardGeo = new THREE.TetrahedronGeometry(0.045, 0);
+  const info = { H: +H.toFixed(2), R: +R.toFixed(2), seals: 0, ok: 0, failed: 0, gripped: false, lifted: false, dropped: false, full: false, lockIn: 0, frozenMs: 0, done: false };
+  const MOON_Y = H * 1.12, CHEST = H * 0.52, FRONT = R * 1.15;
+  const moonPos = () => new THREE.Vector3(R * 0.15, MOON_Y, 0), chestPos = () => new THREE.Vector3(0, CHEST, FRONT);
+  let el = 0, endT = -1, fullT = -1, pulse = 0, red = 0;
+  /* 손 움직임 한 토막: {t0, from, to, dur, kind:"reach"|"lift"|"fail-reach"|"fail-lift"|"rereach"} */
+  let mv = null, handGone = -1, gemGone = -1, gemFall = -1, gemSet = false;
+  const events = [], at = (t, fn) => events.push({ t, fn });
+  const freeze = t => { info.frozenMs += t; o.freeze && o.freeze(t); };
+  const W = v => root.position.clone().add(v);
+  const c0 = o.clock ? o.clock() : 0;
+  function spray(p, n, color, rad = 0.12) {
+    const m0 = track(glowMat(color, 1));
+    for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + Math.random() * 0.4, m = new THREE.Mesh(shardGeo, m0), q = p.clone().add(new THREE.Vector3(Math.cos(a) * rad, 0, Math.sin(a) * rad));
+      m.position.copy(q); root.add(m); shards.push({ m, p: q, v: new THREE.Vector3(Math.cos(a) * 0.5, 0.3 + Math.random() * 0.6, Math.sin(a) * 0.5), t0: el }); }
+  }
+  function step(k, dt, e) {
+    el = o.clock ? o.clock() - c0 : e;
+    for (let i = events.length - 1; i >= 0; i--) if (events[i].t <= el) { const ev = events.splice(i, 1)[0]; ev.fn(); }
+    root.position.copy(target.obj.position);
+    if (L) L.intensity = Math.max(0.6, L.intensity - dt * 10 * sp);
+    pulse = Math.max(0, pulse - dt * 3 * sp); red = Math.max(0, red - dt * 2 * sp);
+    const inK = easeOut(seg(el, 0, ms(300))), out = endT >= 0 ? seg(el - endT, ms(60), ms(460)) : 0;
+    /* 밤: 웅덩이가 번지듯 깔림, 맺음 땐 달로 빨려 올라감 */
+    const suck = fullT >= 0 ? easeIn(seg(el - fullT, ms(NIGHT_CLICK_MS), ms(NIGHT_FULL_MS - 200))) : 0;
+    pool.scale.setScalar(R * 1.75 * (0.5 + 0.5 * inK) * (1 - 0.85 * suck) * (1 + 0.08 * pulse)); pool.position.y = 0.025 + suck * (MOON_Y - 0.1);
+    stars.rotation.y -= dt * 0.35 * sp;
+    shadeM.opacity = 0.42 * inK * (1 - suck) * (1 - out); starM.opacity = (0.5 * inK + 0.3 * pulse) * (1 - out) * (1 - 0.6 * suck);
+    /* 달 */
+    moonG.position.copy(moonPos()); moonG.position.y += H * 0.08 * (1 - inK) + Math.sin(el * 0.003 * sp) * H * 0.015;
+    moonG.rotation.set(0, Math.sin(el * 0.0016 * sp) * 0.25, 0.15);
+    moonG.scale.setScalar(MS * (1 + 0.12 * pulse));
+    moonU.uD.value = endT >= 0 ? 1.05 * out : 1.05 * (1 - seg(el, 0, ms(320)));
+    const fullK = fullT >= 0 ? seg(el - fullT, 0, ms(NIGHT_CLICK_MS)) : 0;
+    fillM.opacity = Math.min(1, (gemSet ? 0.25 : 0) + 0.75 * fullK + 0.4 * pulse * (gemSet ? 1 : 0)) * (1 - out);
+    /* 손 */
+    if (mv) {
+      const q = el - mv.t0, kk = seg(q, 0, ms(mv.dur)), p = new THREE.Vector3();
+      if (mv.kind === "reach" || mv.kind === "rereach") p.lerpVectors(mv.from, mv.to, easeOut(kk));
+      else if (mv.kind === "fail-reach") p.lerpVectors(mv.from, mv.to, easeOut(Math.min(1, kk * 1.1)) * 0.78);   /* 닿기 전에 멈칫 */
+      else if (mv.kind === "lift") p.lerpVectors(mv.from, mv.to, back(kk));
+      else if (mv.kind === "fail-lift") p.lerpVectors(mv.from, mv.to, easeOut(kk) * 0.45);
+      hand.visible = true; hand.position.copy(p).add(new THREE.Vector3(0, HS * 0.75, 0));   /* 손목 = 원점, 손끝이 p 에 오게 */
+      hand.rotation.set(-0.2, 0, (mv.kind === "lift" ? -0.15 : 0.12) * (1 - kk));
+      const appear = mv.kind === "reach" || mv.kind === "rereach" || mv.kind === "fail-reach" ? seg(q, 0, ms(160)) : 1;
+      let D = 1.05 * (1 - appear);
+      if (handGone >= 0) D = Math.max(D, 1.05 * seg(el - handGone, 0, ms(300)));
+      if (endT >= 0) D = Math.max(D, 1.05 * out);
+      handU.uD.value = D; handU.uEdge.value.setHex(handGone >= 0 && !info.lifted ? 0xff8a4a : 0xfff2b8);
+      if (D >= 1.04) hand.visible = false;
+    }
+    /* 보석: 쥐면 손끝에 붙어 다니고, 들어 올리면 달의 빈 쪽에 박힘, 떨어지면 바닥으로 */
+    if (gem.visible) {
+      if (gemSet) gem.position.copy(moonPos()).add(new THREE.Vector3(MS * 0.55, 0, MS * 0.05));
+      else if (gemFall >= 0) { const q = seg(el - gemFall, 0, ms(380)); gem.position.y = Math.max(0.05, gem.position.y - dt * sp * (2 + 9 * q)); }
+      else gem.position.copy(hand.position).add(new THREE.Vector3(0, -HS * 0.68, -HS * 0.05));
+      gem.rotation.y += dt * sp * 2.4; gem.scale.setScalar(GS * (gem.userData.k = Math.min(1, (gem.userData.k || 0) + dt * sp * 6)) * (1 + 0.25 * red));
+      let D = 0; if (gemGone >= 0) D = 1.05 * seg(el - gemGone, 0, ms(220)); if (endT >= 0) D = Math.max(D, 1.05 * out);
+      gemU.uD.value = D; if (D >= 1.04) gem.visible = false;
+    }
+    for (let i = shards.length - 1; i >= 0; i--) { const s = shards[i], q = (el - s.t0) / ms(650);
+      if (q >= 1) { root.remove(s.m); shards.splice(i, 1); continue; }
+      s.m.position.copy(s.p).addScaledVector(s.v, q * 0.7); s.m.position.y += q * q * 0.15; s.m.rotation.set(q * 8, q * 5, 0); s.m.scale.setScalar(1 - q); }
+    if (endT >= 0 && el - endT > ms(560) && !info.done) { info.done = true; queueMicrotask(() => fx.kill && fx.kill(entry)); }
+  }
+  const entry = fx.add(root, Infinity, step, () => { if (L) L.release(); mats.forEach(m => m.dispose()); shardGeo.dispose(); shade.geometry.dispose(); info.done = true; });
+  function grab(ok, kind) {   /* 착수: 손이 달에서 내려와 가슴 앞을 더듬음 */
+    handGone = -1; hOpen.visible = true; hGrip.visible = false;
+    mv = { t0: el, from: moonPos().add(new THREE.Vector3(0, -MS * 0.3, MS * 0.4)), to: chestPos(), dur: NIGHT_REACH_MS, kind: ok ? kind : "fail-reach" };
+    if (ok) at(el + ms(NIGHT_REACH_MS), () => { info.ok++; info.gripped = true; hOpen.visible = false; hGrip.visible = true; gem.visible = true; gem.userData.k = 0; gemGone = -1; gemFall = -1;
+      red = 1; pulse = 0.6; if (L) L.intensity = 4; o.flash && o.flash(W(chestPos()), 0xff6a6a, 0.6); o.burst && o.burst(W(chestPos()), 0xff4a5a, 12, 0.9); o.shake && o.shake(0.07); freeze(ms(260)); });
+    else at(el + ms(NIGHT_REACH_MS - 60), () => { info.failed++; handGone = el; spray(hand.position.clone().add(new THREE.Vector3(0, -HS * 0.6, 0)), 9, 0xffa84a); o.shake && o.shake(0.03); });
+  }
+  function lift(ok) {   /* 기수: 쥔 손이 달까지 들어 올림 */
+    const from = hand.position.clone().add(new THREE.Vector3(0, -HS * 0.75, 0));
+    mv = { t0: el, from, to: moonPos().add(new THREE.Vector3(MS * 0.55, -HS * 0.1, MS * 0.2)), dur: NIGHT_REACH_MS, kind: ok ? "lift" : "fail-lift" };
+    if (ok) at(el + ms(NIGHT_REACH_MS), () => { info.ok++; info.lifted = true; gemSet = true; pulse = 1; if (L) L.intensity = 5; handGone = el;
+      o.flash && o.flash(W(moonPos()), 0xfff0b8, 0.7); o.burst && o.burst(W(moonPos()), LEGEND_GOLD, 14, 1); o.shake && o.shake(0.08); freeze(ms(200)); });
+    else at(el + ms(NIGHT_REACH_MS - 120), () => { info.failed++; info.dropped = true; info.gripped = false; gemFall = el; handGone = el; hGrip.visible = false; hOpen.visible = true;
+      at(el + ms(380), () => { gemGone = el; spray(new THREE.Vector3(gem.position.x, 0.08, gem.position.z), 10, 0xff5a6a, 0.08); o.shake && o.shake(0.04); }); });
+  }
+  return {
+    info, group: root,
+    /* i 번째 주사위. ok = 이겼거나 비김. 쥐기 전이면 착수, 쥐고 있으면 들어 올리기, 다 들어 올렸으면 달이 한 번 울림 */
+    seal(i, ok = true) {
+      info.seals++;
+      if (info.lifted) { if (ok) { pulse = 1; info.ok++; } else info.failed++; return; }
+      if (info.gripped) lift(ok); else grab(ok, i > 0 ? "rereach" : "reach");
+    },
+    /* 맺음. 반환 = 이 뒤로 기다릴 ms */
+    lock() {
+      if (fullT >= 0 || endT >= 0) return 0;
+      const last = mv ? mv.t0 + ms(NIGHT_REACH_MS) : el, start = Math.max(el, last + ms(60));
+      if (!info.lifted) { const t = start - el + ms(120); at(start, () => { handGone = handGone >= 0 ? handGone : el; if (gem.visible && !gemSet) gemGone = el; }); at(start + ms(120), () => { endT = el; }); info.lockIn = 0; return t + ms(300); }
+      fullT = start; info.lockIn = start - el;
+      at(start + ms(NIGHT_CLICK_MS), () => { info.full = true; pulse = 1.6; if (L) L.intensity = 4; o.flash && o.flash(W(moonPos()), 0xfff4d0, 0.8); o.burst && o.burst(W(moonPos()), LEGEND_GOLD, 20, 1.3); o.shake && o.shake(0.12); freeze(ms(700)); });
+      at(start + ms(NIGHT_FULL_MS), () => { endT = el; });
+      return info.lockIn + ms(NIGHT_FULL_MS + 200);
+    },
+    end() { info.done = true; fx.kill && fx.kill(entry); },
+  };
+}
+
 /* 전설 책장 id → 장치. 없는 전설 책장은 fx.js legendFx(맞을 때마다 한 번) */
-export const LEGEND_RIGS = { "three-seals": sealRig };
+export const LEGEND_RIGS = { "three-seals": sealRig, "lifted-at-night": nightRig };

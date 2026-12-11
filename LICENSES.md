@@ -30,6 +30,11 @@ No Library of Ruina / Project Moon assets are included.
 - Made with: Blender 5 파이썬 스크립트 `tools/assets/blender/legend-seal.py`(봉인 띠·자물쇠·세 갈래 바닥 문양), meshopt 압축 `tools/assets/pack.mjs`
 - Used for: 전설 책장 「세 갈래의 봉인」 무대 연출 (`assets/models/fx/legend-seal.glb`, `js/stage/legend.js`)
 
+## 개념의 서고 자작 — 전설 책장 밤 연출 모델 (legend-night.glb)
+- License: 이 저장소의 자작 에셋(외부 에셋 아님)
+- Made with: Blender 5 파이썬 스크립트 `tools/assets/blender/legend-night.py`(초승달·채움 판·손 두 모양·보석·밤 웅덩이 무늬), meshopt 압축 `tools/assets/pack.mjs`
+- Used for: 전설 책장 「밤에 들어 올린 것」 무대 연출 (`assets/models/fx/legend-night.glb`, `js/stage/legend.js`)
+
 ## 개념의 서고 자작 — 둥근 꼬마 사서 (Chibi.glb)
 - License: 이 저장소의 자작 에셋(외부 에셋 아님)
 - Made with: Blender 5 파이썬 스크립트 `tools/assets/chibi/` (`npm run assets:chibi`). 뼈대 구조·이름은 KayKit Adventurers 1.0의 Rig_Medium(CC0)을 따라 같은 동작(`anims.glb`)을 쓴다.

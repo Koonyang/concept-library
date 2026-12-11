@@ -17,6 +17,7 @@
     "assets:chibi": "node tools/assets/build-chibi.mjs",
     "assets:pack": "node tools/assets/pack.mjs",
     "assets:legend": "python3 tools/assets/blender/legend-seal.py -- assets/models/fx/legend-seal.glb && node tools/assets/pack.mjs assets/models/fx/legend-seal.glb",
+    "assets:legend-night": "python3 tools/assets/blender/legend-night.py -- assets/models/fx/legend-night.glb && node tools/assets/pack.mjs assets/models/fx/legend-night.glb",
     "assets:props": "node tools/assets/build-props.mjs"
   },
   "devDependencies": {

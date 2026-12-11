@@ -607,6 +607,30 @@ ok(lg.ms>2400&&lg.ms<6000*SLOW,"전설 교환: 봉인 박자 + 잠금이 보일 
 ok(lg.fastMs<2000*SLOW,"빨리 감기는 잠금을 기다리지 않음",lg);
 ok(lg.doneLater&&lg.skip.done&&!lg.skip.frozen,"끝나면 장치가 치워지고, 건너뛰면 바로 치우고 정지도 풂",lg);
 ok(lg.newProgs.length===0,"봉인 디졸브 재질은 미리 데워져 처음 쓸 때 셰이더를 새로 안 만듦",lg);
+/* ---------- 전설 「밤에 들어 올린 것」 장치(2026-12-12): 착수(손이 내려와 보석을 쥠) → 기수(달까지 들어 올림) → 보름달 ---------- */
+await goStage();
+const ln=await p.evaluate(async()=>{ Game.battle.leave(); Game.battle.begin("beccaria"); const U=Game.battle.state.units, a=U.find(u=>u.side==="ally").id, e=U.find(u=>u.side==="enemy").id;
+  const S=await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("criminal-law")); await S.setUnits(U, Game.data.GUEST_BY.beccaria);
+  const LG=await import("/js/stage/legend.js"); await LG.loadLegendModels(); await new Promise(r=>setTimeout(r,300));
+  const progs=()=>S.renderer.info.programs.map(p=>p.name+"|"+p.cacheKey.length), p0=progs();
+  const E=S.figures.get(e); let frozeSeen=0; const watch=setInterval(()=>{ if((E.frozenUntil||0)>performance.now()) frozeSeen++; },20);
+  const mk=w2=>({kind:"clash",a:{unit:a,card:"lifted-at-night"},b:{unit:e},target:e,win:"ally",steps:[
+    {aDie:{type:"관통"},bDie:{type:"참격"},winner:"a",dmg:{unit:e,hp:2,stagger:1}},
+    w2?{aDie:{type:"타격"},bDie:{type:"참격"},winner:"a",dmg:{unit:e,hp:2,stagger:1}}:{aDie:{type:"타격"},bDie:{type:"관통"},winner:"b",dmg:{unit:a,hp:1,stagger:1}}],result:{dead:[],staggered:[]}});
+  const t0=performance.now(); await S.play(mk(true)); const ms=performance.now()-t0; clearInterval(watch);
+  const info={...S.debug.legendRig}; const p1=progs();
+  await new Promise(r=>setTimeout(r,1500)); const doneLater=S.debug.legendRig.done;
+  await S.play(mk(false)); const lose={...S.debug.legendRig};
+  const t1=performance.now(); await S.play(mk(true),{fast:true}); const fastMs=performance.now()-t1;
+  const pr=S.play(mk(true)); await new Promise(r=>setTimeout(r,500)); S.finishNow(); await pr; const skip={done:S.debug.legendRig.done, frozen:(E.frozenUntil||0)>performance.now()};
+  return {info,lose,ms,fastMs,frozeSeen,doneLater,skip,newProgs:p1.filter(x=>!p0.includes(x)),geo:!!LG.LEGEND_RIGS["lifted-at-night"]}; });
+ok(ln.geo&&ln.info.seals===2&&ln.info.ok===2&&ln.info.gripped&&ln.info.lifted&&ln.info.full,"밤: 착수(쥠) → 기수(들어 올림) → 보름달",ln);
+ok(ln.lose.lifted===false&&ln.lose.dropped&&ln.lose.full===false,"밤: 기수 주사위를 지면 보석이 떨어지고 보름달이 안 됨",ln.lose);
+ok(ln.frozeSeen>0&&ln.info.frozenMs>=900,"밤: 쥘 때·보름달 때 상대 동작 정지",ln);
+ok(ln.ms>2000&&ln.ms<6000*SLOW,"밤: 교환이 연출을 읽을 만큼 길고, 너무 길지 않음",ln);
+ok(ln.fastMs<2000*SLOW,"밤: 빨리 감기는 맺음을 기다리지 않음",ln);
+ok(ln.doneLater&&ln.skip.done&&!ln.skip.frozen,"밤: 끝나면 치워지고, 건너뛰면 바로 치우고 정지도 풂",ln);
+ok(ln.newProgs.length===0,"밤: 달·손·보석·웅덩이 재질은 미리 데워져 셰이더를 새로 안 만듦",ln);
 /* @@NEXT@@ */
 ok(errs.filter(e=>!/Error creating WebGL context/.test(e)).length===0,"오류 없음 (nogl 페이지의 WebGL 생성 실패 로그는 의도)",errs);
 console.log("fails",fails); await b.close(); server.close(); process.exit(fails?1:0);
