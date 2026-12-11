@@ -3,11 +3,12 @@
 import { chromium } from "playwright-core";
 import { LIB_ROOT, launchBrowser } from "./lib/browser.mjs";
 import { createServer } from "http";
-import { readFileSync, existsSync } from "fs";
+import { readFileSync, existsSync, statSync } from "fs";
 import { extname, join, normalize } from "path";
 const ROOT=LIB_ROOT;
 const MIME={".html":"text/html; charset=utf-8",".css":"text/css",".js":"text/javascript",".json":"application/json",".woff2":"font/woff2",".png":"image/png",".webp":"image/webp",".glb":"model/gltf-binary",".mp3":"audio/mpeg"};
-const server=createServer((q,r)=>{const u=decodeURIComponent((q.url||"/").split("?")[0]);const a=normalize(join(ROOT,u==="/"?"/index.html":u));if(!a.startsWith(ROOT)||!existsSync(a)){r.writeHead(404);return r.end();}r.writeHead(200,{"content-type":MIME[extname(a)]||"application/octet-stream"});r.end(readFileSync(a));});
+const hits={};   /* 파일별 전체 응답·304 횟수(GitHub Pages 처럼 ETag 를 준다) */
+const server=createServer((q,r)=>{const u=decodeURIComponent((q.url||"/").split("?")[0]);const a=normalize(join(ROOT,u==="/"?"/index.html":u));if(!a.startsWith(ROOT)||!existsSync(a)){r.writeHead(404);return r.end();}const st=statSync(a),tag='"'+st.size+"-"+st.mtimeMs+'"';hits[u]=hits[u]||{full:0,n304:0};if(q.headers["if-none-match"]===tag){hits[u].n304++;r.writeHead(304,{etag:tag});return r.end();}hits[u].full++;r.writeHead(200,{"content-type":MIME[extname(a)]||"application/octet-stream",etag:tag});r.end(readFileSync(a));});
 await new Promise(r=>server.listen(0,"127.0.0.1",r)); const BASE="http://127.0.0.1:"+server.address().port+"/";
 const b=await launchBrowser(chromium,{args:["--no-sandbox","--use-gl=swiftshader","--enable-webgl","--ignore-gpu-blocklist"]});
 let fails=0; const ok=(c,n,o)=>{if(!c)fails++;console.log(c?"PASS":"FAIL",n,o===undefined?"":JSON.stringify(o).slice(0,700));};
@@ -40,15 +41,18 @@ const st=await p.evaluate(()=>({game:!!window.Game,guests:window.Game&&Game.data
 ok(offOk&&st.game&&st.guests>0,"인터넷 없이 다시 열어도 층 화면이 뜸",st);
 await ctx.setOffline(false);
 
-/* 3) 배포(build 표시 바뀜) → 모델·그림 저장소는 새로, three.js·폰트·코드 저장소는 그대로 */
-ok(Object.keys(cached).includes("lib-static-"+build)&&Object.keys(cached).includes("lib-long-v1"),"저장소 이름: build 전용 + 오래 두는 것",Object.keys(cached));
+/* 3) 배포(build 표시 바뀜) → 저장소는 모두 그대로, 모델은 "바뀌었나?"만 물어(304) 다시 받지 않음 */
+ok(Object.keys(cached).includes("lib-assets-v1")&&Object.keys(cached).includes("lib-long-v1"),"저장소 이름: 모델·그림 + 오래 두는 것",Object.keys(cached));
 const after=await p.evaluate(async()=>{ const r=await navigator.serviceWorker.register("sw.js?b=test-next-build");
   const w=r.installing||r.waiting||r.active;
   if(w&&w.state!=="activated") await new Promise(res=>{ w.addEventListener("statechange",()=>{ if(w.state==="activated"||w.state==="redundant") res(); }); setTimeout(res,20000); });
   await new Promise(r=>setTimeout(r,300)); return {keys:await caches.keys(),act:r.active&&r.active.scriptURL,state:w&&w.state}; });
-ok(!after.keys.includes("lib-static-"+build)&&after.keys.includes("lib-long-v1")&&after.keys.includes("lib-code-v1"),"새 build 가 자리 잡으면 옛 모델 저장소를 지움",after);
-const re=await p.evaluate(async()=>{ await fetch("assets/models/characters/Chibi.glb"); const k=await caches.keys(), s=k.find(x=>x==="lib-static-test-next-build"); return {k,glb:s?(await (await caches.open(s)).keys()).some(r=>r.url.endsWith("Chibi.glb")):false}; });
-ok(re.glb,"새 build 저장소에 모델을 다시 받음",re);
+ok(after.keys.includes("lib-assets-v1")&&after.keys.includes("lib-long-v1")&&after.keys.includes("lib-code-v1"),"새 build 가 자리 잡아도 모델 저장소는 그대로",after);
+const G="/assets/models/characters/Chibi.glb", before={...(hits[G]||{})};
+const re=await p.evaluate(async()=>{ const a=await (await fetch("assets/models/characters/Chibi.glb")).arrayBuffer(); await fetch("assets/models/characters/Chibi.glb");
+  const h=await (await caches.open("lib-assets-v1")).match("assets/models/characters/Chibi.glb"); return {size:a.byteLength,stamp:h&&h.headers.get("x-sw-build")}; });
+const d={full:(hits[G]?.full||0)-(before.full||0),n304:(hits[G]?.n304||0)-(before.n304||0)};
+ok(re.size>1000&&re.stamp==="test-next-build"&&d.full===0&&d.n304===1,"새 build: 모델은 한 번만 물어보고(304) 다시 받지 않음, 저장한 것을 씀",{...re,...d});
 ok(!errs.length,"페이지 오류 없음",errs.slice(0,5));
 
 await b.close(); server.close(); process.exit(fails?1:0);
