@@ -511,6 +511,106 @@ const WEAK_POINTS = [
       { key:"theft-intent-keeper", name:"돌려주지 않는 손", topic:"불법영득의사", model:"goblin", q:["theft-intent-q0","theft-intent-q1","theft-intent-q2","theft-intent-q3","theft-intent-q4","theft-intent-q5","theft-intent-q6","theft-intent-q7"] },
       { key:"theft-intent-nominee", name:"이름만 빌린 꼭두각시", topic:"타인 점유·타인 소유와 명의신탁", model:"puppet_mage", q:["theft-intent-q17","theft-intent-q18","theft-intent-q19","theft-intent-q20","theft-intent-q21","theft-intent-q22","theft-intent-q23","theft-intent-q24","theft-intent-q25","theft-intent-q26","theft-intent-q27","theft-intent-q28","theft-intent-q29","theft-intent-q30"] }
     ]
+  },
+  {
+    id:"aggravated-theft", floorId:"criminal-law", concept:"야간주거침입절도·특수절도·상습절도", subject:"형법", weakness:2, archetype:"fixer", palette:"violet", accessory:"lantern", book:2,
+    sourceNote:"형법 · 야간주거침입절도죄·특수절도죄·상습절도 (12/11)",
+    explanation:"야간은 일몰 후 일출 전이고, 야간주거침입절도죄는 야간에 절취의 의사로 주거에 침입해야 합니다. 주간에 침입해 훔치면 주거침입죄와 절도죄의 경합범, 주간에 손괴하고 침입해 훔치면 손괴·주거침입·절도의 경합범입니다. 주간에 침입해 야간에 훔쳐 달아난 경우와 가스 배관을 타고 올라가다 적발된 경우는 야간주거침입절도가 아니고, 알루미늄 새시로 된 담배 점포(건조물)에 침입한 경우는 해당합니다. 특수절도는 손괴 후 야간주거침입절도, 흉기 휴대 절도, 합동 절도 세 가지입니다. 공범이 가까운 곳에서 대기했다면 합동이 인정되지만, 창문과 방충망을 창틀에서 분리한 것은 손괴가 아니고, 드라이버 사용은 흉기 휴대가 아닙니다(위험한 물건과 흉기는 별개). 상습절도는 형을 1.5배까지 가중하고, 상습절도를 위한 주거침입은 상습절도죄와 실체적 경합입니다.",
+    enemyHpMul:0.85,   /* 합동 기믹이 무거워 적 체력을 조금 낮춤 (2026-12-11 시뮬) */
+    gimmick:{ joint:{ add:1 } },   /* 합동(2026-12-11): 적 둘 이상이 같은 사서를 노리면 그 적들 주사위 +1, 그 막 문제를 맞히면 풀림 */
+    questions:[
+      { id:"aggravated-theft-q0", type:"mc", prompt:"야간주거침입절도죄에서 ‘야간’의 뜻은?", options:["오후 9시부터 오전 6시까지","일몰 후 일출 전","자정부터 일출 전까지","사람들이 잠든 시간"], correctIndex:1 },
+      { id:"aggravated-theft-q1", type:"ox", prompt:"야간주거침입절도죄가 되려면 야간에 절취의 의사로 주거에 침입해야 한다.", options:["O","X"], correctIndex:0,
+        alt:[ { prompt:"야간주거침입절도죄는 침입할 때 절취의 의사가 없었더라도, 야간에 들어가 훔치기만 하면 성립한다.", correctIndex:1 } ] },
+      { id:"aggravated-theft-q2", type:"ox", prompt:"판례: 주간에 남의 집에 침입한 뒤 야간이 되어 재물을 훔쳐 달아난 경우 야간주거침입절도죄가 성립한다.", options:["O","X"], correctIndex:1 },
+      { id:"aggravated-theft-q3", type:"mc", prompt:"주간에 남의 집에 침입해 물건을 훔친 경우 성립하는 죄는?", options:["야간주거침입절도죄","특수절도죄","주거침입죄와 절도죄의 경합범","절도죄만"], correctIndex:2,
+        alt:[ { prompt:"주간에 남의 집 문을 부수고 침입해 물건을 훔친 경우 성립하는 죄는?", options:["손괴 후 야간주거침입절도(특수절도)","손괴죄·주거침입죄·절도죄의 경합범","야간주거침입절도죄","주거침입죄와 절도죄의 경합범"], correctIndex:1 } ] },
+      { id:"aggravated-theft-q4", type:"ox", prompt:"주간에 문을 부수고 들어가 훔친 경우에도 손괴 후 침입이므로 특수절도죄가 된다.", options:["O","X"], correctIndex:1 },
+      { id:"aggravated-theft-q5", type:"ox", prompt:"판례: 야간에 알루미늄 새시로 된 담배 점포에 침입해 물건을 훔친 경우 야간주거침입절도죄가 성립한다.", options:["O","X"], correctIndex:0 },
+      { id:"aggravated-theft-q6", type:"ox", prompt:"판례: 야간에 훔치러 가스 배관을 타고 올라가던 중 적발된 경우 야간주거침입절도죄의 실행의 착수가 인정된다.", options:["O","X"], correctIndex:1 },
+      { id:"aggravated-theft-q7", type:"mc", prompt:"특수절도죄의 유형이 아닌 것은?", options:["손괴 후 야간주거침입절도","흉기 휴대 절도","합동 절도","상습 절도"], correctIndex:3 },
+      { id:"aggravated-theft-q8", type:"ox", prompt:"판례: 공범이 범행 장소 가까운 곳에서 대기한 경우 합동절도(특수절도)가 인정된다.", options:["O","X"], correctIndex:0 },
+      { id:"aggravated-theft-q9", type:"ox", prompt:"판례: 야간에 창문과 방충망을 창틀에서 분리하고 들어가 훔친 경우 손괴 후 야간주거침입절도(특수절도)가 성립한다.", options:["O","X"], correctIndex:1,
+        alt:[ { prompt:"판례: 창문과 방충망을 창틀에서 분리한 것만으로는 손괴에 해당하지 않는다.", correctIndex:0 } ] },
+      { id:"aggravated-theft-q10", type:"ox", prompt:"판례: 드라이버를 사용해 물건을 훔친 경우 흉기 휴대 절도(특수절도)가 성립한다.", options:["O","X"], correctIndex:1 },
+      { id:"aggravated-theft-q11", type:"short", prompt:"특수절도는 ‘흉기’를 휴대한 경우만 해당하고 (    )은 흉기와 따로 보므로, 드라이버를 쓴 것만으로는 특수절도가 아니다.", answer:"위험한 물건", accept:["위험한물건","위험물"] },
+      { id:"aggravated-theft-q12", type:"ox", prompt:"상습절도는 형을 1.5배까지 가중한다.", options:["O","X"], correctIndex:0,
+        alt:[ { prompt:"상습절도는 형을 2배까지 가중한다.", correctIndex:1 } ] },
+      { id:"aggravated-theft-q13", type:"ox", prompt:"상습절도를 저지르려고 주거에 침입했다면 주거침입은 상습절도죄에 흡수되어 따로 처벌하지 않는다.", options:["O","X"], correctIndex:1,
+        alt:[ { prompt:"상습절도를 위한 주거침입은 상습절도죄와 실체적 경합이다.", correctIndex:0 } ] },
+      { id:"aggravated-theft-q14", type:"mc", prompt:"상습절도에 관한 설명으로 옳은 것은?", options:["특수절도의 한 유형이다","형을 2배까지 가중한다","상습절도를 위한 주거침입도 따로 처벌한다","주거침입은 상습절도에 흡수된다"], correctIndex:2 }
+    ],
+    enemies:[
+      { key:"aggravated-theft-intruder", name:"해 진 뒤의 침입자", topic:"야간주거침입절도", leader:true, model:"cat", q:["aggravated-theft-q0","aggravated-theft-q1","aggravated-theft-q2","aggravated-theft-q3","aggravated-theft-q4","aggravated-theft-q5","aggravated-theft-q6","aggravated-theft-k0","aggravated-theft-k1"] },
+      { key:"aggravated-theft-lookout", name:"망을 보는 공범", topic:"특수절도: 손괴·흉기·합동", model:"puppet_rogue", q:["aggravated-theft-q7","aggravated-theft-q8","aggravated-theft-q9","aggravated-theft-q10","aggravated-theft-q11"] },
+      { key:"aggravated-theft-habit", name:"버릇이 된 손", topic:"상습절도", model:"zombie_grunt", q:["aggravated-theft-q12","aggravated-theft-q13","aggravated-theft-q14"] }
+    ]
+  },
+  {
+    id:"robbery", floorId:"criminal-law", concept:"강도죄·특수강도·인질강도", subject:"형법", weakness:2, archetype:"knight", palette:"rust", accessory:"chain", book:4,
+    sourceNote:"형법 · 강도죄·특수강도죄·인질강도죄 (12/11)",
+    explanation:"강도죄는 폭행·협박으로 상대의 반항을 억압한 뒤 재물을 탈취해야 합니다. 폭행당한 피해자가 재물을 빼앗긴 줄 몰랐어도 성립하고, 폭행의 목적이 강간이었어도 그 뒤 탈취한 재물에는 강도죄가 성립합니다. 반면 강도의 의사 없이 폭행한 피해자의 물건을 모르는 새 우발적으로 가져가면 강도가 아닙니다(폭행 시점에 취거의 목적이 있었는지가 중요). 일반적인 날치기는 절도지만 강제력 행사가 지나치면 강도라, 저지하는 피해자를 끌고 다녔다면 강도, 저지하다 넘어진 정도면 절도입니다. 제333조의 재산상 이익은 재물 이외의 것을 뜻하고, 사법상 유효한 이득뿐 아니라 외견상 이득을 인정하는 사실관계만 있어도 됩니다. 특수강도는 야간주거침입강도, 흉기 휴대 강도, 2인 이상 합동 강도이고, 흉기·2인 이상 특수강도는 폭행 시 착수합니다. 인질강도죄에는 해방감경이 없습니다.",
+    questions:[
+      { id:"robbery-q0", type:"ox", prompt:"강도죄는 폭행·협박으로 상대의 반항을 억압한 뒤 재물을 탈취해야 성립한다.", options:["O","X"], correctIndex:0 },
+      { id:"robbery-q1", type:"ox", prompt:"판례: 폭행당한 피해자가 재물을 빼앗긴 사실을 알아차리지 못했다면 강도죄는 성립하지 않는다.", options:["O","X"], correctIndex:1,
+        alt:[ { prompt:"판례: 폭행당한 피해자가 재물을 빼앗긴 사실을 알아차리지 못했더라도 강도죄가 성립한다.", correctIndex:0 } ] },
+      { id:"robbery-q2", type:"ox", prompt:"판례: 강간할 목적으로 폭행한 뒤 피해자의 재물을 탈취한 경우, 그 재물에 대해 강도죄가 성립한다.", options:["O","X"], correctIndex:0 },
+      { id:"robbery-q3", type:"ox", prompt:"판례: 강도의 의사 없이 폭행한 뒤, 피해자가 모르는 사이 우발적으로 그 물건을 가져간 경우 강도죄가 성립한다.", options:["O","X"], correctIndex:1 },
+      { id:"robbery-q4", type:"short", prompt:"강도의 의사 없이 폭행한 뒤 우발적으로 물건을 가져간 경우 강도죄가 아닌 것은, 폭행 시점에 (    )의 목적이 없었기 때문이다.", answer:"취거", accept:["재물 취거","재물취거","탈취","강취"] },
+      { id:"robbery-q5", type:"ox", prompt:"판례: 날치기를 하다가 저지하는 피해자를 끌고 다닌 경우 강도죄가 성립한다.", options:["O","X"], correctIndex:0 },
+      { id:"robbery-q6", type:"ox", prompt:"판례: 날치기를 하는 과정에서 저지하던 피해자가 넘어진 경우 강도죄가 성립한다.", options:["O","X"], correctIndex:1 },
+      { id:"robbery-q7", type:"mc", prompt:"날치기에 관한 설명으로 옳은 것은?", options:["일반적인 날치기도 강도죄다","피해자가 넘어지기만 해도 강도죄가 된다","일반적인 날치기는 절도죄이고, 강제력 행사가 지나치면 강도죄다","날치기는 어떤 경우에도 절도죄다"], correctIndex:2 },
+      { id:"robbery-q8", type:"ox", prompt:"강도죄의 재산상 이익은 사법상 유효한 이득에 한정된다.", options:["O","X"], correctIndex:1,
+        alt:[ { prompt:"사법상 유효하지 않아도 외견상 이득을 얻었다고 인정되는 사실관계가 있으면 강도죄의 재산상 이익이 된다.", correctIndex:0 } ] },
+      { id:"robbery-q9", type:"short", prompt:"제333조 강도죄의 ‘재산상 이익’은 (    )의 것을 뜻한다.", answer:"재물 이외", accept:["재물이외","재물 외","재물외","재물 아닌"] },
+      { id:"robbery-q10", type:"mc", prompt:"특수강도죄의 유형이 아닌 것은?", options:["야간주거침입강도","흉기 휴대 강도","2인 이상 합동 강도","인질강도"], correctIndex:3 },
+      { id:"robbery-q11", type:"ox", prompt:"흉기를 휴대하거나 2인 이상이 합동한 특수강도죄는 폭행을 시작한 때 실행의 착수가 있다.", options:["O","X"], correctIndex:0 },
+      { id:"robbery-q12", type:"ox", prompt:"인질강도죄에는 인질을 풀어 주면 형을 줄여 주는 해방감경이 있다.", options:["O","X"], correctIndex:1,
+        alt:[ { prompt:"인질강도죄에는 해방감경 규정이 없다.", correctIndex:0 } ] }
+    ],
+    enemies:[
+      { key:"robbery-fist", name:"반항을 누르는 주먹", topic:"강도죄: 반항 억압과 탈취의 목적", leader:true, model:"demon_blue", q:["robbery-q0","robbery-q1","robbery-q2","robbery-q3","robbery-q4","robbery-k0","robbery-k1"] },
+      { key:"robbery-snatcher", name:"끌고 가는 날치기", topic:"날치기와 재산상 이익", model:"raptor", q:["robbery-q5","robbery-q6","robbery-q7","robbery-q8","robbery-q9"] },
+      { key:"robbery-hostage", name:"인질을 쥔 두 그림자", topic:"특수강도·인질강도", model:"skeleton_warrior", q:["robbery-q10","robbery-q11","robbery-q12"] }
+    ]
+  },
+  {
+    id:"theft-boss", floorId:"criminal-law", concept:"절도죄의 대서고", subject:"형법", weakness:2, archetype:"beast", palette:"bone", accessory:"hourglass", book:8,
+    boss:{ parts:["property-theft","theft-intent","aggravated-theft"], title:"절도죄" },
+    sourceNote:"형법 · 절도죄 1~3 총정리 (보스)",
+    explanation:"재물과 재산상 이익을 모두 객체로 하는 것은 강도·사기·공갈이고, 배임으로 얻은 이익은 장물죄의 본범이 될 수 없습니다. 강취한 현금카드로 뽑은 현금은 따로 절도입니다. 신뢰로 처분을 맡은 하위자가 빼돌리면 횡령, 예금통장은 쓰고 돌려놓아도 절도입니다. 친족상도례는 사위와 장인에게 적용되고 행위 시가 기준입니다. 불법영득의사가 있어야 절도라, 증거를 없애려고 가져간 것은 아니고 휴대전화를 쓰고 화분 밑에 둔 것은 해당합니다. 착용해 보겠다며 받은 금목걸이를 걸고 달아나면 절도, 두고 내린 물건은 점유이탈물입니다. 물색하면 착수, 들어 올리면 기수이며 야간주거침입절도는 문고리를 돌릴 때 착수합니다. 명의신탁 수탁자가 신탁자의 물건을 가져가면 절도입니다. 야간주거침입절도는 야간에 절취의 의사로 침입해야 하고, 주간에 침입해 밤에 훔치면 해당하지 않습니다. 방충망 분리는 손괴가 아니고 드라이버는 흉기가 아니며, 공범이 가까이서 대기하면 합동절도입니다. 상습절도는 1.5배까지 가중하고, 상습절도를 위한 주거침입은 따로 처벌합니다.",
+    enemyHpMul:0.8,   /* 합동 기믹 + 세 파트 문제 수로 길어져 적 체력을 낮춤 (2026-12-11 시뮬) */
+    gimmick:{ joint:{ add:1 } },   /* 세 파트 중 합동만(밤 막까지 겹치면 너무 무거움, 2026-12-11 시뮬) */
+    questions:[
+      { id:"theft-boss-q0", type:"mc", prompt:"재물과 재산상 이익을 모두 객체로 하는 범죄는?", options:["절도죄","횡령죄","공갈죄","배임죄"], correctIndex:2 },
+      { id:"theft-boss-q1", type:"ox", prompt:"배임죄로 얻은 이익은 장물죄의 본범이 될 수 없다.", options:["O","X"], correctIndex:0 },
+      { id:"theft-boss-q2", type:"ox", prompt:"판례: 강도로 빼앗은 현금카드로 현금을 인출하면, 인출한 현금에 대해 절도죄가 따로 성립한다.", options:["O","X"], correctIndex:0 },
+      { id:"theft-boss-q3", type:"short", prompt:"상하 관계에서 신뢰로 처분을 위임받은 하위자가 물건을 빼돌리면 절도가 아니라 (    )죄다.", answer:"횡령", accept:["횡령죄"] },
+      { id:"theft-boss-q4", type:"ox", prompt:"판례: 남의 예금통장을 몰래 쓰고 제자리에 돌려놓았다면 사용절도라 절도죄가 성립하지 않는다.", options:["O","X"], correctIndex:1 },
+      { id:"theft-boss-q5", type:"mc", prompt:"친족상도례가 적용되는 경우는?", options:["사실혼 배우자의 물건을 훔친 경우","사돈의 물건을 훔친 경우","사위가 장인의 물건을 훔친 경우","친족의 통장에서 현금을 이체한 경우"], correctIndex:2 },
+      { id:"theft-boss-q6", type:"ox", prompt:"훔친 뒤에 이혼했다면 친족상도례는 적용되지 않는다.", options:["O","X"], correctIndex:1 },
+      { id:"theft-boss-q7", type:"ox", prompt:"상속이 이루어졌어도 상속인에게 사실상 지배가 넘어가기 전이라면, 그 물건을 가져가도 상속인의 점유를 침해한 절도가 아니다.", options:["O","X"], correctIndex:0 },
+      { id:"theft-boss-q8", type:"ox", prompt:"판례: 살해 증거를 없애려고 피해자의 물건을 가져간 경우 불법영득의사가 인정된다.", options:["O","X"], correctIndex:1 },
+      { id:"theft-boss-q9", type:"mc", prompt:"불법영득의사가 인정되는 경우는?", options:["항의 표시로 비자금 서류를 가져감","부족한 총기를 채우려 다른 총기를 가져감","남의 휴대전화를 쓰고 알리지 않은 채 정문 화분 밑에 둠","사격장에서 총기를 지닌 채 이탈함"], correctIndex:2 },
+      { id:"theft-boss-q10", type:"ox", prompt:"판례: 금은방에서 착용해 보겠다며 건네받은 금목걸이를 건 채 달아나면 사기죄가 성립한다.", options:["O","X"], correctIndex:1 },
+      { id:"theft-boss-q11", type:"ox", prompt:"승객이 지하철에 두고 내린 물건은, 운전자가 실제로 발견해 지배하기 전이라면 점유이탈물로 본다.", options:["O","X"], correctIndex:0 },
+      { id:"theft-boss-q12", type:"short", prompt:"절도죄는 물색하면 착수, 물건을 (    ) 때 기수다.", answer:"들어 올릴", accept:["들어올릴","들어 올린","들어올린"] },
+      { id:"theft-boss-q13", type:"mc", prompt:"실행의 착수 시기를 바르게 이은 것은?", options:["일반 절도 — 물건을 들어 올릴 때","야간주거침입절도 — 문고리를 돌릴 때","주간에 문을 부수고 침입한 절도 — 문을 부술 때","소매치기 — 피해자 곁을 스칠 때"], correctIndex:1 },
+      { id:"theft-boss-q14", type:"ox", prompt:"판례: 남이 캐낸 입목의 운반만 도운 사람은 절도죄의 공범이 아니다.", options:["O","X"], correctIndex:0 },
+      { id:"theft-boss-q15", type:"ox", prompt:"판례: 이름만 빌려준 수탁자가 신탁자의 차를 몰래 가져가도, 대외적으로는 자기 소유이므로 절도죄가 아니다.", options:["O","X"], correctIndex:1 },
+      { id:"theft-boss-q16", type:"ox", prompt:"판례: 낮에 들어가 숨어 있다가 밤이 된 뒤 훔쳐 나온 경우 야간주거침입절도죄가 아니다.", options:["O","X"], correctIndex:0 },
+      { id:"theft-boss-q17", type:"mc", prompt:"야간에 침입해 훔친 것이 야간주거침입절도가 되려면 필요한 것은?", options:["침입할 때 절취의 의사","훔칠 때 흉기 휴대","2인 이상의 합동","상습성"], correctIndex:0 },
+      { id:"theft-boss-q18", type:"ox", prompt:"판례: 창문과 방충망을 창틀에서 떼어 낸 것은 손괴가 아니다.", options:["O","X"], correctIndex:0 },
+      { id:"theft-boss-q19", type:"ox", prompt:"드라이버 같은 위험한 물건을 들고 훔쳤다면 흉기 휴대 특수절도다.", options:["O","X"], correctIndex:1 },
+      { id:"theft-boss-q20", type:"short", prompt:"공범이 가까운 곳에서 대기한 절도는 (    )절도로서 특수절도가 된다.", answer:"합동", accept:["합동 절도","합동절도"] },
+      { id:"theft-boss-q21", type:"ox", prompt:"상습절도는 형을 1.5배까지 가중하고, 상습절도를 위한 주거침입은 따로 처벌한다.", options:["O","X"], correctIndex:0 },
+      { id:"theft-boss-q22", type:"mc", prompt:"다음 중 옳은 것은?", options:["형법상 점유는 민법상 점유와 같다","배달 기사가 배달 중인 음식을 빼돌리면 절도다","주간에 문을 부수고 들어가 훔치면 손괴·주거침입·절도의 경합범이다","회사 도면 정보를 출력해 가져가면 정보에 대한 절도다"], correctIndex:2 }
+    ],
+    enemies:[
+      { key:"theft-boss-tyrant", name:"점유를 삼키는 폭군", topic:"재산죄 일반론·점유·친족상도례", leader:true, model:"trex", q:["theft-boss-q0","theft-boss-q1","theft-boss-q2","theft-boss-q3","theft-boss-q4","theft-boss-q5","theft-boss-q6","theft-boss-q7","theft-boss-k0","theft-boss-k1"] },
+      { key:"theft-boss-stag", name:"모래시계를 인 사슴", topic:"불법영득의사·절도의 객체·착수와 기수", model:"stag", q:["theft-boss-q8","theft-boss-q9","theft-boss-q10","theft-boss-q11","theft-boss-q12","theft-boss-q13","theft-boss-q14","theft-boss-q15"] },
+      { key:"theft-boss-gang", name:"밤을 나눠 든 무리", topic:"야간주거침입·특수·상습절도", model:"skeleton_minion", q:["theft-boss-q16","theft-boss-q17","theft-boss-q18","theft-boss-q19","theft-boss-q20","theft-boss-q21","theft-boss-q22"] }
+    ]
   }
 ];
 
@@ -649,7 +749,19 @@ const EGO_GIFTS = [
   { id:"lifted-ring", guestId:"theft-intent", name:"들어 올린 금반지", slot:"손", art:"ring",
     text:"물색하면 착수, 들어 올리면 기수.", perk:{ hp:1 } },
   { id:"borrowed-name-seal", guestId:"theft-intent", name:"빌려준 이름의 인장", slot:"가슴", art:"seal",
-    text:"안으로는 돈 낸 사람의 것, 밖으로는 이름 낸 사람의 것.", perk:{ staggerPct:1 } }
+    text:"안으로는 돈 낸 사람의 것, 밖으로는 이름 낸 사람의 것.", perk:{ staggerPct:1 } },
+  { id:"sunset-lantern", guestId:"aggravated-theft", name:"일몰과 일출의 등불", slot:"손", art:"lantern",
+    text:"해가 진 뒤부터 뜨기 전까지, 들어설 때 이미 훔칠 마음이어야 한다.", perk:{ dmgPct:1 } },
+  { id:"screen-clasp", guestId:"aggravated-theft", name:"떼어 낸 방충망의 걸쇠", slot:"가슴", art:"clasp",
+    text:"떼어 낸 것은 부순 것이 아니다.", perk:{ hp:1 } },
+  { id:"habit-stamp", guestId:"aggravated-theft", name:"상습의 낙인", slot:"목", art:"stamp",
+    text:"1.5배까지 무거워지고, 주거침입은 따로 센다.", perk:{ staggerPct:1 } },
+  { id:"dragged-sleeve", guestId:"robbery", name:"끌려간 소매의 매듭", slot:"손", art:"knot",
+    text:"넘어지면 날치기, 끌려가면 강도.", perk:{ dmgPct:1 } },
+  { id:"suppressed-mask", guestId:"robbery", name:"억눌린 숨의 가면", slot:"얼굴", art:"mask",
+    text:"빼앗긴 줄 몰라도, 반항이 눌렸다면 강도다.", perk:{ hp:1 } },
+  { id:"hostage-seal", guestId:"robbery", name:"풀려나지 않는 인장", slot:"등", art:"seal",
+    text:"인질을 풀어 주어도 인질강도는 가벼워지지 않는다.", perk:{ staggerPct:1 } }
 ];
 const EGO_BY = Object.fromEntries(EGO_GIFTS.map(g=>[g.id,g]));
 
@@ -829,7 +941,30 @@ const COMBAT_PAGES = [
   {id:"reaching-hand",name:"뻗어 더듬는 손",cost:1,emotion:0,dice:[{type:"관통",min:3,max:5}],text:"[적중] 출혈 2.",rarity:"R",floorId:"criminal-law",subject:"형법",sourceGuest:"theft-intent",
     fx:[{on:"hit",give:"bleed",n:2}],flavor:"소매치기가 손을 뻗어 더듬는 순간, 이미 착수다."},
   {id:"lifted-moment",name:"들어 올린 순간",cost:2,emotion:1,dice:[{type:"타격",min:5,max:8}],text:"[상대 출혈] 위력 +2.",rarity:"R",floorId:"criminal-law",subject:"형법",sourceGuest:"theft-intent",
-    power:{when:"foeBleed",add:2},flavor:"물색은 착수, 들어 올리면 기수. 입목은 캐낸 순간 끝난다."}
+    power:{when:"foeBleed",add:2},flavor:"물색은 착수, 들어 올리면 기수. 입목은 캐낸 순간 끝난다."},
+  /* 야간주거침입절도·특수절도·상습절도(12/11) 책에서 나오는 책장 */
+  {id:"after-sunset",name:"일몰 후, 일출 전",cost:1,emotion:0,dice:[{type:"관통",min:3,max:5}],text:"[사용 시] 다음 막 신속 1.",rarity:"R",floorId:"criminal-law",subject:"형법",sourceGuest:"aggravated-theft",
+    fx:[{on:"use",give:"haste",n:1,to:"self"}],flavor:"해가 지고 나서 들어섰는가. 그때 이미 훔칠 마음이었는가. 둘 다여야 밤의 죄가 된다."},
+  {id:"detached-screen",name:"떼어 낸 방충망",cost:1,emotion:0,dice:[{type:"회피",min:3,max:6}],text:"[합 승리] 다음 막 보호 1.",rarity:"R",floorId:"criminal-law",subject:"형법",sourceGuest:"aggravated-theft",
+    fx:[{on:"win",give:"prot",n:1,to:"self"}],flavor:"창틀에서 떼어 냈을 뿐, 부순 것은 아니다."},
+  {id:"waiting-accomplice",name:"가까이서 기다린 공범",cost:2,emotion:2,dice:[{type:"참격",min:3,max:5},{type:"관통",min:2,max:5}],text:"[적중] 다음 막 무방비 1.",rarity:"SR",floorId:"criminal-law",subject:"형법",sourceGuest:"aggravated-theft",
+    fx:[{on:"hit",give:"frag",n:1}],flavor:"손을 대지 않았어도 곁에서 기다렸다면, 함께 훔친 것이다."},
+  /* 강도죄·특수강도·인질강도(12/11) 책에서 나오는 책장 */
+  {id:"suppressed-resistance",name:"눌린 반항",cost:1,emotion:0,dice:[{type:"타격",min:3,max:5}],text:"[적중] 다음 막 허약 1.",rarity:"R",floorId:"criminal-law",subject:"형법",sourceGuest:"robbery",
+    fx:[{on:"hit",give:"feeble",n:1}],flavor:"빼앗긴 줄 몰랐어도, 반항이 눌린 뒤에 사라진 것이라면 강도다."},
+  {id:"apparent-gain",name:"외견상의 이득",cost:2,emotion:1,dice:[{type:"관통",min:5,max:8}],text:"[합 승리] 다음 막 빛 +1.",rarity:"R",floorId:"criminal-law",subject:"형법",sourceGuest:"robbery",
+    fx:[{on:"win",nextLight:1}],flavor:"법이 인정하지 않는 이득이라도, 얻은 것처럼 보이는 사실이 있으면 충분하다."},
+  {id:"hostage-ransom",name:"풀려나지 않는 몸값",cost:2,emotion:2,dice:[{type:"방어",min:3,max:6},{type:"관통",min:3,max:5}],text:"[합 승리] 상대에게 다음 막 무방비 1.",rarity:"SR",floorId:"criminal-law",subject:"형법",sourceGuest:"robbery",
+    fx:[{on:"win",give:"frag",n:1}],flavor:"인질을 풀어 준다고 죄가 가벼워지지는 않는다."},
+  /* 절도죄 보스 책에서 나오는 책장 (2026-12-11): 전설(L)은 단 1장, 나머지는 준수한 등급 */
+  {id:"lifted-at-night",name:"밤에 들어 올린 것",cost:1,emotion:3,dice:[{type:"관통",min:3,max:5},{type:"타격",min:3,max:5}],text:"[적중] 출혈 2. [상대 출혈] 위력 +1.",rarity:"L",floorId:"criminal-law",subject:"형법",sourceGuest:"theft-boss",
+    fx:[{on:"hit",give:"bleed",n:2}],power:{when:"foeBleed",add:1},flavor:"남의 지배에서, 내 것으로 삼으려는 마음으로, 들어 올린 순간. 밤이라면 문고리에서 이미 시작되었다."},
+  {id:"others-possession",name:"남의 점유",cost:2,emotion:2,dice:[{type:"방어",min:3,max:6},{type:"관통",min:3,max:5}],text:"[합 승리] 상대에게 다음 막 속박 1.",rarity:"SR",floorId:"criminal-law",subject:"형법",sourceGuest:"theft-boss",
+    fx:[{on:"win",give:"bind",n:1}],flavor:"누가 가졌는지보다 누가 쥐고 있었는지. 형법은 손을 본다."},
+  {id:"attempt-and-completion",name:"착수와 기수",cost:2,emotion:2,dice:[{type:"관통",min:3,max:5},{type:"타격",min:2,max:5}],text:"[적중] 출혈 1.",rarity:"SR",floorId:"criminal-law",subject:"형법",sourceGuest:"theft-boss",
+    fx:[{on:"hit",give:"bleed",n:1}],flavor:"뻗으면 시작, 들어 올리면 끝. 그 사이가 짧을수록 실수가 많다."},
+  {id:"habitual-weight",name:"상습의 무게",cost:1,emotion:0,dice:[{type:"타격",min:3,max:6}],text:"[적중] 다음 막 허약 1.",rarity:"R",floorId:"criminal-law",subject:"형법",sourceGuest:"theft-boss",
+    fx:[{on:"hit",give:"feeble",n:1}],flavor:"버릇은 형을 1.5배까지 무겁게 한다. 버릇을 위해 넘은 문턱은 따로 센다."}
 ];
 
 /* look: 3D 복장(선택, docs/ui.md 9절). 사서는 자작 꼬마(2026-12-03) — 얼굴·머리카락은 사서마다 그대로, 장서복이 옷·모자·손 물건을 정한다.
@@ -850,7 +985,9 @@ const KEY_PAGES = [
   {id:"deception-coat",name:"위계와 위력의 장서복",text:"속임과 압박을 가려낸다. 「등 뒤의 거울」을 쓴 막엔 공격 주사위 +2. 합에서 지면 다음 막 힘 1.",perk:"none",stats:{hp:75,st:30,speed:[3,6]},passive:{exclusiveAdd:2,page:"mirror-turn",loseStr:1},coat:10,exclusivePage:"mirror-turn",look:{outfit:"Deception",hand:"knife",top:"Rogue",cloth:"#3a9a96",body:"#2a6a68",hide:["hat"],props:[{name:"mirror",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}},
   {id:"dispute-coat",name:"쟁의 현장의 장서복",text:"정당성의 선을 가려낸다. 다른 사서와 같은 적을 노리면 공격 주사위 +2.",perk:"none",stats:{hp:75,st:38,speed:[3,6]},passive:{focusAdd:2},coat:11,look:{outfit:"Dispute",hat:"Cap",hand:"axe",top:"Barbarian",cloth:"#b0583a",body:"#6a3a28",hide:["hat","cape"],props:[{name:"banner",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}},
   {id:"possession-coat",name:"타인 점유의 장서복",text:"누구의 지배 아래 있는지를 가려낸다. 한 막에 빛 2 이상 책장을 2장 쓰면 다음 막 책장 +1.",perk:"none",stats:{hp:75,st:30,speed:[3,6]},passive:{heavyDraw:{cost:2,uses:2,draw:1}},coat:13,look:{outfit:"Possession",hand:"knife",top:"Rogue",cloth:"#8a2f3c",body:"#4a2a30",hide:["cape"],show:["Rogue_Cape"],props:[{name:"chain",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}},
-  {id:"nightfall-coat",name:"밤과 낮의 장서복",text:"착수의 시각을 가려낸다. 막마다 자신에게 출혈 2. 주는 출혈 +2.",perk:"none",stats:{hp:62,st:28,speed:[3,7]},passive:{selfBleed:2,bleedPlus:2},coat:14,look:{outfit:"Nightfall",hand:"lantern",top:"Rogue",cloth:"#3a4a6a",body:"#2a3448",hide:["cape"],show:["Rogue_Cape"],props:[{name:"hourglass",bone:"back",scale:0.42,pos:[0.28,0.42,-0.22]}]}}
+  {id:"nightfall-coat",name:"밤과 낮의 장서복",text:"착수의 시각을 가려낸다. 막마다 자신에게 출혈 2. 주는 출혈 +2.",perk:"none",stats:{hp:62,st:28,speed:[3,7]},passive:{selfBleed:2,bleedPlus:2},coat:14,look:{outfit:"Nightfall",hand:"lantern",top:"Rogue",cloth:"#3a4a6a",body:"#2a3448",hide:["cape"],show:["Rogue_Cape"],props:[{name:"hourglass",bone:"back",scale:0.42,pos:[0.28,0.42,-0.22]}]}},
+  {id:"sunset-coat",name:"일몰의 장서복",text:"해가 진 뒤의 문턱을 가려낸다. 감정 단계 1로 시작.",perk:"emotion",stats:{hp:75,st:30,speed:[3,6]},coat:15,look:{hat:"Night",hand:"lantern",top:"Rogue",cloth:"#5a4a8a",body:"#2e2a4a",hide:["cape"],show:["Rogue_Cape"],props:[{name:"lantern",bone:"back",scale:0.42,pos:[0.28,0.42,-0.22]}]}},
+  {id:"robbery-coat",name:"억눌린 반항의 장서복",text:"폭행의 순간에 무엇을 노렸는지 가려낸다. 흐트러짐 피해 +10%.",perk:"stagger10",stats:{hp:75,st:30,speed:[3,6]},coat:16,look:{hat:"Cap",hand:"axe",top:"Barbarian",cloth:"#a0503a",body:"#5a2e24",hide:["cape"],props:[{name:"chain",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}}
 ];
 
 /* 책 소각 풀 — 모든 비기본 책장/핵심 책장은 최소 한 손님의 책에서 나온다 (acqAudit가 검사) */
@@ -874,7 +1011,10 @@ const BOOK_POOLS = {
   "residence-intrusion":[{k:"page",id:"door-knob-attempt",w:10},{k:"page",id:"refusing-to-leave",w:10},{k:"page",id:"peace-of-dwelling",w:6},{k:"key",id:"dwelling-coat",w:4}],
   "business-boss":[{k:"page",id:"three-seals",w:4},{k:"page",id:"protected-work",w:10},{k:"page",id:"deceit-and-pressure",w:10},{k:"page",id:"justified-threshold",w:8}],
   "property-theft":[{k:"page",id:"seized-possession",w:10},{k:"page",id:"put-it-back",w:10},{k:"page",id:"extort-or-rob",w:6},{k:"key",id:"possession-coat",w:4}],
-  "theft-intent":[{k:"page",id:"reaching-hand",w:10},{k:"page",id:"lifted-moment",w:8},{k:"key",id:"nightfall-coat",w:4}]
+  "theft-intent":[{k:"page",id:"reaching-hand",w:10},{k:"page",id:"lifted-moment",w:8},{k:"key",id:"nightfall-coat",w:4}],
+  "aggravated-theft":[{k:"page",id:"after-sunset",w:10},{k:"page",id:"detached-screen",w:10},{k:"page",id:"waiting-accomplice",w:6},{k:"key",id:"sunset-coat",w:4}],
+  robbery:[{k:"page",id:"suppressed-resistance",w:10},{k:"page",id:"apparent-gain",w:10},{k:"page",id:"hostage-ransom",w:6},{k:"key",id:"robbery-coat",w:4}],
+  "theft-boss":[{k:"page",id:"lifted-at-night",w:4},{k:"page",id:"others-possession",w:10},{k:"page",id:"attempt-and-completion",w:10},{k:"page",id:"habitual-weight",w:8}]
 };
 const BOOK_RULES = { recallOne:0.65, firstClear:1, pityGuarantee:2, newMul:3, dupMul:0.5, burnDraws:1 };
 const DECK_MAX_COPIES = 2;

@@ -187,7 +187,19 @@ const GUEST_COMBAT={
       {name:"닫힌 철문의 파수",dice:[{type:"관통",min:2,max:5},{type:"회피",min:3,max:5}],fx:[{on:"use",give:"bind",n:1}],text:"[사용 시] 다음 막 속박 1."}],
     big:{name:"업무방해죄의 대심판",dice:[{type:"타격",min:7,max:11},{type:"참격",min:3,max:6}],fx:[{on:"hit",give:"bleed",n:2}],text:"[적중] 출혈 2."}},
   "property-theft":{names:["몰래 쥔 손","빼돌린 짐","남의 지배"],bigName:"불법영득의 의사",atk:"관통",alt:"참격"},
-  "theft-intent":{names:["더듬는 손끝","돌려주지 않는 손","캐낸 입목"],bigName:"야간의 착수",atk:"관통",alt:"타격"}
+  "theft-intent":{names:["더듬는 손끝","돌려주지 않는 손","캐낸 입목"],bigName:"야간의 착수",atk:"관통",alt:"타격"},
+  "aggravated-theft":{names:["해 진 뒤의 문고리","망보는 눈길","버릇이 된 손놀림"],bigName:"합동의 밤",atk:"참격",alt:"관통"},
+  /* 강도죄(2026-12-11): 깔기 → 거두기 — 날치기·주먹이 출혈·허약을 깔고, 큰 일격 「강취」는 출혈 걸린 사서에게 위력 +3 */
+  robbery:{names:["반항을 누르는 주먹","끌고 가는 날치기","인질을 쥔 손"],bigName:"강취",atk:"타격",alt:"관통",
+    pages:[{name:"반항을 누르는 주먹",dice:[{type:"타격",min:3,max:6}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."},
+      {name:"끌고 가는 날치기",dice:[{type:"관통",min:2,max:5},{type:"회피",min:3,max:5}],fx:[{on:"hit",give:"bleed",n:2}],text:"[적중] 출혈 2."},
+      {name:"인질을 쥔 손",dice:[{type:"방어",min:3,max:6},{type:"타격",min:3,max:6}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."}],
+    big:{name:"강취",dice:[{type:"타격",min:7,max:11},{type:"관통",min:3,max:6}],power:{when:"foeBleed",add:3},text:"[상대 출혈] 위력 +3."}},
+  "theft-boss":{names:["점유를 삼키는 폭군","모래시계를 인 사슴","밤을 나눠 든 무리"],bigName:"절도죄의 대장부",atk:"관통",alt:"참격",
+    pages:[{name:"남의 지배를 쥔 이빨",dice:[{type:"관통",min:2,max:5}],fx:[{on:"hit",give:"bind",n:1}],text:"[적중] 다음 막 속박 1."},
+      {name:"거꾸로 흐르는 모래",dice:[{type:"방어",min:3,max:6},{type:"관통",min:2,max:5}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."},
+      {name:"나눠 든 등불",dice:[{type:"참격",min:2,max:5},{type:"회피",min:3,max:5}],fx:[{on:"hit",give:"bleed",n:1}],text:"[적중] 출혈 1."}],
+    big:{name:"절도죄의 대장부",dice:[{type:"관통",min:7,max:11},{type:"참격",min:3,max:6}],fx:[{on:"hit",give:"bleed",n:2}],text:"[적중] 출혈 2."}}
 };
 const GUEST_SCALE=[0,1,1.2,1.45];
 function guestCombat(g){
@@ -358,6 +370,21 @@ const KEY_QUESTIONS={
     {id:"theft-intent-k0",type:"mc",hard:true,prompt:"낮에 남의 집 문을 부수고 들어가 훔칠 물건을 찾던 중 붙잡혔다. 절도의 실행의 착수 시기는?",
       options:["문을 부수기 시작한 때","문을 다 부수고 집에 들어간 때","집 안에서 물색을 시작한 때","물건을 들어 올린 때"],correctIndex:2},
     {id:"theft-intent-k1",type:"short",hard:true,prompt:"살해 증거를 없애려고 피해자의 물건을 가져간 경우 절도죄가 되지 않는 것은 (    )가 없기 때문이다.",answer:"불법영득의사",accept:["불법영득의 의사","불법 영득 의사","영득의사"]}
+  ],
+  "aggravated-theft":[
+    {id:"aggravated-theft-k0",type:"mc",hard:true,prompt:"다음 중 야간주거침입절도죄나 특수절도죄가 성립하는 것은?",
+      options:["주간에 들어가 숨어 있다가 밤에 훔쳐 달아난 경우","야간에 창문과 방충망을 창틀에서 떼어 내고 들어가 훔친 경우","공범이 가까운 곳에서 대기하는 사이 훔친 경우","드라이버를 들고 들어가 훔친 경우"],correctIndex:2},
+    {id:"aggravated-theft-k1",type:"short",hard:true,prompt:"상습절도를 저지르려고 주거에 침입했다면, 주거침입죄와 상습절도죄는 (    ) 관계다.",answer:"실체적 경합",accept:["실체적경합","실체적 경합범","경합범"]}
+  ],
+  robbery:[
+    {id:"robbery-k0",type:"mc",hard:true,prompt:"다음 중 강도죄가 성립하는 것은?",
+      options:["날치기 중 저지하던 피해자가 넘어진 경우","날치기 중 저지하는 피해자를 끌고 다닌 경우","강도의 의사 없이 폭행한 뒤 피해자 모르게 우발적으로 물건을 가져간 경우","현금카드를 갈취해 현금을 인출한 경우"],correctIndex:1},
+    {id:"robbery-k1",type:"short",hard:true,prompt:"강도죄는 폭행·협박으로 상대의 (    )을 억압한 뒤 재물을 탈취해야 성립한다.",answer:"반항",accept:["반항의사","반항 의사"]}
+  ],
+  "theft-boss":[
+    {id:"theft-boss-k0",type:"mc",hard:true,prompt:"절도죄가 성립하는 것끼리 묶은 것은? ① 당구장에 떨어진 남의 금반지를 가져감 ② 배달 기사가 배달 중인 음식을 빼돌림 ③ 남의 신용카드를 쓰고 제자리에 둠 ④ 수탁받은 화물의 포장을 풀고 일부를 빼냄",
+      options:["①②","①④","②③","③④"],correctIndex:1,fixed:true},
+    {id:"theft-boss-k1",type:"short",hard:true,prompt:"절도죄가 되려면 타인 소유·타인 점유의 물건이라는 것 말고도, 주관적으로 (    )가 있어야 한다.",answer:"불법영득의사",accept:["불법영득의 의사","불법 영득 의사","영득의사"]}
   ]
 };
 function keyQsOf(g){
