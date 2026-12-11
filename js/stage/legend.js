@@ -279,6 +279,8 @@ export function nightRig(fx, target, o = {}) {
   let el = 0, endT = -1, fullT = -1, pulse = 0, red = 0;
   /* 손 움직임 한 토막: {t0, from, to, dur, kind:"reach"|"lift"|"fail-reach"|"fail-lift"|"rereach"} */
   let mv = null, handGone = -1, gemGone = -1, gemFall = -1, gemSet = false;
+  /* 단계가 겹치지 않게: busyUntil = 지금 손 움직임이 끝나는 때. 느린 프레임에서 다음 주사위가 일찍 오면 그 뒤로 미룬다. liftOk·queuedLift = 들어 올리는 중/들어 올릴 차례(맺음이 기다림) */
+  let busyUntil = 0, grabOk = false, liftOk = false, queuedLift = false;
   const events = [], at = (t, fn) => events.push({ t, fn });
   const freeze = t => { info.frozenMs += t; o.freeze && o.freeze(t); };
   const W = v => root.position.clone().add(v);
@@ -290,7 +292,8 @@ export function nightRig(fx, target, o = {}) {
   }
   function step(k, dt, e) {
     el = o.clock ? o.clock() - c0 : e;
-    for (let i = events.length - 1; i >= 0; i--) if (events[i].t <= el) { const ev = events.splice(i, 1)[0]; ev.fn(); }
+    /* 이번 프레임에 다다른 일을 시각 순서대로(쥐기 → 미뤄 둔 다음 단계 순서가 뒤바뀌지 않게) */
+    for (let guard = 0; guard < 16; guard++) { let k = -1; for (let i = 0; i < events.length; i++) if (events[i].t <= el && (k < 0 || events[i].t < events[k].t)) k = i; if (k < 0) break; events.splice(k, 1)[0].fn(); }
     root.position.copy(target.obj.position);
     if (L) L.intensity = Math.max(0.6, L.intensity - dt * 10 * sp);
     pulse = Math.max(0, pulse - dt * 3 * sp); red = Math.max(0, red - dt * 2 * sp);
@@ -339,7 +342,7 @@ export function nightRig(fx, target, o = {}) {
   }
   const entry = fx.add(root, Infinity, step, () => { if (L) L.release(); mats.forEach(m => m.dispose()); shardGeo.dispose(); shade.geometry.dispose(); info.done = true; });
   function grab(ok, kind) {   /* 착수: 손이 달에서 내려와 가슴 앞을 더듬음 */
-    handGone = -1; hOpen.visible = true; hGrip.visible = false;
+    handGone = -1; grabOk = ok; busyUntil = el + ms(NIGHT_REACH_MS); hOpen.visible = true; hGrip.visible = false;
     mv = { t0: el, from: moonPos().add(new THREE.Vector3(0, -MS * 0.3, MS * 0.4)), to: chestPos(), dur: NIGHT_REACH_MS, kind: ok ? kind : "fail-reach" };
     if (ok) at(el + ms(NIGHT_REACH_MS), () => { info.ok++; info.gripped = true; hOpen.visible = false; hGrip.visible = true; gem.visible = true; gem.userData.k = 0; gemGone = -1; gemFall = -1;
       red = 1; pulse = 0.6; if (L) L.intensity = 4; o.flash && o.flash(W(chestPos()), 0xff6a6a, 0.6); o.burst && o.burst(W(chestPos()), 0xff4a5a, 12, 0.9); o.shake && o.shake(0.07); freeze(ms(260)); });
@@ -347,7 +350,7 @@ export function nightRig(fx, target, o = {}) {
   }
   function lift(ok) {   /* 기수: 쥔 손이 달까지 들어 올림 */
     const from = hand.position.clone().add(new THREE.Vector3(0, -HS * 0.75, 0));
-    mv = { t0: el, from, to: moonPos().add(new THREE.Vector3(MS * 0.55, -HS * 0.1, MS * 0.2)), dur: NIGHT_REACH_MS, kind: ok ? "lift" : "fail-lift" };
+    mv = { t0: el, from, to: moonPos().add(new THREE.Vector3(MS * 0.55, -HS * 0.1, MS * 0.2)), dur: NIGHT_REACH_MS, kind: ok ? "lift" : "fail-lift" }; liftOk = ok; queuedLift = false; busyUntil = el + ms(NIGHT_REACH_MS);
     if (ok) at(el + ms(NIGHT_REACH_MS), () => { info.ok++; info.lifted = true; gemSet = true; pulse = 1; if (L) L.intensity = 5; handGone = el;
       o.flash && o.flash(W(moonPos()), 0xfff0b8, 0.7); o.burst && o.burst(W(moonPos()), LEGEND_GOLD, 14, 1); o.shake && o.shake(0.08); freeze(ms(200)); });
     else at(el + ms(NIGHT_REACH_MS - 120), () => { info.failed++; info.dropped = true; info.gripped = false; gemFall = el; handGone = el; hGrip.visible = false; hOpen.visible = true;
@@ -358,14 +361,18 @@ export function nightRig(fx, target, o = {}) {
     /* i 번째 주사위. ok = 이겼거나 비김. 쥐기 전이면 착수, 쥐고 있으면 들어 올리기, 다 들어 올렸으면 달이 한 번 울림 */
     seal(i, ok = true) {
       info.seals++;
-      if (info.lifted) { if (ok) { pulse = 1; info.ok++; } else info.failed++; return; }
-      if (info.gripped) lift(ok); else grab(ok, i > 0 ? "rereach" : "reach");
+      const run = () => { if (info.lifted || liftOk) { if (ok) { pulse = 1; info.ok++; } else info.failed++; return; }
+        if (info.gripped) lift(ok); else grab(ok, i > 0 ? "rereach" : "reach"); };
+      const t = busyUntil + ms(20);
+      if (t <= el) return run();
+      if ((grabOk || info.gripped) && !liftOk && !info.lifted && ok) queuedLift = true;
+      busyUntil = t + ms(NIGHT_REACH_MS); at(t, run);
     },
     /* 맺음. 반환 = 이 뒤로 기다릴 ms */
     lock() {
       if (fullT >= 0 || endT >= 0) return 0;
-      const last = mv ? mv.t0 + ms(NIGHT_REACH_MS) : el, start = Math.max(el, last + ms(60));
-      if (!info.lifted) { const t = start - el + ms(120); at(start, () => { handGone = handGone >= 0 ? handGone : el; if (gem.visible && !gemSet) gemGone = el; }); at(start + ms(120), () => { endT = el; }); info.lockIn = 0; return t + ms(300); }
+      const start = Math.max(el, busyUntil + ms(60));
+      if (!info.lifted && !liftOk && !queuedLift) { const t = start - el + ms(120); at(start, () => { handGone = handGone >= 0 ? handGone : el; if (gem.visible && !gemSet) gemGone = el; }); at(start + ms(120), () => { endT = el; }); info.lockIn = 0; return t + ms(300); }
       fullT = start; info.lockIn = start - el;
       at(start + ms(NIGHT_CLICK_MS), () => { info.full = true; pulse = 1.6; if (L) L.intensity = 4; o.flash && o.flash(W(moonPos()), 0xfff4d0, 0.8); o.burst && o.burst(W(moonPos()), LEGEND_GOLD, 20, 1.3); o.shake && o.shake(0.12); freeze(ms(700)); });
       at(start + ms(NIGHT_FULL_MS), () => { endT = el; });
