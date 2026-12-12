@@ -223,7 +223,7 @@ window.__studyGame={
   BOOK_COVER_N, bookCoverSrc, bookCoverIndex,
   acq:{bookMaxed,shownBookCount,BOOK_POOLS,BOOK_RULES,poolEntries,burnBookOnce,addBooks,bookCount,totalBooks,ownedCount,deckLimit,DECK_MIN,DECK_MAX,sourcesOf,acqAudit,migrateAcq,rollRecallBooks,loadSave,defaultSave,SAVE_KEY},
   setGifts(owned,equipped){ const L=libOf(save); L.gifts.owned=[...owned]; L.gifts.equipped={...emptyEgoEquip(),...(equipped||{})}; persist(); },
-  gifts:{withKeyMods,effectiveMaxHp,libOf,giftTotals,giftMaxTotals,activeSets,rollEgoGift,migrateLibrarians,sanitizeLibrarians,equipGift,egoOwned,egoEquip,EGO_GIFT_RULES,loadSave,SAVE_KEY,moonBonus,moonAdjustedRate,todaySeoul},
+  gifts:{giftEffects,giftVivid,giftEffText,withKeyMods,effectiveMaxHp,libOf,giftTotals,giftMaxTotals,activeSets,rollEgoGift,migrateLibrarians,sanitizeLibrarians,equipGift,egoOwned,egoEquip,EGO_GIFT_RULES,loadSave,SAVE_KEY,moonBonus,moonAdjustedRate,todaySeoul},
   toggleDeckPage, isDeckReady, activeDeck, ownedPageIds,
   moon:MoonCore,
   get battle(){ return mb?mb.battle:null; },

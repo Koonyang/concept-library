@@ -632,7 +632,9 @@ const EGO_GIFT_RULES = {
   /* 기프트 하나는 아주 작다. 장서복 하나(시작 빛 +1 등)보다 한참 약하게. */
   unit: { hp:1, staggerPct:0.01, dmgPct:0.01 },
   /* 한 손님의 기프트 3종을 모두 착용하면 세트 보너스 (보유가 아니라 착용 기준) */
-  setBonus: { hp:2, staggerPct:0.01 }
+  setBonus: { hp:2, staggerPct:0.01 },
+  /* 2026-12-12 조건부 효과(eff): 막마다 한 번 발동. 선명하면 크기 +1 — 재방문 승리 뒤 vividDays 일 동안, 또는 그 손님 3종을 모두 착용(세트 보너스 대신) */
+  vividDays: 7
 };
 const EGO_GIFTS = [
   { id:"sand-heart", guestId:"pomodoro", name:"모래시계의 심장", slot:"손", art:"hourglass",
@@ -672,95 +674,95 @@ const EGO_GIFTS = [
   { id:"prop-crown", guestId:"three-conditions", name:"비례의 저울관", slot:"머리", art:"scale",
     text:"범죄의 무게에 맞는 처벌만을 올려 둔다.", perk:{ hp:1 } },
   { id:"hedon-abacus", guestId:"bentham", name:"쾌락 계산판", slot:"손", art:"abacus",
-    text:"형벌의 고통이 범죄의 쾌락을 조금만 넘으면 된다.", perk:{ staggerPct:1 } },
+    text:"형벌의 고통이 범죄의 쾌락을 조금만 넘으면 된다.", eff:{ on:"combo", n:2, do:"emo", k:1 } },
   { id:"greatest-badge", guestId:"bentham", name:"최대 행복의 배지", slot:"가슴", art:"badge",
-    text:"최대 다수의 최대 행복이 가슴에 달려 있다.", perk:{ hp:1 } },
+    text:"최대 다수의 최대 행복이 가슴에 달려 있다.", eff:{ on:"correct", do:"calm", k:1 } },
   { id:"panopticon-eye", guestId:"bentham", name:"원형 감시의 눈", slot:"눈", art:"oculus",
-    text:"원형 감옥의 한 명의 감시자가 모두를 본다.", perk:{ dmgPct:1 } },
+    text:"원형 감옥의 한 명의 감시자가 모두를 본다.", eff:{ on:"hit", do:"frag", k:1, to:"foe" } },
   { id:"legal-scroll", guestId:"legality", name:"법전의 두루마리", slot:"등", art:"scroll",
-    text:"죄와 벌이 미리 적혀 있다.", perk:{ staggerPct:1 } },
+    text:"죄와 벌이 미리 적혀 있다.", eff:{ on:"key", do:"draw", k:1 } },
   { id:"legal-wig", guestId:"legality", name:"재판관의 가발", slot:"머리", art:"wig",
-    text:"재량이 아니라 법으로 판결한다는 표식.", perk:{ dmgPct:1 } },
+    text:"재량이 아니라 법으로 판결한다는 표식.", eff:{ on:"win", do:"str", k:1 } },
   { id:"legal-tablet", guestId:"legality", name:"죄형의 석판", slot:"가슴", art:"tablet",
-    text:"범죄와 형벌이 새겨진 석판.", perk:{ hp:1 } },
+    text:"범죄와 형벌이 새겨진 석판.", eff:{ on:"hurt", do:"prot", k:1 } },
   { id:"marginal-stairs", guestId:"deterrence", name:"한계의 계단", slot:"발", art:"stairs",
-    text:"폭행에서 살인으로 오르지 못하게 한 칸씩 막아 둔 계단.", perk:{ dmgPct:1 } },
+    text:"폭행에서 살인으로 오르지 못하게 한 칸씩 막아 둔 계단.", eff:{ on:"lose", do:"calm", k:1 } },
   { id:"catch-chart", guestId:"deterrence", name:"검거 확률의 그래프", slot:"등", art:"chart",
-    text:"잡힐 확률이 높을수록 억제가 커진다.", perk:{ hp:1 } },
+    text:"잡힐 확률이 높을수록 억제가 커진다.", eff:{ on:"break", do:"light", k:1 } },
   { id:"vital-vial", guestId:"deterrence", name:"생활반응의 시약병", slot:"손", art:"vial",
-    text:"과학수사가 검거 가능성을 끌어올린다.", perk:{ staggerPct:1 } },
+    text:"과학수사가 검거 가능성을 끌어올린다.", eff:{ on:"wrong", do:"heal", k:1 } },
   { id:"equal-mask", guestId:"limits", name:"똑같은 얼굴의 가면", slot:"얼굴", art:"mask",
-    text:"모두가 똑같이 합리적이라는 가정.", perk:{ hp:1 } },
+    text:"모두가 똑같이 합리적이라는 가정.", eff:{ on:"low", do:"prot", k:1 } },
   { id:"prefrontal-compass", guestId:"limits", name:"전전두엽의 나침반", slot:"머리", art:"compass",
-    text:"비용과 이익을 가늠하는 추론의 바늘.", perk:{ staggerPct:1 } },
+    text:"비용과 이익을 가늠하는 추론의 바늘.", eff:{ on:"correct", do:"emo", k:1 } },
   { id:"article10-gavel", guestId:"limits", name:"제10조의 판결봉", slot:"목", art:"gavel",
-    text:"심신상실은 벌하지 않고, 심신미약은 형을 감경할 수 있다.", perk:{ dmgPct:1 } },
+    text:"심신상실은 벌하지 않고, 심신미약은 형을 감경할 수 있다.", eff:{ on:"hurt", do:"calm", k:1 } },
   { id:"truth-public-scale", guestId:"defamation-truth", name:"진실과 공익의 저울", slot:"머리", art:"scale",
-    text:"진실성과 공익성, 두 접시가 함께 차야 위법성이 조각된다.", perk:{ hp:1 } },
+    text:"진실성과 공익성, 두 접시가 함께 차야 위법성이 조각된다.", eff:{ on:"key", do:"calm", k:2 } },
   { id:"defendant-proof-scroll", guestId:"defamation-truth", name:"피고인의 입증 두루마리", slot:"등", art:"scroll",
-    text:"제310조의 입증은 피고인의 몫. 다만 자유로운 증명으로.", perk:{ staggerPct:1 } },
+    text:"제310조의 입증은 피고인의 몫. 다만 자유로운 증명으로.", eff:{ on:"wrong", do:"draw", k:1 } },
   { id:"military-64-gavel", guestId:"defamation-truth", name:"군형법 제64조의 판결봉", slot:"목", art:"gavel",
-    text:"제310조는 군형법 제64조 제3항에도 유추적용된다.", perk:{ dmgPct:1 } },
+    text:"제310조는 군형법 제64조 제3항에도 유추적용된다.", eff:{ on:"kill", do:"heal", k:2 } },
   { id:"refined-filter", guestId:"insult", name:"순화의 여과지", slot:"얼굴", art:"mask",
-    text:"순화하고 순화해도 세다 싶으면, 그것이 모욕적 언사다.", perk:{ hp:1 } },
+    text:"순화하고 순화해도 세다 싶으면, 그것이 모욕적 언사다.", eff:{ on:"lose", do:"feeble", k:1, to:"foe" } },
   { id:"complaint-seal", guestId:"insult", name:"고소장의 인장", slot:"손", art:"stamp",
-    text:"모욕죄는 친고죄. 고소가 있어야 움직인다.", perk:{ staggerPct:1 } },
+    text:"모욕죄는 친고죄. 고소가 있어야 움직인다.", eff:{ on:"combo", n:3, do:"light", k:1 } },
   { id:"press-badge", guestId:"insult", name:"출판물의 완장", slot:"가슴", art:"badge",
-    text:"출판물이면 가중, 단 비방할 목적이 있어야.", perk:{ dmgPct:1 } },
+    text:"출판물이면 가중, 단 비방할 목적이 있어야.", eff:{ on:"hit", do:"emo", k:1 } },
   { id:"protection-gear", guestId:"business-value", name:"보호가치의 톱니", slot:"손", art:"gear",
-    text:"업무로 보호받으려면 보호가치가 있어야 한다.", perk:{ hp:1 } },
+    text:"업무로 보호받으려면 보호가치가 있어야 한다.", eff:{ on:"hurt", do:"heal", k:1 } },
   { id:"expired-lease-clasp", guestId:"business-value", name:"만료된 대여 계약의 걸쇠", slot:"목", art:"clasp",
-    text:"계약이 적법하지 않아도, 형사법만 어기지 않으면 업무는 보호된다.", perk:{ staggerPct:1 } },
+    text:"계약이 적법하지 않아도, 형사법만 어기지 않으면 업무는 보호된다.", eff:{ on:"break", do:"draw", k:1 } },
   { id:"public-duty-badge", guestId:"business-value", name:"공무와 업무의 구분 휘장", slot:"가슴", art:"badge",
-    text:"위력으로 공무를 방해해도 업무방해죄는 성립하지 않는다.", perk:{ dmgPct:1 } },
+    text:"위력으로 공무를 방해해도 업무방해죄는 성립하지 않는다.", eff:{ on:"correct", do:"haste", k:1 } },
   { id:"payment-abacus", guestId:"credit-bid", name:"지불 능력의 주판", slot:"손", art:"abacus",
-    text:"신용은 지불 의사와 지불 능력에 한정된다.", perk:{ hp:1 } },
+    text:"신용은 지불 의사와 지불 능력에 한정된다.", eff:{ on:"win", do:"light", k:1 } },
   { id:"adware-lens", guestId:"credit-bid", name:"애드웨어의 렌즈", slot:"눈", art:"lens",
-    text:"동의로 설치된 프로그램이 광고를 바꿔도 장애업무방해죄는 아니다.", perk:{ staggerPct:1 } },
+    text:"동의로 설치된 프로그램이 광고를 바꿔도 장애업무방해죄는 아니다.", eff:{ on:"hit", do:"bind", k:1, to:"foe" } },
   { id:"bid-fairness-scale", guestId:"credit-bid", name:"입찰 공정의 저울", slot:"등", art:"scale",
-    text:"담합이 있어도 입찰의 공정에 영향이 없으면 성립하지 않는다.", perk:{ dmgPct:1 } },
+    text:"담합이 있어도 입찰의 공정에 영향이 없으면 성립하지 않는다.", eff:{ on:"low", do:"calm", k:2 } },
   { id:"deception-mask", guestId:"business-means", name:"위계의 가면", slot:"얼굴", art:"mask",
-    text:"위계는 남을 속이는 일. 자기 자신을 속이는 것은 위계가 아니다.", perk:{ staggerPct:1 } },
+    text:"위계는 남을 속이는 일. 자기 자신을 속이는 것은 위계가 아니다.", eff:{ on:"lose", do:"para", k:1, to:"foe" } },
   { id:"review-gap-lens", guestId:"business-means", name:"심사대의 확대경", slot:"눈", art:"lens",
-    text:"조작이 없었어도 자격이 충분했다는 이유로는 성립이 부정되지 않는다.", perk:{ hp:1 } },
+    text:"조작이 없었어도 자격이 충분했다는 이유로는 성립이 부정되지 않는다.", eff:{ on:"wrong", do:"calm", k:1 } },
   { id:"pressure-scale", guestId:"business-means", name:"압박의 저울", slot:"등", art:"scale",
-    text:"위력은 압박의 강도, 피고인과 피해자의 관계까지 함께 잰다.", perk:{ dmgPct:1 } },
+    text:"위력은 압박의 강도, 피고인과 피해자의 관계까지 함께 잰다.", eff:{ on:"win", do:"feeble", k:1, to:"foe" } },
   { id:"ballot-tablet", guestId:"business-dispute", name:"찬반투표의 투표용지", slot:"손", art:"tablet",
-    text:"찬반투표를 위한 작업 중단은 업무방해죄가 되지 않는다.", perk:{ hp:1 } },
+    text:"찬반투표를 위한 작업 중단은 업무방해죄가 되지 않는다.", eff:{ on:"combo", n:2, do:"calm", k:1 } },
   { id:"mediation-stamp", guestId:"business-dispute", name:"조정신청의 도장", slot:"가슴", art:"stamp",
-    text:"조정신청과 찬반투표를 건너뛴 쟁의는 정당성을 잃는다.", perk:{ staggerPct:1 } },
+    text:"조정신청과 찬반투표를 건너뛴 쟁의는 정당성을 잃는다.", eff:{ on:"hurt", do:"emo", k:1 } },
   { id:"lockout-clasp", guestId:"business-dispute", name:"직장폐쇄의 빗장", slot:"목", art:"clasp",
-    text:"적법한 직장폐쇄 뒤의 불응은 퇴거불응, 침입은 주거침입.", perk:{ dmgPct:1 } },
+    text:"적법한 직장폐쇄 뒤의 불응은 퇴거불응, 침입은 주거침입.", eff:{ on:"break", do:"prot", k:1 } },
   { id:"door-knob-charm", guestId:"residence-intrusion", name:"착수의 문고리", slot:"손", art:"knob",
-    text:"문고리를 당기는 순간 착수, 몸의 일부만 들어가도 기수.", perk:{ dmgPct:1 } },
+    text:"문고리를 당기는 순간 착수, 몸의 일부만 들어가도 기수.", eff:{ on:"hit", do:"haste", k:1 } },
   { id:"courtyard-lantern", guestId:"residence-intrusion", name:"위요지의 등불", slot:"등", art:"lantern",
-    text:"정원·마당·복도·엘리베이터도 주거의 평온이 미치는 곳.", perk:{ hp:1 } },
+    text:"정원·마당·복도·엘리베이터도 주거의 평온이 미치는 곳.", eff:{ on:"low", do:"light", k:1 } },
   { id:"checkout-key", guestId:"residence-intrusion", name:"퇴실 시각의 열쇠", slot:"목", art:"key",
-    text:"적법하게 들어온 자가 나가지 않을 때 비로소 퇴거불응.", perk:{ staggerPct:1 } },
+    text:"적법하게 들어온 자가 나가지 않을 때 비로소 퇴거불응.", eff:{ on:"kill", do:"draw", k:1 } },
   { id:"possession-glove", guestId:"property-theft", name:"타인 점유의 장갑", slot:"손", art:"pin",
-    text:"남이 사실상 지배하는 것을 가져갈 때 절도가 된다.", perk:{ dmgPct:1 } },
+    text:"남이 사실상 지배하는 것을 가져갈 때 절도가 된다.", eff:{ on:"win", do:"calm", k:1 } },
   { id:"returned-card", guestId:"property-theft", name:"제자리에 둔 카드", slot:"가슴", art:"page",
-    text:"카드는 쓰고 돌려놓으면 사용절도, 통장은 돌려놓아도 절도.", perk:{ hp:1 } },
+    text:"카드는 쓰고 돌려놓으면 사용절도, 통장은 돌려놓아도 절도.", eff:{ on:"wrong", do:"prot", k:1 } },
   { id:"kinship-knot", guestId:"property-theft", name:"핏줄의 매듭", slot:"목", art:"knot",
-    text:"근친이든 원친이든 친고죄, 기준은 행위 시.", perk:{ staggerPct:1 } },
+    text:"근친이든 원친이든 친고죄, 기준은 행위 시.", eff:{ on:"key", do:"heal", k:2 } },
   { id:"night-hourglass", guestId:"theft-intent", name:"밤낮의 모래시계", slot:"머리", art:"hourglass",
-    text:"절도의 착수가 보이면 먼저 밤인지 낮인지 확인한다.", perk:{ dmgPct:1 } },
+    text:"절도의 착수가 보이면 먼저 밤인지 낮인지 확인한다.", eff:{ on:"lose", do:"light", k:1 } },
   { id:"lifted-ring", guestId:"theft-intent", name:"들어 올린 금반지", slot:"손", art:"ring",
-    text:"물색하면 착수, 들어 올리면 기수.", perk:{ hp:1 } },
+    text:"물색하면 착수, 들어 올리면 기수.", eff:{ on:"hit", do:"heal", k:1 } },
   { id:"borrowed-name-seal", guestId:"theft-intent", name:"빌려준 이름의 인장", slot:"가슴", art:"seal",
-    text:"안으로는 돈 낸 사람의 것, 밖으로는 이름 낸 사람의 것.", perk:{ staggerPct:1 } },
+    text:"안으로는 돈 낸 사람의 것, 밖으로는 이름 낸 사람의 것.", eff:{ on:"correct", do:"str", k:1 } },
   { id:"sunset-lantern", guestId:"aggravated-theft", name:"일몰과 일출의 등불", slot:"손", art:"lantern",
-    text:"해가 진 뒤부터 뜨기 전까지, 들어설 때 이미 훔칠 마음이어야 한다.", perk:{ dmgPct:1 } },
+    text:"해가 진 뒤부터 뜨기 전까지, 들어설 때 이미 훔칠 마음이어야 한다.", eff:{ on:"combo", n:3, do:"draw", k:1 } },
   { id:"screen-clasp", guestId:"aggravated-theft", name:"떼어 낸 방충망의 걸쇠", slot:"가슴", art:"clasp",
-    text:"떼어 낸 것은 부순 것이 아니다.", perk:{ hp:1 } },
+    text:"떼어 낸 것은 부순 것이 아니다.", eff:{ on:"break", do:"str", k:1 } },
   { id:"habit-stamp", guestId:"aggravated-theft", name:"상습의 낙인", slot:"목", art:"stamp",
-    text:"1.5배까지 무거워지고, 주거침입은 따로 센다.", perk:{ staggerPct:1 } },
+    text:"1.5배까지 무거워지고, 주거침입은 따로 센다.", eff:{ on:"hit", do:"bleed", k:1, to:"foe" } },
   { id:"dragged-sleeve", guestId:"robbery", name:"끌려간 소매의 매듭", slot:"손", art:"knot",
-    text:"넘어지면 날치기, 끌려가면 강도.", perk:{ dmgPct:1 } },
+    text:"넘어지면 날치기, 끌려가면 강도.", eff:{ on:"hurt", do:"str", k:1 } },
   { id:"suppressed-mask", guestId:"robbery", name:"억눌린 숨의 가면", slot:"얼굴", art:"mask",
-    text:"빼앗긴 줄 몰라도, 반항이 눌렸다면 강도다.", perk:{ hp:1 } },
+    text:"빼앗긴 줄 몰라도, 반항이 눌렸다면 강도다.", eff:{ on:"kill", do:"light", k:1 } },
   { id:"hostage-seal", guestId:"robbery", name:"풀려나지 않는 인장", slot:"등", art:"seal",
-    text:"인질을 풀어 주어도 인질강도는 가벼워지지 않는다.", perk:{ staggerPct:1 } }
+    text:"인질을 풀어 주어도 인질강도는 가벼워지지 않는다.", eff:{ on:"low", do:"str", k:1 } }
 ];
 const EGO_BY = Object.fromEntries(EGO_GIFTS.map(g=>[g.id,g]));
 
@@ -1178,6 +1180,27 @@ function activeSets(s,id){
   const eq=new Set(equippedGifts(s,id).map(g=>g.id));
   return [...new Set(EGO_GIFTS.map(g=>g.guestId))].filter(gid=>EGO_GIFTS.filter(g=>g.guestId===gid).every(g=>eq.has(g.id)));
 }
+/* ---------- 기프트 조건부 효과(2026-12-12 큐 양) ----------
+   eff = {on, n?, do, k, to?}. on: correct·key·wrong·combo(n연속)·win·lose·hit·hurt·break·kill·low.
+   do: heal·calm(흐트러짐)·light(다음 막)·draw(다음 막)·emo(감정) 또는 상태(str·prot·haste·feeble·frag·bind·bleed·para, to:"foe" 면 교환 상대).
+   막마다 한 번. 선명(vivid)이면 k+1: save.vivid[손님]=끝 시각 안이거나, 그 사서가 그 손님 기프트를 모두 착용. */
+const GIFT_ON_LABEL={correct:"정답",key:"핵심 정답",wrong:"오답",win:"합 승리",lose:"합 패배",hit:"적중",hurt:"피격",break:"흐트러뜨림",kill:"처치",low:"체력 절반 이하"};
+const GIFT_ST_NAME={str:"힘",prot:"보호",haste:"신속",feeble:"허약",frag:"무방비",bind:"속박",bleed:"출혈",para:"마비"};
+function giftVivid(s,guestId,libId,now){
+  const until=(s.vivid||{})[guestId]||0; if(until>(now==null?Date.now():now)) return true;
+  if(!libId) return false;
+  const eq=new Set(equippedGifts(s,libId).map(g=>g.id));
+  return EGO_GIFTS.filter(g=>g.guestId===guestId).every(g=>eq.has(g.id));
+}
+function giftEffects(s,libId,now){
+  return equippedGifts(s,libId).filter(g=>g.eff).map(g=>({id:g.id,guestId:g.guestId,on:g.eff.on,n:g.eff.n||0,do:g.eff.do,to:g.eff.to||"self",k:g.eff.k+(giftVivid(s,g.guestId,libId,now)?1:0)}));
+}
+function giftEffText(g,vivid){
+  const e=g&&g.eff; if(!e) return "";
+  const k=e.k+(vivid?1:0), on=e.on==="combo"?e.n+"연속 정답":GIFT_ON_LABEL[e.on];
+  const what=e.do==="heal"?"체력 +"+k:e.do==="calm"?"흐트러짐 회복 "+k:e.do==="light"?"다음 막 빛 +"+k:e.do==="draw"?"다음 막 책장 +"+k:e.do==="emo"?"감정 +"+k:(e.to==="foe"?"상대 ":"")+GIFT_ST_NAME[e.do]+" "+k;
+  return on+" · "+what;
+}
 function giftTotals(s,id){
   const u=EGO_GIFT_RULES.unit, t={hp:0,dieMin:0,staggerPct:0,dmgPct:0,startLight:0,startEmotion:0,lightRegen:0,sets:0};
   for(const g of equippedGifts(s,id)){
@@ -1186,6 +1209,7 @@ function giftTotals(s,id){
   }
   for(const gid of activeSets(s,id)){
     t.sets++;
+    if(EGO_GIFTS.some(g=>g.guestId===gid&&g.eff)) continue;   /* 조건부 효과 손님 세트는 보너스 대신 선명 */
     for(const [k,v] of Object.entries(EGO_GIFT_RULES.setBonus)) t[k]=(t[k]||0)+v;
   }
   t.staggerPct=Math.round(t.staggerPct*1000)/1000; t.dmgPct=Math.round(t.dmgPct*1000)/1000;

@@ -161,6 +161,13 @@ for (const g of guests) {
     if (gifts.length) warn(W, "보스는 자기 기프트 없이 하위 손님 기프트를 쓴다");
   } else if (gifts.length !== 3) warn(W, `에고 기프트 ${gifts.length}개 (보통 3개)`);
   gifts.forEach(x => { if (!D.EGO_GIFT_RULES.slots.includes(x.slot)) bad(`${W} 기프트 ${x.id}`, `slot "${x.slot}"`); });
+  /* 2026-12-12: 새 손님 기프트는 조건부 효과(eff) 하나. 수치(perk)는 초반 손님만 */
+  const ON = ["correct","key","wrong","combo","win","lose","hit","hurt","break","kill","low"], DO = ["heal","calm","light","draw","emo","str","prot","haste","feeble","frag","bind","bleed","para"];
+  gifts.forEach(x => { const e = x.eff, at = `${W} 기프트 ${x.id}`; if (!e) { if (!x.perk) bad(at, "eff 없음"); return; }
+    if (x.perk) bad(at, "eff 와 perk 를 같이 둠");
+    if (!ON.includes(e.on)) bad(at, `eff.on "${e.on}"`); if (!DO.includes(e.do)) bad(at, `eff.do "${e.do}"`);
+    if (!(e.k >= 1 && e.k <= 2)) bad(at, `eff.k ${e.k} (1~2)`); if (e.on === "combo" && !(e.n >= 2)) bad(at, "combo 는 n≥2");
+    if (e.to === "foe" && !["win","lose","hit","break"].includes(e.on)) bad(at, "상대에게 주는 효과는 교환 때(win·lose·hit·break)만"); });
   dup(gifts.map(x => x.slot), `${W} 기프트 부위`);
 }
 
