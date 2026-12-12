@@ -37,13 +37,15 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
     <div id="enemy-info" role="note" aria-live="polite"></div>
     <div id="card-detail" role="note" aria-live="polite"></div>
     <div id="clash-panel" aria-live="polite"></div>
+    <div id="clash-verdict" aria-hidden="true"></div>
+    <div id="clash-edge" aria-hidden="true"><i class="l"></i><i class="r"></i></div>
     <div id="question" aria-live="polite"></div>
     <div id="hand" hidden><div class="info"></div><div class="cards"></div></div>
     <button id="btn-open" type="button" hidden>개막</button>
     <button id="btn-orb" type="button" hidden aria-label="전황 보기(누르고 있기)" title="누르고 있으면 이번 막 진행 순서"><i></i><span>전황</span></button>
     <div id="skip-layer"></div>`;
   const $ = s => root.querySelector(s);
-  const el = { bars: $("#hud-bars"), arrows: $("#target-arrows"), dice: $("#dice-layer"), stack: $("#dice-stack"), orb: $("#btn-orb"), status: $("#status"), learn: $("#learn"), info: $("#enemy-info"), clash: $("#clash-panel"), q: $("#question"), hand: $("#hand"), open: $("#btn-open"), skip: $("#skip-layer") };
+  const el = { bars: $("#hud-bars"), arrows: $("#target-arrows"), dice: $("#dice-layer"), stack: $("#dice-stack"), orb: $("#btn-orb"), status: $("#status"), learn: $("#learn"), info: $("#enemy-info"), clash: $("#clash-panel"), verdict: $("#clash-verdict"), edge: $("#clash-edge"), q: $("#question"), hand: $("#hand"), open: $("#btn-open"), skip: $("#skip-layer") };
   const rootAC = new AbortController();   /* root 는 화면끼리 같이 쓰므로 떠날 때 이 전투의 root 리스너를 뗀다 */
   let sel = null, selCard = null, busy = false, alive = true, raf = 0, barSnap = null, msgT = 0;
 
@@ -294,7 +296,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
   function showClash(ev, isFast) {
     const st = B(), uA = st.units.find(u => u.id === ev.a.unit), allyFirst = uA && uA.side === "ally";
     const L = clashL = allyFirst ? "a" : "b", Rk = clashR = allyFirst ? "b" : "a";
-    clashEv = ev; clashFast = !!isFast; clashShown = -1;
+    clashEv = ev; clashFast = !!isFast; clashShown = -1; clearTimeout(verdictT); el.verdict.classList.remove("on"); el.verdict.innerHTML = "";
     const tgt = st.units.find(u => u.id === ev.target);
     const die = (d, r, i) => `<div class="cp-die" data-i="${i}">${d ? `<span class="ty t-${d.type}">${d.type}${d.reused ? `<small class="reuse">재사용</small>` : ""}${d.retry ? `<small class="reuse">다시</small>` : ""}</span><span class="rng num">${d.min}~${d.max}</span><b class="val num">?</b><i class="res${r ? " r-" + r : ""}" hidden>${RES[r] || ""}</i>` : `<span class="muted">—</span>`}</div>`;
     const panel = (k, cls) => {
@@ -314,6 +316,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
     if (!clashEv) return;
     const steps = clashEv.steps || [], last = i == null ? steps.length - 1 : Math.min(i, steps.length - 1), loud = i != null && !clashFast && !fast && !skipAll;
     for (let k = clashShown + 1; k <= last; k++) revealStep(k, loud && k === last);
+    if (i != null && !skipAll && last > clashShown) verdict(steps[last], loud);
     clashDirty = true;
     clashShown = Math.max(clashShown, last);
   }
@@ -350,7 +353,49 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
     if (!p) return; p.classList.remove(cls); void p.offsetWidth; p.classList.add(cls);
     const t = setTimeout(() => { p.classList.remove(cls); flashT.delete(t); }, 180); flashT.add(t);
   }
-  function hideClash() { flashT.forEach(clearTimeout); flashT.clear(); clashEv = null; el.clash.classList.remove("on"); el.clash.innerHTML = ""; el.dice.hidden = false; }
+  /* 합 판정(2026-12-12): A 두 주사위 값이 두 캐릭터 사이에서 맞부딪혀 진 숫자가 꺼짐(보통 속도만) ·
+     B 이긴 쪽 화면 가장자리가 그 편 색으로 잠깐 물듦(빨리 감기에서도). 둘 다 합(양쪽 주사위)일 때만 */
+  const WIN_R = { win: 1, block: 1, evade: 1 };
+  let verdictT = 0;
+  function verdict(s, loud) {
+    const st = B(), da = s && s.aDie, db = s && s.bDie;
+    if (!da || !db || !clashEv || !clashEv.b) return;
+    const uOf = k => st.units.find(u => u.id === clashEv[k].unit) || {};
+    const wk = WIN_R[s.aResult] ? "a" : WIN_R[s.bResult] ? "b" : null;
+    if (wk) {   /* B: 이긴 판이 화면 어느 쪽인지(내 쪽은 늘 왼쪽) + 그 편 색 */
+      const n = el.edge.querySelector(wk === clashL ? ".l" : ".r");
+      n.className = (wk === clashL ? "l" : "r") + " " + (uOf(wk).side === "ally" ? "ally" : "enemy");
+      void n.offsetWidth; n.classList.add("on", ...(loud ? [] : ["quick"]));
+    }
+    if (!loud) return;
+    /* A: 숫자가 각자 책장 판(몸통 옆)의 큰 숫자 자리에서 나와 두 몸통 사이에서 부딪힌다 → 진 숫자는 밀려나며 꺼짐 */
+    const L = clashL, Rk = clashR, pa = pointOf(clashEv[L].unit, "body"), pb = pointOf(clashEv[Rk].unit, "body");
+    const mx = Math.min(Math.max((pa.x + pb.x) / 2, 40), innerWidth - 40), my = Math.max(Math.min(pa.y, pb.y), topFloor(mx - 40, 80) + 20);
+    el.verdict.innerHTML = `<b></b><i></i><b></b>`;
+    el.verdict.classList.add("on"); clearTimeout(verdictT);
+    const [nl, spark, nr] = el.verdict.children, still = matchMedia("(prefers-reduced-motion: reduce)").matches, D = 620;
+    spark.style.left = mx + "px"; spark.style.top = my + "px";
+    [[nl, L, -1], [nr, Rk, 1]].forEach(([n, k, sgn]) => {
+      n.textContent = s[k + "Die"].value; n.className = (uOf(k).side === "ally" ? "ally" : "enemy") + (wk ? (wk === k ? " w" : " x") : " d");
+      n.style.left = mx + "px"; n.style.top = my + "px";
+      const big = el.clash.querySelector(`.cp-side.${sgn < 0 ? "l" : "r"} .cp-big`), br = big && big.getBoundingClientRect();
+      const sx = br && br.width ? br.left + br.width / 2 - mx : sgn * 60, sy = br && br.width ? br.top + br.height / 2 - my : 0, rx = sgn * 17;
+      const T = (x, y, sc) => `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) scale(${sc})`;
+      const won = wk === k, lost = wk && !won;
+      if (still) { n.style.transform = T(rx + (lost ? sgn * 10 : 0), 0, lost ? 0.8 : 1); n.style.opacity = lost ? 0.3 : 1; return; }
+      n.animate(lost ? [
+        { transform: T(sx, sy, 0.7), opacity: 0.5 }, { offset: 0.19, transform: T(rx, 0, 1), opacity: 1, filter: "none" },
+        { offset: 0.38, transform: T(rx + sgn * 12, 4, 0.75), opacity: 0.22, filter: "grayscale(1)" }, { transform: T(rx + sgn * 14, 5, 0.72), opacity: 0, filter: "grayscale(1)" }
+      ] : [
+        { transform: T(sx, sy, 0.7), opacity: 0.5 }, { offset: 0.19, transform: T(rx, 0, 1), opacity: 1 },
+        { offset: 0.3, transform: T(rx - (won ? sgn * 5 : 0), 0, won ? 1.22 : 1), opacity: 1 }, { offset: 0.75, transform: T(rx, 0, won ? 1.1 : 1), opacity: won ? 1 : 0.7 },
+        { transform: T(rx, 0, won ? 1.1 : 1), opacity: 0 }
+      ], { duration: D, easing: "linear", fill: "forwards" });
+    });
+    if (!still) spark.animate([{ opacity: 0 }, { offset: 0.19, opacity: 0, transform: "translate(-50%, -50%) scaleY(1.5)" }, { offset: 0.2, opacity: 0.9 }, { offset: 0.45, opacity: 0, transform: "translate(-50%, -50%) scaleY(.6)" }, { opacity: 0 }], { duration: D, fill: "forwards" });
+    if (!window.__verdictHold) verdictT = setTimeout(() => { el.verdict.classList.remove("on"); el.verdict.innerHTML = ""; }, D);   /* __verdictHold: 화면 확인용(tools/shot.mjs verdict) */
+  }
+  function hideClash() { clearTimeout(verdictT); el.verdict.classList.remove("on"); el.verdict.innerHTML = ""; flashT.forEach(clearTimeout); flashT.clear(); clashEv = null; el.clash.classList.remove("on"); el.clash.innerHTML = ""; el.dice.hidden = false; }
   /* 판이 내려와야 하는 위쪽 경계: 막대·상태판(barsFloor) + 연출 중 안내 글자 */
   function topFloor(x, w) {
     let f = barsFloor(x, x + w) + 6; const hint = el.skip.querySelector(".hint"), hr = hint && hint.getBoundingClientRect();
@@ -363,12 +408,12 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
     const W = innerWidth, H = innerHeight, land = W >= H, want = [];
     const sr0 = el.stack.classList.contains("on") && el.stack.querySelector(".st-row") ? el.stack.getBoundingClientRect() : null, sr = sr0 && sr0.width ? sr0 : null;
     for (const p of el.clash.querySelectorAll(".cp-side")) {
-      const left = p.classList.contains("l"), id = p.dataset.unit, pt = id && B().units.some(u => u.id === id) ? pointOf(id) : { x: left ? W * 0.3 : W * 0.7, y: H * 0.45 };
+      const left = p.classList.contains("l"), id = p.dataset.unit, pt = id && B().units.some(u => u.id === id) ? pointOf(id, land ? "body" : "head") : { x: left ? W * 0.3 : W * 0.7, y: H * 0.45 };
       /* 크기는 내용·화면 방향이 바뀔 때만 잰다(매 프레임 레이아웃을 강제하지 않게) */
       const key = land ? "L" : "P" + W;
       if (p.dataset.k !== key || clashDirty) { p.style.width = land ? "" : Math.floor(W / 2 - 12) + "px"; p.dataset.k = key; p.dataset.w = p.offsetWidth; p.dataset.h = p.offsetHeight; }
       const w = +p.dataset.w, h = +p.dataset.h; let x, y;
-      if (land) { x = left ? pt.x - 36 - w : pt.x + 36; y = pt.y - 10; }
+      if (land) { x = left ? pt.x - 30 - w : pt.x + 30; y = pt.y - h / 2; }   /* 가로: 몸통 바깥쪽에 붙임(2026-12-12) */
       else { const lo = left ? 8 : W / 2 + 4, hi = left ? W / 2 - 4 - w : W - 8 - w; x = Math.min(Math.max(pt.x - w / 2, lo), Math.max(lo, hi)); y = pt.y - 8 - h; }
       x = Math.min(Math.max(x, 6), W - w - 6);
       let floor = topFloor(x, w); if (y < floor) y = floor; if (y + h > H - 6) y = Math.max(floor, H - 6 - h);
@@ -545,6 +590,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
         barSnap = null; renderBars(); } });
       } catch (e) { console.warn("[battle] 연출 오류 — 건너뛰고 계속", e); }
       if (!ev.idle) revealClash(); barSnap = null; renderBars();
+      if (window.__verdictHold && !ev.idle && ev.b) await new Promise(() => {});   /* 화면 확인용: 합 하나 뒤에서 멈춤(tools/shot.mjs verdict) */
       /* 기믹 발동: 출혈로 잃은 체력, 걸린 상태, 얻은 빛을 머리 위에 잠깐 */
       (ev.fx || []).forEach((f, n) => { const side = (B().units.find(u => u.id === f.unit) || {}).side, txt = f.kind === "bleed" ? `출혈 -${f.hp}` : f.kind === "light" ? `빛 +${f.n}` : f.kind === "nextLight" ? `다음 막 빛 ${f.n > 0 ? "+" : "−"}${Math.abs(f.n)}` : f.kind === "draw" ? `책장 +${f.n}` : `${(ST()[f.status] || {}).name || f.status} ${f.n}`;
         const cls = f.kind === "bleed" ? "hp" + (side === "ally" ? " ally" : "") : "fx" + ((ST()[f.status] || {}).bad ? " bad" : "");

@@ -576,6 +576,22 @@ button { font: inherit; color: inherit; }
 .res.r-block, .res.r-evade { color: #0b0d10; background: var(--ally); }
 @media (max-aspect-ratio: 1/1) { #skip-layer .hint { top: calc(max(8px, env(safe-area-inset-top)) + 150px); } }
 .cp-die .reuse { margin-left: 4px; font-size: 9.5px; color: var(--ally); border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; }
+/* 합 판정(A 가운데 숫자 충돌 · B 이긴 쪽 가장자리 빛) — 과하지 않게, 합 시간은 늘리지 않음 */
+#clash-verdict { position: absolute; inset: 0; display: none; pointer-events: none; z-index: 2; }
+#clash-verdict.on { display: block; }
+#clash-verdict b { position: absolute; transform: translate(-50%, -50%); font-family: var(--num); font-weight: 700; font-size: 26px; line-height: 1; text-shadow: 0 1px 6px rgba(0,0,0,.7); }
+#clash-verdict b.ally { color: var(--ally); } #clash-verdict b.enemy { color: var(--enemy); }
+#clash-verdict b.w { text-shadow: 0 0 8px currentColor, 0 1px 6px rgba(0,0,0,.7); }
+#clash-verdict i { position: absolute; width: 2px; height: 20px; border-radius: 1px; background: rgba(255,255,255,.6); transform: translate(-50%, -50%); opacity: 0; }
+#clash-edge { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+#clash-edge i { position: absolute; top: 0; bottom: 0; width: 14%; opacity: 0; }
+#clash-edge i.l { left: 0; } #clash-edge i.r { right: 0; }
+#clash-edge i.ally { --c: var(--ally); } #clash-edge i.enemy { --c: var(--enemy); }
+#clash-edge i.l { background: linear-gradient(to right, color-mix(in srgb, var(--c) 45%, transparent), transparent); }
+#clash-edge i.r { background: linear-gradient(to left, color-mix(in srgb, var(--c) 45%, transparent), transparent); }
+#clash-edge i.on { animation: ce-glow .34s ease-out; } #clash-edge i.on.quick { animation-duration: .2s; }
+@keyframes ce-glow { 0% { opacity: 0; } 25% { opacity: .55; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #clash-edge i.on { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .cp-big.pop, .cp-die.pop .val, .cp-side.hurt > *, .cp-side.hit::after, .cp-side.hurt::after { animation: none; } }
 
 /* 2026-11-28 연속 정답 콤보·숙달 별·다시 찾아옴 */

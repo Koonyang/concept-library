@@ -5,6 +5,7 @@
      deck · deck-drawer                  도서관 덱 탭: 책장 전부 2장씩 보유, 덱 20장(같은 책장 ×2 포함), NEW 2장 / 종류 서랍 열고 참격·관통 고름
      big                                 큰 일격 경고(첫 적 주사위 하나를 큰 일격으로 바꿈)
      battle · assign · resolve           전투 3:3(문제 / 책장 하나 놓은 뒤 / 개막 뒤 합 중), tests/battle.html
+     verdict                             합 판정: 내 주사위 전부 적 주사위와 합 → 가운데 숫자 충돌·가장자리 빛이 뜬 뒤 200ms(VERDICT_MS 로 바꿈)
      gimmick                             기믹: 모욕죄 손님(--guest 무시), 손패를 기믹 책장으로, 상태 칩(출혈·신속 등), 반격 책장 하나 놓음
      einfo                               적 주사위 하나를 누른 모습(정보창 + 그 주사위의 대상 선만 실선)
      aim                                 내 주사위 전부를 첫 적의 주사위 하나에 놓은 뒤(합 하나 + 나머지 일방 공격 화살표)
@@ -140,7 +141,7 @@ async function run(scene, w, h) {
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
       if (scene !== "home") await p.evaluate(s => window.__app.nav[s](), scene);
       await p.waitForTimeout(1500);
-    } else if (["battle", "assign", "aim", "einfo", "hold", "gimmick", "resolve", "monsters", "monsters-assign", "big"].includes(scene)) {
+    } else if (["battle", "assign", "aim", "einfo", "hold", "gimmick", "resolve", "verdict", "monsters", "monsters-assign", "big"].includes(scene)) {
       await p.goto(BASE + "tests/battle.html?guest=" + (scene === "gimmick" ? "insult" : GUEST)); await p.waitForFunction(() => window.__ready, null, { timeout: 30000 });
       await p.evaluate(party3);
       if (scene.startsWith("monsters")) await p.evaluate(([gid, ms]) => { ms.forEach((m, i) => { const e = Game.data.GUEST_BY[gid].enemies[i]; if (e) e.model = m; }); }, [GUEST, MONSTER_MODELS]);
@@ -153,7 +154,13 @@ async function run(scene, w, h) {
           X.a1.handIds.splice(0, X.a1.handIds.length, "complaint-only", "press-megaphone", "intent-to-defame", "singled-out", "social-norm-shield"); const a = B.units.find(u => u.id === "a1"); a.light = 6; a.maxLight = 6; a.emotion = 2;
           Game.battle.give("a1", "haste", 2); Game.battle.give("a1", "bleed", 3); const e = B.units.find(u => u.side === "enemy"); Game.battle.give(e.id, "bleed", 4); Game.battle.give(e.id, "para", 1);
           Game.battle.assign("a1", 0, "complaint-only", null); window.__battle.render(); }); await p.waitForTimeout(400); } else if (scene === "einfo") { await p.click('.speed-die[data-side="enemy"]'); await p.waitForTimeout(300); } else if (scene === "hold") { const bb = await (await p.$("#hand .card")).boundingBox(); await p.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.mouse.down(); await p.waitForTimeout(800); } else if (scene === "big") { await p.evaluate(() => { const mb = __studyGame.battleApi.mb, e = Game.battle.state.units.find(u => u.side === "enemy" && u.hp > 0 && u.dice.length); mb.cards[e.dice[0].card].big = true; window.__battle.render(); }); await p.waitForTimeout(1200); } else if (scene === "aim") { if (!await p.evaluate(aimAll)) errs.push(`aim ${w}x${h}: 합을 못 만듦`); } else await p.evaluate(fill, scene === "assign" ? 1 : 99); await p.evaluate(() => window.__battle.render && window.__battle.render());
-        if (scene === "resolve") { await p.click("#btn-open"); await p.waitForSelector("#clash-panel.on .cp-die.shown", { timeout: 30000 }); await p.waitForTimeout(150); }
+        if (scene === "verdict") { await p.evaluate(() => { const B = Game.battle.state; for (const u of B.units.filter(u => u.side === "ally" && u.hp > 0)) u.dice.forEach((d, i) => { const e = B.units.find(x => x.side === "enemy" && x.hp > 0 && x.dice.length); const c = Game.battle.hand(u.id).find(c => Game.battle.usable(u.id, c).usable); if (c && e) Game.battle.assign(u.id, i, c, { unit: e.id, die: i % e.dice.length }); }); window.__battle.render(); });
+          /* 느린 소프트웨어 렌더에서도 그 순간이 찍히게: 판정 숫자가 생기는 즉시 페이지 시간을 멈추고 애니메이션을 VERDICT_MS 에 세운다 */
+          /* 합 하나가 끝나면 전투가 멈추고(__verdictHold), 판정 숫자 애니메이션은 생길 때마다 VERDICT_MS 에 세운다 */
+          await p.evaluate(ms => { window.__verdictHold = true; const v = document.getElementById("clash-verdict"); new MutationObserver(() => { if (!v.querySelector("b")) return;
+            for (const a of document.getAnimations()) if (a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest("#clash-verdict, #clash-edge")) { a.currentTime = Math.min(ms, a.effect.getTiming().duration - 1); a.pause(); } }).observe(v, { childList: true }); }, Number(process.env.VERDICT_MS || 200));
+          await p.click("#btn-open"); await p.waitForSelector("#clash-verdict.on b", { timeout: 30000 }); await p.waitForTimeout(2500); }
+        else if (scene === "resolve") { await p.click("#btn-open"); await p.waitForSelector("#clash-panel.on .cp-die.shown", { timeout: 30000 }); await p.waitForTimeout(150); }
         else await p.waitForTimeout(400);
       } else await p.waitForTimeout(800);
     } else if (scene.startsWith("outfit:")) {

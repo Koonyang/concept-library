@@ -78,6 +78,7 @@ assets/models/characters/  KayKit Adventurers 5종 + anims.glb (tools/assets/bui
   - **[전황] 수정구슬**(`#btn-orb`, 배치 중에만, 가로는 개막 위·세로는 개막 오른쪽): 누르고 있는 동안 일방 공격까지 모두 더미로 떨어져 번호(1 = 맨 아래 = 먼저)로 진행 순서를 보여 준다. 떼면 돌아간다.
   - [개막]을 누르면 남은 주사위가 모두 더미로 떨어지고, 교환이 하나 끝날 때마다 아래 줄부터 빠진다(가로 화면 겹침 때문에 다음 4줄만, 나머지는 "+N").
 - 합 판(`#clash-panel`): 양쪽 책장 판 `.cp-side.l`(내 쪽)·`.cp-side.r`이 각 캐릭터 옆(가로: 내 판은 캐릭터 왼쪽, 상대 판은 오른쪽 / 세로: 머리 위, 화면 반씩)을 따라다닌다(`placeClash`, 막대·상태판 아래로). 단계마다 숫자 공개(`.cp-die.shown`) + 튀어 오름(`.pop`), 이긴 판 `.hit`·피해 받은 판 `.hurt` 0.18초. 대응 없는 쪽은 `.cp-side.none`. 합 연출 중 `#dice-layer`는 숨김.
+- **합 판정**(2026-12-12, `verdict()`): 숫자 충돌 `#clash-verdict`(두 숫자가 각 판의 `.cp-big`에서 두 몸통 사이로 날아가 부딪힘, 진 쪽 밀려나며 꺼짐, 0.62초, 보통 속도만) + 가장자리 빛 `#clash-edge`(이긴 판 쪽 화면 끝, 그 편 색, 0.34초·빨리 감기 0.2초). 합일 때만. 가로에서 판은 몸통(`pointOf(id,"body")`) 바깥쪽. 확인 `node tools/shot.mjs verdict`(`VERDICT_MS`로 순간 지정, `window.__verdictHold` 로 합 하나 뒤 멈춤). 겹침 검사는 부딪히는 자리(90×32)만 센다.
 - [개막] → `Game.battle.stepBegin/stepNext/stepEnd`로 교환마다 `stage.play`. 진행 중에는 입력이 잠기고, 화면을 탭하면 빨리 감기, 450ms 넘게 누르면 남은 교환을 연출 없이 처리한다.
 - DOM id·클래스(테스트와 겹침 검사가 씀): `.unit-bar[data-unit]`, `.die-row`, `.speed-die[data-unit][data-die][data-side]`, `.enemy-target`, `#target-arrows`, `#hand .card[data-card]`, `#btn-open`, `#status`, `#learn`, `#question .q-opt[data-i]` / `#q-short` `#q-submit`, `#skip-layer`, `#clash-panel .cp-side[data-unit]`.
 

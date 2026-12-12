@@ -21,6 +21,7 @@ const measure=`(()=>{ const R=e=>{ const r=e.getBoundingClientRect(); return {x:
   document.querySelectorAll(".unit-bar").forEach(e=>vis(e)&&boxes.push({k:"bar:"+e.dataset.unit,g:"bars",...R(e)}));
   document.querySelectorAll(".die-row").forEach(e=>vis(e)&&boxes.push({k:"dice:"+e.dataset.unit,g:"dice:"+e.dataset.unit,...R(e)}));
   document.querySelectorAll("#clash-panel .cp-side").forEach(e=>vis(e)&&boxes.push({k:"clash:"+(e.classList.contains("l")?"l":"r"),g:"clash:"+(e.classList.contains("l")?"l":"r"),...R(e)}));
+  { const v=document.querySelector("#clash-verdict.on i"); if(v){ const x=parseFloat(v.style.left), y=parseFloat(v.style.top); boxes.push({k:"verdict",g:"verdict",x:x-45,y:y-16,w:90,h:32}); } }   /* 합 판정 숫자가 부딪혀 머무는 자리(판에서 날아 나오는 길은 세지 않음) */
   { const h=document.querySelector("#skip-layer.on .hint"); if(h&&vis(h)) boxes.push({k:"skip-hint",g:"skip-hint",...R(h)}); }
   document.querySelectorAll("#dice-stack.on .st-row").forEach((e,i)=>vis(e)&&boxes.push({k:"stack"+i,g:"stack",...R(e)}));
   for(const id of ["hand","btn-open","btn-orb","status","question","learn","enemy-info"]){ const e=document.getElementById(id); if(e&&vis(e)) boxes.push({k:id,g:id,...R(e)}); }
