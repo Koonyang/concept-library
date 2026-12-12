@@ -129,7 +129,10 @@ function libKeyStats(libId){ return keyStats(libId?libsKeyOf(save,libId):null); 
 /* 기프트 조건부 효과(2026-12-12): 막마다 한 번, 글자·숫자 없이. 발동한 사서 id 는 pings 에 (무대가 은은하게 반짝임) */
 function mbGiftFire(u,on,foe,pings){
   if(!u||u.side!=="ally") return false; const X=mb.x[u.id]; if(!X||!X.gifts||X.cu.hp<=0) return false; let fired=false;
+  /* 사서 한 명은 한 막에 기프트 하나만 발동(2026-12-12 시뮬: 여럿이 겹치면 곱으로 세짐 → 기프트 수가 아니라 고름이 가치) */
+  if(X.giftUsed.size) return false;
   for(const g of X.gifts){
+    if(fired) break;
     if(g.on!==on||X.giftUsed.has(g.id)) continue;
     if(on==="combo"&&(mb.combo||0)<g.n) continue;
     const cu=X.cu, k=g.k;
@@ -138,7 +141,9 @@ function mbGiftFire(u,on,foe,pings){
     else if(g.do==="light") X.pendingLight+=k;
     else if(g.do==="draw") X.pendingDraw+=k;
     else if(g.do==="emo") mbCoin(u,k,true);
-    else { const who=g.to==="foe"?foe:u; if(!who||(mb.x[who.id]&&mb.x[who.id].cu.hp<=0)) continue; mbGive(who,g.do,k); }
+    else { const who=g.to==="foe"?foe:u; if(!who||(mb.x[who.id]&&mb.x[who.id].cu.hp<=0)) continue;
+      /* 기프트로 거는 상태는 한 막에 대상·상태마다 겹치지 않는다(사서 여럿·기프트 여럿이 같은 상태를 쌓지 않게): 이미 건 만큼 빼고 */
+      const gs=mb.giftSt||(mb.giftSt={}), key=who.id+":"+g.do, n=k-(gs[key]||0); if(n<=0) continue; mbGive(who,g.do,n); gs[key]=k; }
     X.giftUsed.add(g.id); fired=true;
   }
   if(fired){ mbSync(u); if(pings&&!pings.includes(u.id)) pings.push(u.id); }
@@ -270,7 +275,7 @@ function mbPaceDrain(){
 function mbPaceHold(u){ if(!MB.PACE.hold||!u||u.side!=="enemy"||!u.leader) return; const X=mb.x[u.id];
   if(X.cu.hp<=0&&mb.battle.scene<mb.pace.minScene){ X.cu.hp=1; mb.pace.held++; mb.log.push(`${u.name}이(가) 아직 버틴다.`); } }
 function mbStartScene(){
-  const B=mb.battle; B.scene++; mb.events=[]; mb.giftPings=[];
+  const B=mb.battle; B.scene++; mb.events=[]; mb.giftPings=[]; mb.giftSt={};
   { const g=mb.guest&&mb.guest.gimmick&&mb.guest.gimmick.night; B.night=!!g&&B.scene%(g.every||2)===0; }
 
   for(const u of B.units) u.expr="idle";

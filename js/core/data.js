@@ -1183,7 +1183,7 @@ function activeSets(s,id){
 /* ---------- 기프트 조건부 효과(2026-12-12 큐 양) ----------
    eff = {on, n?, do, k, to?}. on: correct·key·wrong·combo(n연속)·win·lose·hit·hurt·break·kill·low.
    do: heal·calm(흐트러짐)·light(다음 막)·draw(다음 막)·emo(감정) 또는 상태(str·prot·haste·feeble·frag·bind·bleed·para, to:"foe" 면 교환 상대).
-   막마다 한 번. 선명(vivid)이면 k+1: save.vivid[손님]=끝 시각 안이거나, 그 사서가 그 손님 기프트를 모두 착용. */
+   막마다 한 번, 사서 한 명은 한 막에 기프트 하나만. 선명(vivid)이면 자기 쪽 효과 k+1(상대에게 거는 것은 그대로, 시뮬 2026-12-12): save.vivid[손님]=끝 시각 안이거나, 그 사서가 그 손님 기프트를 모두 착용. */
 const GIFT_ON_LABEL={correct:"정답",key:"핵심 정답",wrong:"오답",win:"합 승리",lose:"합 패배",hit:"적중",hurt:"피격",break:"흐트러뜨림",kill:"처치",low:"체력 절반 이하"};
 const GIFT_ST_NAME={str:"힘",prot:"보호",haste:"신속",feeble:"허약",frag:"무방비",bind:"속박",bleed:"출혈",para:"마비"};
 function giftVivid(s,guestId,libId,now){
@@ -1193,11 +1193,11 @@ function giftVivid(s,guestId,libId,now){
   return EGO_GIFTS.filter(g=>g.guestId===guestId).every(g=>eq.has(g.id));
 }
 function giftEffects(s,libId,now){
-  return equippedGifts(s,libId).filter(g=>g.eff).map(g=>({id:g.id,guestId:g.guestId,on:g.eff.on,n:g.eff.n||0,do:g.eff.do,to:g.eff.to||"self",k:g.eff.k+(giftVivid(s,g.guestId,libId,now)?1:0)}));
+  return equippedGifts(s,libId).filter(g=>g.eff).map(g=>({id:g.id,guestId:g.guestId,on:g.eff.on,n:g.eff.n||0,do:g.eff.do,to:g.eff.to||"self",k:g.eff.k+(g.eff.to!=="foe"&&giftVivid(s,g.guestId,libId,now)?1:0)}));
 }
 function giftEffText(g,vivid){
   const e=g&&g.eff; if(!e) return "";
-  const k=e.k+(vivid?1:0), on=e.on==="combo"?e.n+"연속 정답":GIFT_ON_LABEL[e.on];
+  const k=e.k+(vivid&&e.to!=="foe"?1:0), on=e.on==="combo"?e.n+"연속 정답":GIFT_ON_LABEL[e.on];
   const what=e.do==="heal"?"체력 +"+k:e.do==="calm"?"흐트러짐 회복 "+k:e.do==="light"?"다음 막 빛 +"+k:e.do==="draw"?"다음 막 책장 +"+k:e.do==="emo"?"감정 +"+k:(e.to==="foe"?"상대 ":"")+GIFT_ST_NAME[e.do]+" "+k;
   return on+" · "+what;
 }

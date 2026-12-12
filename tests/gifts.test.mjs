@@ -21,10 +21,10 @@ const d=await p.evaluate((SG)=>{ const D=__studyGame.data, GF=__studyGame.gifts;
   const bad=eff.filter(g=>{ const e=g.eff; return g.perk||!ON.includes(e.on)||!DO.includes(e.do)||!(e.k>=1&&e.k<=2)||(e.on==="combo"&&!(e.n>=2))||(e.to==="foe"&&!EX.includes(e.on))||(e.to&&!["self","foe"].includes(e.to)); }).map(g=>g.id);
   const texts=eff.map(g=>GF.giftEffText(g,false)), vtexts=eff.map(g=>GF.giftEffText(g,true));
   return {nEff:eff.length,nStat:stat.length,statOk:stat.every(g=>SG.includes(g.guestId)&&g.perk),effGuests:eff.every(g=>!SG.includes(g.guestId)),bad,big:eff.filter(g=>g.eff.k===2).length,
-    textOk:texts.every(t=>t&&!/(해|하세요|요)$/.test(t)),vdiff:texts.every((t,i)=>t!==vtexts[i]),sample:[texts[0],vtexts[0]]}; },STAT_GUESTS);
+    textOk:texts.every(t=>t&&!/(해|하세요|요)$/.test(t)),vdiff:eff.every((g,i)=>g.eff.to==="foe"?texts[i]===vtexts[i]:texts[i]!==vtexts[i]),sample:[texts[0],vtexts[0]]}; },STAT_GUESTS);
 ok(d.nEff===45&&d.nStat===18&&d.statOk&&d.effGuests,"data: 45 eff / 18 perk",d);
 ok(d.bad.length===0&&d.big<=5,"data: eff 형식·크기",{bad:d.bad,big:d.big});
-ok(d.textOk&&d.vdiff,"text: 효과 한 줄, 선명하면 숫자가 다름",d.sample);
+ok(d.textOk&&d.vdiff,"text: 효과 한 줄, 선명하면 자기 쪽 숫자만 다름",d.sample);
 const e=await p.evaluate(()=>{ const s=__studyGame.save, GF=__studyGame.gifts, D=__studyGame.data, now=Date.now();
   const g=D.EGO_GIFTS.find(x=>x.id==="legal-scroll"), L=GF.libOf(s,"kyu"), set=D.EGO_GIFTS.filter(x=>x.guestId==="legality");
   L.gifts.owned=set.map(x=>x.id); L.gifts.equipped={[g.slot]:g.id};
@@ -66,6 +66,16 @@ ok(t2.dead===0,"fire: dead",t2);
 ok(t2.draw===1&&t2.prot===1,"fire: next scene (draw, 상태)",t2);
 ok(t2.fresh===1&&t2.exHits>0&&t2.fxLeak===0,"silent: 교환 giftPings, fx 흔적 없음",t2);
 
+/* 사서 한 명은 한 막에 하나만 · 기프트 상태는 겹치지 않음 (시뮬 2026-12-12) */
+const one=await p.evaluate(()=>{ const G=__studyGame, s=G.save, D=G.data, GF=G.gifts, A=G.battleApi;
+  G.libs.sync(s); G.libs.setParty(s,["kyu"]); const L=GF.libOf(s,"kyu"), ids=["greatest-badge","prefrontal-compass"]; L.gifts.owned=ids; L.gifts.equipped=Object.fromEntries(ids.map(id=>[D.EGO_GIFTS.find(g=>g.id===id).slot,id])); delete s.vivid;
+  A.create("legality",{rng:Math.random}); const m=A.mb, u=m.battle.units.find(x=>x.side==="ally"), X=m.x[u.id]; A.answer(true); const used=X.giftUsed.size;
+  A.nextScene(); const reset=X.giftUsed.size;
+  const e=m.battle.units.find(x=>x.side==="enemy"); m.giftSt={}; X.gifts=[{id:"t1",on:"hit",do:"frag",k:1,to:"foe"}]; X.giftUsed=new Set(); A.giftFire(u.id,"hit",e.id);
+  X.giftUsed=new Set(); A.giftFire(u.id,"hit",e.id); const frag=(e.status||[]).filter(x=>x.id==="frag").reduce((t,x)=>t+x.stacks,0);
+  return {used,reset,frag}; });
+ok(one.used===1&&one.reset===0,"한 막에 기프트 하나만, 다음 막 다시",one);
+ok(one.frag===1,"기프트 상태는 한 막에 대상마다 겹치지 않음",one);
 /* 선명함 기록 (Task 4) */
 const t4=await p.evaluate(()=>{ const G=__studyGame, s=G.save, A=G.battleApi, DAY=864e5, out={};
   G.libs.sync(s); G.libs.setParty(s,["kyu"]);
