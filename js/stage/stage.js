@@ -99,7 +99,7 @@ function numTexOf(n) {
 const emoTex = new Map();
 function emoTexOf(filled, per, full) {
   const k = full ? "full" : filled + "/" + per; let t = emoTex.get(k); if (t) return t;
-  const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d"), R = 51.2, gap = per > 1 ? 0.22 : 0;
+  const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d"), R = 51.2, gap = per > 1 ? Math.min(0.22, Math.PI * 2 / per * 0.3) : 0;
   x.lineCap = "round";
   x.strokeStyle = "rgba(255,255,255,.22)"; x.lineWidth = 5; x.beginPath(); x.arc(64, 64, R, 0, Math.PI * 2); x.stroke();   /* 흐린 바탕 고리 */
   const n = full ? per : filled, seg = Math.PI * 2 / per, a0 = Math.PI / 2;   /* 화면 앞쪽(캔버스 아래)부터 시계 방향으로 찬다 */

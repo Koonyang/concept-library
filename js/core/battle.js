@@ -17,6 +17,11 @@ const MB={ allyDice:2, allySpeed:[2,5], leaderSpeed:[2,6], followerSpeed:[1,5], 
        문제를 나눠 갖는 대신 적마다 바탕 체력이 있어 작은 손님의 적도 사서와 비슷한 크기(옛 방식은 8~20).
      흐트러짐 = 체력 × leaderSt / followerSt (우두머리는 한 판에 한 번쯤 흐트러지게). */
   KEY_BASE:{ hp:60, st:25, speed:[2,5], dice:2 }, emoDieAt:4, allyDiceMax:4,
+  /* 감정(2026-12-12 큐 양: 라오루식 + 문제 B안). 사서·적 모두 감정 코인을 모은다:
+     긍정 = 합 한 줄 승리·체력 피해 주기(교환당 1)·적 처치, 부정 = 합 한 줄 패배·체력 피해 받기(교환당 1)·같은 편 쓰러짐.
+     정답이면 산 사서마다 긍정 quiz 개 덤. 오답이어도 코인은 그대로. 막이 끝날 때 코인이 need[지금 단계] 이상이면 한 단계 오름(넘친 코인은 이어짐).
+     사서: 단계마다 최대 빛 +1·다음 막 빛 +1·책장 +1, emoDieAt 이상이면 속도 주사위 +1. 적: enemyDieAt 이상이면 속도 주사위 +1 */
+  EMO:{ need:[6,8,10,12,14], quiz:1, enemyDieAt:4 },   /* need 는 시뮬로: 사서 3·정답률 70% 승률 82%·10.4막(옛 정답 충전 79%·10.9막). 라오루 원래 값 3,3,5,7,9 는 너무 빨라 88%·8.0막 */
   HP:{ unitHp:28, perQ:1, leaderHp:1.2, weakHp:{1:1,2:1,3:0.95}, floorStep:0.05,
        leaderSt:1.1, followerSt:0.7, minHp:6, minSt:4 },
   /* 적 속도 주사위 수: 우두머리 leaderDice[weakness], 졸개 followerDice (최대 3). 사서 수와 무관 */
@@ -207,7 +212,7 @@ function mbCreate(guestId,o){
     const L=libOf(save,libId), t=libMods(libId), id="a"+(i+1);
     const AS=mbAllyStats(t,guest,party.length,libId), KS=libKeyStats(libId), hpMax=AS.hp, stMax=AS.st, emo=libStartEmotion(libId), sl=libStartLight(libId);
     units.push({id,side:"ally",slot:i,libId,name:L.name,hp:hpMax,maxHp:hpMax,stagger:stMax,maxStagger:stMax,staggered:false,
-      light:sl,maxLight:Math.min(COMBAT.maxLightCap,Math.max(sl,COMBAT.baseLight+emo)),emotion:emo,emotionCharge:0,emotionMax:COMBAT.emotionMax,chargesPerEmotion:COMBAT.chargesPerEmotion,status:[],dice:[],expr:"idle"});
+      light:sl,maxLight:Math.min(COMBAT.maxLightCap,Math.max(sl,COMBAT.baseLight+emo)),emotion:emo,emotionCharge:0,emotionMax:COMBAT.emotionMax,chargesPerEmotion:mbEmoNeed(emo),emoPos:0,emoNeg:0,status:[],dice:[],expr:"idle"});
     x[id]={cu:mkUnit(hpMax,stMax,FLAT_RESIST),mods:t,charge:0,deckIds:shuffle(libDeckIds(libId)),handIds:[],discardIds:[],
       seq:[],pendingDraw:0,pendingLight:0,breathe:0,nDice:KS.dice,speed:KS.speed,passive:libPassive(libId),log:null};
   });
@@ -220,7 +225,7 @@ function mbCreate(guestId,o){
   ordered.forEach((e,i)=>{
     const S=enemyStats(guest,e,i,ectx), id="e"+(i+1);
     units.push({id,side:"enemy",slot:i,key:e.key,topic:e.topic,name:e.name,hp:S.maxHp,maxHp:S.maxHp,stagger:S.maxStagger,maxStagger:S.maxStagger,staggered:false,
-      light:0,maxLight:0,emotion:0,status:[],dice:[],leader:!!S.leader,body:enemyBody(guest,e),form:enemyForm(guest,e,S),model:(e&&typeof e.model==="string")?e.model:null,expr:"idle"});   /* model: 겉모습만(무대 js/stage/monsters.js), 규칙은 안 씀 */
+      light:0,maxLight:0,emotion:0,emotionCharge:0,emotionMax:COMBAT.emotionMax,chargesPerEmotion:mbEmoNeed(0),emoPos:0,emoNeg:0,status:[],dice:[],leader:!!S.leader,body:enemyBody(guest,e),form:enemyForm(guest,e,S),model:(e&&typeof e.model==="string")?e.model:null,expr:"idle"});   /* model: 겉모습만(무대 js/stage/monsters.js), 규칙은 안 씀 */
     x[id]={cu:mkUnit(S.maxHp,S.maxStagger,S.resist),S,e,pageIdx:0,qIdx:Math.floor(rng()*Math.max(1,(e.q||[]).length)),diePages:[],orig:[]};
   });
   const m={pace:{Q:mbQuestionCount(guest),minScene:Math.ceil(MB.PACE.minRatio*mbQuestionCount(guest)),held:0,drains:0,last:null},droppedEnemies:dropped,guestId,guest,isRecall:save.conqueredIds.includes(guest.id),missed:masteryOf(guest.id).dueNow?((save.missed||{})[guest.id]||[]).slice():[],combo:0,rng,trace:{at:Date.now(),ans:[],pages:{}},x,qpool:mbQuestionPool(guest),bonus:0,cur:null,log:[],events:[],
@@ -229,7 +234,7 @@ function mbCreate(guestId,o){
   return m;
 }
 function mbRollDice(u){
-  const X=mb.x[u.id], n=u.side==="ally"?Math.min(MB.allyDiceMax,X.nDice+((u.emotion||0)>=MB.emoDieAt?1:0)):X.S.speedDice, sp=u.side==="ally"?X.speed:X.S.speed;
+  const X=mb.x[u.id], n=u.side==="ally"?Math.min(MB.allyDiceMax,X.nDice+((u.emotion||0)>=MB.emoDieAt?1:0)):X.S.speedDice+((u.emotion||0)>=MB.EMO.enemyDieAt?1:0), sp=u.side==="ally"?X.speed:X.S.speed;
   const sh=mbSt(u,"haste")-mbSt(u,"bind");   /* 신속·속박 */
   u.dice=(u.hp<=0||X.cu.stag>0)?[]:Array.from({length:n},()=>({speed:Math.max(1,randInt(mb.rng,sp[0],sp[1])+sh),card:null,target:null}));
 }
@@ -345,18 +350,21 @@ function mbPickQuestion(){
   mb.cur={q:mbPrepQ(entry.q,!!entry.isKey),isKey:!!entry.isKey};
   B.question={fromUnit:u.id,id:qid,answered:false,correct:null};
 }
-function mbCharge(u,n){
-  const X=mb.x[u.id]; X.charge+=n; u.emotionCharge=X.charge;
-  while(X.charge>=COMBAT.chargesPerEmotion&&u.emotion<COMBAT.emotionMax){
-    X.charge-=COMBAT.chargesPerEmotion; u.emotion++; u.emotionCharge=X.charge;
-    u.maxLight=Math.min(COMBAT.maxLightCap,Math.max(u.maxLight,COMBAT.baseLight+u.emotion));
-    X.pendingDraw++; X.pendingLight++;
-    mb.log.push(`${u.name}의 감정이 ${u.emotion}단계가 되었다.`);
-  }
+function mbEmoNeed(lv){ const N=MB.EMO.need; return N[Math.min(N.length-1,Math.max(0,lv|0))]; }
+/* 감정 코인 하나 이상(pos: true=긍정). 단계는 막 끝(mbEmoLevel)에서 오른다 */
+function mbCoin(u,n,pos){ if(!u||n<=0||(u.emotion||0)>=COMBAT.emotionMax) return; u.emotionCharge=(u.emotionCharge||0)+n; if(pos) u.emoPos=(u.emoPos||0)+n; else u.emoNeg=(u.emoNeg||0)+n; }
+function mbEmoLevel(){
+  for(const u of mb.battle.units){ if(u.hp<=0) continue;
+    while((u.emotion||0)<COMBAT.emotionMax&&(u.emotionCharge||0)>=mbEmoNeed(u.emotion)){
+      u.emotionCharge-=mbEmoNeed(u.emotion); u.emotion=(u.emotion||0)+1;
+      if(u.side==="ally"){ const X=mb.x[u.id]; u.maxLight=Math.min(COMBAT.maxLightCap,Math.max(u.maxLight,COMBAT.baseLight+u.emotion)); X.pendingDraw++; X.pendingLight++; }
+      mb.log.push(`${u.name}의 감정이 ${u.emotion}단계가 되었다.`); }
+    if(u.emotion>=COMBAT.emotionMax) u.emotionCharge=0;
+    u.chargesPerEmotion=mbEmoNeed(u.emotion); }
 }
 /* 막 문제 답: 1:1 과 같은 규칙. 이 막의 주사위 범위는 battle.question.correct 로 정해진다
    (사서 playerDieRange(d,correct,isKey,emotion,dieMin), 적 guestDieRange(d,correct,isKey)).
-   감정: 정답이면 사서마다 충전 +1 (chargesPerEmotion 마다 감정 +1), 오답이면 충전 0 */
+   감정: 정답이면 산 사서마다 긍정 코인 MB.EMO.quiz (라오루식 감정 + 문제 덤, 2026-12-12) */
 const mbComboBonus=()=>mb&&(mb.combo||0)>=COMBO.at?COMBO.bonus:0;
 /* ---------- 손님 숙달 별·재방문(2026-11-28). 시계는 시험용으로 바꿀 수 있다(setNow) ---------- */
 const DAY_MS=864e5; let nowFn=null; const nowMs=()=>nowFn?nowFn():Date.now();
@@ -387,7 +395,7 @@ function mbAnswer(correct){
   const ps=save.conceptStats[guest.id]||{correct:0,total:0};
   save.conceptStats={...save.conceptStats,[guest.id]:{correct:ps.correct+(correct?1:0),total:ps.total+1}};
   save.questionsAnswered++;
-  for(const u of mbLive("ally")){ if(correct) mbCharge(u,1); else { mb.x[u.id].charge=0; if(u.emotionCharge!=null) u.emotionCharge=0; } }
+  if(correct) for(const u of mbLive("ally")) mbCoin(u,MB.EMO.quiz,true);
   mb.log.push(correct?`${B.scene}막 문제 정답 — 이번 막 내 주사위가 커지고 손님 주사위가 작아진다`:`${B.scene}막 문제 오답 — 해설 · ${guest.explanation}`);
   B.phase="assign";
   mbConfuse(correct);
@@ -710,6 +718,11 @@ function mbResolveNext(R){
       res.expr={[ally.id]:ally.expr,[enemy.id]:enemy.expr}; }
     res.result={staggered:B.units.filter(u=>!before[u.id].stag&&mb.x[u.id].cu.stag>0).map(u=>u.id),dead:B.units.filter(u=>before[u.id].alive&&u.hp<=0).map(u=>u.id)};
     steps.forEach(s=>s.newStag.forEach(w=>mb.log.push(`${(w==="P"?ally:enemy).name}이(가) 흐트러졌다!`)));
+    /* 감정 코인(라오루식): 합 한 줄마다 승패, 교환마다 체력 피해 주고받기, 쓰러짐 */
+    { if(clash) for(const st of steps){ if(st.outcome==="P"){ mbCoin(ally,1,true); mbCoin(enemy,1,false); } else if(st.outcome==="G"){ mbCoin(enemy,1,true); mbCoin(ally,1,false); } }
+      const hpTo=t=>steps.some(st=>st.events.some(e=>e.kind==="hit"&&e.target===t&&e.hp>0));
+      if(hpTo("G")){ mbCoin(ally,1,true); mbCoin(enemy,1,false); } if(hpTo("P")){ mbCoin(enemy,1,true); mbCoin(ally,1,false); }
+      for(const id of res.result.dead){ const d=mbUnit(id), killer=d===ally?enemy:ally; mbCoin(killer,1,true); for(const m of mbLive(d.side)) mbCoin(m,1,false); } }
     events.push(res);
     if(clash) mbEmit("onClash",res);
     if(!mbLive("enemy").length) mb.outcome="win"; else if(!mbLive("ally").length) mb.outcome="lose";
@@ -723,6 +736,7 @@ function mbResolveEnd(R){
   for(const u of B.units) mb.x[u.id].heldEvade=[];   /* 남은 회피는 그 막에서만 */
   for(const u of mbSide("ally")){ const X=mb.x[u.id]; u.dice.forEach(d=>{ if(d.card){ X.discardIds.push(d.card); if(d.card==="breathe") X.breathe++; } }); }
   for(const u of B.units) mbStatusEnd(u);
+  if(!mb.outcome) mbEmoLevel();   /* 감정 단계는 막 끝에 오른다(라오루식) */
   mb.events=events;
   if(!mb.outcome) mbPaceDrain(); else mb.pace.last=null;
   mbEmit("onSceneEnd",{scene:B.scene,events,pace:mb.pace.last});

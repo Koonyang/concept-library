@@ -41,7 +41,8 @@
 | 흐트러진 적 | 방어·회피 책장도 댈 수 있음. 막 진행 중 흐트러진 적 상대로 방어·회피만 남은 교환은 `ev.idle=true` → 화면은 합 패널·무대 연출 없이 넘김(책장 효과는 적용) |
 | 만들기 | `mbCreate`(사서·적 유닛, 적 수 상한 `mbEnemyCap`, 몸 `enemyBody`/`ENEMY_BODY`), `mbQuestionPool`, 적 유닛 `model`(= `enemies[i].model`, 겉모습 전용, 없으면 null) |
 | 막 시작 | `mbStartScene`(주사위 굴림 `mbRollDice`, 적 목표 `mbRelink`, 문제 `mbPickQuestion`/`mbNextQid`/`mbPrepQ`) |
-| 문제 | `mbAnswer`(정답이면 감정 `mbCharge`), 화면 쪽 `mbAnswerUI`, `mbShowQuestion` |
+| 문제 | `mbAnswer`(정답이면 사서마다 감정 코인 `MB.EMO.quiz`), 화면 쪽 `mbAnswerUI`, `mbShowQuestion` |
+| 감정(2026-12-12 라오루식) | `MB.EMO={need:[6,8,10,12,14],quiz:1,enemyDieAt:4}`. 교환마다 `mbCoin`(합 한 줄 승패·체력 피해 주고받기·처치/같은 편 쓰러짐, 사서·적 모두), 막 끝 `mbEmoLevel`(넘친 코인 이어짐). 유닛 필드 `emotionCharge`(모은 코인)·`chargesPerEmotion`(이번 단계 필요 코인)·`emoPos`·`emoNeg`. 사서 단계마다 최대 빛·다음 막 빛·책장 +1, 감정 `emoDieAt`(4)부터 속도 주사위 +1, 적은 `enemyDieAt`(4)부터 +1. 시뮬 `HPO='{"EMO":{"need":[…]}}'` |
 | 배치 | `mbAssign`, `mbUnassign`, `mbIsClash`, `mbUsable`, `mbCardInfo`, `mbQState` |
 | 풀기 | `mbResolveBegin` → `mbResolveNext`(교환 하나: `resolveScene` 호출 → 단계 필드 붙이기) → `mbResolveEnd`. 한 번에: `mbResolve`. 연출 포함: `mbRunResolve`(교환마다 `BattleStage.clash(ev,{fast})` Promise 를 기다림) |
 | 끝 | `mbFinish`(승: 책 획득·첫 정복 기록, 패: phase lose) |

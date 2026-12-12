@@ -91,10 +91,10 @@ const ev4=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi, E=G.engine;
     XE.diePages=enemyDice.map(d=>({name:"시험",dice:d.dice})); e1.dice=enemyDice.map((d,k)=>{ const cid="e1@t."+k; A.mb.cards[cid]=XE.diePages[k]; return {speed:d.speed,card:cid,target:null}; }); XE.orig=enemyDice.map(d=>d.target);
     a1.dice=allyDice.map(d=>({speed:d.speed,card:null,target:null})); XA.handIds.splice(0,XA.handIds.length,...allyDice.map(d=>d.card));
     allyDice.forEach((d,i)=>A.assign("a1",i,d.card,d.target));
-    const hp0={a1:XA.cu.hp,e1:XE.cu.hp}; const pd0=XA.pendingDraw||0; const ev=A.resolveOnly();
+    const hp0={a1:XA.cu.hp,e1:XE.cu.hp}; const pd0=XA.pendingDraw||0, lv0=a1.emotion||0; const ev=A.resolveOnly();   /* 감정 단계가 오르면 책장 +1 도 붙으므로 빼고 센다(2026-12-12) */
     const sh=e=>({kind:e.kind,by:e.by,a:e.a&&{unit:e.a.unit,die:e.a.die},b:e.b&&{unit:e.b.unit,die:e.b.die},reused:!!e.reused,
       steps:(e.steps||[]).map(s=>({pd:s.pd&&{t:s.pd.type,v:s.pd.roll,r:!!s.pd.reused},gd:s.gd&&{t:s.gd.type,v:s.gd.roll,r:!!s.gd.reused},o:s.outcome,aR:s.aDie&&s.aDie.reused,bR:s.bDie&&s.bDie.reused}))});
-    return {ev:ev.filter(e=>e.kind!=="skip").map(sh),hpA:hp0.a1-XA.cu.hp,hpE:hp0.e1-XE.cu.hp,heldA:(XA.heldEvade||[]).length,heldE:(XE.heldEvade||[]).length,drawA:(XA.pendingDraw||0)-pd0}; };
+    return {ev:ev.filter(e=>e.kind!=="skip").map(sh),hpA:hp0.a1-XA.cu.hp,hpE:hp0.e1-XE.cu.hp,heldA:(XA.heldEvade||[]).length,heldE:(XE.heldEvade||[]).length,drawA:(XA.pendingDraw||0)-pd0-((a1.emotion||0)-lv0)}; };
   const atk=v=>[{type:"참격",min:v,max:v}];
   /* ① 사서 회피 하나가 같은 막 e1 의 공격 교환 3개(그중 하나는 주사위 2개)를 연달아 막는다 */
   const s1=setup([{speed:99,card:"t-evade",target:{unit:"e1",die:0}}],
@@ -487,4 +487,18 @@ ok(errs.length===0,"no errors",errs);
   ok(r.first.join()===r.want.join(),"다시 찾아온 손님: 지난번 틀린 문제를 먼저",r);
   ok(r.after.join()===r.want[1],"맞힌 문제는 틀린 목록에서 빠지고, 또 틀린 건 남음",r.after);
   ok(r.notDue!==r.want[0]||r.want[0]===undefined,"다시 찾아온 날이 아니면 원래 순서(무작위)",r.notDue); }
+/* ---------- 감정 = 라오루식 코인 + 정답 덤(2026-12-12 큐 양 B안) ---------- */
+{ const r=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi, o={}, U=id=>A.mb.battle.units.find(u=>u.id===id);
+    A.create("beccaria"); A.answer(true); o.quiz=A.mb.battle.units.filter(u=>u.side==="ally").map(u=>u.emotionCharge);
+    A.create("beccaria"); A.answer(false); o.wrong=A.mb.battle.units.filter(u=>u.side==="ally").map(u=>u.emotionCharge);
+    A.resolveOnly(); o.after=A.mb.battle.units.map(u=>({id:u.id,side:u.side,c:u.emotionCharge,pos:u.emoPos,neg:u.emoNeg,lv:u.emotion}));
+    A.create("beccaria"); const a=U("a1"), e=U("e1"), X=A.internals(); const N=A.MB.EMO.need; a.emotion=0; a.emotionCharge=N[0]+1; const pd=X.a1.pendingDraw; e.emotion=3; e.emotionCharge=N[3]; mbEmoLevel();
+    o.lv={a:[a.emotion,a.emotionCharge,a.chargesPerEmotion,X.a1.pendingDraw-pd],e:[e.emotion,e.emotionCharge,e.chargesPerEmotion],need:A.MB.EMO.need};
+    const n0=X.e1.S.speedDice; A.answer(true); A.resolveOnly(); if(!A.mb.outcome&&U("e1").hp>0&&!X.e1.cu.stag){ A.nextScene(); o.edice=[U("e1").dice.length,n0]; }
+    return o; });
+  ok(r.quiz.every(c=>c===1),"정답이면 사서마다 감정 코인 +1",r.quiz);
+  ok(r.wrong.every(c=>c===0),"오답은 코인 덤 없음(깎지도 않음)",r.wrong);
+  ok(r.after.some(u=>u.side==="enemy"&&u.c>0)&&r.after.some(u=>u.side==="ally"&&u.neg>0),"교환 뒤 적도 감정 코인을 모으고, 맞은 사서는 부정 코인",r.after);
+  ok(r.lv.a.join()===[1,1,r.lv.need[1],1].join()&&r.lv.e.join()===[4,0,r.lv.need[4]].join(),"막 끝: 코인이 need 를 넘으면 단계 오름(넘친 코인 이어짐), 사서는 다음 막 책장 +1",r.lv);
+  ok(!r.edice||r.edice[0]===r.edice[1]+1,"적도 감정 4 이상이면 속도 주사위 +1",r.edice); }
 console.log("fails",fails); await b.close(); server.close(); process.exit(fails?1:0);

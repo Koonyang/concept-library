@@ -169,7 +169,7 @@ await go("beccaria"); await answer(true); await p.waitForTimeout(300);
       const full=(u.emotion||0)>=(u.emotionMax||5), per=u.chargesPerEmotion||2;
       out.push({u:u.id,emo:u.emotion||0,ring:n?n.userData.n:null,key:f.ring.userData.emo,want:(u.emotion||0)+":"+(full?"full":Math.min(per,u.emotionCharge||0)+"/"+per)}); } return out; });
   ok(nb.length>=2&&nb.every(x=>x.emo===x.ring&&x.key===x.want),"발밑 숫자 = 감정 단계, 고리 조각 = 감정 충전",nb);
-  ok(nb.some(x=>/^\d+:1\/2$|:full$/.test(x.key)||x.emo>0),"정답 뒤 사서 감정 고리가 찬다",nb);
+  ok(nb.filter(x=>x.u.startsWith("a")).every(x=>/:[1-9]\d*\/\d+$|:full$/.test(x.key)||x.emo>0),"정답 뒤 사서 감정 고리가 찬다",nb);
   const bar=await p.$('.unit-bar.enemy:not(.dead)'), uid=await bar.getAttribute("data-unit"); await bar.click(); await p.waitForTimeout(350);
   await p.waitForFunction(u=>{ const f=window.__stage.figures.get(u); return f&&(f.ring.material.opacity>f.ringOp||f.ring.scale.x>1.01); },uid,{timeout:3000}).catch(()=>{});   /* 느린 렌더러: 반짝임이 첫 장면에 아직 안 그려졌을 수 있음 */
   const fl=await p.evaluate(u=>{ const f=window.__stage.figures.get(u); return {flash:window.__stage.debug.flash,op:f.ring.material.opacity,base:f.ringOp,sc:f.ring.scale.x,ping:document.querySelector(`.unit-bar[data-unit="${u}"]`).classList.contains("ping")}; },uid);
