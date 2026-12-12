@@ -43,6 +43,8 @@ function battleSettle(){
     const giftGuests=guest.boss?bossParts(guest).map(id=>GUEST_BY[id]).filter(Boolean):[guest];
     drops=libIds.flatMap(id=>giftGuests.map(g=>rollEgoGift(g,!!rec.isRecall,id,moon,revisit)));
     rec.droppedGift=drops;
+    /* 선명함(2026-12-12): 다시 찾아온 날 이기면 그 손님(보스면 하위 손님들) 기프트가 며칠 동안 한 단계 커진다 */
+    if(revisit){ const until=nowMs()+EGO_GIFT_RULES.vividDays*DAY_MS; save.vivid={...(save.vivid||{})}; for(const g of giftGuests) save.vivid[g.id]=until; }
   }
   save.hp=effectiveMaxHp(save);
   mbPlayRecord(won?"win":"lose",{ms:[mastery.before,mastery.after],gift:drops.filter(d=>d&&!d.dup&&d.item).length});
@@ -196,6 +198,7 @@ const Game={
   boss:{shown:gid=>bossShown(save,gid),pending:gid=>bossPending(save,gid),markMerged:gid=>{ save.bossMerged={...(save.bossMerged||{}),[gid]:true}; persist(); },open:gid=>bossOpen(save,gid),of:gid=>bossOf(gid),parts:gid=>bossParts(GUEST_BY[gid]).map(id=>({id,concept:(GUEST_BY[id]||{}).concept,maxed:bookMaxed(save,id)}))},   /* {stars 0~3, due, dueNow} 손님 숙달 별·다시 찾아옴 */
   battle:{
     combo:()=>mb?(mb.combo||0):0,   /* 연속 정답 콤보 */
+    giftPings:()=>{ if(!mb) return []; const p=(mb.giftPings||[]).slice(); mb.giftPings=[]; return p; },   /* 막 시작·답에서 기프트가 발동한 사서(읽으면 비움) */
     begin:beginBattle, answer:mbAnswer, assign:mbAssign, unassign:mbUnassign, target:mbTarget, plan:mbPlan, ready:mbReady, untargeted:mbUntargeted, resolve:battleResolve, stepBegin:()=>(mb?mbResolveBegin():null), stepNext:R=>mbResolveNext(R), stepEnd:battleStepEnd, settle:battleSettle, leave:battleLeave,
     cardInfo:mbCardInfo, usable:(uid,cid)=>mbUsable(mbUnit(uid),PAGE_BY[cid]||(mb&&mb.cards[cid])), hand:uid=>mb?mb.x[uid].handIds:[],
     question:()=>mb&&mb.cur?mb.cur.q:null, questionInfo:battleQuestionInfo, lightOf:battleLightOf, isClash:mbIsClash, unit:mbUnit, isCounter:(uid,i)=>mbIsCounter(mbUnit(uid),i), statusInfo:MB_STATUS, status:uid=>{ const u=mbUnit(uid); return u?(u.status||[]).map(s=>({...s,...MB_STATUS[s.id]})):[]; }, give:(uid,id,n)=>mbGive(mbUnit(uid),id,n), enemyBody:(gid,e)=>enemyBody(GUEST_BY[gid],e||{}),

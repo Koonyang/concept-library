@@ -17,6 +17,7 @@
      fx:<참격|관통|타격|방어|회피>         그 종류 로우폴리 타격 이펙트를 첫 적 몸에 멈춰 세운 모습(가로만)
      finisher                            최후의 일격 충격파가 퍼지는 순간(가로만)
      legend:<ms>[:fail] · legend          전설 「세 갈래의 봉인」 장치를 첫 적에 걸고 ms 시점에 멈춘 모습(가로만). legend = 9 순간 전부
+     glint:<ms> · glint                 기프트 발동 빛(사서 몸 둘레 희미한 알갱이)을 ms 시점에 멈춘 모습. glint = 4 순간
      legendn:<ms>[:fail|:fail1] · legendn  전설 「밤에 들어 올린 것」 장치(착수 0ms·기수 620ms). legendn = 9 순간 전부
      transfer                            설정 → 저장 옮기기 칸(내보낸 코드 + 가져오기 확인 단계)
      playlog                             설정 → 플레이 기록 칸(기록 2판을 넣고 [기록 복사하기]를 누른 뒤)
@@ -43,7 +44,7 @@ const CLOSE = args.includes("--close") && !!args.splice(args.indexOf("--close"),
 const SCALE = +opt("scale", "1"), YAW = +opt("yaw", "0"), SIZE = opt("size", "land"), GUEST = opt("guest", "beccaria"), LIB = opt("lib", "kyu"), FLOOR = opt("floor", "crime"), OUT = join(LIB_ROOT, opt("out", "shots/shot"));
 let scenes = args.filter(a => !a.startsWith("--")); if (!scenes.length) scenes = ["deploy"];
 const SET_KINDS = ["court", "archive", "clock", "observatory", "crypt", "greenhouse", "workshop", "scriptorium"];
-scenes = scenes.flatMap(s => s === "legend" ? [150, 400, 520, 1000, 1500, 1700, 1950, 2400, 2800].map(t => "legend:" + t) : s === "legendn" ? [150, 380, 500, 800, 1080, 1300, 1500, 1900, 2400].map(t => "legendn:" + t) : s === "deploy" ? ["home", "floors", "library", "moon", "battle", "assign", "resolve"] : s === "sets" ? SET_KINDS.map(k => "set:" + k) : [s]);
+scenes = scenes.flatMap(s => s === "legend" ? [150, 400, 520, 1000, 1500, 1700, 1950, 2400, 2800].map(t => "legend:" + t) : s === "legendn" ? [150, 380, 500, 800, 1080, 1300, 1500, 1900, 2400].map(t => "legendn:" + t) : s === "glint" ? [150, 350, 600, 900].map(t => "glint:" + t) : s === "deploy" ? ["home", "floors", "library", "moon", "battle", "assign", "resolve"] : s === "sets" ? SET_KINDS.map(k => "set:" + k) : [s]);
 mkdirSync(OUT, { recursive: true });
 
 const MIME = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".woff2": "font/woff2", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".webp": "image/webp", ".mp3": "audio/mpeg", ".glb": "model/gltf-binary" };
@@ -53,7 +54,7 @@ await new Promise(r => server.listen(0, "127.0.0.1", r)); const BASE = "http://1
 const browser = await launchBrowser(chromium, { args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist", "--enable-unsafe-swiftshader"] });
 const errs = [], saved = [];
 const SIZES = { land: [844, 390], port: [390, 844] };
-const sizesFor = s => (/^(faces|outfit:|pose:|libmove:|fx:|legend|finisher)/.test(s) || SIZE === "land") ? [SIZES.land] : SIZE === "port" ? [SIZES.port] : [SIZES.land, SIZES.port];
+const sizesFor = s => (/^(faces|outfit:|pose:|libmove:|fx:|legend|finisher|glint)/.test(s) || SIZE === "land") ? [SIZES.land] : SIZE === "port" ? [SIZES.port] : [SIZES.land, SIZES.port];
 
 /* monsters 장면: 적 차례대로 이 모델(우두머리가 첫 적) — 겹침 검사 --monsters 와 같음 */
 const MONSTER_MODELS = ["dragon", "slime_pink", "puppet_mage", "robot_large"];
@@ -216,6 +217,16 @@ async function run(scene, w, h) {
         const pos = o.position.clone().add(new THREE.Vector3(0, F.height * o.scale.y * 0.55, 0.3));
         FX.typeFx({ add: (obj, ms, step) => { S.scene.add(obj); step(0.25, 0, 0); } }, kind, pos, 1); }, kind);
       await p.waitForTimeout(600);
+    } else if (scene.startsWith("glint:")) {   /* 기프트 발동 빛(2026-12-12): 첫 사서에 giftMotes 를 걸고 ms 까지 돌려 멈춘 모습 */
+      const t = +scene.split(":")[1];
+      await p.goto(BASE + "tests/stage.html"); await p.waitForFunction(() => window.__stageMod);
+      await p.evaluate(async (T) => { Game.battle.leave(); Game.battle.begin("beccaria"); const U = Game.battle.state.units, a = U.find(u => u.side === "ally").id;
+        const S = await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await S.setUnits(U, Game.data.GUEST_BY.beccaria);
+        const FX = await import("/js/stage/fx.js"), F = S.figure(a); const live = [];
+        const fake = { add: (obj, ms, step) => { S.scene.add(obj); const en = { obj, ms, step, el: 0 }; live.push(en); step(0, 0, 0); return en; } };
+        FX.giftMotes(fake, () => F.obj.position, F.height * F.obj.scale.y);
+        for (let el = 0; el <= T; el += 16) for (const en of live) { en.el += 16; en.step(Math.min(1, en.el / en.ms), 0.016, en.el); } }, t);
+      await p.waitForTimeout(500);
     } else if (scene.startsWith("legend:")) {   /* legend:<ms>[:fail] 전설 「세 갈래의 봉인」 장치를 첫 적에 걸고 시계를 ms 까지 돌려 멈춘 모습(봉인 0·620·1240ms, 바로 잠금). fail = 두 번째 봉인 짐 */
       const [, t, fail] = scene.split(":");
       await p.goto(BASE + "tests/stage.html"); await p.waitForFunction(() => window.__stageMod);

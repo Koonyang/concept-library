@@ -71,6 +71,25 @@ export function dropBook(fx, pos, coverUrl, glowColor, ms = 1100) {
   return g;
 }
 
+/* 기프트 발동(2026-12-12 큐 양: 자세히 안 보면 모를 만큼): 몸에 지닌 것이 잠깐 깨어나듯, 가슴께에서 작은 빛 알갱이 몇 개가
+   천천히 스며 나와(페이드 인) 몸을 따라 조금 떠오르다 흩어진다. 숫자·글자·소리·몸짓 없음. at() = 그 사서의 지금 발밑 위치, h = 키 */
+export const GIFT_MOTE_MS = 1100;
+export function giftMotes(fx, at, h = 1.6) {
+  const n = 7, geo = new THREE.BufferGeometry(), pos = new Float32Array(n * 3), seed = [];
+  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + Math.random() * 0.6; seed.push({ a, r: 0.26 + Math.random() * 0.14, y: h * (0.32 + Math.random() * 0.22), up: 0.22 + Math.random() * 0.2, d: Math.random() * 0.25 }); }
+  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  const m = new THREE.PointsMaterial({ map: glowTex(), color: 0xffe2a0, size: 0.3, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+  const pts = new THREE.Points(geo, m); pts.frustumCulled = false; pts.renderOrder = 9;
+  const g = new THREE.Group(); g.add(pts);
+  const sm = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+  return fx.add(g, GIFT_MOTE_MS, k => {
+    const p = at && at(); if (p) g.position.copy(p);
+    seed.forEach((s, i) => { const q = Math.max(0, Math.min(1, (k - s.d * 0.5) / 0.8)), a = s.a + q * 0.9;
+      pos[i * 3] = Math.cos(a) * s.r * (1 + q * 0.4); pos[i * 3 + 1] = s.y + s.up * sm(q); pos[i * 3 + 2] = Math.sin(a) * s.r * (1 + q * 0.4) + 0.15; });
+    geo.attributes.position.needsUpdate = true;
+    m.opacity = 0.55 * sm(k / 0.3) * (1 - sm((k - 0.55) / 0.45));
+  }, () => { geo.dispose(); m.dispose(); });
+}
 /* 부드러운 둥근 빛 텍스처(하나를 계속 같이 씀) */
 let glowTexture = null;
 function glowTex() {

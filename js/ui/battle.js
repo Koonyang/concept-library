@@ -260,11 +260,14 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
     el.skip.classList.toggle("on", busy);
   }
 
+  /* 기프트 발동: 사서 몸에 희미한 빛 한 번(숫자·글자 없음, 2026-12-12) */
+  const glintGifts = ids => { for (const id of ids || []) if (stage.giftGlint) stage.giftGlint(id); };
   /* ---------- 문제 ---------- */
   function submit(correct, shown, typed) {
     if (busy || B().phase !== "question") return;
     const q = G.battle.question();
     G.battle.answer(correct);
+    glintGifts(G.battle.giftPings());
     el.learn.classList.remove("on", "open");
     if (correct) { sfx.correct(); setMsg("정답", "good", 2000); }
     else {
@@ -590,6 +593,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
         barSnap = null; renderBars(); } });
       } catch (e) { console.warn("[battle] 연출 오류 — 건너뛰고 계속", e); }
       if (!ev.idle) revealClash(); barSnap = null; renderBars();
+      if (!skipAll) glintGifts(ev.giftPings);
       if (window.__verdictHold && !ev.idle && ev.b) await new Promise(() => {});   /* 화면 확인용: 합 하나 뒤에서 멈춤(tools/shot.mjs verdict) */
       /* 기믹 발동: 출혈로 잃은 체력, 걸린 상태, 얻은 빛을 머리 위에 잠깐 */
       (ev.fx || []).forEach((f, n) => { const side = (B().units.find(u => u.id === f.unit) || {}).side, txt = f.kind === "bleed" ? `출혈 -${f.hp}` : f.kind === "light" ? `빛 +${f.n}` : f.kind === "nextLight" ? `다음 막 빛 ${f.n > 0 ? "+" : "−"}${Math.abs(f.n)}` : f.kind === "draw" ? `책장 +${f.n}` : `${(ST()[f.status] || {}).name || f.status} ${f.n}`;

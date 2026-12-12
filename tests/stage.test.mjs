@@ -583,6 +583,18 @@ const warm=await p.evaluate(async()=>{ Game.battle.leave(); Game.battle.begin("b
   const p1=progs(); return {n0:p0.length,n1:p1.length,newProgs:p1.filter(x=>!p0.includes(x)),firstK:S.debug.finisher.firstK,frames:S.debug.finisher.waveFrames}; });
 ok(warm.newProgs.length===0,"최후의 일격(첫 쓰러짐) 동안 새 셰이더 컴파일 없음",warm);
 ok(warm.frames>0&&warm.firstK!=null&&warm.firstK<0.2,"충격파는 첫 프레임에서 처음부터 그려짐(멈칫이 있어도 건너뛰지 않음)",warm);
+/* ---------- 기프트 발동 빛(2026-12-12 큐 양: 자세히 안 보면 모를 만큼) ---------- */
+await goStage();
+const gl=await p.evaluate(async()=>{ Game.battle.leave(); Game.battle.begin("beccaria"); const U=Game.battle.state.units, a=U.find(u=>u.side==="ally").id;
+  const S=await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await S.setUnits(U, Game.data.GUEST_BY.beccaria);
+  await new Promise(r=>setTimeout(r,400));
+  const progs=()=>S.renderer.info.programs.map(p=>p.name+"|"+p.cacheKey.length), p0=progs();
+  const r1=S.giftGlint(a), r2=S.giftGlint(a), mid=S.debug.glinting(); await new Promise(r=>setTimeout(r,250)); const p1=progs();
+  await new Promise(r=>setTimeout(r,1300)); const after=S.debug.glinting();
+  return {r1,r2,mid,after,n:S.debug.giftGlints,bad:S.giftGlint("nope"),newProgs:p1.filter(x=>!p0.includes(x))}; });
+ok(gl.r1&&!gl.r2&&gl.mid===1&&gl.n===1,"기프트 빛: 한 번, 겹쳐 불러도 하나",gl);
+ok(gl.after===0&&gl.bad===false,"기프트 빛: 약 1초 뒤 사라짐, 모르는 유닛은 무시",gl);
+ok(gl.newProgs.length===0,"기프트 빛 재질은 미리 데워짐",gl);
 /* ---------- 전설 「세 갈래의 봉인」 장치(2026-12-10 큐 양: 주사위마다 같은 이펙트가 번쩍이고 끝나지 않게) ----------
    주사위 하나 = 봉인 띠 하나(이긴 주사위는 몸에 물려 상대 정지, 진 주사위는 부서짐) → 마지막에 자물쇠로 잠금 → 사라짐 */
 await goStage();
