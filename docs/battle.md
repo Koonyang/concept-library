@@ -13,6 +13,7 @@
 | 기믹 추가 유닛(예정) | 분신·소환은 `gimmick.extraUnits`, 각 유닛 `parentId`(본체 id)로 연결. 상태판은 본체 줄에만 표기 | `mbParentId`, `mbGimmickExtras`, `mbIsExtraUnit`, `mbExtrasOf` |
 | 문제 순서 | 처음엔 모든 문제를 한 번씩(살아 있는 적의 문제 먼저·그 안에서는 무작위(2026-12-02), 죽은 적의 문제는 산 적이 대신 냄) → 그다음 틀린 문제부터(틀린 순서) → 나머지 순환. 바로 앞 막과 같은 문제 반복 없음. 일반 객관식 보기는 매번 섞고 `alt`(바꿔 쓴 판)가 있으면 하나를 고름(`docs/content.md` 5절) | `mbNextQid`, `mbQOwner`, `mbPickQuestion`, `mbPrepQ`, `mbQVariant`, `mb.qs` |
 | 오답 막 벌점 | 다대다 전용. 오답 막에 사서가 받는 피해 체력 ×`MB.WRONG.hp`(2.3), 흐트러짐 ×`MB.WRONG.st`(2). `COMBAT.pct` 는 건드리지 않음 | `MB.WRONG`, `resolveScene`(pTaken) |
+| 기프트 조건부 효과 | (2026-12-12) 초반 18개는 수치(`perk`), 나머지 45개는 `eff`: 막마다 한 번, 답(correct·key·wrong·combo)·교환(win·lose·hit·hurt·break·kill)·막 시작(low)에 체력/흐트러짐 회복·다음 막 빛/책장·감정·상태 1. 선명(재방문 승리 7일 또는 3종 착용)이면 +1, 그 세트는 setBonus 대신. 화면엔 사서 빛만(`giftPings`) | `giftEffects`, `giftVivid`, `mbGiftFire`, `EGO_GIFT_RULES.vividDays` |
 | 레벨 없음 | 사서 레벨·경험치 제거. 성장은 책장·핵심 책장(장서복)·기프트만. 1:1 사서 HP 100·흐트러짐 26 고정(+기프트·장서복) | `COMBAT.playerStartHp`, `COMBAT.playerStagger`, `playerStaggerMax`, `effectiveMaxHp` |
 | PACE 꺼짐 | 판 길이 보정 hold(우두머리 버팀)·drain(양쪽 체력 감소)는 따로 켜는 스위치, 둘 다 기본 `false`. 밸런스는 HP만으로 | `MB.PACE`, `mbPaceHold`, `mbPaceDrain` |
 | 피해 = 주사위 값 | (2026-11-19) 숨은 배율 없음. 체력 피해 = `max(1, floor(값 × TIER[상성] × 이름 있는 보정))`. 보정은 상성 TIER(흐트러진 동안 치명 ×2), 사서→적 기프트·장서복 `dmgPct`, 적→사서 오답 막 `MB.WRONG`, 방어에 막히면 차이만. 정답/오답은 주사위 범위(`COMBAT.pct`)로, 흐트러짐은 정답 배율·`staggerPct`. 체력·흐트러짐도 주사위 단위(예전 `MB.SCALE_ENEMY` 1명 20·2명 10·3명 7 없앰) | `resolveScene`, `hitUnit`, `mbResolveNext` |
@@ -86,7 +87,7 @@
 | `stepBegin()` | 개막을 한 교환씩: 배치 단계면 진행 객체 `R`, 아니면(문제 단계 등) null |
 | `stepNext(R)` | 교환 하나를 처리하고 그 이벤트 `ev` 를 돌려준다(상태는 이미 반영). `kind:"skip"`(흐트러짐·사망으로 못 움직인 주사위)도 나오니 화면은 건너뛴다. 더 없으면 null. 화면은 `ev` 를 `stage.play(ev,{fast})` 에 넘기고 기다린다 |
 | `stepEnd(R)` | 막 마무리(승패 판정·막 끝 훅). 끝나지 않았으면 다음 막을 연다. 결과는 `resolve()` 와 같다(테스트로 확인) |
-| `settle()` | 승패가 난 뒤 한 번: 회상 기록·사서별 E.G.O 기프트 판정·체력 회복·저장 → `{won, guestId, isRecall, bookGain, books, gifts:[{libId, libName, item}], correct, total, explanation}`. 두 번 불러도 같은 객체 |
+| `settle()` | 승패가 난 뒤 한 번: 회상 기록·사서별 E.G.O 기프트 판정·재방문 승리면 선명(`save.vivid[손님]`=7일 뒤, 보스는 하위 손님들)·체력 회복·저장 → `{won, guestId, isRecall, bookGain, books, gifts:[{libId, libName, item}], correct, total, explanation}`. 두 번 불러도 같은 객체 |
 | `leave()` | 전투 비움 |
 | `cardInfo(cid, uid)` / `usable(uid, cid)` / `hand(uid)` / `isClash(u, i)` / `unit(id)` | 카드 표시 정보 / 사용 가능 `{usable, reason}` / 손패 id / 합 여부 / 유닛 |
 | `enemyBody(gid, e)` / `nextGuest(gid)` / `hooks` | 적 몸 / 다음 손님 / `MB_HOOKS` |

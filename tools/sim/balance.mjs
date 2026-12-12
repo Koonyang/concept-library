@@ -4,7 +4,7 @@
    환경변수:
      LIB_ROOT  저장소 위치 (기본: 이 파일 기준 맨 위)
      N         손님·조건마다 판 수 (기본 200)
-     CFG       [[기프트 수, 사서 수], ...] (기본 [[0,1],[0,2],[0,3],[4,3]]). 기프트 0=없음, 4=사서마다 4부위(보통), 8=8부위+세트 1개
+     CFG       [[기프트 수, 사서 수], ...] (기본 [[0,1],[0,2],[0,3],[4,3]]). 기프트 0=없음, 4=사서마다 4부위(보통), 8=8부위+세트 1개, 12=조건부 효과 8부위, 13=그것이 모두 선명
      HPO       MB 덮어쓰기 JSON. MB.HP 키 + DICE / PACE / WRONG / EMO(감정 코인 need·quiz), 그리고 PCT(COMBAT.pct 덮어쓰기, 예: {"PCT":{"guestRight":0.1}}), HEAL(실험: 막 끝 사서 회복, 최대 체력 비율 {"correct":0.15,"wrong":0}). 예) HPO='{"enemyHpPerQ":{"1":4.2,"2":4.2,"3":4.6},"allyParty":[1,1.3,1.6]}'
      OUTFITS   사서 장서복 쉼표 목록(kyu,lib2,lib3 순서, 기본 truth-robe,protection-coat,bid-coat = 형법의 층 효과 없는 장서복). HPO 의 KEY_BASE 로 장서복 기본값 덮어쓰기
      GUESTS    손님 id 쉼표 목록 (기본 전부)
@@ -34,12 +34,12 @@ const res=await p.evaluate(({N,HPO,CFG,GUESTS,DECK,ACC,OUTFITS})=>{
   /* 빛 카드(2026-12-05): 돌려받는 빛·책장을 점수에 더한다(빛 1 ≈ 점수 1.2: 크게 잡으면 빛이 가득 찬 막에도 빛 카드만 내서 오히려 약해짐) */
   const lightV=cid=>{ const p=G.data.PAGE_BY&&G.data.PAGE_BY[cid]; if(!p||!p.fx) return 0; return p.fx.reduce((t,f)=>t+((f.light||0)+(f.nextLight||0))*1.2*(f.on==="use"?1:0.5)+(f.draw||0)*0.8,0); };
   function battle(gid,acc,lv,party,rng){
-    const GS={0:{},4:{머리:"fading-ribbon",눈:"recall-lens",손:"sand-heart",발:"blind-spot-pin"},8:{손:"sand-heart",가슴:"cycle-crest",목:"short-rest-charm",눈:"recall-lens",얼굴:"underlined-mark",등:"interval-gear",머리:"fading-ribbon",발:"blind-spot-pin"}}[lv]||{};
+    const GS={0:{},4:{머리:"fading-ribbon",눈:"recall-lens",손:"sand-heart",발:"blind-spot-pin"},8:{손:"sand-heart",가슴:"cycle-crest",목:"short-rest-charm",눈:"recall-lens",얼굴:"underlined-mark",등:"interval-gear",머리:"fading-ribbon",발:"blind-spot-pin"},12:{머리:"legal-wig",눈:"panopticon-eye",얼굴:"deception-mask",목:"article10-gavel",가슴:"legal-tablet",손:"lifted-ring",등:"catch-chart",발:"marginal-stairs"}}[lv===13?12:lv]||{};
     if(DECK){ s.decks=[{id:"deck-sim",name:"sim",pageIds:DECK.slice()}]; s.activeDeckId="deck-sim"; for(const L of Object.values(s.librarians||{})) if(L&&typeof L==="object") L.deckId=null; }
     if(party>=3) s.pageCounts=Object.assign(s.pageCounts||{},Object.fromEntries(G.data.COMBAT_PAGES.filter(x=>!x.starter&&!x.exclusiveKey&&x.rarity==="R").slice(0,4).map(x=>[x.id,2])));   /* 장서복 10벌이면 책장도 더 가짐 — 사서 셋 덱이 다 6장 이상 */
     s.unlockedKeyIds=G.data.KEY_PAGES.map(k=>k.id); G.libs.sync(s);   /* 2026-12-09: 사서 셋 다 열고, 장서복은 OUTFITS 로 */
     ["kyu","lib2","lib3"].forEach((id,i)=>G.libs.equipKey(s,id,OUTFITS[i]||"novice"));
-    for(const id of ["kyu","lib2","lib3"]){ const L=G.gifts.libOf(s,id); L.gifts.owned=Object.values(GS); L.gifts.equipped={...GS}; }
+    for(const id of ["kyu","lib2","lib3"]){ const L=G.gifts.libOf(s,id); L.gifts.owned=Object.values(GS); L.gifts.equipped={...GS}; } s.vivid=lv===13?Object.fromEntries(G.data.WEAK_POINTS.map(g=>[g.id,Date.now()+864e5])):{};   /* 12=조건부 기프트 8개, 13=그 8개가 모두 선명(2026-12-12) */
     const spr=G.libs.setParty(s,["kyu","lib2","lib3"].slice(0,party)); 
     A.create(gid,{rng}); const m=A.mb; if(m.battle.units.filter(u=>u.side==="ally").length!==party) throw new Error("party "+party+" got "+m.battle.units.filter(u=>u.side==="ally").length); const qn=Object.keys(m.qpool).length;
     let stag=0, lstag=0, scenes=0; const hits=[]; let fullN=0, fullK=0, oneS=0, eAct=0, aAct=0, dOne=0, dClash=0, dReuse=0, dLeft=0;

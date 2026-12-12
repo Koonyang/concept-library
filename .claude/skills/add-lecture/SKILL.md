@@ -121,8 +121,10 @@ description: 큐 양이 준 인강·강의 노트(텍스트, 사진, PDF)를 읽
 // 4) GUEST_COMBAT — names 3개(약→강), bigName은 핵심 문제와 묶인 큰 공격. atk/alt: 참격 관통 타격
 "<guest>":{names:["…","…","…"],bigName:"…",atk:"타격",alt:"참격"},
 
-// 6) EGO_GIFTS — slot: 머리 눈 얼굴 목 가슴 손 등 발. perk는 단위 1개: {hp:1} | {staggerPct:1} | {dmgPct:1} (1단위 = EGO_GIFT_RULES.unit)
-{ id:"<gift>", guestId:"<guest>", name:"…", slot:"머리", art:"scale", text:"<개념과 이어지는 한 줄>", perk:{ hp:1 } },
+// 6) EGO_GIFTS — slot: 머리 눈 얼굴 목 가슴 손 등 발. 새 손님 기프트는 조건부 효과 eff 하나(perk 아님, 2026-12-12):
+//    on: correct key wrong combo(n≥2) win lose hit hurt break kill low · do: heal calm light draw emo 또는 상태 str prot haste feeble frag bind bleed para
+//    k 는 1(드물게 2). to:"foe" 는 win·lose·hit·break 에서만. 손님마다 on 을 서로 다르게, 주제와 이어지게. 막마다 한 번 발동 · 선명(재방문 승리 7일·3종 착용)이면 k+1
+{ id:"<gift>", guestId:"<guest>", name:"…", slot:"머리", art:"scale", text:"<개념과 이어지는 한 줄>", eff:{ on:"key", do:"calm", k:1 } },
 
 // 7) COMBAT_PAGES — rarity N/R/SR/SSR, 주사위 type 참격 관통 타격 방어 회피. 수치는 1-1 세기 예산·기준점 표로 정한다
 {id:"<page>",name:"…",cost:1,emotion:0,dice:[{type:"방어",min:4,max:8}],text:"…",rarity:"R",floorId:"<floor>",subject:"<과목>",sourceGuest:"<guest>",flavor:"…"},

@@ -153,7 +153,7 @@ OUTFITS["truth-robe"] = {
 
 ### 에고 기프트 (`EGO_GIFTS`)
 
-지금 손님은 각자 기프트 3개를 갖습니다. 필드: `id`, `guestId`, `name`, `slot`, `art`, `text`, `perk`. `slot`은 `EGO_GIFT_RULES.slots` — `"머리"` `"눈"` `"얼굴"` `"목"` `"가슴"` `"손"` `"등"` `"발"`. 예: `{ id:"truth-public-scale", guestId:"defamation-truth", name:"진실과 공익의 저울", slot:"머리", art:"scale", text:"…", perk:{ hp:1 } }`. 드롭·세트 보너스 숫자는 [docs/battle.md](battle.md)를 보세요.
+지금 손님은 각자 기프트 3개를 갖습니다. 필드: `id`, `guestId`, `name`, `slot`, `art`, `text`, 그리고 `perk`(초반 손님 18개: 수치) 또는 `eff`(나머지: 조건부 효과 `{on, n?, do, k, to?}`, 형식은 `js/core/data.js` 기프트 조건부 효과 구역·`npm run check:content` 가 검사). `slot`은 `EGO_GIFT_RULES.slots` — `"머리"` `"눈"` `"얼굴"` `"목"` `"가슴"` `"손"` `"등"` `"발"`. 예: `{ id:"truth-public-scale", guestId:"defamation-truth", name:"진실과 공익의 저울", slot:"머리", art:"scale", text:"…", perk:{ hp:1 } }`. 드롭·세트 보너스 숫자는 [docs/battle.md](battle.md)를 보세요.
 
 ### 적 책장 (`GUEST_COMBAT`)
 
