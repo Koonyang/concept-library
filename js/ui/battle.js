@@ -11,6 +11,15 @@ import { playLore, loreOn, LORE_LABEL } from "./lore.js";
 const HOLD_MS = 450;
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const TYPE_KO = { slash: "참격", pierce: "관통", blunt: "타격", guard: "방어", evade: "회피" };
+/* 손패 주사위 종류 픽토그램(2026-12-12 큐 양: 글자 대신 숫자 옆 그림) — 색은 .t-종류 의 currentColor */
+const TYPE_ICON = {
+  참격: '<path d="M13.5 2.5 6 10M4.2 8.2l3.6 3.6M5.6 10.4 2.5 13.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>',
+  관통: '<path d="M2.5 13.5 13 3M7.5 2.5H13.5V8.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
+  타격: '<path d="M2.8 13.2 8.6 7.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M7.2 2.6l6.2 6.2-2.6 2.6-6.2-6.2z" fill="currentColor"/>',
+  방어: '<path d="M8 1.8 13.4 3.8V8c0 3.2-2.6 5.3-5.4 6.3C5.2 13.3 2.6 11.2 2.6 8V3.8z" fill="currentColor"/>',
+  회피: '<path d="M2 4.5h7.5M4 8h9.5M2 11.5h6.5M11 5.5 13.5 8 11 10.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'
+};
+const typeIcon = ko => `<svg class="ti" viewBox="0 0 16 16" role="img" aria-label="${ko}"><title>${ko}</title>${TYPE_ICON[ko] || ""}</svg>`;
 
 export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
   const G = window.Game, B = () => G.battle.state;
@@ -35,6 +44,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
     <div id="skip-layer"></div>`;
   const $ = s => root.querySelector(s);
   const el = { bars: $("#hud-bars"), arrows: $("#target-arrows"), dice: $("#dice-layer"), stack: $("#dice-stack"), orb: $("#btn-orb"), status: $("#status"), learn: $("#learn"), info: $("#enemy-info"), clash: $("#clash-panel"), q: $("#question"), hand: $("#hand"), open: $("#btn-open"), skip: $("#skip-layer") };
+  const rootAC = new AbortController();   /* root 는 화면끼리 같이 쓰므로 떠날 때 이 전투의 root 리스너를 뗀다 */
   let sel = null, selCard = null, busy = false, alive = true, raf = 0, barSnap = null, msgT = 0;
 
   await stage.setUnits(B().units, guest);
@@ -221,11 +231,11 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
     el.hand.querySelector(".info").innerHTML = `<span class="who">${esc(u.name)}</span><span class="lt" title="빛"><i class="light-orb"></i>${L.light}<small>/${L.maxLight}</small></span><span class="em">감정 <b>${L.emotion || 0}</b></span>`;
     const selDie = sel && sel.unit === uid ? sel.die : null;   /* 고른 주사위에 이미 책장이 있으면 그 빛을 돌려받는 셈으로 */
     el.hand.querySelector(".cards").innerHTML = G.battle.hand(uid).map((cid, k) => { const c = G.battle.cardInfo(cid, uid, selDie) || {}, P = G.data.PAGE_BY[cid] || {};
-      const dice = (c.dice || []).map(d => { const ko = d.ko || TYPE_KO[d.type] || d.type; return `<span class="d t-${ko}"><i>${ko}</i><b>${d.min}–${d.max}</b></span>`; }).join("");
+      const dice = (c.dice || []).map(d => { const ko = d.ko || TYPE_KO[d.type] || d.type; return `<span class="d t-${ko}">${typeIcon(ko)}<b>${d.min}–${d.max}</b></span>`; }).join("");
       const dis = c.usable === false ? " disabled" : "", s = selCard === cid ? " sel" : "";
       const tag = fxTag(P);
-      const many = (c.dice || []).length >= 3;   /* 주사위 3개 이상: 글자를 줄이고 기믹 줄은 꾹 누르기 상세로 */
-      return `<button type="button" class="card r-${P.rarity || "N"}${dis}${s}${tag ? " gimmick" : ""}${many ? " many" : (c.dice || []).length === 1 ? " one" : ""}" data-card="${esc(cid)}" data-k="${k}" title="${esc(c.text)}"><span class="hd"><span class="cost">${c.cost}</span><span class="nm">${esc(c.name)}</span></span><span class="rule">${c.emotionReq ? `<span class="emo">감정 ${c.emotionReq}+</span>` : ""}</span><span class="dice">${dice}</span>${tag && !many ? `<em class="fx">${esc(tag)}</em>` : ""}</button>`; }).join("");
+      const many = (c.dice || []).length >= 3;   /* 주사위 3개 이상: 글자를 줄임. 기믹은 가운데 빈자리에(2026-12-12), 주사위는 맨 아래 */
+      return `<button type="button" class="card r-${P.rarity || "N"}${dis}${s}${tag ? " gimmick" : ""}${many ? " many" : (c.dice || []).length === 1 ? " one" : ""}" data-card="${esc(cid)}" data-k="${k}" title="${esc(c.text)}"><span class="hd"><span class="cost">${c.cost}</span><span class="nm">${esc(c.name)}</span></span><span class="rule">${c.emotionReq ? `<span class="emo">감정 ${c.emotionReq}+</span>` : ""}</span><span class="mid">${tag ? `<em class="fx">${esc(tag)}</em>` : ""}</span><span class="dice">${dice}</span></button>`; }).join("");
   }
 
   function renderQuestion() {
@@ -244,6 +254,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
   function render() {
     if (!alive) return;
     renderStatus(); renderBars(barSnap); renderQuestion(); renderHand(); renderDice(); drawArrows();
+    if (stage.syncEmotion) stage.syncEmotion(B().units);   /* 발밑 감정 고리(2026-12-12) */
     el.skip.classList.toggle("on", busy);
   }
 
@@ -392,7 +403,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
     el.info.dataset.unit = uid; el.info.dataset.die = die; el.info.classList.add("on"); sfx.tap();
   }
   const hideInfo = () => el.info.classList.remove("on");
-  root.addEventListener("pointerdown", e => { if (el.info.classList.contains("on") && !e.target.closest(".speed-die[data-side=\"enemy\"], #enemy-info")) hideInfo(); }, true);
+  root.addEventListener("pointerdown", e => { if (el.info.classList.contains("on") && !e.target.closest(".speed-die[data-side=\"enemy\"], #enemy-info")) hideInfo(); }, { capture: true, signal: rootAC.signal });
 
   /* ---------- 배정 ---------- */
   function firstEmptyDie() { for (const u of liveAllies()) { const i = u.dice.findIndex(d => !d.card); if (i >= 0) return { unit: u.id, die: i }; } return null; }
@@ -435,7 +446,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
     if (G.battle.isCounter && G.battle.isCounter(uid, i)) return;   /* 반격 책장은 대상을 정하지 않는다(끌지 않음) */
     const r = chip.getBoundingClientRect();
     drag = { uid, i, chip, id: e.pointerId, sx: e.clientX, sy: e.clientY, on: false, from: { x: r.left + r.width / 2, y: r.top + r.height / 2 }, at: { x: e.clientX, y: e.clientY }, over: null };
-  });
+  }, { signal: rootAC.signal });
   root.addEventListener("pointermove", e => {
     if (!drag || e.pointerId !== drag.id) return;
     drag.at = { x: e.clientX, y: e.clientY };
@@ -443,7 +454,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
     if (!drag.on) return;
     const t = dropAt(e.clientX, e.clientY); if (drag.over && (!t || t.el !== drag.over)) drag.over.classList.remove("drop"); drag.over = t ? t.el : null; if (drag.over) drag.over.classList.add("drop");
     drawArrows(); e.preventDefault();
-  }, { passive: false });
+  }, { passive: false, signal: rootAC.signal });
   const endDrag = (e, cancel) => {
     if (!drag || e.pointerId !== drag.id) return; const D = drag; drag = null;
     D.chip.classList.remove("dragging"); root.classList.remove("aiming"); if (D.over) D.over.classList.remove("drop");
@@ -451,7 +462,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
     const t = !cancel && dropAt(e.clientX, e.clientY);
     if (t) aim(D.uid, D.i, { unit: t.unit, die: t.die }); else render();
   };
-  root.addEventListener("pointerup", e => endDrag(e, false)); root.addEventListener("pointercancel", e => endDrag(e, true));
+  root.addEventListener("pointerup", e => endDrag(e, false), { signal: rootAC.signal }); root.addEventListener("pointercancel", e => endDrag(e, true), { signal: rootAC.signal });
 
   /* 책장 꾹 누르기(2026-12-02 큐 양): 누르고 있는 동안 이름·희귀도·주사위·부가효과 전문과 플레이버 텍스트를 보여 준다. 떼면 닫힘(고르지 않음) */
   const detail = $("#card-detail"), RAR = { N: "일반", R: "희귀", SR: "특급", SSR: "최상급", L: "전설" };
@@ -488,7 +499,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
     else if (dieOf(sel.unit, sel.die).target) { sel = firstEmptyDie() || sel; if (P.fx || P.power) setMsg(`${P.name} · ${P.text || ""}`, "", 2600); }
     else if (P.fx || P.power) setMsg(`${P.name} · ${P.text || ""}`, "", 2600);
     render();
-  });
+  }, { signal: rootAC.signal });
 
   /* ---------- 전황(수정구슬): 누르고 있는 동안 일방 공격까지 바닥 더미로 ---------- */
   function setPeek(on) { if (peek === on) return; peek = on; el.orb.classList.toggle("on", on); root.classList.toggle("peek", on); if (on) hideInfo(); renderDice(); drawArrows(); }
@@ -573,5 +584,5 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
   const loop = () => { if (!alive) return; layoutTop(); placeDice(); placeStack(); placeClash(); drawArrows(); markLinks(); raf = requestAnimationFrame(loop); };
   render(); raf = requestAnimationFrame(loop);
   return { render: () => { if (alive) render(); },   /* 화면 밖(API·도구)에서 상태를 바꾼 뒤 다시 그리기 */
-    unmount() { alive = false; cancelAnimationFrame(raf); if (stage.setArrows) stage.setArrows([]); clearTimeout(msgT); flashT.forEach(clearTimeout); root.innerHTML = ""; delete root.dataset.screen; } };
+    unmount() { alive = false; rootAC.abort(); cancelAnimationFrame(raf); if (stage.setArrows) stage.setArrows([]); clearTimeout(msgT); flashT.forEach(clearTimeout); root.innerHTML = ""; delete root.dataset.screen; } };
 }

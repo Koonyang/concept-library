@@ -55,8 +55,16 @@ const cards=await p.$$("#deck-pool .pool-card:not(.full)"); await cards[cards.le
 ok(d1===d0+1,"풀 카드 눌러 덱에 넣기",{d0,d1});
 ok(Math.abs(st1-st0)<4,"넣어도 목록 스크롤 그대로",{st0,st1});
 ok(await p.$eval("#deck-pool .pool-card .rng",e=>/~/.test(e.textContent)&&/정답/.test(e.textContent)&&/오답/.test(e.textContent)),"카드에 정답·오답 범위");
-await p.click("#deck-slots .slot-card"); ok(await cnt()===d0,"칸 카드 눌러 빼기");
-while(await cnt()>5) await p.click("#deck-slots .slot-card");
+/* 덱 더미(2026-12-12): 짧게 누르면 목록의 그 책장으로, 오른쪽으로 밀면 빼기 */
+const swipe=async()=>{ const b=await (await p.$("#deck-slots .slot-card")).boundingBox(), x=b.x+b.width/3, y=b.y+b.height/2;
+  await p.mouse.move(x,y); await p.mouse.down(); for(let s=1;s<=6;s++){ await p.mouse.move(x+s*14,y); await p.waitForTimeout(10); } await p.mouse.up(); await p.waitForTimeout(60); };
+{ await p.$eval("#deck-pool",e=>{ e.scrollTop=0; }); const sl=await p.$$("#deck-slots .slot-card"), last=sl[sl.length-1], pid=await last.getAttribute("data-page");
+  await last.click(); await p.waitForTimeout(700);
+  const j=await p.evaluate(id=>{ const pool=document.querySelector("#deck-pool"), c=pool.querySelector(`.pool-card[data-page="${id}"]`), pr=pool.getBoundingClientRect(), cr=c.getBoundingClientRect();
+    return {flash:c.classList.contains("flash"),inView:cr.top>=pr.top-2&&cr.top<pr.bottom-10}; },pid);
+  ok(await cnt()===d0+1&&j.flash&&j.inView,"덱 칸 짧게 누르면 빼지 않고 목록의 그 책장으로",j); }
+await swipe(); ok(await cnt()===d0,"덱 칸 오른쪽으로 밀어 빼기");
+while(await cnt()>5) await swipe();
 ok(!!(await p.$("#deck-count.warn")),"6장 미만이면 경고");
 ok(!(await p.$(".tray.on")),"서랍은 처음엔 닫힘");
 await p.click('.drawer[data-drawer="type"]'); await p.click('.chip[data-f="type"][data-v="방어"]'); const types=await p.$$eval("#deck-pool .pool-card",e=>e.map(x=>x.dataset.types));

@@ -10,7 +10,7 @@ const server=createServer((q,r)=>{const u=decodeURIComponent((q.url||"/").split(
 await new Promise(r=>server.listen(0,"127.0.0.1",r)); const BASE="http://127.0.0.1:"+server.address().port+"/";
 const b=await launchBrowser(chromium,{args:["--no-sandbox","--use-gl=swiftshader","--enable-webgl","--ignore-gpu-blocklist"]});
 let fails=0; const ok=(c,n,o)=>{if(!c)fails++;console.log(c?"PASS":"FAIL",n,o===undefined?"":JSON.stringify(o).slice(0,700));};
-const p=await (await b.newContext({viewport:{width:844,height:390}})).newPage(); const errs=[]; p.on("pageerror",e=>errs.push(e.message)); p.on("console",m=>{if(m.type()==="error")errs.push(m.text());});
+const p=await (await b.newContext({viewport:{width:844,height:390}})).newPage(); const errs=[]; p.on("pageerror",e=>errs.push(e.message+(process.env.STK?e.stack:""))); p.on("console",m=>{if(m.type()==="error")errs.push(m.text());});
 await p.goto(BASE); await p.evaluate(()=>localStorage.clear()); await p.goto(BASE);
 await p.waitForSelector('#ui[data-screen="home"]',{timeout:20000});
 ok((await p.$$(".floor-card")).length===0&&!!(await p.$("#nav-bm")),"첫 화면엔 층 카드 없음(무대·제목·메뉴만)");
@@ -35,6 +35,17 @@ await p.click('.guest-card[data-guest="beccaria"]'); await p.waitForSelector(".g
 await p.click("#btn-back"); await p.waitForSelector(".guest-grid"); await p.click('.guest-card[data-guest="beccaria"]'); await p.waitForSelector("#btn-go");
 await p.click("#btn-go");
 await p.waitForSelector('#ui[data-screen="battle"]');
+/* 2026-12-12: 접대 중 뒤로가기 → 화면 안에 계속하기·재도전·나가기(다시 뒤로가기 = 계속하기), 페이지는 떠나지 않음 */
+{ await p.waitForSelector("#question.on",{timeout:30000}); const back=()=>p.evaluate(()=>history.back());
+  await back(); await p.waitForSelector("#pause-menu",{timeout:3000}).catch(()=>{});
+  const m=await p.evaluate(()=>({btn:[...document.querySelectorAll("#pause-menu button")].map(b=>b.textContent),battle:!!document.querySelector('#ui[data-screen="battle"]'),url:location.pathname}));
+  ok(m.btn.join()==="계속하기,재도전,나가기"&&m.battle,"접대 중 뒤로가기 → 계속하기·재도전·나가기",m);
+  await back(); await p.waitForFunction(()=>!document.querySelector("#pause-menu"),null,{timeout:3000}).catch(()=>{});
+  ok(!(await p.$("#pause-menu"))&&!!(await p.$('#ui[data-screen="battle"]')),"다시 뒤로가기 = 계속하기");
+  await back(); await p.waitForSelector("#pause-menu"); await p.click('#pause-menu [data-k="go"]');
+  ok(!(await p.$("#pause-menu"))&&!!(await p.$("#question.on")),"[계속하기] → 그대로 이어서");
+  await back(); await p.waitForSelector("#pause-menu"); await p.click('#pause-menu [data-k="retry"]'); await p.waitForSelector("#question.on",{timeout:30000});
+  ok(!(await p.$("#pause-menu"))&&await p.evaluate(()=>Game.battle.state.scene===1&&Game.battle.state.units.every(u=>u.hp===u.maxHp)),"[재도전] → 같은 손님 처음부터"); }
 /* 흐름 시험이라 이기는 판으로: 새 저장은 사서 1명이고 2026-12-09부터 사서 1명은 그냥 어렵다(Ruina 정렬) → 적 체력을 낮춘다 */
 await p.evaluate(()=>{ const A=__studyGame.battleApi, X=A.internals(); for(const u of A.mb.battle.units) if(u.side==="enemy"){ X[u.id].cu.hp=2; u.hp=2; } });
 /* 전투: 정답 → 배정 → 개막 반복 (길게 눌러 연출 건너뛰기) */

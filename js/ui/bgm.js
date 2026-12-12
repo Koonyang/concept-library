@@ -51,5 +51,11 @@ export const bgm = {
   },
   stop() { if (cur) { clearTimeout(cur.startAt); fadeOut(cur); cur = null; } },
 };
+/* 홈 키·앱 전환으로 화면이 가려지면 배경음을 멈추고(백그라운드 재생 금지, 2026-12-12 큐 양), 돌아오면 이어서 */
+function onHide() { for (const t of tracks.values()) { clearTimeout(t.startAt); if (!t.el.paused) t.el.pause(); } if (ctx && ctx.state === "running") ctx.suspend().catch(() => {}); }
+function onShow() { if (document.hidden) return; if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {});
+  if (cur && cur.el.paused) { cur.el.play().catch(() => {}); ramp(cur, VOL, IN); } }
+document.addEventListener("visibilitychange", () => document.hidden ? onHide() : onShow());
+window.addEventListener("pagehide", onHide); window.addEventListener("pageshow", onShow);
 /* 테스트용: 곡마다 지금 크기와 재생 여부 */
 export const __debug = () => [...tracks.values()].map(t => ({ src: t.src.split("/").pop(), v: +(t.gain ? t.gain.gain.value : t.el.volume).toFixed(2), playing: !t.el.paused, ctx: ctx && ctx.state }));

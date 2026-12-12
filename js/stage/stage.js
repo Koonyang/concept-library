@@ -65,7 +65,7 @@ const ATTACK_ANIM = { 참격: "1H_Melee_Attack_Slice_Diagonal", 관통: "1H_Mele
 
 function nullStage() {
   const done = () => Promise.resolve();
-  return { ok: false, setFloor() {}, resize() {}, setUnits: done, sceneEnd: done, showLibrarian: done, showLife: done, cheer: done, play: done, burnBook: done, mergeBooks: done, wrongBonk: done, finishNow() {}, syncUnits() {}, setStaggered() {}, setCharging() {}, chargingIds: () => [], unitPoint: () => null, setArrows() {}, flashUnit: () => false, figure: () => null, timeScale: () => 1,
+  return { ok: false, setFloor() {}, resize() {}, setUnits: done, sceneEnd: done, showLibrarian: done, showLife: done, cheer: done, play: done, burnBook: done, mergeBooks: done, wrongBonk: done, finishNow() {}, syncUnits() {}, syncEmotion() {}, setStaggered() {}, setCharging() {}, chargingIds: () => [], unitPoint: () => null, setArrows() {}, flashUnit: () => false, figure: () => null, timeScale: () => 1,
     ring: () => null, onFrame() {}, dispose() {}, debug: { mood: null, props: [], frames: 0 } };
 }
 
@@ -85,12 +85,38 @@ function sideRing(R) {
 /* 발밑 번호(2026-11-23 큐 양): 체력바의 번호와 같은 숫자를 고리 앞(카메라 쪽) 바닥 위에 세운다. 늘 카메라를 보는 작은 판(Sprite)이라
    눕힌 글자처럼 찌그러지지 않는다. 고리의 자식이라 고리와 함께 숨고 반짝인다. ry = 캐릭터가 돌아선 각도(되돌려서 늘 카메라 쪽에) */
 const numTex = new Map();
-function ringNumber(n, R, ry) {
+function numTexOf(n) {
   let t = numTex.get(n);
   if (!t) { const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d");
     x.font = "700 46px 'Space Grotesk', 'Pretendard', sans-serif"; x.textAlign = "center"; x.textBaseline = "middle";
     x.lineWidth = 7; x.strokeStyle = "rgba(0,0,0,.6)"; x.strokeText(String(n), 32, 35); x.fillStyle = "#fff"; x.fillText(String(n), 32, 35);
     t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; numTex.set(n, t); }
+  return t;
+}
+/* 발밑 감정 고리(2026-12-12 큐 양): 번호 대신 감정 단계. 고리를 한 단계에 필요한 충전 수만큼 조각으로 나누고,
+   다음 단계까지 찬 만큼만 밝힌다(나머지는 흐린 바탕). 숫자 = 지금 감정 단계. 최고 단계면 고리 전체가 밝다.
+   텍스처는 흰색(색은 재질 색), (찬 조각, 조각 수, 최고) 조합마다 하나를 공유한다 */
+const emoTex = new Map();
+function emoTexOf(filled, per, full) {
+  const k = full ? "full" : filled + "/" + per; let t = emoTex.get(k); if (t) return t;
+  const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d"), R = 51.2, gap = per > 1 ? 0.22 : 0;
+  x.lineCap = "round";
+  x.strokeStyle = "rgba(255,255,255,.22)"; x.lineWidth = 5; x.beginPath(); x.arc(64, 64, R, 0, Math.PI * 2); x.stroke();   /* 흐린 바탕 고리 */
+  const n = full ? per : filled, seg = Math.PI * 2 / per, a0 = Math.PI / 2;   /* 화면 앞쪽(캔버스 아래)부터 시계 방향으로 찬다 */
+  x.shadowColor = "#fff"; x.shadowBlur = 8; x.strokeStyle = "#fff"; x.lineWidth = 7;
+  for (let i = 0; i < n; i++) { x.beginPath(); x.arc(64, 64, R, a0 + i * seg + gap / 2, a0 + (i + 1) * seg - gap / 2); x.stroke(); }
+  t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; emoTex.set(k, t); return t;
+}
+const emoState = u => { const per = Math.max(1, u.chargesPerEmotion || 2), lv = u.emotion || 0, max = u.emotionMax || 5;
+  return { lv, per, full: lv >= max, filled: Math.max(0, Math.min(per, u.emotionCharge || 0)) }; };
+function setEmotionRing(ringM, u) {
+  const e = emoState(u), key = e.lv + ":" + (e.full ? "full" : e.filled + "/" + e.per); if (ringM.userData.emo === key) return false;
+  ringM.userData.emo = key; ringM.material.map = emoTexOf(e.filled, e.per, e.full); ringM.material.needsUpdate = true;
+  const num = ringM.getObjectByName("ring-number"); if (num) { num.material.map = numTexOf(e.lv); num.material.needsUpdate = true; num.userData.n = e.lv; }
+  return true;
+}
+function ringNumber(n, R, ry) {
+  const t = numTexOf(n);
   const size = 0.3, d = R.r + 0.2;
   const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, color: R.color, transparent: true, depthWrite: false, toneMapped: false, fog: false }));
   /* 고리 평면 좌표: +y = 화면 안쪽(-z), +z = 위. 바닥에 닿게 판 높이의 반만큼 띄운다 */
@@ -370,7 +396,7 @@ export async function createStage(canvas) {
         F.obj.position.set(x * slotSpread, 0, z); F.obj.rotation.y = side === "ally" ? FACE : -FACE;
         F.act("Idle"); unitsRoot.add(F.obj); inFront(F.obj);
         const R = side === "ally" ? RING.ally : u.leader ? RING.leader : RING.enemy, ringM = sideRing(R);
-        ringM.add(ringNumber(i + 1, R, F.obj.rotation.y));   /* 번호 = 이 편에서 선 순서(체력바 번호와 같음, 우두머리가 1) */
+        ringM.add(ringNumber(u.emotion || 0, R, F.obj.rotation.y)); setEmotionRing(ringM, u);   /* 숫자·고리 = 감정 단계·다음 단계까지 찬 조각(2026-12-12, 전엔 선 순서) */
         F.obj.add(ringM);
         F.look = look; figures.set(u.id, { F, home: F.obj.position.clone(), homeRy: F.obj.rotation.y, slot: [x, z], side, unit: u, look, dead: u.hp <= 0, ring: ringM, ringR: R.r, ringOp: R.op, no: i + 1 });
         if (u.hp <= 0) { F.obj.visible = false; ringM.visible = false; }
@@ -472,8 +498,10 @@ export async function createStage(canvas) {
         const pal = f.look ? [f.look.palette.accent, f.look.palette.cloth, f.look.palette.light] : [0x6e2c38];
         fragments(fx, pos, pal.map(c => new THREE.Color(c).getHex()), 14); f.F.obj.visible = false;
         if (f.side === "enemy") { dropBook(fx, pos, coverUrl(), new THREE.Color(debug.spark || 0xffd28a).getHex(), 700); debug.bookDrops++; } }
-      setStaggered(u.id, u.hp > 0 && !!u.staggered); }
+      setStaggered(u.id, u.hp > 0 && !!u.staggered); if (f.ring && f.ring.userData.emo != null) setEmotionRing(f.ring, u); }
   }
+  /* 감정 고리만 규칙 상태에 맞춤(답을 낼 때마다 UI 가 부름, 바뀐 것만 다시 그림) */
+  function syncEmotion(units) { for (const u of units || []) { const f = figures.get(u.id); if (f && f.ring && f.ring.userData.emo != null) setEmotionRing(f.ring, u); } }
 
   /* ---------- 이펙트 묶음 ---------- */
   const fxRoot = new THREE.Group(); scene.add(fxRoot);
@@ -899,7 +927,7 @@ export async function createStage(canvas) {
     ok: true, three: THREE, scene, camera: cam, renderer, debug, camShake, tickers,
     setFloor, resize,
     timeScale: () => time.scale,
-    setUnits, showLibrarian, showLife, lifeNow: () => ({ life, spots: lifeSpots }), cheer, unitPoint, setArrows, flashUnit, ring: ringInfo, figure: id => (figures.get(id) || {}).F || null, figures,
+    setUnits, syncEmotion, showLibrarian, showLife, lifeNow: () => ({ life, spots: lifeSpots }), cheer, unitPoint, setArrows, flashUnit, ring: ringInfo, figure: id => (figures.get(id) || {}).F || null, figures,
     play, finishNow, sceneEnd, burnBook, mergeBooks, wrongBonk, setStaggered, setCharging, chargingIds, syncUnits, fx,
     onFrame(f) { tickers.add(f); return () => tickers.delete(f); },
     dispose() { cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener("visibilitychange", wake); if (world) disposeTree(world); renderer.dispose(); },

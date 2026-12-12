@@ -129,7 +129,7 @@ function paneDeck(pane, ctx) {
   const opts = { floor: [["basic", "기본"], ...D.FLOORS.map(f => [f.id, f.name.replace(/의 층.*$/, "")])], type: TYPES.map(t => [t, t]),
     cost: [["0", "빛 0"], ["1", "빛 1"], ["2", "빛 2"], ["3", "빛 3+"]], rarity: RARITIES.map(r => [r, r === "L" ? "전설" : r]) };
   const chosen = DRAWERS.filter(([k]) => filt[k].size).map(([k]) => opts[k].filter(([v]) => filt[k].has(v)).map(o => o[1]).join("·"));
-  pane.innerHTML = `<div class="deck-wrap"><div id="deck-pile"><div class="pile-head"><span id="deck-count" class="num${n < MIN ? " warn" : ""}">${n}/${MAX}</span><span class="tx">${n < MIN ? `${MIN}장 이상이어야 접대할 수 있어` : "덱 · 누르면 빼기"}</span></div>
+  pane.innerHTML = `<div class="deck-wrap"><div id="deck-pile"><div class="pile-head"><span id="deck-count" class="num${n < MIN ? " warn" : ""}">${n}/${MAX}</span><span class="tx">${n < MIN ? `${MIN}장 이상이어야 접대할 수 있어` : "덱"}</span></div>
     <div id="deck-slots" data-scroll="slots">${uniq.map((u, i) => { const p = D.PAGE_BY[u.id];
       return `<button type="button" class="slot-card r-${p.rarity || "N"}" data-page="${u.id}" style="--w:${W[i % 6]}%;--x:${X[i % 6]}px"><span class="c num">${p.cost || 0}</span><span class="nm">${esc(p.name)}</span>${u.n > 1 ? `<span class="x num">×${u.n}</span>` : ""}</button>`; }).join("")}</div></div>
     <div class="deck-bar"><div class="drawers">${DRAWERS.map(([k, l]) => `<button type="button" class="drawer${openDrawer === k ? " open" : ""}" data-drawer="${k}" aria-expanded="${openDrawer === k}"><span class="lb">${l}</span><span class="hd"></span>${filt[k].size ? `<span class="n num">${filt[k].size}</span>` : ""}</button>`).join("")}</div>
@@ -142,7 +142,22 @@ function paneDeck(pane, ctx) {
         <span class="rng">${rangesOf(p)}</span>${xk ? `<span class="excl">전용 · ${esc((D.KEY_BY && D.KEY_BY[xk] || {}).name || xk)}</span>` : ""}${p.fx || p.power || p.counter ? `<span class="fx">${esc(p.text || "")}</span>` : ""}<span class="own num">${k}/${lim}${k ? "<em>덱에 꽂힘</em>" : ""}${el.length ? `<em class="el">${el.map(e => esc(e.name) + " " + e.n).join(" · ")}</em>` : ""}</span></button>`; }).join("") : `<p class="empty">조건에 맞는 책장이 없어</p>`}</div></div></div>`;
   const redraw = () => keepScroll(pane, () => paneDeck(pane, ctx));
   pane.querySelector("#deck-pool").addEventListener("click", e => { const c = e.target.closest(".pool-card"); if (!c) return; const r = G().deck.toggle(c.dataset.page); if (r.ok) sfx.tap(); redraw(); });
-  pane.querySelector("#deck-slots").addEventListener("click", e => { const c = e.target.closest(".slot-card"); if (!c) return; G().deck.toggle(c.dataset.page, { slot: true }); sfx.tap(); redraw(); });
+  /* 덱 더미(2026-12-12 큐 양): 짧게 누르면 장서 목록의 그 책장으로 이동, 오른쪽으로 짧게 밀면 덱에서 빼기 */
+  const slots = pane.querySelector("#deck-slots"); let sw = null;
+  const jumpTo = id => { let c = pane.querySelector(`#deck-pool .pool-card[data-page="${id}"]`);
+    if (!c) { for (const k in filt) filt[k].clear(); openDrawer = null; redraw(); c = pane.querySelector(`#deck-pool .pool-card[data-page="${id}"]`); }
+    if (!c) return; const pool = pane.querySelector("#deck-pool");
+    pool.scrollTo({ top: c.offsetTop - pool.offsetTop - 8, behavior: "smooth" });
+    c.classList.remove("flash"); void c.offsetWidth; c.classList.add("flash"); };
+  slots.addEventListener("pointerdown", e => { const c = e.target.closest(".slot-card"); if (!c) return; sw = { c, id: c.dataset.page, x: e.clientX, y: e.clientY, dx: 0, pid: e.pointerId, h: null }; });
+  slots.addEventListener("pointermove", e => { if (!sw || e.pointerId !== sw.pid) return; const dx = e.clientX - sw.x, dy = e.clientY - sw.y;
+    if (!sw.h && Math.hypot(dx, dy) > 8) { sw.h = Math.abs(dx) > Math.abs(dy) ? "x" : "y"; if (sw.h === "x") { try { slots.setPointerCapture(e.pointerId); } catch (_) {} } }
+    if (sw.h === "x") { sw.dx = Math.max(0, dx); sw.c.style.transform = `translateX(${sw.dx}px)`; sw.c.style.opacity = String(Math.max(.35, 1 - sw.dx / 140)); } });
+  const swEnd = (e, cancel) => { if (!sw || e.pointerId !== sw.pid) return; const s0 = sw; sw = null;
+    if (s0.h === "x" && !cancel && s0.dx > 44) { G().deck.toggle(s0.id, { slot: true }); sfx.tap(); redraw(); return; }
+    s0.c.style.transform = ""; s0.c.style.opacity = "";
+    if (!s0.h && !cancel) { sfx.tap(); jumpTo(s0.id); } };
+  slots.addEventListener("pointerup", e => swEnd(e, false)); slots.addEventListener("pointercancel", e => swEnd(e, true));
   trayAnim = false;
   /* 필터 탭: 처음 열 때는 아래 칸이 미끄러져 내려오고, 다른 탭으로 바꾸면 내용만 바뀌고, 같은 탭을 다시 누르면 미끄러져 닫힌다 */
   pane.querySelector(".drawers").addEventListener("click", e => { const b = e.target.closest(".drawer"); if (!b) return; sfx.tap();

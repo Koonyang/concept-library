@@ -162,12 +162,14 @@ for(const fast of [true,false]){ await go("beccaria"); await answer(true);
   const t=await p.evaluate(u=>({t:Game.battle.state.units.find(x=>x.id===u).dice[0].target,clash:Game.battle.isClash(u,0)}),a.unit);
   if(fast) ok(t.t&&t.t.unit===a.enemy&&t.t.die==null&&!t.clash,"몸통에 끌어다 놓기(적이 더 빠름) → 그 적의 몸에 일방 공격",t);
   else ok(t.t&&t.t.unit===a.enemy&&t.t.die!=null&&t.clash,"몸통에 끌어다 놓기(내가 더 빠름) → 그 적의 느린 주사위와 합",t); }
-/* 누가 누군지(2026-11-23): 체력바 번호 = 발밑 번호(무대에 선 순서, 우두머리 1), 체력바를 누르면 그 캐릭터 발밑 고리가 반짝 */
+/* 발밑 감정 고리(2026-12-12): 숫자 = 감정 단계, 고리 = 다음 단계까지 찬 조각. 체력바를 누르면 그 캐릭터 발밑 고리가 반짝(2026-11-23) */
 await go("beccaria"); await answer(true); await p.waitForTimeout(300);
 { const nb=await p.evaluate(()=>{ const S=window.__stage, out=[];
-    document.querySelectorAll(".unit-bar").forEach(b=>{ const f=S.figures.get(b.dataset.unit), n=f&&f.ring&&f.ring.getObjectByName("ring-number");
-      out.push({u:b.dataset.unit,bar:+b.querySelector(".no").textContent,ring:n?n.userData.n:null}); }); return out; });
-  ok(nb.length>=2&&nb.every(x=>x.bar===x.ring),"체력바 번호 = 발밑 번호",nb);
+    for(const u of Game.battle.state.units){ const f=S.figures.get(u.id), n=f&&f.ring&&f.ring.getObjectByName("ring-number"); if(!f||u.hp<=0) continue;
+      const full=(u.emotion||0)>=(u.emotionMax||5), per=u.chargesPerEmotion||2;
+      out.push({u:u.id,emo:u.emotion||0,ring:n?n.userData.n:null,key:f.ring.userData.emo,want:(u.emotion||0)+":"+(full?"full":Math.min(per,u.emotionCharge||0)+"/"+per)}); } return out; });
+  ok(nb.length>=2&&nb.every(x=>x.emo===x.ring&&x.key===x.want),"발밑 숫자 = 감정 단계, 고리 조각 = 감정 충전",nb);
+  ok(nb.some(x=>/^\d+:1\/2$|:full$/.test(x.key)||x.emo>0),"정답 뒤 사서 감정 고리가 찬다",nb);
   const bar=await p.$('.unit-bar.enemy:not(.dead)'), uid=await bar.getAttribute("data-unit"); await bar.click(); await p.waitForTimeout(350);
   await p.waitForFunction(u=>{ const f=window.__stage.figures.get(u); return f&&(f.ring.material.opacity>f.ringOp||f.ring.scale.x>1.01); },uid,{timeout:3000}).catch(()=>{});   /* 느린 렌더러: 반짝임이 첫 장면에 아직 안 그려졌을 수 있음 */
   const fl=await p.evaluate(u=>{ const f=window.__stage.figures.get(u); return {flash:window.__stage.debug.flash,op:f.ring.material.opacity,base:f.ringOp,sc:f.ring.scale.x,ping:document.querySelector(`.unit-bar[data-unit="${u}"]`).classList.contains("ping")}; },uid);

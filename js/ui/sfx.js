@@ -61,3 +61,5 @@ export const sfx = {
   book() { play("book") || (tone(523, 0.18, { gain: 0.16 }), tone(784, 0.25, { gain: 0.14, delay: 0.1 }), tone(1046, 0.35, { gain: 0.12, delay: 0.2 })); },
 };
 ["pointerdown", "keydown"].forEach(ev => document.addEventListener(ev, () => sfx.prime(), { capture: true, passive: true, once: false }));
+/* 화면이 가려지면 효과음 컨텍스트도 쉬게(백그라운드 재생 금지, 2026-12-12) */
+document.addEventListener("visibilitychange", () => { if (!ctx) return; if (document.hidden) ctx.suspend().catch(() => {}); else if (!muted) ctx.resume().catch(() => {}); });

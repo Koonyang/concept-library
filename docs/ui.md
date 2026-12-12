@@ -70,7 +70,9 @@ assets/models/characters/  KayKit Adventurers 5종 + anims.glb (tools/assets/bui
   - **바닥 더미**(`#dice-stack`): 합이 맞물린 주사위 짝(`Game.battle.plan()`의 `b`가 있는 줄)은 주인 머리에서 떨어져 가운데(손패 위)에 쌓인다. 아군 왼쪽 · 적 오른쪽, 먼저 발동하는 짝이 맨 아래. 일방 공격은 머리 위에 남아 화살표로 대상을 보인다. 내 화살표 끝은 대상의 **몸통**(`stage.unitPoint(id, "body")`, 키의 0.4): 노린 적 주사위가 다른 합으로 더미에 내려가도 허공을 가리키지 않는다. 적 화살표 끝은 노린 **내 주사위**(머리 위에 있을 때), 그 주사위가 더미에 내려갔으면 몸통(2026-11-23).
   - 적 몸통 자리(`.enemy-target`, 가운데 = 몸통): 여기 놓으면 몸을 노린다(`target.die = null`): 그 적에게 합이 안 잡힌 나보다 느린 주사위가 있으면 엔진이 그 주사위와 합으로 바꾸고, 없으면 몸에 일방 공격. 흐트러져 주사위가 없는 적도 여기로.
   - 화살표는 3D 무대가 그린다(`stage.setArrows`, 배경·바닥 다음·캐릭터 앞 순서, 깊이 검사 없음) → 캐릭터가 선을 덮는다. `#target-arrows` SVG 는 `.via-stage` 로 숨긴 채 자리만 남는다(테스트·겹침 검사가 path 를 잼). 무대가 없으면 SVG 가 보인다.
-  - 누가 누군지: 체력바 왼쪽 번호(`.unit-bar .no`) = 무대에 선 순서(우두머리 먼저, `standOrder`) = 발밑 고리 앞의 숫자(`ring-number` Sprite). 체력바를 누르면 `stage.flashUnit(id)` 로 발밑 고리가 0.9초 반짝.
+  - 누가 누군지: 체력바 왼쪽 번호(`.unit-bar .no`) = 무대에 선 순서(우두머리 먼저, `standOrder`). 체력바를 누르면 `stage.flashUnit(id)` 로 발밑 고리가 0.9초 반짝.
+  - 발밑 감정 고리(2026-12-12): 고리 앞 숫자(`ring-number` Sprite) = 감정 단계, 고리 = `chargesPerEmotion` 조각 중 `emotionCharge` 만큼 밝음(최고 단계면 전부). `stage.syncEmotion(units)` 를 UI `render()` 가 부르고, 바뀐 것만 텍스처를 바꾼다(`ring.userData.emo`, 텍스처는 조합별 공유).
+  - 접대 중 뒤로가기(2026-12-12, `app.js`): 접대에 들어갈 때 `history.pushState` 한 칸, `popstate`·Esc 면 `#pause-menu`(계속하기·재도전·나가기). 전투 root 리스너는 `rootAC` 로 unmount 때 뗀다.
   - **큰 일격**(2026-12-05): 큰 일격을 장착한 적 주사위 `.speed-die.big`(붉은 테두리·안쪽 물듦·1.4초 빛·오른쪽 위 마름모, 크기 그대로). 그 적은 무대 경고(`stage.setCharging`, `syncCharge`): 배치 중 주사위에 맞추고, 개막 중엔 그 일격 교환이 시작될 때·막이 끝날 때 끈다. 확인 `node tools/shot.mjs big`.
   - 적 주사위를 누르면 정보창(책장·주사위·속도)과 함께 그 주사위의 대상 선만 실선(`path.enemy.focus`)이 된다. "노림 →" 글은 없앰(2026-11-23).
   - **[전황] 수정구슬**(`#btn-orb`, 배치 중에만, 가로는 개막 위·세로는 개막 오른쪽): 누르고 있는 동안 일방 공격까지 모두 더미로 떨어져 번호(1 = 맨 아래 = 먼저)로 진행 순서를 보여 준다. 떼면 돌아간다.

@@ -556,22 +556,21 @@ const WEAK_POINTS = [
         alt:[ { prompt:"판례: 폭행당한 피해자가 재물을 빼앗긴 사실을 알아차리지 못했더라도 강도죄가 성립한다.", correctIndex:0 } ] },
       { id:"robbery-q2", type:"ox", prompt:"판례: 강간할 목적으로 폭행한 뒤 피해자의 재물을 탈취한 경우, 그 재물에 대해 강도죄가 성립한다.", options:["O","X"], correctIndex:0 },
       { id:"robbery-q3", type:"ox", prompt:"판례: 강도의 의사 없이 폭행한 뒤, 피해자가 모르는 사이 우발적으로 그 물건을 가져간 경우 강도죄가 성립한다.", options:["O","X"], correctIndex:1 },
-      { id:"robbery-q4", type:"short", prompt:"강도의 의사 없이 폭행한 뒤 우발적으로 물건을 가져간 경우 강도죄가 아닌 것은, 폭행 시점에 (    )의 목적이 없었기 때문이다.", answer:"취거", accept:["재물 취거","재물취거","탈취","강취"] },
-      { id:"robbery-q5", type:"ox", prompt:"판례: 날치기를 하다가 저지하는 피해자를 끌고 다닌 경우 강도죄가 성립한다.", options:["O","X"], correctIndex:0 },
-      { id:"robbery-q6", type:"ox", prompt:"판례: 날치기를 하는 과정에서 저지하던 피해자가 넘어진 경우 강도죄가 성립한다.", options:["O","X"], correctIndex:1 },
-      { id:"robbery-q7", type:"mc", prompt:"날치기에 관한 설명으로 옳은 것은?", options:["일반적인 날치기도 강도죄다","피해자가 넘어지기만 해도 강도죄가 된다","일반적인 날치기는 절도죄이고, 강제력 행사가 지나치면 강도죄다","날치기는 어떤 경우에도 절도죄다"], correctIndex:2 },
-      { id:"robbery-q8", type:"ox", prompt:"강도죄의 재산상 이익은 사법상 유효한 이득에 한정된다.", options:["O","X"], correctIndex:1,
+      { id:"robbery-q4", type:"ox", prompt:"판례: 날치기를 하다가 저지하는 피해자를 끌고 다닌 경우 강도죄가 성립한다.", options:["O","X"], correctIndex:0 },
+      { id:"robbery-q5", type:"ox", prompt:"판례: 날치기를 하는 과정에서 저지하던 피해자가 넘어진 경우 강도죄가 성립한다.", options:["O","X"], correctIndex:1 },
+      { id:"robbery-q6", type:"mc", prompt:"날치기에 관한 설명으로 옳은 것은?", options:["일반적인 날치기도 강도죄다","피해자가 넘어지기만 해도 강도죄가 된다","일반적인 날치기는 절도죄이고, 강제력 행사가 지나치면 강도죄다","날치기는 어떤 경우에도 절도죄다"], correctIndex:2 },
+      { id:"robbery-q7", type:"ox", prompt:"강도죄의 재산상 이익은 사법상 유효한 이득에 한정된다.", options:["O","X"], correctIndex:1,
         alt:[ { prompt:"사법상 유효하지 않아도 외견상 이득을 얻었다고 인정되는 사실관계가 있으면 강도죄의 재산상 이익이 된다.", correctIndex:0 } ] },
-      { id:"robbery-q9", type:"short", prompt:"제333조 강도죄의 ‘재산상 이익’은 (    )의 것을 뜻한다.", answer:"재물 이외", accept:["재물이외","재물 외","재물외","재물 아닌"] },
-      { id:"robbery-q10", type:"mc", prompt:"특수강도죄의 유형이 아닌 것은?", options:["야간주거침입강도","흉기 휴대 강도","2인 이상 합동 강도","인질강도"], correctIndex:3 },
-      { id:"robbery-q11", type:"ox", prompt:"흉기를 휴대하거나 2인 이상이 합동한 특수강도죄는 폭행을 시작한 때 실행의 착수가 있다.", options:["O","X"], correctIndex:0 },
-      { id:"robbery-q12", type:"ox", prompt:"인질강도죄에는 인질을 풀어 주면 형을 줄여 주는 해방감경이 있다.", options:["O","X"], correctIndex:1,
+      { id:"robbery-q8", type:"short", prompt:"제333조 강도죄의 ‘재산상 이익’은 (    )의 것을 뜻한다.", answer:"재물 이외", accept:["재물이외","재물 외","재물외","재물 아닌"] },
+      { id:"robbery-q9", type:"mc", prompt:"특수강도죄의 유형이 아닌 것은?", options:["야간주거침입강도","흉기 휴대 강도","2인 이상 합동 강도","인질강도"], correctIndex:3 },
+      { id:"robbery-q10", type:"ox", prompt:"흉기를 휴대하거나 2인 이상이 합동한 특수강도죄는 폭행을 시작한 때 실행의 착수가 있다.", options:["O","X"], correctIndex:0 },
+      { id:"robbery-q11", type:"ox", prompt:"인질강도죄에는 인질을 풀어 주면 형을 줄여 주는 해방감경이 있다.", options:["O","X"], correctIndex:1,
         alt:[ { prompt:"인질강도죄에는 해방감경 규정이 없다.", correctIndex:0 } ] }
     ],
     enemies:[
-      { key:"robbery-fist", name:"반항을 누르는 주먹", topic:"강도죄: 반항 억압과 탈취의 목적", leader:true, model:"demon_blue", q:["robbery-q0","robbery-q1","robbery-q2","robbery-q3","robbery-q4","robbery-k0","robbery-k1"] },
-      { key:"robbery-snatcher", name:"끌고 가는 날치기", topic:"날치기와 재산상 이익", model:"raptor", q:["robbery-q5","robbery-q6","robbery-q7","robbery-q8","robbery-q9"] },
-      { key:"robbery-hostage", name:"인질을 쥔 두 그림자", topic:"특수강도·인질강도", model:"skeleton_warrior", q:["robbery-q10","robbery-q11","robbery-q12"] }
+      { key:"robbery-fist", name:"반항을 누르는 주먹", topic:"강도죄: 반항 억압과 탈취의 목적", leader:true, model:"demon_blue", q:["robbery-q0","robbery-q1","robbery-q2","robbery-q3","robbery-k0","robbery-k1"] },
+      { key:"robbery-snatcher", name:"끌고 가는 날치기", topic:"날치기와 재산상 이익", model:"raptor", q:["robbery-q4","robbery-q5","robbery-q6","robbery-q7","robbery-q8"] },
+      { key:"robbery-hostage", name:"인질을 쥔 두 그림자", topic:"특수강도·인질강도", model:"skeleton_warrior", q:["robbery-q9","robbery-q10","robbery-q11"] }
     ]
   },
   {

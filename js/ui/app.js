@@ -98,7 +98,27 @@ function leaveSub() { if (sub) { sub.unmount(); sub = null; } }
 function showFloor(id) { if (shownFloor === id) return; shownFloor = id; stage.setFloor(G.data.floorStage(id)); }
 /* 도서관 중앙 홀(2026-12-09): 첫 화면·도서관 화면 무대. 화로가 있어 소각이 화로 정화 컷신이 된다 */
 function showHall() { if (shownFloor === "@hall") return; shownFloor = "@hall"; stage.setFloor({ kind: "hall", accent: "#b9a6ff", props: [] }); }
-function leaveBattle() { leaveSub(); if (battle) { battle.unmount(); battle = null; } G.battle.leave(); }
+function leaveBattle() { leaveSub(); closePause(); battleGid = null; if (battle) { battle.unmount(); battle = null; } G.battle.leave(); }
+/* 접대 중 뒤로가기(2026-12-12 큐 양): 화면을 떠나지 않고 계속하기·재도전·나가기를 고른다.
+   접대에 들어갈 때 기록 한 칸을 쌓아 두고, 뒤로가기(popstate)가 오면 그 칸을 다시 쌓으며 고르기 칸을 연다. 고르기 칸에서 또 뒤로가기 = 계속하기 */
+let battleGid = null, pauseEl = null;
+function armBack() { try { if (!(history.state && history.state.cl === "battle")) history.pushState({ cl: "battle" }, ""); } catch (e) {} }
+const pauseOn = () => !!(pauseEl && pauseEl.isConnected);
+function closePause() { if (pauseEl) { pauseEl.remove(); pauseEl = null; } }
+function openPause() {
+  if (pauseOn() || !battleGid || !battle) return; closePause();   /* 첫 이야기 도중(아직 전투 화면 전)엔 열지 않음 */
+  sfx.tap();
+  pauseEl = document.createElement("div"); pauseEl.id = "pause-menu";
+  pauseEl.innerHTML = `<div class="pm-in" role="group" aria-label="접대 멈춤"><button type="button" data-k="go" class="pm-main">계속하기</button><button type="button" data-k="retry">재도전</button><button type="button" data-k="exit">나가기</button></div>`;
+  pauseEl.addEventListener("click", e => { const b = e.target.closest("button"); const k = b ? b.dataset.k : e.target === pauseEl ? "go" : null; if (!k) return;
+    const gid = battleGid;
+    if (k === "go") { sfx.tap(); closePause(); return; }
+    if (k === "retry") { nav.battle(gid); return; }
+    if (k === "exit") { leaveBattle(); sfx.tap(); stage.setUnits([], null); nav.floor(floorId); playBgm("lobby"); } });
+  root.appendChild(pauseEl);
+}
+addEventListener("popstate", () => { if (!battleGid) return; if (pauseOn()) closePause(); else openPause(); armBack(); });
+document.addEventListener("keydown", e => { if (e.key !== "Escape" || !battleGid) return; if (pauseOn()) closePause(); else openPause(); });
 const nav = {
   /* 첫 화면: 무대에 지금 사서 한 명만, 층 카드 없음(메뉴 → 접대) */
   home() { leaveBattle(); renderHome(root); chrome("home"); playBgm("lobby"); showHall();
@@ -113,8 +133,8 @@ const nav = {
     sub = renderMoon(root, stage, nav, { chrome: on => { const n = root.querySelector("#nav"); if (on && !n) chrome("moon"); if (!on) { n && n.remove(); setBtn.remove(); } } }); playBgm("lobby"); },
   async battle(gid) {
     leaveBattle(); sfx.tap(); const g = G.data.GUEST_BY[gid]; floorId = g.floorId; showFloor(floorId); playBgm(bgmOf(g));
-    root.innerHTML = "";
-    battle = await mountBattle(root, stage, gid, { onEnd: r => { battle && battle.unmount(); battle = null; renderResult(root, r, nav); playBgm("lobby"); } });
+    root.innerHTML = ""; battleGid = gid; armBack();
+    battle = await mountBattle(root, stage, gid, { onEnd: r => { closePause(); battleGid = null; battle && battle.unmount(); battle = null; renderResult(root, r, nav); playBgm("lobby"); } });
   },
 };
 
