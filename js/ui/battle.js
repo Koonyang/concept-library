@@ -218,15 +218,14 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
     if (!show) return;
     const uid = (sel && sel.unit) || (liveAllies()[0] || {}).id; if (!uid) return;
     const u = st.units.find(x => x.id === uid), L = G.battle.lightOf ? G.battle.lightOf(uid) : { light: u.light, maxLight: u.maxLight, emotion: u.emotion };
-    el.hand.querySelector(".info").innerHTML = `<span>${esc(u.name)}</span><span>빛 <b>${L.light}</b>/${L.maxLight}</span><span>감정 <b>${L.emotion || 0}</b></span>`;
+    el.hand.querySelector(".info").innerHTML = `<span class="who">${esc(u.name)}</span><span class="lt" title="빛"><i class="light-orb"></i>${L.light}<small>/${L.maxLight}</small></span><span class="em">감정 <b>${L.emotion || 0}</b></span>`;
     const selDie = sel && sel.unit === uid ? sel.die : null;   /* 고른 주사위에 이미 책장이 있으면 그 빛을 돌려받는 셈으로 */
     el.hand.querySelector(".cards").innerHTML = G.battle.hand(uid).map((cid, k) => { const c = G.battle.cardInfo(cid, uid, selDie) || {}, P = G.data.PAGE_BY[cid] || {};
-      const dice = (c.dice || []).map(d => { const ko = d.ko || TYPE_KO[d.type] || d.type; return `<span class="t-${ko}">${ko} ${d.min}~${d.max}</span>`; }).join("");
+      const dice = (c.dice || []).map(d => { const ko = d.ko || TYPE_KO[d.type] || d.type; return `<span class="d t-${ko}"><i>${ko}</i><b>${d.min}–${d.max}</b></span>`; }).join("");
       const dis = c.usable === false ? " disabled" : "", s = selCard === cid ? " sel" : "";
       const tag = fxTag(P);
       const many = (c.dice || []).length >= 3;   /* 주사위 3개 이상: 글자를 줄이고 기믹 줄은 꾹 누르기 상세로 */
-      return `<button type="button" class="card r-${P.rarity || "N"}${dis}${s}${tag ? " gimmick" : ""}${many ? " many" : ""}" data-card="${esc(cid)}" data-k="${k}" title="${esc(c.text)}"><span class="nm">${esc(c.name)}</span><span class="dice">${dice}${tag && !many ? `<em class="fx">${esc(tag)}</em>` : ""}</span>
-        <span class="cost"><span>빛 ${c.cost}</span><span>${c.emotionReq ? "감정 " + c.emotionReq : ""}</span></span></button>`; }).join("");
+      return `<button type="button" class="card r-${P.rarity || "N"}${dis}${s}${tag ? " gimmick" : ""}${many ? " many" : (c.dice || []).length === 1 ? " one" : ""}" data-card="${esc(cid)}" data-k="${k}" title="${esc(c.text)}"><span class="hd"><span class="cost">${c.cost}</span><span class="nm">${esc(c.name)}</span></span><span class="rule">${c.emotionReq ? `<span class="emo">감정 ${c.emotionReq}+</span>` : ""}</span><span class="dice">${dice}</span>${tag && !many ? `<em class="fx">${esc(tag)}</em>` : ""}</button>`; }).join("");
   }
 
   function renderQuestion() {
