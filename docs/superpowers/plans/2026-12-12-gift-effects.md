@@ -15,7 +15,7 @@
 - 한 기프트는 막마다 최대 한 번 발동. 효과 크기 1(45개 중 2는 다섯 개 이하), 선명하면 +1(겹쳐도 +1만).
 - 선명: `save.vivid[손님id]` = 끝 시각(ms). 재방문(접대 시작 때 `masteryOf(g).dueNow`)으로 이기면 now+7일. 또는 그 손님 기프트 3종을 모두 착용.
 - 조건부 기프트 손님의 세트는 `EGO_GIFT_RULES.setBonus` 를 받지 않는다(선명이 대신). 수치 손님 세트는 그대로.
-- 전투 화면·로그·연출에 기프트 발동 흔적 없음(`fxOut`, `mb.log`, `mb.events` 에 넣지 않는다).
+- 전투에 숫자·글자·소리 없음(`fxOut`, `mb.log` 에 넣지 않는다). 발동 표시는 사서 몸의 작은 파티클 한 번뿐: 코어는 `mb.giftPings`(사서 unit id 목록)에 적고, 화면이 무대에 `stage.giftGlint(unitId)` 를 부른다. 자세히 안 보면 모를 정도로 희미하게.
 - 카드 글자는 상태·숫자만("핵심 정답 · 체력 +1"), 조작 안내 문장 금지(decisions 12-05).
 - 기프트별 효과 내용은 큐 양 보고·검수함에 옮기지 않는다.
 
@@ -70,13 +70,29 @@
   - `fire: cap` — 체력 가득일 때 heal → maxHp 넘지 않음; calm 도 maxStagger 넘지 않음.
   - `fire: dead` — hp 0 인 사서에 hurt/heal 기프트 → hp 0 그대로.
   - `fire: next scene` — light/draw 는 `pendingLight`/`pendingDraw` 로 다음 막에 반영, give 는 `mbGive`(다음 막 상태).
-  - `silent` — 발동한 교환의 `res.fx`·`mb.log` 에 기프트 흔적 없음.
+  - `silent` — 발동한 교환의 `res.fx`·`mb.log` 에 기프트 흔적 없음, 대신 `res.giftPings` / 답 뒤 `mb.giftPings` 에 그 사서 id.
 - [ ] **Step 2:** `node tests/run.mjs gifts` → FAIL.
 - [ ] **Step 3:** 구현. 지점: `mbAnswer` 끝 → 살아 있는 사서마다 `correct`/`wrong`, 핵심이면 `key`, `mb.combo>=n` 이면 `combo`. 교환 끝 → ally 기준 `win`/`lose`(clash 승패), `hit`(G 에 hp 피해), `hurt`(P 에 hp 피해, 살아 있을 때만), `break`(적 새로 흐트러짐), `kill`. 막 시작 → 사서 hp ≤ maxHp/2 면 `low`. heal/calm 은 `cu.hp`/`cu.st` 에 더하고 최대치로 자름(흐트러진 동안 calm 은 무시), emo 는 `mbCoin(u,k,true)`, give `to:"foe"` 는 교환 상대(없으면 무시).
 - [ ] **Step 4:** `node tests/run.mjs gifts mbdata core` → PASS.
 - [ ] **Step 5: Commit** `기프트 효과가 전투에서 조용히 발동`
 
-### Task 3: 선명함 기록과 기프트 카드
+### Task 3: 발동 빛 (무대)
+
+**Files:**
+- Modify: `js/stage/fx.js`(또는 stage-fx 스킬이 가리키는 자리), `js/stage/stage.js`(공개 메서드), `js/ui/battle.js`(답 처리 뒤·교환 연출 때 `giftPings` 읽어 부름)
+- Test: `tests/stage.test.mjs`
+
+**Interfaces:**
+- Consumes: `mb.giftPings` / `res.giftPings` (Task 2)
+- Produces: `stage.giftGlint(unitId)` — 그 사서 몸 둘레에 작은 빛 알갱이 몇 개가 약 0.6초 떠올랐다 사라짐. 겹쳐 불러도 하나만.
+
+- [ ] **Step 1:** 스킬 `stage-fx` 읽고 그 절차대로.
+- [ ] **Step 2: 실패하는 테스트** — `giftGlint("a1")` 뒤 활성 파티클 1 묶음, 1초 뒤 0, 모르는 id 는 오류 없음.
+- [ ] **Step 3:** 구현. 크기·밝기는 타격 이펙트보다 훨씬 작고 흐리게(가산 혼합, 낮은 불투명도). 탭=빨리 감기 때도 막지 않는다.
+- [ ] **Step 4:** `node tests/run.mjs stage ui` PASS, `node tools/shot.mjs` 전투 장면에서 눈으로 "자세히 봐야 보이는" 정도인지 확인.
+- [ ] **Step 5: Commit** `기프트 발동 때 사서가 은은하게 반짝임`
+
+### Task 4: 선명함 기록과 기프트 카드
 
 **Files:**
 - Modify: `js/core/api.js`(`battleSettle`), `js/ui/library.js`(`perkText`·세트 줄), `js/ui/style.css`(선명 표시 한 줄)
@@ -95,13 +111,13 @@
 - [ ] **Step 4:** `node tests/run.mjs gifts library` → PASS, `node tools/shot.mjs` 로 도서관 기프트 탭 보고 겹침·잘림 없는지 눈으로.
 - [ ] **Step 5: Commit** `복습으로 기프트가 선명해짐, 카드에 효과 표시`
 
-### Task 4: 밸런스와 문서
+### Task 5: 밸런스와 문서
 
 **Files:**
 - Modify: `tools/sim/balance.mjs`(GS 에 `e8` = 형법 층 eff 기프트 8개 착용 프리셋), `docs/battle.md`(기프트 절), `docs/decisions.md`(한 줄), `docs/content.md`·`.claude/skills/add-lecture/SKILL.md`(새 손님 기프트는 eff 형식), `docs/HANDOFF.md`
 
 - [ ] **Step 1:** runner 에게 시뮬: 기프트 0 / 8(수치) / e8, 사서 1·3명, 정답률 70%·30% 승률.
 - [ ] **Step 2:** 판정 — e8 승률이 8(수치)보다 +3%p 이상 높거나 30% 셋 승률이 35% 넘으면 효과를 깎고 다시.
-- [ ] **Step 3:** 문서 갱신(decisions: "2026-12-12 · 기프트: 초반 18개만 수치, 나머지는 막당 한 번 미미한 조건부 효과. 재방문 승리 7일·세트 착용 = 선명(+1). 전투엔 발동 표시 없음(큐 양)").
+- [ ] **Step 3:** 문서 갱신(decisions: "2026-12-12 · 기프트: 초반 18개만 수치, 나머지는 막당 한 번 미미한 조건부 효과. 재방문 승리 7일·세트 착용 = 선명(+1). 전투엔 숫자 없이 사서에 은은한 빛 한 번(큐 양)").
 - [ ] **Step 4:** 전체 테스트·겹침 0건(runner), 그 뒤 /deploy.
 - [ ] **Step 5: Commit** `기프트 밸런스·문서`
