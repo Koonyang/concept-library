@@ -107,6 +107,15 @@ await lib("gifts");
 const gid=await p.evaluate(()=>Game.data.EGO_GIFTS[0].id);
 await p.click(`.gift-card[data-gift="${gid}"]`); ok(!!(await p.$(`.gift-card[data-gift="${gid}"].on`)),"기프트 착용");
 await p.click(`.gift-card[data-gift="${gid}"]`); ok(!(await p.$(`.gift-card[data-gift="${gid}"].on`)),"기프트 해제");
+/* 조건부 효과 기프트 카드(2026-12-12): 효과 한 줄, 선명하면 .vivid 와 숫자 +1 */
+await p.evaluate(()=>{ __studyGame.setGifts(["legal-scroll","legal-wig"],{}); const s=__studyGame.save; s.vivid={legality:Date.now()+864e5}; Game.persist(); });
+await lib("books"); await lib("gifts");
+const vc=await p.evaluate(()=>{ const GF=__studyGame.gifts, g=Game.data.EGO_GIFTS.find(x=>x.id==="legal-scroll"), c=document.querySelector('.gift-card[data-gift="legal-scroll"]');
+  return {has:!!c,vivid:!!(c&&c.classList.contains("vivid")),txt:c&&c.querySelector(".perk").textContent,want:GF.giftEffText(g,true)}; });
+ok(vc.has&&vc.vivid&&vc.txt===vc.want,"기프트 카드: 효과 한 줄 · 선명 표시",vc);
+await p.click('.gift-card[data-gift="legal-scroll"]');
+const tot=await p.$eval(".gift-side .total",e=>e.textContent); ok(tot.includes(vc.want),"기프트 합계: 착용한 조건부 효과 줄",tot);
+await p.click('.gift-card[data-gift="legal-scroll"]');
 for(const [w,h] of [[844,390],[390,844]]){ await p.setViewportSize({width:w,height:h}); for(const t of ["books","deck","libs","gifts"]){ await lib(t); await p.waitForTimeout(250); await p.screenshot({path:join(ROOT,`shots/lib-${t}-${w}.png`)}); } }
 await p.setViewportSize({width:844,height:390});
 /* 탭 바꾸기(2026-12-05): 알약이 새 탭 밑으로 미끄러지고, 내용은 탭 순서 방향에서 밀려 들어옴 + 서랍 소리·보스전 음악 */

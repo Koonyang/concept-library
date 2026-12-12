@@ -65,5 +65,19 @@ ok(t2.cap&&t2.calmCap,"fire: cap",t2);
 ok(t2.dead===0,"fire: dead",t2);
 ok(t2.draw===1&&t2.prot===1,"fire: next scene (draw, 상태)",t2);
 ok(t2.fresh===1&&t2.exHits>0&&t2.fxLeak===0,"silent: 교환 giftPings, fx 흔적 없음",t2);
+
+/* 선명함 기록 (Task 4) */
+const t4=await p.evaluate(()=>{ const G=__studyGame, s=G.save, A=G.battleApi, DAY=864e5, out={};
+  G.libs.sync(s); G.libs.setParty(s,["kyu"]);
+  const win=(gid,due)=>{ if(!s.conqueredIds.includes(gid)) s.conqueredIds.push(gid); s.mastery={...(s.mastery||{}),[gid]:{stars:1,at:Date.now()-5*DAY,due:due}}; delete s.vivid;
+    A.create(gid,{rng:Math.random}); A.mb.outcome="win"; const r=A.settle(); return {r:!!r,v:{...(s.vivid||{})}}; };
+  const w1=win("legality",Date.now()-1000); out.revisit=Math.round(((w1.v.legality||0)-Date.now())/DAY);
+  const w2=win("legality",Date.now()+5*DAY); out.notDue=w2.v.legality||0;
+  const w3=win("business-boss",Date.now()-1000); out.bossV=Object.keys(w3.v).sort();
+  s.mastery={...s.mastery,legality:{stars:1,at:0,due:Date.now()-1000}}; delete s.vivid; A.create("legality",{rng:Math.random}); A.mb.outcome="lose"; A.settle(); out.lose=Object.keys(s.vivid||{}).length;
+  return out; });
+ok(t4.revisit===7,"settle: revisit win → 7일 선명",t4);
+ok(t4.notDue===0&&t4.lose===0,"settle: 재방문 아님·짐 → 그대로",t4);
+ok(t4.bossV.length>=3&&!t4.bossV.includes("business-boss"),"settle: boss → 하위 손님 모두",t4);
 ok(errs.length===0,"no page errors",errs);
 console.log("fails",fails); await b.close(); server.close(); process.exit(fails?1:0);

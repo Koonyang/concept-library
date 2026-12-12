@@ -194,6 +194,10 @@ function paneLibs(pane, ctx) {
 }
 
 /* ---------- 기프트 ---------- */
+function giftLine(g, libId) { const GF = SG().gifts; return g.eff ? GF.giftEffText(g, GF.giftVivid(G().save, g.guestId, libId)) : perkText(g); }
+/* 왼쪽 합계: 수치 합 + 착용한 조건부 효과 줄(2026-12-12). 둘 다 없으면 예전 "아직 …" */
+function giftTotalText(id, worn) { const t = G().libs.giftTotals(id), num = Object.entries(t).some(([k, v]) => k !== "sets" && v) ? G().libs.bonusLabel(t) : "";
+  const eff = worn.filter(g => g.eff).map(g => giftLine(g, id)); return [num, ...eff].filter(Boolean).join(" · ") || G().libs.bonusLabel(t); }
 function perkText(g) { const u = (SG().gifts.EGO_GIFT_RULES.unit) || {}, t = {}; for (const [k, n] of Object.entries(g.perk || {})) t[k] = (u[k] || 1) * n; return G().libs.bonusLabel(t); }
 function paneGifts(pane, ctx) {
   const D = G().data, id = ctx.libId(), GF = SG().gifts, owned = GF.egoOwned(G().save, id), eq = GF.egoEquip(G().save, id);
@@ -205,9 +209,10 @@ function paneGifts(pane, ctx) {
   pane.innerHTML = `<div class="gifts-wrap">
     <div class="gift-side"><p class="who">${esc(lib.name)}의 기프트</p><div class="slots">${slots.map(sl => { const g = byId[eq[sl]];
       return `<div class="slot${g ? " on" : ""}" data-slot="${sl}"><span class="sl">${sl}</span><b>${g ? esc(g.name) : "비어 있음"}</b></div>`; }).join("")}</div>
-      <p class="total">${esc(G().libs.bonusLabel(G().libs.giftTotals(id)))}</p>${sets ? `<ul class="sets">${sets}</ul>` : ""}</div>
+      <p class="total">${esc(giftTotalText(id, eqIds.map(x => byId[x]).filter(Boolean)))}</p>${sets ? `<ul class="sets">${sets}</ul>` : ""}</div>
     <div class="gift-list" data-scroll="gifts">${owned.length ? owned.map(gid => { const g = byId[gid]; if (!g) return ""; const on = eq[g.slot] === g.id;
-      return `<button type="button" class="gift-card has-peek${on ? " on" : ""}" data-gift="${g.id}">${on ? `<em class="badge">착용</em>` : ""}<span class="sl">${g.slot}</span><b>${esc(g.name)}</b><span class="perk">${esc(perkText(g))}</span><span class="tx peek">${esc(g.text || "")}</span></button>`; }).join("")
+      const vivid = !!g.eff && GF.giftVivid(G().save, g.guestId, id);
+      return `<button type="button" class="gift-card has-peek${on ? " on" : ""}${vivid ? " vivid" : ""}" data-gift="${g.id}">${on ? `<em class="badge">착용</em>` : ""}<span class="sl">${g.slot}</span><b>${esc(g.name)}</b><span class="perk">${esc(giftLine(g, id))}</span><span class="tx peek">${esc(g.text || "")}</span></button>`; }).join("")
       : `<p class="empty">아직 기프트가 없어. 접대에서 이기면 가끔 떨어져.</p>`}</div></div>`;
   pane.querySelector(".gift-list").addEventListener("click", e => { const c = e.target.closest(".gift-card"); if (!c) return;
     const r = G().libs.equipGift(c.dataset.gift); if (r.ok) { sfx.tap(); if (ctx.stage.cheer) ctx.stage.cheer(); } keepScroll(pane, () => paneGifts(pane, ctx)); });

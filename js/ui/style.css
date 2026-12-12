@@ -474,6 +474,7 @@ button { font: inherit; color: inherit; }
 .gift-side .total { margin: 0; font-size: 11px; color: var(--accent); }
 .sets { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: 11px; color: var(--muted); } .sets li.on { color: var(--good); }
 .gift-card .sl { font-size: 10px; color: var(--muted); } .gift-card .perk { font-size: 11px; color: var(--accent); }
+.gift-card.vivid { box-shadow: inset 0 0 0 1px rgba(255, 226, 160, .22), 0 0 10px rgba(255, 214, 130, .18); } .gift-card.vivid .perk { text-shadow: 0 0 6px rgba(255, 220, 150, .55); }   /* 선명한 기프트: 금박 빛 한 겹(2026-12-12) */
 @media (max-aspect-ratio: 1/1) {
   .lib-tabs { top: calc(max(14px, env(safe-area-inset-top)) + 54px); }
   .lib-pane { top: calc(max(14px, env(safe-area-inset-top)) + 100px); left: max(12px, env(safe-area-inset-left)); width: auto; right: max(12px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); }
