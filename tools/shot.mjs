@@ -1,7 +1,8 @@
 /* 화면 찍기(눈으로 확인용): node tools/shot.mjs [장면 ...] [--size land|port|both] [--guest id] [--out 폴더]
    장면(여러 개 가능, 없으면 deploy):
      home · floors · library · moon     기본 화면(index.html). home = 첫 화면(무대·제목만), floors = 메뉴 → 접대
-     libs                                사서 탭(이름 칸·장서복)
+     libs · gifts                        사서 탭(이름 칸·장서복) / 기프트 탭(12개 보유·6개 착용)
+     nav · peek                          책갈피 서랍(목차)을 연 모습 / 층 카드를 길게 눌러 쪽지가 뜬 모습
      deck · deck-drawer                  도서관 덱 탭: 책장 전부 2장씩 보유, 덱 20장(같은 책장 ×2 포함), NEW 2장 / 종류 서랍 열고 참격·관통 고름
      big                                 큰 일격 경고(첫 적 주사위 하나를 큰 일격으로 바꿈)
      battle · assign · resolve           전투 3:3(문제 / 책장 하나 놓은 뒤 / 개막 뒤 합 중), tests/battle.html
@@ -137,6 +138,16 @@ async function run(scene, w, h) {
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
       await p.evaluate(() => { const G = __studyGame; G.acq.addBooks(G.save, "pomodoro", 2); Game.persist(); window.__app.nav.library("books", "pomodoro"); });
       await p.waitForTimeout(2500); await p.click("#btn-burn1"); await p.waitForTimeout(+(scene.split(":")[1] || 1500));
+    } else if (scene === "gifts") {   /* 기프트 탭: 기프트 12개 보유, 6개 착용 */
+      await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
+      await p.evaluate(() => { const E = Game.data.EGO_GIFTS.slice(0, 12), eq = {}; for (const g of E) if (!eq[g.slot]) eq[g.slot] = g.id; __studyGame.setGifts(E.map(g => g.id), eq); window.__app.nav.library("gifts"); });
+      await p.waitForTimeout(1500);
+    } else if (scene === "nav") {   /* 책갈피 서랍(목차)을 연 모습 */
+      await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 }); await p.waitForTimeout(800);
+      await p.click("#nav-bm"); await p.waitForTimeout(500);
+    } else if (scene === "peek") {   /* 층 카드를 길게 눌러 쪽지가 뜬 모습 */
+      await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 }); await p.evaluate(() => window.__app.nav.floors()); await p.waitForTimeout(1200);
+      const bb = await (await p.$(".floor-card")).boundingBox(); await p.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.mouse.down(); await p.waitForTimeout(700);
     } else if (["home", "floors", "library", "moon"].includes(scene)) {
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
       if (scene !== "home") await p.evaluate(s => window.__app.nav[s](), scene);

@@ -1,0 +1,37 @@
+/* 길게 눌러 쪽지(2026-12-12 큐 양): 덜 중요한 글은 화면에서 숨기고, 누르면 그 자리 위에 작은 쪽지로 보인다.
+   - 누르는 기능이 이미 있는 칸(층·손님·기프트·장서복 카드)은 길게 눌러야(420ms) 뜨고, 그때 뒤따르는 click 은 삼킨다.
+   - 누르는 기능이 없는 칸(data-peek-tap)은 그냥 눌러도 뜬다.
+   - 막는 팝업 아님: 손을 떼면 잠시 뒤(1.6초) 사라지고, 다른 곳을 누르면 바로 사라진다.
+   내용: data-peek="글" 또는 칸 안의 .peek 요소들(화면에선 숨김)의 글. bindPeek(#ui) 는 한 번만 부른다. */
+const HOLD_MS = 420, LINGER_MS = 1600;
+
+export function bindPeek(root) {
+  let timer = null, note = null, start = null, swallow = false, hideT = null;
+  const textOf = el => el.dataset.peek || [...el.querySelectorAll(".peek")].map(e => e.textContent.trim()).filter(Boolean).join("\n");
+  const hide = () => { clearTimeout(hideT); if (!note) return; const n = note; note = null; n.classList.remove("on"); setTimeout(() => n.remove(), 180); };
+  const show = el => {
+    const tx = textOf(el); if (!tx) return false;
+    hide(); note = document.createElement("div"); note.className = "peek-note"; note.setAttribute("role", "status"); note.textContent = tx; root.appendChild(note);
+    const r = el.getBoundingClientRect(), W = innerWidth, H = innerHeight, nw = note.offsetWidth, nh = note.offsetHeight, m = 8;
+    let x = r.left + r.width / 2 - nw / 2, y = r.top - nh - 8;
+    if (y < m) y = Math.min(H - nh - m, r.bottom + 8);   /* 위에 자리가 없으면 아래 */
+    x = Math.max(m, Math.min(W - nw - m, x));
+    note.style.left = x + "px"; note.style.top = y + "px";
+    requestAnimationFrame(() => note && note.classList.add("on"));
+    return true;
+  };
+  const clear = () => { if (timer) { clearTimeout(timer); timer = null; } };
+  root.addEventListener("pointerdown", e => {
+    hide(); swallow = false; clear();
+    const el = e.target.closest("[data-peek], .has-peek"); if (!el || !root.contains(el)) return;
+    start = [e.clientX, e.clientY];
+    if (el.hasAttribute("data-peek-tap")) { show(el); return; }
+    timer = setTimeout(() => { timer = null; if (show(el)) { swallow = true; try { navigator.vibrate && navigator.vibrate(8); } catch (er) {} } }, HOLD_MS);
+  });
+  root.addEventListener("pointermove", e => { if (timer && start && Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 8) clear(); });
+  const up = () => { clear(); if (note) { clearTimeout(hideT); hideT = setTimeout(hide, LINGER_MS); } };
+  root.addEventListener("pointerup", up); root.addEventListener("pointercancel", up);
+  root.addEventListener("click", e => { if (swallow) { swallow = false; e.preventDefault(); e.stopPropagation(); } }, true);
+  root.addEventListener("contextmenu", e => { if (e.target.closest("[data-peek], .has-peek")) e.preventDefault(); });
+  addEventListener("scroll", hide, true);
+}

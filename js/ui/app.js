@@ -8,8 +8,10 @@ import { bgm } from "./bgm.js";
 import { mountNav } from "./nav.js";
 import { renderLibrary } from "./library.js";
 import { renderMoon } from "./moon.js";
+import { bindPeek } from "./peek.js";
 
 const G = window.Game, root = document.getElementById("ui");
+bindPeek(root);   /* 길게 눌러 쪽지(덜 중요한 글) */
 const stage = await createStage(document.getElementById("stage"));
 let battle = null, floorId = null, shownFloor = null, sub = null;   /* sub: 계시처럼 타이머가 있는 화면의 {unmount} */
 
@@ -63,7 +65,7 @@ function paintSettings(open) {
     ${txOut && setMode === "log" ? `<textarea id="tx-out" readonly rows="2" spellcheck="false">${escH(txOut)}</textarea>` : ""}
     ${txMsg ? `<p class="tx-msg">${escH(txMsg)}</p>` : ""}
     <button type="button" data-k="tx-back">← 설정</button>`;
-  setBtn.innerHTML = `<button id="btn-set" type="button" aria-expanded="${!!open}" aria-label="설정">설정</button>${open ? `<div class="set-panel${setMode !== "main" ? " tx" : ""}">${setMode === "tx" ? tx : setMode === "log" ? lg : main}</div>` : ""}`;
+  setBtn.innerHTML = `<button id="btn-set" type="button" aria-expanded="${!!open}" aria-label="설정"><span>설정</span></button>${open ? `<div class="set-panel${setMode !== "main" ? " tx" : ""}">${setMode === "tx" ? tx : setMode === "log" ? lg : main}</div>` : ""}`;
 }
 setBtn.addEventListener("input", e => { if (e.target.id !== "tx-in") return; txIn = e.target.value; txReady = null;
   const b = setBtn.querySelector('[data-k="tx-import"]'); if (b) b.textContent = "가져오기"; });

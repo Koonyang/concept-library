@@ -9,7 +9,7 @@ export const NAV_ITEMS = [
 
 export function mountNav(root, { current, go }) {
   const wrap = document.createElement("div"); wrap.id = "nav";
-  wrap.innerHTML = `<button id="nav-bm" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="nav-drawer"><i></i><i></i><i></i></button>
+  wrap.innerHTML = `<button id="nav-bm" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="nav-drawer"><span>목차</span></button>
     <div id="nav-scrim"></div>
     <nav id="nav-drawer" aria-label="메뉴" aria-hidden="true"><p class="nav-ttl">개념의 서고</p>
       ${NAV_ITEMS.map(it => { const b = it.badge ? it.badge() : "";

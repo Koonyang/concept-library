@@ -18,10 +18,10 @@ const done = g => G().save.conqueredIds.includes(g.id);
 /* 보스 카드(2026-12-02): 하위 손님 책을 모두 모으기 전엔 잠김(각 책 완성 여부 ●/○), 열리면 금빛 */
 function bossCard(g, ready, fresh) {
   const isDone = done(g), m = g._m || { stars: 0 }, b = G().books.shown(g.id);
-  return `<button type="button" class="guest-card boss${isDone ? " done" : ""}${fresh ? " fresh" : ""}" data-guest="${g.id}">
+  return `<button type="button" class="guest-card has-peek boss${isDone ? " done" : ""}${fresh ? " fresh" : ""}" data-guest="${g.id}">
     ${coverWrap(`<img class="cover" src="${coverUrl(g)}" alt="" width="44" height="56" loading="lazy">`, m)}
     <span class="boss-tag">보스</span>
-    <span class="txt"><span class="nm">${esc(g.concept)}${m.stars ? ` <span class="stars" aria-label="숙달 ${m.stars}">${starsTxt(m.stars)}</span>` : ""}</span><span class="sub">${gotDots(g.id)}${isDone ? "책이 됨 · 회상" : "합쳐진 책 · 보스"}</span></span>
+    <span class="txt"><span class="nm">${esc(g.concept)}${m.stars ? ` <span class="stars" aria-label="숙달 ${m.stars}">${starsTxt(m.stars)}</span>` : ""}</span><span class="sub">${gotDots(g.id).replace(/ · $/, "")}<span class="peek">${isDone ? "책이 됨 · 회상" : "합쳐진 책 · 보스"}</span></span></span>
     ${b ? `<span class="books num">${b}<small>권</small></span>` : ""}</button>`;
 }
 
@@ -41,10 +41,10 @@ export function renderFloors(root, nav) {
     <header class="lobby-head"><h1>개념의 서고</h1></header>
     ${ready ? "" : `<p class="notice">책장이 ${D.DECK_MIN}장 이상 있어야 접대할 수 있어</p>`}
     <div class="floor-row">${D.FLOORS.map(f => { const gs = guestsOf(f.id), n = gs.filter(done).length, st = D.floorStage(f.id);
-      return `<button type="button" class="floor-card" data-floor="${f.id}" style="--fa:${st.accent}">
-        <span class="mood">${D.FLOOR_KIND_NAME[st.kind] || ""}</span>
-        <span class="nm">${esc(f.name)}</span><span class="sub">${esc(f.subject)}</span>
-        <span class="motto">${esc(f.motto || "")}</span>
+      return `<button type="button" class="floor-card has-peek" data-floor="${f.id}" style="--fa:${st.accent}">
+        <span class="mood peek">${D.FLOOR_KIND_NAME[st.kind] || ""}</span>
+        <span class="nm">${esc(f.name)}</span><span class="sub peek">${esc(f.subject)}</span>
+        <span class="motto peek">${esc(f.motto || "")}</span>
         <span class="prog num">${n}/${gs.length}<small> 책</small></span></button>`; }).join("")}</div>`;
   root.querySelector(".floor-row").addEventListener("click", e => { const c = e.target.closest(".floor-card"); if (c) nav.floor(c.dataset.floor); });
   root.querySelector(".floor-row").addEventListener("pointerover", e => { const c = e.target.closest(".floor-card"); if (c && nav.preview) nav.preview(c.dataset.floor); });
@@ -80,10 +80,10 @@ export function renderGuests(root, floorId, nav, openId, stage) {
   }
   function guestCard(g, ready) {
     const b = G().books.shown(g.id), isDone = done(g);
-    return `<button type="button" class="guest-card${isDone ? " done" : ""}${g._m.stars ? " starred" : ""}" data-guest="${g.id}">
+    return `<button type="button" class="guest-card has-peek${isDone ? " done" : ""}${g._m.stars ? " starred" : ""}" data-guest="${g.id}">
       ${coverWrap(`<img class="cover" src="${coverUrl(g)}" alt="" width="44" height="56" loading="lazy">`, g._m)}
       ${g._m.dueNow ? `<span class="revisit">다시 찾아옴</span>` : ""}
-      <span class="txt"><span class="nm">${esc(g.concept)}${g._m.stars ? ` <span class="stars" aria-label="숙달 ${g._m.stars}">${starsTxt(g._m.stars)}</span>` : ""}</span><span class="sub">${gotDots(g.id)}${isDone ? "책이 됨 · 회상" : "새 손님"}</span></span>
+      <span class="txt"><span class="nm">${esc(g.concept)}${g._m.stars ? ` <span class="stars" aria-label="숙달 ${g._m.stars}">${starsTxt(g._m.stars)}</span>` : ""}</span><span class="sub">${gotDots(g.id).replace(/ · $/, "")}<span class="peek">${isDone ? "책이 됨 · 회상" : "새 손님"}</span></span></span>
       ${b ? `<span class="books num">${b}<small>권</small></span>` : ""}</button>`;
   }
   /* 정보 탭 */

@@ -175,14 +175,14 @@ function paneDeck(pane, ctx) {
 function paneLibs(pane, ctx) {
   const D = G().data, L = G().libs, s = G().save, list = L.list(), cur = ctx.libId(), key = L.keyOf(cur);
   /* 장서복 능력치(2026-12-09): 체력·흐트러짐·속도·속도 주사위 — 숫자만 */
-  const keyStatLine = id => { const K = L.keyStats && L.keyStats(id); return K ? `<i class="kstat num">체력 ${K.hp} · 흐트러짐 ${K.st} · 속도 ${K.speed[0]}~${K.speed[1]}${K.dice !== 2 ? ` ×${K.dice}` : ""}</i>` : ""; };
+  const keyStatLine = id => { const K = L.keyStats && L.keyStats(id); return K ? `<i class="kstat num peek">체력 ${K.hp} · 흐트러짐 ${K.st} · 속도 ${K.speed[0]}~${K.speed[1]}${K.dice !== 2 ? ` ×${K.dice}` : ""}</i>` : ""; };
   const next = L.nextAt(), have = (s.unlockedKeyIds || []).length, party = s.party || [];
   pane.innerHTML = `<div class="libs-wrap">
     <div class="lib-row">${list.map(l => `<button type="button" class="lib-card${l.id === cur ? " sel" : ""}" data-lib="${l.id}"><b>${esc(l.name)}</b><span>${party.includes(l.id) ? "접대 명단" : "쉬는 중"}</span></button>`).join("")}
       ${next != null ? `<div class="lib-card locked"><b>다음 사서</b><span class="num">장서복 ${have}/${next}</span></div>` : ""}</div>
     <div class="lib-actions"><label class="lib-name"><span>이름</span><input id="lib-name" type="text" maxlength="12" enterkeyhint="done" autocomplete="off" value="${esc((list.find(l => l.id === cur) || {}).name || "")}"></label><button type="button" id="btn-party" aria-pressed="${party.includes(cur)}">${party.includes(cur) ? "접대 명단에서 빼기" : "접대에 데려가기"}</button><span class="note" id="party-note"></span></div>
     <div class="key-list" data-scroll="keys">${D.KEY_PAGES.map(k => { const own = (s.unlockedKeyIds || []).includes(k.id), on = key && key.id === k.id;
-      return `<button type="button" class="key-card r-${k.rarity || "N"}${on ? " on" : ""}${own ? "" : " locked"}" data-key="${k.id}"${own ? "" : " disabled"}>${on ? `<em class="badge">착용</em>` : ""}<b>${esc(own ? k.name : "???")}</b><span>${esc(own ? k.text : "미획득")}</span>${own ? keyStatLine(k.id) : ""}</button>`; }).join("")}</div></div>`;
+      return `<button type="button" class="key-card has-peek r-${k.rarity || "N"}${on ? " on" : ""}${own ? "" : " locked"}" data-key="${k.id}"${own ? "" : " disabled"}>${on ? `<em class="badge">착용</em>` : ""}<b>${esc(own ? k.name : "???")}</b><span>${esc(own ? k.text : "미획득")}</span>${own ? keyStatLine(k.id) : ""}</button>`; }).join("")}</div></div>`;
   const redraw = () => keepScroll(pane, () => paneLibs(pane, ctx));
   pane.querySelector(".lib-row").addEventListener("click", e => { const c = e.target.closest(".lib-card[data-lib]"); if (!c) return; if (L.pick(c.dataset.lib)) { sfx.tap(); if (ctx.stage.showLibrarian) ctx.stage.showLibrarian(c.dataset.lib).catch(() => {}); } redraw(); });
   const nameIn = pane.querySelector("#lib-name");   /* 이름은 그 자리에서 바로 바꿈(엔터·다른 곳 누르면 저장, 팝업 없음) */
@@ -207,7 +207,7 @@ function paneGifts(pane, ctx) {
       return `<div class="slot${g ? " on" : ""}" data-slot="${sl}"><span class="sl">${sl}</span><b>${g ? esc(g.name) : "비어 있음"}</b></div>`; }).join("")}</div>
       <p class="total">${esc(G().libs.bonusLabel(G().libs.giftTotals(id)))}</p>${sets ? `<ul class="sets">${sets}</ul>` : ""}</div>
     <div class="gift-list" data-scroll="gifts">${owned.length ? owned.map(gid => { const g = byId[gid]; if (!g) return ""; const on = eq[g.slot] === g.id;
-      return `<button type="button" class="gift-card${on ? " on" : ""}" data-gift="${g.id}">${on ? `<em class="badge">착용</em>` : ""}<span class="sl">${g.slot}</span><b>${esc(g.name)}</b><span class="perk">${esc(perkText(g))}</span><span class="tx">${esc(g.text || "")}</span></button>`; }).join("")
+      return `<button type="button" class="gift-card has-peek${on ? " on" : ""}" data-gift="${g.id}">${on ? `<em class="badge">착용</em>` : ""}<span class="sl">${g.slot}</span><b>${esc(g.name)}</b><span class="perk">${esc(perkText(g))}</span><span class="tx peek">${esc(g.text || "")}</span></button>`; }).join("")
       : `<p class="empty">아직 기프트가 없어. 접대에서 이기면 가끔 떨어져.</p>`}</div></div>`;
   pane.querySelector(".gift-list").addEventListener("click", e => { const c = e.target.closest(".gift-card"); if (!c) return;
     const r = G().libs.equipGift(c.dataset.gift); if (r.ok) { sfx.tap(); if (ctx.stage.cheer) ctx.stage.cheer(); } keepScroll(pane, () => paneGifts(pane, ctx)); });
