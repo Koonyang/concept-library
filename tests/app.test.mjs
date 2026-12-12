@@ -174,8 +174,8 @@ ok(errs.length===0,"오류 없음",errs);
   /* 터치로 마지막 문단을 넘긴 손가락이 그 자리에 뜬 문제 보기를 누르면 안 됨(2026-12-12 큐 양: 읽다가 넘겼더니 답이 골라짐) */
   { const tc=await b.newContext({viewport:{width:844,height:390},hasTouch:true}), tp=await tc.newPage();
     const go=async q=>{ await tp.goto(BASE+q); await tp.waitForFunction(()=>window.__app,null,{timeout:30000}); await tp.evaluate(()=>{ Game.save.loreSeen={}; Game.persist(); window.__app.nav.battle("beccaria"); }); };
-    await go("?lore=0"); await tp.waitForSelector("#question.on .q-opt",{timeout:30000});   /* 같은 화면에서 첫 보기 자리를 먼저 잰다 */
-    const optPt=await tp.evaluate(()=>{ const r=document.querySelector("#question .q-opt").getBoundingClientRect(); return {x:r.left+r.width/2,y:r.top+r.height/2}; });
+    await go("?lore=0"); await tp.waitForSelector("#question.on",{timeout:30000});   /* 같은 화면에서 첫 보기(단답이면 [확인]) 자리를 먼저 잰다 */
+    const optPt=await tp.evaluate(()=>{ const r=document.querySelector("#question .q-opt, #q-submit").getBoundingClientRect(); return {x:r.left+r.width/2,y:r.top+r.height/2}; });
     await go("?lore=1");
     await tp.waitForSelector("#lore .lore-text",{timeout:30000});
     for(let k=0;k<30&&!(await tp.$("#question.on"));k++){ await tp.touchscreen.tap(optPt.x,optPt.y); await tp.waitForTimeout(450); }
