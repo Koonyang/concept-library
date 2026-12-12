@@ -132,7 +132,7 @@ export function makeKit(T, accent, o = {}) {
       for (let z = -R0; z <= R0 + 0.01; z += step) { const L = 2 * Math.sqrt(Math.max(0, R0 * R0 - z * z)) * 0.97; if (L > 0.4) P.box(color, 0, 0.003, z, L, 0.006, 0.04); }
     },
     /* 동심원 고리 줄(원판 단) */
-    rings(color, radii, w = 0.05) { for (const r of radii) { const g = new THREE.TorusGeometry(r, w, 2, 48); P.add(g, color, [0, 0.0, 0], [Math.PI / 2, 0, 0], [1, 1, 0.12]); g.dispose(); } },
+    rings(color, radii, w = 0.05) { for (const r of radii) { const g = new THREE.TorusGeometry(r, w, 2, 48); P.add(g, color, [0, 0.008, 0], [Math.PI / 2, 0, 0], [1, 1, 0.12]); g.dispose(); } },
     /* 기둥(받침+8각 몸통+머리) */
     column(x, z, h = 4.6, r = 0.3, color, mk = "S") {
       const c = color != null ? color : T.column || T.shelf, P = K[mk];

@@ -23,17 +23,26 @@ export function playLore(root, paras, { eyebrow = "", cover = "" } = {}) {
       <div class="lore-dots" aria-hidden="true">${paras.map(() => "<i></i>").join("")}</div></div>`;
     root.appendChild(box);
     const text = box.querySelector(".lore-text"), dots = [...box.querySelectorAll(".lore-dots i")];
-    let i = -1, shownAt = 0, holdT = 0, done = false;
-    const finish = () => { if (done) return; done = true; clearTimeout(holdT); removeEventListener("keydown", onKey); box.remove(); resolve(); };
+    let i = -1, shownAt = 0, holdT = 0, done = false, down = false;
+    /* 끝나도 판은 바로 떼지 않는다: 손가락을 뗄 때까지(+ 그 탭의 click) 투명한 판이 터치를 받아 아래 문제 보기가 눌리지 않게(2026-12-12) */
+    const drop = () => setTimeout(() => box.remove(), 120);
+    /* 화면이 판째 다시 그려져도(결과 화면) 그 손가락의 pointerup·click 은 삼킨다 */
+    const swallow = () => {
+      const eat = e => { e.stopPropagation(); e.preventDefault(); if (e.type === "click") off(); else if (e.type === "pointerup" || e.type === "pointercancel") setTimeout(off, 350); };
+      const off = () => { ["pointerup", "pointercancel", "click"].forEach(t => removeEventListener(t, eat, true)); down = false; box.remove(); };
+      ["pointerup", "pointercancel", "click"].forEach(t => addEventListener(t, eat, true)); setTimeout(off, 5000);
+    };
+    const finish = () => { if (done) return; done = true; clearTimeout(holdT); removeEventListener("keydown", onKey); box.classList.add("out"); if (down) swallow(); else drop(); resolve(); };
     const show = k => {
       i = k; if (i >= paras.length) return finish();
       text.textContent = paras[i]; text.classList.remove("in"); void text.offsetWidth; text.classList.add("in");
       dots.forEach((d, n) => d.classList.toggle("on", n <= i)); shownAt = performance.now();
     };
     const next = () => { if (text.classList.contains("in") && performance.now() - shownAt < 380) { text.classList.remove("in"); text.classList.add("full"); shownAt = 0; return; } text.classList.remove("full"); show(i + 1); };
-    box.addEventListener("pointerdown", e => { e.preventDefault(); clearTimeout(holdT); holdT = setTimeout(() => { holdT = 0; finish(); }, HOLD_MS); });
-    box.addEventListener("pointerup", () => { if (holdT) { clearTimeout(holdT); holdT = 0; next(); } });
-    box.addEventListener("pointercancel", () => { clearTimeout(holdT); holdT = 0; });
+    box.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); });
+    box.addEventListener("pointerdown", e => { e.preventDefault(); down = true; if (done) return; clearTimeout(holdT); holdT = setTimeout(() => { holdT = 0; finish(); }, HOLD_MS); });
+    box.addEventListener("pointerup", () => { down = false; if (done) return drop(); if (holdT) { clearTimeout(holdT); holdT = 0; next(); } });
+    box.addEventListener("pointercancel", () => { down = false; if (done) return drop(); clearTimeout(holdT); holdT = 0; });
     box.addEventListener("contextmenu", e => e.preventDefault());
     const onKey = e => { if (e.key === "Escape") finish(); else if (e.key === " " || e.key === "Enter") { e.preventDefault(); next(); } };
     addEventListener("keydown", onKey);

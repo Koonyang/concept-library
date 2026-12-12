@@ -165,10 +165,22 @@ ok(errs.length===0,"오류 없음",errs);
   await p.waitForSelector("#lore .lore-text",{timeout:30000}); await p.waitForTimeout(500);
   const t0=await p.textContent("#lore .lore-text"); const box=await (await p.$("#lore")).boundingBox();
   await p.mouse.click(box.x+box.width/2,box.y+box.height/2); await p.waitForTimeout(150); const t1=await p.textContent("#lore .lore-text");
-  await p.mouse.move(box.x+box.width/2,box.y+box.height/2); await p.mouse.down(); await p.waitForTimeout(650); await p.mouse.up();
-  await p.waitForSelector("#question.on",{timeout:30000}); const after=await p.evaluate(()=>({lore:!!document.getElementById("lore"),seen:(Game.save.loreSeen||{}).beccaria|0,help:/탭|누르/.test(document.body.textContent)}));
+  /* 길게 누르기는 문제 보기가 뜰 아래쪽에서: 뗄 때 그 보기가 눌리면 안 됨(2026-12-12) */
+  await p.mouse.move(box.x+box.width/2,box.y+box.height-40); await p.mouse.down(); await p.waitForSelector("#question.on",{timeout:30000}); await p.waitForTimeout(300); await p.mouse.up(); await p.waitForTimeout(400);
+  const after=await p.evaluate(()=>({lore:!!document.getElementById("lore"),seen:(Game.save.loreSeen||{}).beccaria|0,help:/탭|누르/.test(document.body.textContent),answered:Game.battle.state.question.answered}));
+  ok(after.answered===false,"이야기를 건너뛴 손가락을 떼도 문제 보기가 안 눌림",after);
   ok(t0&&t1&&t0!==t1,"탭하면 다음 문단",[t0.slice(0,20),t1.slice(0,20)]);
   ok(!after.lore&&after.seen===1,"길게 누르면 건너뛰고 전투(1차 발현을 본 것으로 기록)",after);
+  /* 터치로 마지막 문단을 넘긴 손가락이 그 자리에 뜬 문제 보기를 누르면 안 됨(2026-12-12 큐 양: 읽다가 넘겼더니 답이 골라짐) */
+  { const tc=await b.newContext({viewport:{width:844,height:390},hasTouch:true}), tp=await tc.newPage();
+    const go=async q=>{ await tp.goto(BASE+q); await tp.waitForFunction(()=>window.__app,null,{timeout:30000}); await tp.evaluate(()=>{ Game.save.loreSeen={}; Game.persist(); window.__app.nav.battle("beccaria"); }); };
+    await go("?lore=0"); await tp.waitForSelector("#question.on .q-opt",{timeout:30000});   /* 같은 화면에서 첫 보기 자리를 먼저 잰다 */
+    const optPt=await tp.evaluate(()=>{ const r=document.querySelector("#question .q-opt").getBoundingClientRect(); return {x:r.left+r.width/2,y:r.top+r.height/2}; });
+    await go("?lore=1");
+    await tp.waitForSelector("#lore .lore-text",{timeout:30000});
+    for(let k=0;k<30&&!(await tp.$("#question.on"));k++){ await tp.touchscreen.tap(optPt.x,optPt.y); await tp.waitForTimeout(450); }
+    await tp.waitForTimeout(400); const r=await tp.evaluate(()=>({q:!!document.querySelector("#question.on"),answered:Game.battle.state.question.answered,lore:!!document.getElementById("lore"),dots:document.querySelectorAll("#lore .lore-dots i.on").length}));
+    ok(r.q&&r.answered===false&&!r.lore,"터치로 이야기를 끝까지 넘겨도 그 자리 문제 보기가 안 눌림",{...r,optPt}); await tc.close(); }
   await p.evaluate(()=>{ window.__app.nav.floors(); }); await p.waitForTimeout(200);
   const d=await p.evaluate(async()=>{ const s=Game.save, now=Date.now(); s.conqueredIds=[...new Set([...s.conqueredIds,"beccaria","bentham"])];
     s.mastery={...s.mastery,beccaria:{stars:3,at:now,due:now+864e5*30},bentham:{stars:1,at:0,due:now-1000}}; s.loreSeen={beccaria:3}; Game.persist();
