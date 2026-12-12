@@ -233,6 +233,7 @@ window.__studyGame={
     begin(guestId,o){ const r=beginBattle(guestId,o); return r.ok?mb.battle:null; },
     create(guestId,o){ mb=mbCreate(guestId,o); reception={guestId,multi:true,isRecall:mb.isRecall,librarianIds:mb.battle.units.filter(u=>u.side==="ally").map(u=>u.libId),sessionCorrect:0,sessionTotal:0,droppedGift:null,phase:"multi",log:mb.log,bookGain:0,levelUpMessage:""}; mbStartScene(); return mb.battle; },
     answer(correct){ return mbAnswer(correct); },
+    giftFire(uid,on,foeId){ const u=mbUnit(uid); return mb?mbGiftFire(u,on,foeId?mbUnit(foeId):null,mb.giftPings):false; },
     assign(unitId,dieIdx,cardId,target){ return mbAssign(unitId,dieIdx,cardId,target); },
     unassign(unitId,dieIdx){ return mbUnassign(unitId,dieIdx); },
     target(unitId,dieIdx,target){ return mbTarget(unitId,dieIdx,target); },   /* 책장은 두고 대상만 정함/지움(null) */

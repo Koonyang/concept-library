@@ -126,6 +126,24 @@ function mbEnemyCtx(guest,nParty,ordered){ return {nParty:nParty||1}; }
 /* 장서복 능력치 (2026-12-09): KEY_PAGES[].stats 를 KEY_BASE 위에 덮는다 */
 function keyStats(kp){ const b=MB.KEY_BASE, k=(kp&&kp.stats)||{}; return {hp:k.hp||b.hp, st:k.st||b.st, speed:(k.speed||b.speed).slice(), dice:k.dice||b.dice}; }
 function libKeyStats(libId){ return keyStats(libId?libsKeyOf(save,libId):null); }
+/* 기프트 조건부 효과(2026-12-12): 막마다 한 번, 글자·숫자 없이. 발동한 사서 id 는 pings 에 (무대가 은은하게 반짝임) */
+function mbGiftFire(u,on,foe,pings){
+  if(!u||u.side!=="ally") return false; const X=mb.x[u.id]; if(!X||!X.gifts||X.cu.hp<=0) return false; let fired=false;
+  for(const g of X.gifts){
+    if(g.on!==on||X.giftUsed.has(g.id)) continue;
+    if(on==="combo"&&(mb.combo||0)<g.n) continue;
+    const cu=X.cu, k=g.k;
+    if(g.do==="heal") cu.hp=Math.min(cu.hpMax,cu.hp+k);
+    else if(g.do==="calm"){ if(cu.stag===0) cu.st=Math.min(cu.stMax,cu.st+k); }
+    else if(g.do==="light") X.pendingLight+=k;
+    else if(g.do==="draw") X.pendingDraw+=k;
+    else if(g.do==="emo") mbCoin(u,k,true);
+    else { const who=g.to==="foe"?foe:u; if(!who||(mb.x[who.id]&&mb.x[who.id].cu.hp<=0)) continue; mbGive(who,g.do,k); }
+    X.giftUsed.add(g.id); fired=true;
+  }
+  if(fired){ mbSync(u); if(pings&&!pings.includes(u.id)) pings.push(u.id); }
+  return fired;
+}
 function libPassive(libId){ const k=libId&&libsKeyOf(save,libId); return (k&&k.passive)||null; }
 /* 사서 체력·흐트러짐: 장서복 능력치 + 효과(mods.hp). 손님·사서 수와 무관 (guest·nParty 는 옛 호출 모양 때문에 받기만 함) */
 function mbAllyStats(mods,guest,nParty,libId){
@@ -214,7 +232,7 @@ function mbCreate(guestId,o){
     units.push({id,side:"ally",slot:i,libId,name:L.name,hp:hpMax,maxHp:hpMax,stagger:stMax,maxStagger:stMax,staggered:false,
       light:sl,maxLight:Math.min(COMBAT.maxLightCap,Math.max(sl,COMBAT.baseLight+emo)),emotion:emo,emotionCharge:0,emotionMax:COMBAT.emotionMax,chargesPerEmotion:mbEmoNeed(emo),emoPos:0,emoNeg:0,status:[],dice:[],expr:"idle"});
     x[id]={cu:mkUnit(hpMax,stMax,FLAT_RESIST),mods:t,charge:0,deckIds:shuffle(libDeckIds(libId)),handIds:[],discardIds:[],
-      seq:[],pendingDraw:0,pendingLight:0,breathe:0,nDice:KS.dice,speed:KS.speed,passive:libPassive(libId),log:null};
+      seq:[],pendingDraw:0,pendingLight:0,breathe:0,nDice:KS.dice,speed:KS.speed,passive:libPassive(libId),log:null,gifts:giftEffects(save,libId,nowMs()),giftUsed:new Set()};
   });
   const all=(guest.enemies&&guest.enemies.length?guest.enemies:[{key:guest.id,name:guest.concept,topic:guest.concept,leader:true,q:(guest.questions||[]).map(q=>q.id)}]);
   const cap=mbEnemyCap(guest), lead=all.filter(e=>e.leader).slice(0,cap), keep=[...lead,...all.filter(e=>!e.leader).slice(0,Math.max(0,cap-lead.length))];
@@ -252,7 +270,7 @@ function mbPaceDrain(){
 function mbPaceHold(u){ if(!MB.PACE.hold||!u||u.side!=="enemy"||!u.leader) return; const X=mb.x[u.id];
   if(X.cu.hp<=0&&mb.battle.scene<mb.pace.minScene){ X.cu.hp=1; mb.pace.held++; mb.log.push(`${u.name}이(가) 아직 버틴다.`); } }
 function mbStartScene(){
-  const B=mb.battle; B.scene++; mb.events=[];
+  const B=mb.battle; B.scene++; mb.events=[]; mb.giftPings=[];
   { const g=mb.guest&&mb.guest.gimmick&&mb.guest.gimmick.night; B.night=!!g&&B.scene%(g.every||2)===0; }
 
   for(const u of B.units) u.expr="idle";
@@ -263,6 +281,7 @@ function mbStartScene(){
     mbStatusStart(u);
     if(u.side==="ally"&&X.passive&&X.passive.selfBleed){ mbGive(u,"bleed",X.passive.selfBleed); X.selfBled=X.passive.selfBleed; }   /* 밤과 낮의 장서복 */
     mbSync(u);
+    if(u.side==="ally"){ X.giftUsed=new Set(); if(cu.hp>0&&cu.hp<=cu.hpMax/2) mbGiftFire(u,"low",null,mb.giftPings); }
     if(u.side==="ally"){
       if(B.scene>1) u.light=Math.max(0,Math.min(u.maxLight,u.light+libLightRegen(u.libId)+X.breathe+X.pendingLight));
       X.breathe=0; X.pendingLight=0;
@@ -401,6 +420,7 @@ function mbAnswer(correct){
   mbConfuse(correct);
   if(!correct&&mbNightAdd({side:"enemy"})) mb.log.push(`${B.scene}막은 밤 — 손님 주사위가 커진다.`);
   if(!correct&&mbLive("enemy").some(u=>mbJointAdd(u))) mb.log.push(`${B.scene}막 — 같은 사서를 노린 공범들이 합동한다.`);
+  for(const u of mbLive("ally")){ mbGiftFire(u,correct?"correct":"wrong",null,mb.giftPings); if(correct&&mb.cur&&mb.cur.isKey) mbGiftFire(u,"key",null,mb.giftPings); if(correct) mbGiftFire(u,"combo",null,mb.giftPings); }
   mbEmit("onAnswer",{correct,id:B.question.id,isKey:!!(mb.cur&&mb.cur.isKey),fromUnit:B.question.fromUnit});
   persist();
   return true;
@@ -663,6 +683,14 @@ function mbResolveNext(R){
     for(const [u,die,h] of [[ally,allyDie,steps.heldP],[enemy,enemyDie,steps.heldG]]){ if(die==null) continue; const L=mb.x[u.id].heldEvade=mb.x[u.id].heldEvade||[];
       const at=L.findIndex(e=>e.die===die); if(h==null){ if(at>=0) L.splice(at,1); } else if(at<0) L.push({die,idx:h}); else L[at].idx=h; }
     mbPaceHold(enemy);
+    /* 기프트(사서 쪽만): 합 승패·적중·피격·흐트러뜨림·처치 */
+    const giftPings=[];
+    { const hpTo=t=>steps.some(st=>st.events.some(e=>e.kind==="hit"&&e.target===t&&e.hp>0)), w=steps.filter(st=>st.outcome==="P").length, l=steps.filter(st=>st.outcome==="G").length;
+      const fire=on=>mbGiftFire(ally,on,enemy,giftPings);
+      if(pDice&&gDice){ if(w>l) fire("win"); else if(steps.some(st=>st.outcome!=="tie"&&st.outcome!=="none")) fire("lose"); }
+      if(hpTo("G")) fire("hit"); if(hpTo("P")) fire("hurt");
+      if(!before[enemy.id].stag&&EX.cu.stag>0) fire("break");
+      if(before[enemy.id].alive&&EX.cu.hp<=0) fire("kill"); }
     mbSync(ally); mbSync(enemy);
     const clash=!!(pDice&&gDice);
     const res={kind:clash?"clash":"one-sided",by:{unit:a.u.id,die:a.i},speed:a.d.speed,ally:ally.id,allyDie,enemy:enemy.id,enemyDie,
@@ -671,7 +699,7 @@ function mbResolveNext(R){
       steps,snap:snap()};
     if(held) res.reused=true;   /* 남아 있던 회피가 다시 맞선 교환 (b 가 그 회피) */
     if(held&&held.counter) res.counter=true;   /* 반격 책장이 맞선 교환 */
-    res.fx=fxOut;
+    res.fx=fxOut; res.giftPings=giftPings;
     /* 카메라·연출용 a/b 모양 */
     const aAlly=a.u.side==="ally", aKey=aAlly?"pd":"gd", bKey=aAlly?"gd":"pd", sideOf=w=>w==="P"?(aAlly?"a":"b"):w==="G"?(aAlly?"b":"a"):"tie";
     const vals=k=>steps.map(s=>s[k]&&s[k].roll).filter(v=>v!=null);

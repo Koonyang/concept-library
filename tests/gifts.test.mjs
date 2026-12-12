@@ -40,5 +40,30 @@ ok(e.vOn===e.base+1&&e.vOff===e.base,"vivid: window",e);
 ok(JSON.stringify(e.full)===JSON.stringify(e.fullBase.map(k=>k+1))&&!e.totHp,"vivid: full set (+1, setBonus 없음)",e);
 ok(JSON.stringify(e.both)===JSON.stringify(e.full),"vivid: 겹쳐도 +1만",e);
 ok(e.old===0&&e.oldHp===2&&/체력 \+2/.test(e.lab),"old save: perk 기프트는 예전 그대로",e);
+
+/* 전투 발동 (Task 2) */
+const setup=`(gid)=>{ const G=__studyGame, s=G.save, D=G.data, GF=G.gifts; let a=7; const rng=()=>{a=(a*16807)%2147483647; return a/2147483647;};
+  G.libs.sync(s); G.libs.setParty(s,["kyu"]); const g=D.EGO_GIFTS.find(x=>x.id===gid), L=GF.libOf(s,"kyu"); L.gifts.owned=[gid]; L.gifts.equipped={[g.slot]:gid}; delete s.vivid;
+  const A=G.battleApi; A.create("legality",{rng}); return A; }`;
+const t2=await p.evaluate((S)=>{ const mk=eval(S), out={};
+  let A=mk("kinship-knot"); let m=A.mb, u=m.battle.units.find(x=>x.side==="ally"), X=m.x[u.id];   /* key → heal 2 */
+  X.cu.hp-=5; m.cur={...(m.cur||{}),isKey:true}; A.answer(true); out.keyHeal=X.cu.hp-(X.cu.hpMax-5); out.uHp=u.hp===X.cu.hp; out.ping=(m.giftPings||[]).slice();
+  out.again=A.giftFire(u.id,"key"); out.log=m.log.some(l=>/기프트|핵심 정답 ·/.test(l));
+  A=mk("kinship-knot"); m=A.mb; u=m.battle.units.find(x=>x.side==="ally"); X=m.x[u.id]; A.giftFire(u.id,"key"); out.cap=X.cu.hp===X.cu.hpMax;
+  A=mk("protection-gear"); m=A.mb; u=m.battle.units.find(x=>x.side==="ally"); X=m.x[u.id]; X.cu.hp=0; A.giftFire(u.id,"hurt"); out.dead=X.cu.hp;
+  A=mk("bid-fairness-scale"); m=A.mb; u=m.battle.units.find(x=>x.side==="ally"); X=m.x[u.id]; X.cu.st=X.cu.stMax-1; A.giftFire(u.id,"low"); out.calmCap=X.cu.st===X.cu.stMax;
+  A=mk("legal-scroll"); m=A.mb; u=m.battle.units.find(x=>x.side==="ally"); X=m.x[u.id]; A.giftFire(u.id,"key"); out.draw=X.pendingDraw;
+  A=mk("legal-tablet"); m=A.mb; u=m.battle.units.find(x=>x.side==="ally"); X=m.x[u.id]; A.giftFire(u.id,"hurt"); out.prot=(u.status||[]).filter(s=>s.id==="prot"&&s.pending).reduce((t,s)=>t+s.stacks,0);
+  A=mk("door-knob-charm"); m=A.mb; out.fresh=m.x[m.battle.units.find(x=>x.side==="ally").id].gifts.length;   /* hit → haste: 실제 교환에서 */
+  let hits=0, fxLeak=0, sc=0; while(!m.outcome&&sc<20){ sc++; A.answer(true); const al=m.battle.units.filter(x=>x.side==="ally"&&x.hp>0), en=m.battle.units.filter(x=>x.side==="enemy"&&x.hp>0);
+    for(const a of al){ const hand=A.hand(a.id).slice(); a.dice.forEach((d,i)=>{ const c=hand.find(cid=>{ const P=A.cardOf(cid); return P&&P.cost<=a.light; }); if(c&&en[0]){ hand.splice(hand.indexOf(c),1); A.assign(a.id,i,c,{unit:en[0].id,die:0}); } }); }
+    const ev=A.resolve()||[]; for(const r of ev){ if((r.giftPings||[]).length) hits++; for(const f of r.fx||[]) if(f.kind==="gift") fxLeak++; } if(!m.outcome) A.nextScene(); }
+  out.exHits=hits; out.fxLeak=fxLeak; return out; },setup);
+ok(t2.keyHeal===2&&t2.uHp&&t2.ping.length===1,"fire: key heal (+ ping)",t2);
+ok(t2.again===false&&!t2.log,"fire: 막당 한 번, 로그 없음",t2);
+ok(t2.cap&&t2.calmCap,"fire: cap",t2);
+ok(t2.dead===0,"fire: dead",t2);
+ok(t2.draw===1&&t2.prot===1,"fire: next scene (draw, 상태)",t2);
+ok(t2.fresh===1&&t2.exHits>0&&t2.fxLeak===0,"silent: 교환 giftPings, fx 흔적 없음",t2);
 ok(errs.length===0,"no page errors",errs);
 console.log("fails",fails); await b.close(); server.close(); process.exit(fails?1:0);
