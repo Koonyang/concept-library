@@ -76,6 +76,10 @@ const one=await p.evaluate(()=>{ const G=__studyGame, s=G.save, D=G.data, GF=G.g
   return {used,reset,frag}; });
 ok(one.used===1&&one.reset===0,"한 막에 기프트 하나만, 다음 막 다시",one);
 ok(one.frag===1,"기프트 상태는 한 막에 대상마다 겹치지 않음",one);
+const noop=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi; A.create("legality",{rng:Math.random}); const m=A.mb, u=m.battle.units.find(x=>x.side==="ally"), X=m.x[u.id];
+  X.gifts=[{id:"h",on:"correct",do:"heal",k:1,to:"self"},{id:"w",on:"win",do:"draw",k:1,to:"self"}]; X.giftUsed=new Set(); m.giftPings=[];
+  const f1=A.giftFire(u.id,"correct"), used1=X.giftUsed.size, pings=m.giftPings.length; const f2=A.giftFire(u.id,"win"); return {f1,used1,pings,f2,draw:X.pendingDraw}; });
+ok(!noop.f1&&noop.used1===0&&noop.pings===0&&noop.f2&&noop.draw===1,"아무것도 안 바뀌는 효과는 한 번을 쓰지 않고 빛도 없음",noop);
 /* 선명함 기록 (Task 4) */
 const t4=await p.evaluate(()=>{ const G=__studyGame, s=G.save, A=G.battleApi, DAY=864e5, out={};
   G.libs.sync(s); G.libs.setParty(s,["kyu"]);

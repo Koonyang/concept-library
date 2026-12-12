@@ -136,11 +136,12 @@ function mbGiftFire(u,on,foe,pings){
     if(g.on!==on||X.giftUsed.has(g.id)) continue;
     if(on==="combo"&&(mb.combo||0)<g.n) continue;
     const cu=X.cu, k=g.k;
-    if(g.do==="heal") cu.hp=Math.min(cu.hpMax,cu.hp+k);
-    else if(g.do==="calm"){ if(cu.stag===0) cu.st=Math.min(cu.stMax,cu.st+k); }
+    /* 아무것도 안 바뀌면(가득 찬 체력·흐트러짐, 흐트러진 동안, 감정 최대) 발동하지 않는다 — 그 막의 한 번을 쓰지 않고 빛도 없음 */
+    if(g.do==="heal"){ if(cu.hp>=cu.hpMax) continue; cu.hp=Math.min(cu.hpMax,cu.hp+k); }
+    else if(g.do==="calm"){ if(cu.stag!==0||cu.st>=cu.stMax) continue; cu.st=Math.min(cu.stMax,cu.st+k); }
     else if(g.do==="light") X.pendingLight+=k;
     else if(g.do==="draw") X.pendingDraw+=k;
-    else if(g.do==="emo") mbCoin(u,k,true);
+    else if(g.do==="emo"){ if((u.emotion||0)>=COMBAT.emotionMax) continue; mbCoin(u,k,true); }
     else { const who=g.to==="foe"?foe:u; if(!who||(mb.x[who.id]&&mb.x[who.id].cu.hp<=0)) continue;
       /* 기프트로 거는 상태는 한 막에 대상·상태마다 겹치지 않는다(사서 여럿·기프트 여럿이 같은 상태를 쌓지 않게): 이미 건 만큼 빼고 */
       const gs=mb.giftSt||(mb.giftSt={}), key=who.id+":"+g.do, n=k-(gs[key]||0); if(n<=0) continue; mbGive(who,g.do,n); gs[key]=k; }
@@ -286,12 +287,13 @@ function mbStartScene(){
     mbStatusStart(u);
     if(u.side==="ally"&&X.passive&&X.passive.selfBleed){ mbGive(u,"bleed",X.passive.selfBleed); X.selfBled=X.passive.selfBleed; }   /* 밤과 낮의 장서복 */
     mbSync(u);
-    if(u.side==="ally"){ X.giftUsed=new Set(); if(cu.hp>0&&cu.hp<=cu.hpMax/2) mbGiftFire(u,"low",null,mb.giftPings); }
+    if(u.side==="ally") X.giftUsed=new Set();
     if(u.side==="ally"){
       if(B.scene>1) u.light=Math.max(0,Math.min(u.maxLight,u.light+libLightRegen(u.libId)+X.breathe+X.pendingLight));
       X.breathe=0; X.pendingLight=0;
       drawPages(X,(B.scene===1?STARTING_HAND-X.handIds.length:1)+X.pendingDraw); X.pendingDraw=0;
       X.seq=[];
+      if(cu.hp>0&&cu.hp<=cu.hpMax/2) mbGiftFire(u,"low",null,mb.giftPings);   /* 빛·책장을 받은 뒤라 「다음 막」 효과가 정말 다음 막에 */
     }
     mbRollDice(u);
   }
@@ -425,7 +427,7 @@ function mbAnswer(correct){
   mbConfuse(correct);
   if(!correct&&mbNightAdd({side:"enemy"})) mb.log.push(`${B.scene}막은 밤 — 손님 주사위가 커진다.`);
   if(!correct&&mbLive("enemy").some(u=>mbJointAdd(u))) mb.log.push(`${B.scene}막 — 같은 사서를 노린 공범들이 합동한다.`);
-  for(const u of mbLive("ally")){ mbGiftFire(u,correct?"correct":"wrong",null,mb.giftPings); if(correct&&mb.cur&&mb.cur.isKey) mbGiftFire(u,"key",null,mb.giftPings); if(correct) mbGiftFire(u,"combo",null,mb.giftPings); }
+  for(const u of mbLive("ally")){ if(correct) mbGiftFire(u,"combo",null,mb.giftPings); if(correct&&mb.cur&&mb.cur.isKey) mbGiftFire(u,"key",null,mb.giftPings); mbGiftFire(u,correct?"correct":"wrong",null,mb.giftPings); }   /* 드문 것부터 */
   mbEmit("onAnswer",{correct,id:B.question.id,isKey:!!(mb.cur&&mb.cur.isKey),fromUnit:B.question.fromUnit});
   persist();
   return true;

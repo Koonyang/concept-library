@@ -167,7 +167,7 @@ for (const g of guests) {
     if (x.perk) bad(at, "eff 와 perk 를 같이 둠");
     if (!ON.includes(e.on)) bad(at, `eff.on "${e.on}"`); if (!DO.includes(e.do)) bad(at, `eff.do "${e.do}"`);
     if (!(e.k >= 1 && e.k <= 2)) bad(at, `eff.k ${e.k} (1~2)`); if (e.on === "combo" && !(e.n >= 2)) bad(at, "combo 는 n≥2");
-    if (e.to === "foe" && !["win","lose","hit","break"].includes(e.on)) bad(at, "상대에게 주는 효과는 교환 때(win·lose·hit·break)만"); });
+    if (e.to === "foe" && !["win","lose","hit","break"].includes(e.on)) bad(at, "상대에게 주는 효과는 교환 때(win·lose·hit·break)만"); if (e.to === "foe" && ["heal","calm","light","draw","emo"].includes(e.do)) bad(at, `${e.do} 는 상대에게 줄 수 없음`); });
   dup(gifts.map(x => x.slot), `${W} 기프트 부위`);
 }
 
