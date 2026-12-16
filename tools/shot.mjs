@@ -114,7 +114,7 @@ async function run(scene, w, h) {
       await p.evaluate(() => { const s = Game.save, D = Game.data, all = Object.values(D.PAGE_BY); for (const p of all) s.pageCounts[p.id] = 2;
         const d = Game.deck.active(); d.pageIds.length = 0; const two = [...all.filter(p => p.starter).slice(0, 4), ...all.filter(p => !p.starter && (p.dice || []).some(x => x.type === "참격")).slice(0, 2)];
         for (const p of two) { Game.deck.toggle(p.id); Game.deck.toggle(p.id); } for (const p of all.filter(p => !p.starter && !two.includes(p))) if (d.pageIds.length < 20) Game.deck.toggle(p.id);
-        s.pageNew = all.filter(p => !p.starter && (p.dice || []).some(x => x.type === "관통")).slice(0, 2).map(p => p.id); Game.persist(); window.__app.nav.library("deck"); });
+        all.forEach((p, i) => { s.pageGot = { ...(s.pageGot || {}), [p.id]: 1e12 + i }; }); s.pageNew = all.filter(p => !p.starter && (p.dice || []).some(x => x.type === "관통")).slice(0, 2).map(p => p.id); Game.persist(); window.__app.nav.library("deck"); });
       if (scene === "deck-drawer") { await p.click('.drawer[data-drawer="type"]'); await p.click('.chip[data-v="참격"]'); await p.click('.chip[data-v="관통"]'); }
       await p.waitForTimeout(1500);
     } else if (scene === "libs") {   /* 사서 탭: 사서 셋 열림, 이름 칸 */
