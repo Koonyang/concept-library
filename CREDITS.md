@@ -97,4 +97,4 @@ Attribution is not required by CC0, but it is gratefully given. Pretendard and S
 - BGM (assets/audio/bgm.mp3): 사용자 제공 음원, 태그 없음 (re-encoded 128kbps, loop crossfade).
 - 접대 BGM (assets/audio/bgm-reception.mp3, bgm-reception-1.mp3, bgm-reception-2.mp3, 셋 중 무작위): 큐 양 제공 음원 "turning the heavy page", "tiptoeing between the folios", "the midnight script" (끝 무음을 잘라 반복, 128kbps; 뒤 두 곡은 2026-12-16 추가).
 - 보스전 BGM (assets/audio/bgm-boss.mp3): 큐 양 제공 음원 "velvet and blade" (끝 무음을 잘라 반복, 128kbps, 2026-12-05).
-- 손님 책 표지 (assets/books/book-1.webp … book-8.webp): 큐 양 제공 (owner-provided covers).
+- 손님 책 표지 (assets/books/book-1.webp … book-35.webp): 큐 양 제공 (owner-provided covers). 9~35는 2026-12-16 큐 양이 준 책 시트 두 장에서 배경을 지우고(rembg isnet-general-use) 앞표지를 원근 보정해 잘라 냄.

@@ -27,7 +27,7 @@
 | `LIB_UNLOCK_AT` | 장서복 개수로 사서 해금 |
 | `assets/data/moon-words.js` | `window.MOON_WORDS`. 달의 계시 어휘 |
 | `assets/data/moon-words.sample.js` | 예시 폴백(`window.MOON_WORDS_SAMPLE`). 실제 파일이 없을 때만 씀 |
-| `assets/books/book-1.webp` … `book-8.webp` | 손님 책 표지 |
+| `assets/books/book-1.webp` … `book-35.webp` | 손님 책 표지 |
 
 화면 그리기 함수 이름과 파일 배치는 [docs/ui.md](ui.md)를 보세요.
 
@@ -60,7 +60,7 @@ const FLOORS = [
 | `archetype` | `GUEST_ARCHETYPES`: `knight` `scholar` `beast` `puppet` `fixer` `mage` |
 | `palette` | `GUEST_PALETTES` 키: `amber` `steel` `violet` `rust` `verdant` `bone` `crimson` `teal` |
 | `accessory` | `GUEST_ACCESSORIES`: `lantern` `chain` `hourglass` `quill` `mirror` `watch` `banner` `gear` `cage` `orb` |
-| `book` | 표지 번호 `1`–`8`. 없거나 범위 밖이면 `id` 해시로 고름 (`bookCoverIndex`) |
+| `book` | 표지 번호 `1`–`35`. 없거나 범위 밖이면 `id` 해시로 고름 (`bookCoverIndex`) |
 | `sourceNote` | 출처 한 줄(선택). 예: `"형법 · 명예에 관한 죄 (11/18)"` |
 | `explanation` | 손님 시트에 나오는 해설 |
 | `questions` | 일반 문항 배열 |
@@ -83,7 +83,7 @@ const FLOORS = [
 }
 ```
 
-책 표지(`assets/books/book-N.webp`, `BOOK_COVER_N=8`):
+책 표지(`assets/books/book-N.webp`, `BOOK_COVER_N=35`):
 
 1. 별자리·달
 2. 눈 삼각형
@@ -94,7 +94,15 @@ const FLOORS = [
 7. 불새
 8. 미로·방패
 
-9번은 워터마크를 깨끗이 지울 수 없어 빠진 상태입니다(`index.html` 주석). 새 표지를 만들지 말고 1–8 가운데 고르세요.
+9. 아케인(룬 글자) 10. 용(파랑) 11. 지도·나침반(낡은 종이) 12. 은하 코덱스(금속·청록 빛) 13. 왕국 문장(빨강)
+14. 약초·물약(초록) 15. 금지된 지식(봉랍) 16. 주문서(보라 다면체) 17. 발톱 자국(회색) 18. 주점 요리
+19. 세계 설화(노란 글줄) 20. 여정의 끝(가죽 끈) 21. 천상 문장(남색·은 장식) 22. 해적 해골 23. 고대 룬(돌·청록 빛)
+24. 주술 문양(갈색·초록) 25. 금빛 용 연대기 26. 사슬 해골(검정) 27. 그리핀(갈색) 28. 푸른 눈(금속 장식)
+29. 탐험 지도(양피지) 30. 룬의 전승(별빛 파랑) 31. 물약 조합(빨강) 32. 대장장이(강철·톱니) 33. 요정 이야기(꽃)
+34. 달·별자리(보라) 35. 광산 곡괭이(돌·철)
+
+1~8은 첫 시트(9번째는 워터마크로 뺌), 9~35는 2026-12-16 두 시트에서 원근을 펴서 앞표지만 잘라 냄(만화풍 한 권은 뺌).
+손님마다 되도록 겹치지 않게 고르세요.
 
 적 외형 `form`은 손님 필드가 아닙니다. `enemyForm(guest, e, S)`이 적 책장·주사위에서 자동으로 정합니다. 우선순위는 코드 주석과 같습니다: `e.form`이 있으면 그대로 → 우두머리이고 `weakness >= 3`이면 `"chaos"` → 책장 절반 이상에 `effect`/`text`가 있으면 `"knowledge"` → 공격 주사위 비율 ≥ 0.9이면 `"basic"`, 방어·회피 비율 ≥ 0.5이면 `"ritual"` → 그다음 `MB_ARCH_FORM`(fixer·knight·beast → `basic`, scholar·mage → `knowledge`, puppet → `ritual`). 값은 `"basic"` `"ritual"` `"knowledge"` `"chaos"`입니다.
 

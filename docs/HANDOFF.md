@@ -23,7 +23,7 @@
 - 주사위 변동: `pctEnd`, `pctRange`. 1:1 엔진: `resolveScene`. 다대다 엔진: `mbCreate`, `mbStartScene`, `mbAssign`/`mbUnassign`,
   `mbAnswer`, `mbResolve`, `mbRunResolve`, `mbQuestionCount`, `mbEnemyCap`, `mbCardInfo`. 화면: `renderMulti`.
 - 적 그림: `ENEMY_BODY`(손님 적 key → human/machine/puppet), `MB_ARCH_FORM`, `enemyBody`, `GXN_BODY`/`GXN_FORM`/`GXN_EXPR`, `mbEnemyFigure`.
-- 책 표지: `bookCoverIndex(guest)`(guest.book 1~8, 없으면 id 해시), `bookCoverSrc`, `bookArt`.
+- 책 표지: `bookCoverIndex(guest)`(guest.book 1~35, 없으면 id 해시), `bookCoverSrc`, `bookArt`.
 - 저장: `SAVE_KEY="concept-library-game-v1"`, `defaultSave`, `loadSave`, `persist`, `migrateAcq`, `migrateLibrarians`, `sanitizeLibrarians`. 지금 `saveV=2`.
 - 화면: `showScene`, `transit`, `renderTitle`, `renderLobby`, `renderBattle`, `renderShelf`, `renderDeckEditor`, `openResult`, `botNav`, `setDrawer`, `syncSettingsBookmark`.
 - 달의 계시: `const Moon=(()=>{…})()`.

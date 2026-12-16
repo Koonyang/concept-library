@@ -101,3 +101,7 @@ Attribution is not required by CC0, but it is gratefully given. Pretendard and S
 ## 큐 양 제공 음원
 - Files: `assets/audio/bgm.mp3`, `assets/audio/bgm-reception.mp3`·`bgm-reception-1.mp3`·`bgm-reception-2.mp3`(접대, 셋 중 무작위), `assets/audio/bgm-boss.mp3`(보스전, "velvet and blade")
 - 게임 주인(큐 양)이 직접 제공한 음원. 이 게임 안에서만 쓴다.
+
+## 큐 양 제공 책 표지
+- Files: `assets/books/book-1.webp` … `book-35.webp`
+- 게임 주인(큐 양)이 직접 제공한 책 그림 시트에서 잘라 냄(9~35는 2026-12-16, 배경 제거 + 앞표지 원근 보정). 이 게임 안에서만 쓴다.

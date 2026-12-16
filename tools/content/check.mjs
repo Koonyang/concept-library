@@ -61,7 +61,7 @@ for (const g of guests) {
   if (!ARCH.includes(g.archetype)) bad(W, `archetype "${g.archetype}"`);
   if (!PALETTE.includes(g.palette)) bad(W, `palette "${g.palette}"`);
   if (!ACCESSORY.includes(g.accessory)) bad(W, `accessory "${g.accessory}"`);
-  if (!(Number.isInteger(g.book) && g.book >= 1 && g.book <= 8)) warn(W, `book ${g.book} → 표지를 id 해시로 고름(1~8 권장)`);
+  if (!(Number.isInteger(g.book) && g.book >= 1 && g.book <= 35)) warn(W, `book ${g.book} → 표지를 id 해시로 고름(1~35 권장)`);
 
   /* 문제 */
   const qs = g.questions || [], ks = D.KEY_QUESTIONS[g.id] || g.keyQuestions || [];

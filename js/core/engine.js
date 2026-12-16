@@ -410,7 +410,7 @@ function keyQsOf(g){
 
 /* ---------- Web Audio ---------- */
 
-const BOOK_COVER_N=8; /* book-9 watermark could not be removed cleanly */
+const BOOK_COVER_N=35; /* 1~8 첫 시트(9번째 워터마크 뺌), 9~35 2026-12-16 두 시트(만화풍 한 권 뺌) */
 function bookCoverHash(id){
   const s=String(id||"");
   let h=2166136261;

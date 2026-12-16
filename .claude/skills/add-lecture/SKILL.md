@@ -98,7 +98,7 @@ description: 큐 양이 준 인강·강의 노트(텍스트, 사진, PDF)를 읽
   archetype:"scholar",   // knight scholar beast puppet fixer mage
   palette:"teal",        // amber steel violet rust verdant bone crimson teal (같은 층 손님과 다르게)
   accessory:"quill",     // lantern chain hourglass quill mirror watch banner gear cage orb
-  book:3,                // 표지 1별자리 2눈삼각 3생명나무 4번개 5톱니열쇠 6파도 7불새 8미로방패
+  book:3,                // 표지 1~35(목록 docs/content.md), 다른 손님과 안 겹치게
   sourceNote:"<과목> · <단원> (MM/DD)",
   explanation:"<손님 시트 해설 2–4문장>",
   questions:[

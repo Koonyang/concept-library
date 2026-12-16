@@ -113,7 +113,7 @@ const WEAK_POINTS = [
     ]
   },
   {
-    id:"pomodoro", floorId:"memory", concept:"포모도로 기법", subject:"학습법 (예시)", weakness:1, archetype:"fixer", palette:"teal", accessory:"hourglass", book:5,
+    id:"pomodoro", floorId:"memory", concept:"포모도로 기법", subject:"학습법 (예시)", weakness:1, archetype:"fixer", palette:"teal", accessory:"hourglass", book:11,
     explanation:"포모도로는 25분 집중과 5분 휴식을 한 세트로 반복하며, 집중 중에는 다른 일을 끼워 넣지 않는 기법입니다. 목적은 무작정 긴 공부가 아니라, 집중과 휴식의 리듬을 만드는 것입니다.",
     questions:[
       { id:"pomodoro-q0", type:"mc", prompt:"포모도로 기법의 기본 집중 시간으로 가장 잘 쓰이는 것은?", options:["25분","10분","60분","5분"], correctIndex:0 },
@@ -141,7 +141,7 @@ const WEAK_POINTS = [
     ]
   },
   {
-    id:"spaced-repetition", floorId:"memory", concept:"간격 반복", subject:"학습법 (예시)", weakness:2, archetype:"puppet", palette:"rust", accessory:"gear", book:3,
+    id:"spaced-repetition", floorId:"memory", concept:"간격 반복", subject:"학습법 (예시)", weakness:2, archetype:"puppet", palette:"rust", accessory:"gear", book:34,
     explanation:"간격 반복은 한 번에 몰아서 외우는 대신, 시간을 두고 다시 복습하는 방법입니다. 기억이 약간 희미해질 때 다시 꺼내 보면 학습 효과가 커집니다. 예: 1일 후, 3일 후, 1주일 후.",
     questions:[
       { id:"spaced-repetition-q0", type:"mc", prompt:"간격 반복의 핵심은?", options:["시간을 두고 다시 복습하기","하루 만에 몰아서 외우기","처음만 열심히 보고 끝내기","매일 새 내용만 공부하기"], correctIndex:0 },
@@ -155,7 +155,7 @@ const WEAK_POINTS = [
     ]
   },
   {
-    id:"metacognition", floorId:"cognition", concept:"메타인지", subject:"학습법 (예시)", weakness:3, archetype:"mage", palette:"violet", accessory:"orb", book:2,
+    id:"metacognition", floorId:"cognition", concept:"메타인지", subject:"학습법 (예시)", weakness:3, archetype:"mage", palette:"violet", accessory:"orb", book:28,
     explanation:"메타인지는 '내가 이것을 얼마나 이해하는지'를 알아차리는 능력입니다. 대충 읽었는데도 이미 안다고 느끼면 약점을 놓칩니다. 설명해 보거나 문제로 점검하고, 아직 모르는 것을 적어 두면 다음 공부를 잡기 쉬워집니다.",
     questions:[
       { id:"metacognition-q0", type:"mc", prompt:"메타인지를 가장 잘 설명한 말은?", options:["자신의 이해 상태를 알아차리는 것","암기가 빨라지는 속도","글씨를 예쁘게 쓰는 실력","수업 출석률"], correctIndex:0 },
@@ -193,7 +193,7 @@ const WEAK_POINTS = [
     ]
   },
   {
-    id:"insult", floorId:"criminal-law", concept:"모욕죄와 출판물 명예훼손", subject:"형법", weakness:2, archetype:"knight", palette:"crimson", accessory:"banner", book:4,
+    id:"insult", floorId:"criminal-law", concept:"모욕죄와 출판물 명예훼손", subject:"형법", weakness:2, archetype:"knight", palette:"crimson", accessory:"banner", book:10,
     sourceNote:"형법 · 모욕죄, 출판물 명예훼손 (11/23)",
     explanation:"모욕죄는 친고죄입니다. 무례하고 저속한 표현만으로는 성립하지 않고, 구체적 사실 없는 욕설처럼 '순화하고 순화해도 세다' 싶은 말이 모욕적 언사입니다. 집단을 모욕해도 구성원 개개인에 대한 모욕은 원칙적으로 아니지만, 개인이 특정되면 성립할 수 있고, 국가·자치단체는 대상이 아닙니다. 모욕적이면 구성요건은 성립해도 사회상규 범위 안이면 위법성이 없어 무죄입니다. 신문·잡지·라디오 같은 출판물로 명예를 훼손하면 가중처벌되지만, 비방할 목적이 있어야 하고 없으면 일반 명예훼손입니다.",
     questions:[
@@ -217,7 +217,7 @@ const WEAK_POINTS = [
     ]
   },
   {
-    id:"business-value", floorId:"criminal-law", concept:"업무방해죄와 업무의 보호가치", subject:"형법", weakness:2, archetype:"fixer", palette:"steel", accessory:"gear", book:5,
+    id:"business-value", floorId:"criminal-law", concept:"업무방해죄와 업무의 보호가치", subject:"형법", weakness:2, archetype:"fixer", palette:"steel", accessory:"gear", book:32,
     sourceNote:"형법 · 업무방해죄(업무와 공무), 업무의 보호가치 (11/30)",
     explanation:"업무방해죄의 ‘업무’는 보호가치가 있어야 합니다. 업무의 기초가 된 계약이나 행정이 적법하지 않아도 성립할 수 있지만, 형사법을 어긴 업무는 보호가치가 없어 성립하지 않습니다(성매매 알선, 자격 없는 공인중개·의료행위, 직무 집행이 정지된 자의 직무). 반면 대여 계약이 만료된 자영업, 공유수면 허가는 못 받았지만 선착장 점유가 허가된 자영업, 의료자격 없는 자에게 고용된 의료인의 의료행위는 보호받습니다. 업무방해죄는 공무방해와 다르며, 위력으로 공무를 방해해도 판례는 업무방해죄를 인정하지 않습니다.",
     questions:[
@@ -242,7 +242,7 @@ const WEAK_POINTS = [
     ]
   },
   {
-    id:"credit-bid", floorId:"criminal-law", concept:"신용훼손·장애업무방해·입찰방해", subject:"형법", weakness:2, archetype:"mage", palette:"violet", accessory:"chain", book:2,
+    id:"credit-bid", floorId:"criminal-law", concept:"신용훼손·장애업무방해·입찰방해", subject:"형법", weakness:2, archetype:"mage", palette:"violet", accessory:"chain", book:13,
     sourceNote:"형법 · 신용훼손, 컴퓨터 등 장애업무방해, 경매·입찰방해 (11/30)",
     explanation:"신용훼손죄의 ‘신용’은 지불 의사와 지불 능력에 한정되고 상품의 품질·가격과는 무관하며, 소문이 사실이라면 성립하지 않습니다. 컴퓨터 등 장애업무방해죄는 컴퓨터에 입력하는 방법으로 방해해야 하며, 컴퓨터 장애는 실제로 발생해야 하지만 그로 인한 업무방해는 위험으로 충분합니다. 경매·입찰방해죄는 입찰의 공정에 영향을 준 담합이어야 성립하고, 담합이 있어도 공정에 영향이 없으면 성립하지 않으며, 미수범은 처벌하지 않습니다.",
     questions:[
@@ -267,7 +267,7 @@ const WEAK_POINTS = [
     ]
   },
   {
-    id:"business-means", floorId:"criminal-law", concept:"업무방해죄의 위계와 위력", subject:"형법", weakness:2, archetype:"scholar", palette:"teal", accessory:"mirror", book:8,
+    id:"business-means", floorId:"criminal-law", concept:"업무방해죄의 위계와 위력", subject:"형법", weakness:2, archetype:"scholar", palette:"teal", accessory:"mirror", book:24,
     sourceNote:"형법 · 업무방해죄 요건 2(위계)·요건 3(위력) (12/01)",
     explanation:"위계는 상대를 속여 판단을 그르치게 하는 방법입니다. 우리나라 공무는 업무방해죄가 아니라 공무방해로 다루고, 외국 공무는 업무방해죄가 성립합니다. 삼성전자 톨게이트 성능평가 조작도 성립하고, 전자투표의 컴퓨터는 수단일 뿐이라 컴퓨터 등 장애업무방해죄로 바뀌지 않습니다. 대학 업무는 사립이면 업무방해, 국립이면 공무방해입니다. 그 조작이 없었더라도 자격이 충분했을 것이라는 이유로 성립이 부정되지는 않습니다. 다만 족집게 예상문제 적중처럼 속임이 아닌 경우, 자기 자신을 속이는 경우, 은행 직원이 추궁할 권한이 없는 사항을 속인 경우는 위계가 아닙니다. 위력은 상대의 자유의사를 제압할 만한 힘으로, 광고주에 대한 집단 항의나 업무가 불가능한 전화 테러는 성립하고, 해임·책임에 대한 압박이나 실질적 압박이 없는 상사의 심리적 부담은 성립하지 않으며, 압박의 강도와 피고인·피해자의 관계도 중요합니다.",
     questions:[
@@ -299,7 +299,7 @@ const WEAK_POINTS = [
     ]
   },
   {
-    id:"business-dispute", floorId:"criminal-law", concept:"업무방해죄와 쟁의행위", subject:"형법", weakness:2, archetype:"knight", palette:"rust", accessory:"banner", book:4,
+    id:"business-dispute", floorId:"criminal-law", concept:"업무방해죄와 쟁의행위", subject:"형법", weakness:2, archetype:"knight", palette:"rust", accessory:"banner", book:35,
     sourceNote:"형법 · 업무방해죄 요건 4(쟁의행위) (12/02)",
     explanation:"쟁의행위는 목적과 절차가 정당해야 합니다. 구조조정에 반대하는 목적의 쟁의, 찬반투표를 거치지 않은 쟁의, 노동쟁의 조정신청을 하지 않은 쟁의는 업무방해죄가 성립합니다. 반면 찬반투표를 위한 작업 중단은 성립하지 않고, 서면 신고 의무를 지키지 않은 쟁의도 과태료로 따로 제재할 뿐 업무방해죄는 성립하지 않습니다. 과거 판례는 쟁의행위를 위력에 해당하지만 위법성이 조각되어 무죄라고 보았고, 현재는 업무방해죄의 구성요건에 해당하지 않아 무죄로 봅니다. 쟁의에 대항하는 적법한 직장폐쇄 뒤에 퇴거 요청에 불응하면 퇴거불응죄, 침입하면 주거침입죄가 성립합니다.",
     questions:[
@@ -325,7 +325,7 @@ const WEAK_POINTS = [
     ]
   },
   {
-    id:"residence-intrusion", floorId:"criminal-law", concept:"주거침입죄와 퇴거불응죄", subject:"형법", weakness:2, archetype:"scholar", palette:"bone", accessory:"cage", book:3,
+    id:"residence-intrusion", floorId:"criminal-law", concept:"주거침입죄와 퇴거불응죄", subject:"형법", weakness:2, archetype:"scholar", palette:"bone", accessory:"cage", book:15,
     sourceNote:"형법 · 주거침입죄와 퇴거불응죄 (12/05)",
     explanation:"주거침입죄의 보호법익은 주거권이 아니라 주거의 사실상 평온이라, 집주인도 세입자의 집에 들어가면 주거침입죄가 됩니다. 정원·마당·건물 복도·엘리베이터 같은 위요지도 주거 구역입니다. 출입 목적을 속인 경우(도청장치 설치 위장 손님), 무인 편의점 절도 목적 출입, 계약이 해제된 건물에 매도인이 들어간 경우는 평온이 깨지지 않았거나 보호받을 평온이 사라져 성립하지 않습니다. 착각한 승낙은 누구에게 떨어졌는지가 갈래입니다: 남편인 줄 알고 연 화장실 문은 낯선 남자에게 한 승낙이 아니라 성립하고, 원래 드나들 수 있는 식당에 목적만 숨기고 들어간 사람은 출입을 막지 않았으니 본인에게 한 승낙이라 성립하지 않습니다. 실행의 착수는 문고리를 잡아당기거나 창문을 여는 때(몸이 들어갈 필요 없음, 초인종 확인은 아님)이고, 신체 일부만 들어가도 기수입니다. 퇴거불응죄는 적법하게 또는 과실로 들어간 사람에게만 성립해 주거침입죄와 동시에 성립할 수 없고, 모텔의 퇴거 불응은 성립하지만 일반적인 주거 점유 계약은 아닙니다. 두 죄 모두 미수범을 처벌합니다.",
     questions:[
@@ -367,7 +367,7 @@ const WEAK_POINTS = [
   /* 보스(2026-12-02 큐 양): 업무방해죄 파트 손님들의 책(책장·장서복)을 모두 모으면 책이 합쳐져 열린다. 전 범위를 변형해서 묻는다. 보스 책에서는 전설(L) 1장 + 준수한 등급 책장만(장서복 없음)
      boss.parts = 하위 손님 id. 기프트는 하위 손님 기프트가 각자 원래 확률로 나온다(api.js battleSettle). 책에서는 전설(L) 책장·장서복만 나온다 */
   {
-    id:"business-boss", floorId:"criminal-law", concept:"업무방해죄의 대서고", subject:"형법", weakness:2, archetype:"mage", palette:"amber", accessory:"orb", book:7,
+    id:"business-boss", floorId:"criminal-law", concept:"업무방해죄의 대서고", subject:"형법", weakness:2, archetype:"mage", palette:"amber", accessory:"orb", book:25,
     boss:{ parts:["business-value","business-means","business-dispute"], title:"업무방해죄" },
     sourceNote:"형법 · 업무방해죄 요건 1~4 총정리 (보스)",
     explanation:"업무는 보호가치가 있어야 하고(형사법을 어긴 업무는 보호받지 못함, 계약 만료·고용된 의료인은 보호), 위력으로 공무를 방해해도 업무방해죄는 아닙니다. 위계는 상대를 속여 판단을 그르치게 하는 것으로, 우리 공무·국립대학은 공무방해, 외국 공무·사립대학은 업무방해입니다. 위력은 압박의 강도와 관계로 판단합니다. 쟁의행위는 목적·절차를 어기면(구조조정 반대, 찬반투표·조정신청 없음) 업무방해죄가 성립하고, 찬반투표를 위한 작업 중단과 서면 신고 위반(과태료)은 성립하지 않습니다. 적법한 직장폐쇄 뒤 퇴거 불응은 퇴거불응죄, 침입은 주거침입죄입니다.",
@@ -405,7 +405,7 @@ const WEAK_POINTS = [
     ]
   },
   {
-    id:"property-theft", floorId:"criminal-law", concept:"재산죄 일반론·절도죄·친족상도례", subject:"형법", weakness:2, archetype:"fixer", palette:"crimson", accessory:"chain", book:5,
+    id:"property-theft", floorId:"criminal-law", concept:"재산죄 일반론·절도죄·친족상도례", subject:"형법", weakness:2, archetype:"fixer", palette:"crimson", accessory:"chain", book:22,
     sourceNote:"형법 · 재산죄 일반론, 절도죄, 친족상도례 (12/06)",
     explanation:"재산죄는 영득죄(절도·강도·장물: 내게 재산 이득)와 비영득죄(손괴)로 나뉘고, 객체는 재물(절도·횡령·손괴)과 재산상 이익(배임·컴퓨터등사용사기)으로 갈리며, 강도·사기·공갈은 둘 다입니다. 배임죄·컴퓨터등사용사기죄는 재산상 이익만 객체라 장물죄의 본범이 될 수 없습니다. 재산상 이익은 비트코인을 포함해 법률상 적법 여부와 관계없이 경제적 가치가 있는 것 모두입니다. 현금카드를 강취해 돈을 뽑으면 절도죄가 따로 성립하지만 갈취했다면 따로 성립하지 않습니다. 절도는 타인 소유·타인 점유의 물건을 가져가는 것이고 형법상 점유는 민법상 점유와 다릅니다: 상속을 받았어도 사실상 지배가 넘어오기 전이면 점유가 없어 절도가 아닙니다. 공동점유는 서로 타인 점유이고, 상하점유는 상위자 단독 점유가 원칙이지만 신뢰로 처분이 위임되면 하위자 단독 점유라 횡령이 됩니다(배달기사·수금 직원·화물 운전수). 영득의 불법성은 영득 행위 자체만 보아, 반환청구권이 있는 물건도 남의 점유에서 가져가면 절도입니다. 신용카드·현금카드·도장은 쓰고 제자리에 두면 사용절도라 절도가 아니지만(뽑은 현금은 절도), 예금통장은 절도입니다. 친족상도례는 근친·원친 구분 없이 친고죄이고 사실혼·강도·손괴에는 적용되지 않으며, 친족 인식은 필요 없고 행위 시를 기준으로 합니다. 사돈, 편취하려고 한 무효 혼인, 소유자·점유자 중 한쪽만 친족인 경우, 친족 통장으로 이체한 경우(피해자는 금융기관)는 적용되지 않고, 사위와 장인, 행위 뒤 인지된 혼외자(인지는 출생 시로 소급)는 적용됩니다.",
     enemyHpMul:0.85,   /* 헷갈림 쌍 기믹이 무거워 적 체력을 조금 낮춤 (2026-12-09 시뮬 70%) */
@@ -459,7 +459,7 @@ const WEAK_POINTS = [
     ]
   },
   {
-    id:"theft-intent", floorId:"criminal-law", concept:"불법영득의사·절도의 객체·착수와 기수", subject:"형법", weakness:2, archetype:"beast", palette:"steel", accessory:"hourglass", book:1,
+    id:"theft-intent", floorId:"criminal-law", concept:"불법영득의사·절도의 객체·착수와 기수", subject:"형법", weakness:2, archetype:"beast", palette:"steel", accessory:"hourglass", book:17,
     sourceNote:"형법 · 절도죄: 불법영득의사, 타인 점유·타인 소유, 명의신탁, 착수와 기수 (12/09)",
     explanation:"불법영득의사가 있어야 절도입니다. 도주용 오토바이를 쓰고 돌려주지 않거나, 휴대전화를 쓰고 알리지 않은 채 정문 화분 밑에 두고 가거나, 점유자의 뜻에 반해 리스 차량을 강제로 가져가 반환했다면(소유자 승낙이 추정돼도) 인정됩니다. 살해 증거를 없애려고, 항의 표시로 비자금 서류를, 강간 목적으로 손가방을, 부족한 총기를 채우려고 가져간 경우와 사격장에서 총기를 지닌 채 달아난 경우는 인정되지 않습니다. 점유는 대체로 원주인의 시야(인지)가 기준입니다: 당구장에 떨어진 금반지는 당구장 주인의 점유, 착용해 보겠다며 받은 금목걸이를 걸고 달아나면 사기가 아니라 절도, 묘 관리만 맡은 관리인이 석등을 가져가도 절도, 남의 땅에 허락 없이 심은 나무는 토지 소유자의 것입니다. 정보(도면 출력)와 전화의 송수신 기능은 재물이 아니고, 지하철·고속버스에 두고 내린 물건은 점유이탈물(운전자가 실제로 발견하면 절도), 피해자가 내어 준 오토바이를 타고 달아나면 절도가 아니며(횡령 별론), 어업권자가 따로 있어도 자연 번식 중인 조개는 절도의 객체가 아닙니다. 명의신탁은 대내적으로 신탁자(돈 낸 사람), 대외적으로 수탁자(이름 낸 사람)의 소유라, 명의자가 실소유자의 물건을 가져가면 절도이고, 양도담보도 이와 비슷하게 봅니다(양도담보권자가 넘긴 담보물을 제3자가 가져가면 절도 아님, 권리행사방해 별론). 절도의 착수는 들어와서 물색할 때, 기수는 물건을 들어 올릴 때입니다. 야간주거침입절도는 주거침입에 착수한 때(문고리를 돌릴 때), 야간 손괴 후 침입하는 특수절도는 손괴한 때 착수하지만, 주간에는 손괴해도 착수가 아니니 시간을 꼭 확인합니다. 자동차 문 손잡이를 당기거나 소매치기가 손을 뻗어 더듬으면 착수, 차 안을 들여다보거나 스치고 지나간 정도는 아닙니다. 입목은 캐낸 순간 기수라 그 뒤 운반만 도우면 절도 공범이 아니고(장물 운반 별론), 시동 없이 내리막길에서 핸드브레이크만 풀어 10m 굴린 차는 운전이 아니라 실질적 지배가 없어 기수가 아닙니다(착수는 인정).",
     enemyHpMul:0.72,   /* 밤 막 기믹이 무거워 적 체력을 조금 낮춤 (2026-12-09 시뮬 70%) */
@@ -513,7 +513,7 @@ const WEAK_POINTS = [
     ]
   },
   {
-    id:"aggravated-theft", floorId:"criminal-law", concept:"야간주거침입절도·특수절도·상습절도", subject:"형법", weakness:2, archetype:"fixer", palette:"violet", accessory:"lantern", book:2,
+    id:"aggravated-theft", floorId:"criminal-law", concept:"야간주거침입절도·특수절도·상습절도", subject:"형법", weakness:2, archetype:"fixer", palette:"violet", accessory:"lantern", book:21,
     sourceNote:"형법 · 야간주거침입절도죄·특수절도죄·상습절도 (12/11)",
     explanation:"야간은 일몰 후 일출 전이고, 야간주거침입절도죄는 야간에 절취의 의사로 주거에 침입해야 합니다. 주간에 침입해 훔치면 주거침입죄와 절도죄의 경합범, 주간에 손괴하고 침입해 훔치면 손괴·주거침입·절도의 경합범입니다. 주간에 침입해 야간에 훔쳐 달아난 경우와 가스 배관을 타고 올라가다 적발된 경우는 야간주거침입절도가 아니고, 알루미늄 새시로 된 담배 점포(건조물)에 침입한 경우는 해당합니다. 특수절도는 손괴 후 야간주거침입절도, 흉기 휴대 절도, 합동 절도 세 가지입니다. 공범이 가까운 곳에서 대기했다면 합동이 인정되지만, 창문과 방충망을 창틀에서 분리한 것은 손괴가 아니고, 드라이버 사용은 흉기 휴대가 아닙니다(위험한 물건과 흉기는 별개). 상습절도는 형을 1.5배까지 가중하고, 상습절도를 위한 주거침입은 상습절도죄와 실체적 경합입니다.",
     enemyHpMul:0.85,   /* 합동 기믹이 무거워 적 체력을 조금 낮춤 (2026-12-11 시뮬) */
@@ -547,7 +547,7 @@ const WEAK_POINTS = [
     ]
   },
   {
-    id:"robbery", floorId:"criminal-law", concept:"강도죄·특수강도·인질강도", subject:"형법", weakness:2, archetype:"knight", palette:"rust", accessory:"chain", book:4,
+    id:"robbery", floorId:"criminal-law", concept:"강도죄·특수강도·인질강도", subject:"형법", weakness:2, archetype:"knight", palette:"rust", accessory:"chain", book:26,
     sourceNote:"형법 · 강도죄·특수강도죄·인질강도죄 (12/11)",
     explanation:"강도죄는 폭행·협박으로 상대의 반항을 억압한 뒤 재물을 탈취해야 합니다. 폭행당한 피해자가 재물을 빼앗긴 줄 몰랐어도 성립하고, 폭행의 목적이 강간이었어도 그 뒤 탈취한 재물에는 강도죄가 성립합니다. 반면 강도의 의사 없이 폭행한 피해자의 물건을 모르는 새 우발적으로 가져가면 강도가 아닙니다(폭행 시점에 취거의 목적이 있었는지가 중요). 일반적인 날치기는 절도지만 강제력 행사가 지나치면 강도라, 저지하는 피해자를 끌고 다녔다면 강도, 저지하다 넘어진 정도면 절도입니다. 제333조의 재산상 이익은 재물 이외의 것을 뜻하고, 사법상 유효한 이득뿐 아니라 외견상 이득을 인정하는 사실관계만 있어도 됩니다. 특수강도는 야간주거침입강도, 흉기 휴대 강도, 2인 이상 합동 강도이고, 흉기·2인 이상 특수강도는 폭행 시 착수합니다. 인질강도죄에는 해방감경이 없습니다.",
     questions:[
@@ -574,7 +574,7 @@ const WEAK_POINTS = [
     ]
   },
   {
-    id:"theft-boss", floorId:"criminal-law", concept:"절도죄의 대서고", subject:"형법", weakness:2, archetype:"beast", palette:"bone", accessory:"hourglass", book:8,
+    id:"theft-boss", floorId:"criminal-law", concept:"절도죄의 대서고", subject:"형법", weakness:2, archetype:"beast", palette:"bone", accessory:"hourglass", book:30,
     boss:{ parts:["property-theft","theft-intent","aggravated-theft"], title:"절도죄" },
     sourceNote:"형법 · 절도죄 1~3 총정리 (보스)",
     explanation:"재물과 재산상 이익을 모두 객체로 하는 것은 강도·사기·공갈이고, 배임으로 얻은 이익은 장물죄의 본범이 될 수 없습니다. 강취한 현금카드로 뽑은 현금은 따로 절도입니다. 신뢰로 처분을 맡은 하위자가 빼돌리면 횡령, 예금통장은 쓰고 돌려놓아도 절도입니다. 친족상도례는 사위와 장인에게 적용되고 행위 시가 기준입니다. 불법영득의사가 있어야 절도라, 증거를 없애려고 가져간 것은 아니고 휴대전화를 쓰고 화분 밑에 둔 것은 해당합니다. 착용해 보겠다며 받은 금목걸이를 걸고 달아나면 절도, 두고 내린 물건은 점유이탈물입니다. 물색하면 착수, 들어 올리면 기수이며 야간주거침입절도는 문고리를 돌릴 때 착수합니다. 명의신탁 수탁자가 신탁자의 물건을 가져가면 절도입니다. 야간주거침입절도는 야간에 절취의 의사로 침입해야 하고, 주간에 침입해 밤에 훔치면 해당하지 않습니다. 방충망 분리는 손괴가 아니고 드라이버는 흉기가 아니며, 공범이 가까이서 대기하면 합동절도입니다. 상습절도는 1.5배까지 가중하고, 상습절도를 위한 주거침입은 따로 처벌합니다.",
@@ -612,7 +612,7 @@ const WEAK_POINTS = [
     ]
   },
   {
-    id:"quasi-robbery", floorId:"criminal-law", concept:"준강도·강도살인치사·강도강간", subject:"형법", weakness:2, archetype:"beast", palette:"crimson", accessory:"cage", book:7,
+    id:"quasi-robbery", floorId:"criminal-law", concept:"준강도·강도살인치사·강도강간", subject:"형법", weakness:2, archetype:"beast", palette:"crimson", accessory:"cage", book:23,
     sourceNote:"형법 · 강도살인·치사·강도강간·상습강도·준강도 (12/16)",
     explanation:"준강도는 절도범이 재물을 탈취한 뒤 탈환 항거·체포 면탈 등의 목적으로 폭행·협박한 경우로, 주체는 적어도 절도에 착수한 사람이어야 합니다. 기수·미수는 절도를 기준으로, 흉기 소지는 폭행 시를 기준으로 판정합니다. 붙잡혔어도 신병 확보가 불확실한 상태에서 체포자를 폭행하면 준강도이고, 술값을 면하려 도주하며 상해한 경우는 재산상 이익이라 절도가 되지 않으니 준강도도 아닙니다. 공범 중 1인이 살인하면 예견 가능성만 있으면 강도치사, 살의의 공모까지 있으면 강도살인입니다. 강간을 마친 뒤 강도하면 강도강간이 아니라 강간과 강도의 경합이고, 상습강도는 1.5배 가중이 아니라 무기 또는 10년 이상의 별도형입니다.",
     gimmick:{ flee:{ key:"quasi-robbery-cornered", at:0.5, add:1 } },   /* 체포 면탈(2026-12-16): 우두머리 체력 절반 아래면 주사위 +1, 그 막 문제를 맞히면 신병 확보로 풀림 */
