@@ -195,6 +195,12 @@ const GUEST_COMBAT={
       {name:"끌고 가는 날치기",dice:[{type:"관통",min:2,max:5},{type:"회피",min:3,max:5}],fx:[{on:"hit",give:"bleed",n:2}],text:"[적중] 출혈 2."},
       {name:"인질을 쥔 손",dice:[{type:"방어",min:3,max:6},{type:"타격",min:3,max:6}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."}],
     big:{name:"강취",dice:[{type:"타격",min:7,max:11},{type:"관통",min:3,max:6}],power:{when:"foeBleed",add:3},text:"[상대 출혈] 위력 +3."}},
+  /* 준강도·강도살인치사·강도강간(2026-12-16): 체포 면탈 — 우두머리가 체력 절반 아래면 주사위 +1(정답이면 신병 확보로 풀림), 적 책장은 마비·힘·속박 */
+  "quasi-robbery":{names:["붙잡히자 휘두르는 손","면탈을 꾀한 살의","강도의 기회"],bigName:"체포 면탈",atk:"타격",alt:"참격",
+    pages:[{name:"붙잡히자 휘두르는 손",dice:[{type:"타격",min:3,max:6}],fx:[{on:"hit",give:"para",n:1}],text:"[적중] 다음 막 마비 1."},
+      {name:"면탈을 꾀한 살의",dice:[{type:"참격",min:2,max:5},{type:"방어",min:3,max:5}],fx:[{on:"win",give:"str",n:1,to:"self"}],text:"[합 승리] 다음 막 힘 1."},
+      {name:"강도의 기회",dice:[{type:"관통",min:2,max:5},{type:"회피",min:3,max:5}],fx:[{on:"use",give:"bind",n:1}],text:"[사용 시] 다음 막 속박 1."}],
+    big:{name:"체포 면탈",dice:[{type:"타격",min:7,max:11},{type:"참격",min:3,max:6}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."}},
   "theft-boss":{names:["점유를 삼키는 폭군","모래시계를 인 사슴","밤을 나눠 든 무리"],bigName:"절도죄의 대장부",atk:"관통",alt:"참격",
     pages:[{name:"남의 지배를 쥔 이빨",dice:[{type:"관통",min:2,max:5}],fx:[{on:"hit",give:"bind",n:1}],text:"[적중] 다음 막 속박 1."},
       {name:"거꾸로 흐르는 모래",dice:[{type:"방어",min:3,max:6},{type:"관통",min:2,max:5}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."},
@@ -380,6 +386,11 @@ const KEY_QUESTIONS={
     {id:"robbery-k0",type:"mc",hard:true,prompt:"다음 중 강도죄가 성립하는 것은?",
       options:["날치기 중 저지하던 피해자가 넘어진 경우","날치기 중 저지하는 피해자를 끌고 다닌 경우","강도의 의사 없이 폭행한 뒤 피해자 모르게 우발적으로 물건을 가져간 경우","현금카드를 갈취해 현금을 인출한 경우"],correctIndex:1},
     {id:"robbery-k1",type:"short",hard:true,prompt:"강도죄는 폭행·협박으로 상대의 (    )을 억압한 뒤 재물을 탈취해야 성립한다.",answer:"반항",accept:["반항의사","반항 의사"]}
+  ],
+  "quasi-robbery":[
+    {id:"quasi-robbery-k0",type:"mc",hard:true,prompt:"준강도에서 기수·미수를 판정하는 시점과 흉기 소지를 판정하는 시점을 바르게 짝지은 것은?",
+      options:["기수 — 절도할 때 / 흉기 — 폭행할 때","기수 — 폭행할 때 / 흉기 — 절도할 때","기수 — 절도할 때 / 흉기 — 절도할 때","기수 — 폭행할 때 / 흉기 — 폭행할 때"],correctIndex:0},
+    {id:"quasi-robbery-k1",type:"short",hard:true,prompt:"준강도의 주체는 적어도 (    )의 실행에 착수한 이후여야 한다.",answer:"절도",accept:["절도죄"]}
   ],
   "theft-boss":[
     {id:"theft-boss-k0",type:"mc",hard:true,prompt:"절도죄가 성립하는 것끼리 묶은 것은? ① 당구장에 떨어진 남의 금반지를 가져감 ② 배달 기사가 배달 중인 음식을 빼돌림 ③ 남의 신용카드를 쓰고 제자리에 둠 ④ 수탁받은 화물의 포장을 풀고 일부를 빼냄",
