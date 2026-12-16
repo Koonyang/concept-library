@@ -124,11 +124,11 @@ await p.setViewportSize({width:844,height:390});
     const cls=pane.className; await new Promise(r=>setTimeout(r,450)); const pr=pill.getBoundingClientRect(), tr=on.getBoundingClientRect();
     const head=async u=>(await fetch(u,{method:"HEAD"})).ok;
     return {cls, dx:Math.abs(pr.left-tr.left), dw:Math.abs(pr.width-tr.width), drawer:await head("assets/audio/sfx/drawer.mp3"),
-      boss:__app.bgmOf("business-boss"), normal:__app.bgmOf("beccaria"), bossFile:await head(__app.bgmOf("business-boss"))}; });
+      boss:__app.bgmOf("business-boss"), normal:__app.bgmOf("beccaria"), bossFile:await head(__app.bgmOf("business-boss")), normalFiles:(await Promise.all(__app.bgmOf("beccaria").map(head))).every(Boolean)}; });
   ok(/slide-from-r/.test(s.cls)&&s.dx<2&&s.dw<2,"탭: 오른쪽 탭으로 가면 내용이 오른쪽에서 밀려 오고 알약이 그 탭 밑에",s);
   await p.click('.lib-tab[data-tab="books"]'); await p.waitForSelector('.lib-pane[data-tab="books"]');
   ok(/slide-from-l/.test(await p.$eval(".lib-pane",e=>e.className)),"탭: 왼쪽 탭으로 가면 왼쪽에서");
-  ok(s.drawer&&s.boss==="assets/audio/bgm-boss.mp3"&&s.normal==="assets/audio/bgm-reception.mp3"&&s.bossFile,"서랍 소리 파일, 보스전은 보스 음악·일반 접대는 접대 음악",s); }
+  ok(s.drawer&&s.boss==="assets/audio/bgm-boss.mp3"&&Array.isArray(s.normal)&&s.normal.length===2&&s.normalFiles&&s.bossFile,"서랍 소리 파일, 보스전은 보스 음악·일반 접대는 접대 음악",s); }
 /* @@NEXT@@ */
 ok(errs.length===0,"오류 없음",errs);
 console.log("fails",fails); await b.close(); server.close(); process.exit(fails?1:0);

@@ -16,12 +16,15 @@ const stage = await createStage(document.getElementById("stage"));
 let battle = null, floorId = null, shownFloor = null, sub = null;   /* sub: 계시처럼 타이머가 있는 화면의 {unmount} */
 
 /* ---------- 소리 ---------- */
-const BGM = { lobby: "assets/audio/bgm.mp3", battle: "assets/audio/bgm-reception.mp3", boss: "assets/audio/bgm-boss.mp3" };   /* boss: 보스전(손님 boss 칸, 2026-12-05 큐 양) */
+const BGM = { lobby: "assets/audio/bgm.mp3", battle: ["assets/audio/bgm-reception-1.mp3", "assets/audio/bgm-reception-2.mp3"], boss: "assets/audio/bgm-boss.mp3" };   /* boss: 보스전(손님 boss 칸, 2026-12-05 큐 양) */
+/* 일반 접대는 두 곡 중 하나를 접대 들어갈 때마다 무작위로(2026-12-16 큐 양) */
+let battlePick = BGM.battle[0];
+const bgmSrc = k => (Array.isArray(BGM[k]) ? battlePick : BGM[k]);
 let bgmWant = "lobby";
 const bgmOf = g => (g && g.boss ? "boss" : "battle");
 const bgmOn = () => G.save.bgmMuted === false;            /* 기본 꺼짐 */
 /* 곡을 바꿀 때 페이드 아웃 → 페이드 인(bgm.js) */
-function playBgm(kind) { bgmWant = kind || bgmWant; if (!bgmOn()) { bgm.stop(); return; } bgm.play(BGM[bgmWant]); }
+function playBgm(kind) { bgmWant = kind || bgmWant; if (!bgmOn()) { bgm.stop(); return; } bgm.play(bgmSrc(bgmWant)); }
 sfx.setMuted(!!G.save.sfxMuted);
 
 /* ---------- 가로 고정 (큐 양 결정: 기본 켜짐) ----------
@@ -134,7 +137,7 @@ const nav = {
   moon() { leaveBattle(); sfx.tap(); stage.setUnits([], null); shownFloor = null; stage.setFloor({ kind: "observatory", accent: "#a99be0", props: ["orb", "bookpile"] });
     sub = renderMoon(root, stage, nav, { chrome: on => { const n = root.querySelector("#nav"); if (on && !n) chrome("moon"); if (!on) { n && n.remove(); setBtn.remove(); } } }); playBgm("lobby"); },
   async battle(gid) {
-    leaveBattle(); sfx.tap(); const g = G.data.GUEST_BY[gid]; floorId = g.floorId; showFloor(floorId); playBgm(bgmOf(g));
+    leaveBattle(); sfx.tap(); const g = G.data.GUEST_BY[gid]; floorId = g.floorId; showFloor(floorId); battlePick = BGM.battle[Math.floor(Math.random() * BGM.battle.length)]; playBgm(bgmOf(g));
     root.innerHTML = ""; battleGid = gid; armBack();
     battle = await mountBattle(root, stage, gid, { onEnd: r => { closePause(); battleGid = null; battle && battle.unmount(); battle = null; renderResult(root, r, nav); playBgm("lobby"); } });
   },
