@@ -200,7 +200,7 @@ const GUEST_COMBAT={
     pages:[{name:"붙잡히자 휘두르는 손",dice:[{type:"타격",min:3,max:6}],fx:[{on:"hit",give:"para",n:1}],text:"[적중] 다음 막 마비 1."},
       {name:"면탈을 꾀한 살의",dice:[{type:"참격",min:2,max:5},{type:"방어",min:3,max:5}],fx:[{on:"win",give:"str",n:1,to:"self"}],text:"[합 승리] 다음 막 힘 1."},
       {name:"강도의 기회",dice:[{type:"관통",min:2,max:5},{type:"회피",min:3,max:5}],fx:[{on:"use",give:"bind",n:1}],text:"[사용 시] 다음 막 속박 1."}],
-    big:{name:"체포 면탈",dice:[{type:"타격",min:7,max:11},{type:"참격",min:3,max:6}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."}},
+    big:{name:"체포 면탈",dice:[{type:"타격",min:7,max:11},{type:"참격",min:3,max:6}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."}},
   "theft-boss":{names:["점유를 삼키는 폭군","모래시계를 인 사슴","밤을 나눠 든 무리"],bigName:"절도죄의 대장부",atk:"관통",alt:"참격",
     pages:[{name:"남의 지배를 쥔 이빨",dice:[{type:"관통",min:2,max:5}],fx:[{on:"hit",give:"bind",n:1}],text:"[적중] 다음 막 속박 1."},
       {name:"거꾸로 흐르는 모래",dice:[{type:"방어",min:3,max:6},{type:"관통",min:2,max:5}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."},

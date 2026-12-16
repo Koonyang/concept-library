@@ -22,7 +22,7 @@ const d=await p.evaluate((SG)=>{ const D=__studyGame.data, GF=__studyGame.gifts;
   const texts=eff.map(g=>GF.giftEffText(g,false)), vtexts=eff.map(g=>GF.giftEffText(g,true));
   return {nEff:eff.length,nStat:stat.length,statOk:stat.every(g=>SG.includes(g.guestId)&&g.perk),effGuests:eff.every(g=>!SG.includes(g.guestId)),bad,big:eff.filter(g=>g.eff.k===2).length,
     textOk:texts.every(t=>t&&!/(해|하세요|요)$/.test(t)),vdiff:eff.every((g,i)=>g.eff.to==="foe"?texts[i]===vtexts[i]:texts[i]!==vtexts[i]),sample:[texts[0],vtexts[0]]}; },STAT_GUESTS);
-ok(d.nEff===45&&d.nStat===18&&d.statOk&&d.effGuests,"data: 45 eff / 18 perk",d);
+ok(d.nEff===48&&d.nStat===18&&d.statOk&&d.effGuests,"data: 48 eff / 18 perk",d);
 ok(d.bad.length===0&&d.big<=5,"data: eff 형식·크기",{bad:d.bad,big:d.big});
 ok(d.textOk&&d.vdiff,"text: 효과 한 줄, 선명하면 자기 쪽 숫자만 다름",d.sample);
 const e=await p.evaluate(()=>{ const s=__studyGame.save, GF=__studyGame.gifts, D=__studyGame.data, now=Date.now();
