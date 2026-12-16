@@ -147,7 +147,7 @@ function paneDeck(pane, ctx) {
   const jumpTo = id => { let c = pane.querySelector(`#deck-pool .pool-card[data-page="${id}"]`);
     if (!c) { for (const k in filt) filt[k].clear(); openDrawer = null; redraw(); c = pane.querySelector(`#deck-pool .pool-card[data-page="${id}"]`); }
     if (!c) return; const pool = pane.querySelector("#deck-pool");
-    pool.scrollTo({ top: c.offsetTop - pool.offsetTop - 8, behavior: "smooth" });
+    pool.scrollTo({ top: pool.scrollTop + c.getBoundingClientRect().top - pool.getBoundingClientRect().top - 8, behavior: "smooth" });   /* offsetTop 은 위치 잡힌 조상에 따라 어긋나서 화면 좌표로 */
     c.classList.remove("flash"); void c.offsetWidth; c.classList.add("flash"); };
   slots.addEventListener("pointerdown", e => { const c = e.target.closest(".slot-card"); if (!c) return; sw = { c, id: c.dataset.page, x: e.clientX, y: e.clientY, dx: 0, pid: e.pointerId, h: null }; });
   slots.addEventListener("pointermove", e => { if (!sw || e.pointerId !== sw.pid) return; const dx = e.clientX - sw.x, dy = e.clientY - sw.y;

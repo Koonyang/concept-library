@@ -16,8 +16,8 @@ const stage = await createStage(document.getElementById("stage"));
 let battle = null, floorId = null, shownFloor = null, sub = null;   /* sub: 계시처럼 타이머가 있는 화면의 {unmount} */
 
 /* ---------- 소리 ---------- */
-const BGM = { lobby: "assets/audio/bgm.mp3", battle: ["assets/audio/bgm-reception-1.mp3", "assets/audio/bgm-reception-2.mp3"], boss: "assets/audio/bgm-boss.mp3" };   /* boss: 보스전(손님 boss 칸, 2026-12-05 큐 양) */
-/* 일반 접대는 두 곡 중 하나를 접대 들어갈 때마다 무작위로(2026-12-16 큐 양) */
+const BGM = { lobby: "assets/audio/bgm.mp3", battle: ["assets/audio/bgm-reception.mp3", "assets/audio/bgm-reception-1.mp3", "assets/audio/bgm-reception-2.mp3"], boss: "assets/audio/bgm-boss.mp3" };   /* boss: 보스전(손님 boss 칸, 2026-12-05 큐 양) */
+/* 일반 접대는 세 곡 중 하나를 접대 들어갈 때마다 무작위로(2026-12-16 큐 양) */
 let battlePick = BGM.battle[0];
 const bgmSrc = k => (Array.isArray(BGM[k]) ? battlePick : BGM[k]);
 let bgmWant = "lobby";
