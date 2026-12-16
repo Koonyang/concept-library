@@ -6,7 +6,7 @@
      deck · deck-drawer                  도서관 덱 탭: 책장 전부 2장씩 보유, 덱 20장(같은 책장 ×2 포함), NEW 2장 / 종류 서랍 열고 참격·관통 고름
      big                                 큰 일격 경고(첫 적 주사위 하나를 큰 일격으로 바꿈)
      battle · assign · resolve           전투 3:3(문제 / 책장 하나 놓은 뒤 / 개막 뒤 합 중), tests/battle.html
-     verdict                             합 판정: 내 주사위 전부 적 주사위와 합 → 이긴 쪽 가장자리 빛이 뜬 뒤 200ms(VERDICT_MS 로 바꿈)
+     verdict                             합 판정: 내 주사위 전부 적 주사위와 합 → 이긴 쪽 가장자리 빛이 뜬 뒤 120ms(VERDICT_MS 로 바꿈)
      emo · emo-in                        감정 빛: 한 막을 다 치른 뒤 바닥에 빛이 깔린 모습 / 흡수가 시작되고 EMO_MS(기본 250)ms 뒤
      gm                                  적 기믹 칩: 준강도 손님(--guest 무시), 우두머리 체력 절반 아래 + 오답 → 도주 +1 칩·주사위 표시
      gimmick                             기믹: 모욕죄 손님(--guest 무시), 손패를 기믹 책장으로, 상태 칩(출혈·신속 등), 반격 책장 하나 놓음
@@ -175,10 +175,9 @@ async function run(scene, w, h) {
           Game.battle.give("a1", "haste", 2); Game.battle.give("a1", "bleed", 3); const e = B.units.find(u => u.side === "enemy"); Game.battle.give(e.id, "bleed", 4); Game.battle.give(e.id, "para", 1);
           Game.battle.assign("a1", 0, "complaint-only", null); window.__battle.render(); }); await p.waitForTimeout(400); } else if (scene === "einfo") { await p.click('.speed-die[data-side="enemy"]'); await p.waitForTimeout(300); } else if (scene === "hold") { const bb = await (await p.$("#hand .card")).boundingBox(); await p.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.mouse.down(); await p.waitForTimeout(800); } else if (scene === "big") { await p.evaluate(() => { const mb = __studyGame.battleApi.mb, e = Game.battle.state.units.find(u => u.side === "enemy" && u.hp > 0 && u.dice.length); mb.cards[e.dice[0].card].big = true; window.__battle.render(); }); await p.waitForTimeout(1200); } else if (scene === "aim") { if (!await p.evaluate(aimAll)) errs.push(`aim ${w}x${h}: 합을 못 만듦`); } else await p.evaluate(fill, scene === "assign" ? 1 : 99); await p.evaluate(() => window.__battle.render && window.__battle.render());
         if (scene === "verdict") { await p.evaluate(() => { const B = Game.battle.state; for (const u of B.units.filter(u => u.side === "ally" && u.hp > 0)) u.dice.forEach((d, i) => { const e = B.units.find(x => x.side === "enemy" && x.hp > 0 && x.dice.length); const c = Game.battle.hand(u.id).find(c => Game.battle.usable(u.id, c).usable); if (c && e) Game.battle.assign(u.id, i, c, { unit: e.id, die: i % e.dice.length }); }); window.__battle.render(); });
-          /* 느린 소프트웨어 렌더에서도 그 순간이 찍히게: 판정 숫자가 생기는 즉시 페이지 시간을 멈추고 애니메이션을 VERDICT_MS 에 세운다 */
-          /* 합 하나가 끝나면 전투가 멈추고(__verdictHold), 판정 숫자 애니메이션은 생길 때마다 VERDICT_MS 에 세운다 */
-          await p.evaluate(ms => { window.__verdictHold = true; const v = document.getElementById("clash-verdict"); new MutationObserver(() => { if (!v.querySelector("b")) return;
-            for (const a of document.getAnimations()) if (a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest("#clash-verdict, #clash-edge")) { a.currentTime = Math.min(ms, a.effect.getTiming().duration - 1); a.pause(); } }).observe(v, { childList: true }); }, Number(process.env.VERDICT_MS || 200));
+                    /* 합 하나가 끝나면 전투가 멈추고(__verdictHold), 가장자리 빛 애니메이션은 켜질 때마다 VERDICT_MS 에 세운다 */
+          await p.evaluate(ms => { window.__verdictHold = true; const v = document.getElementById("clash-edge"); new MutationObserver(() => { if (!v.querySelector("i.on")) return;
+            for (const a of document.getAnimations()) if (a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest("#clash-edge")) { a.currentTime = Math.min(ms, a.effect.getTiming().duration - 1); a.pause(); } }).observe(v, { subtree: true, attributes: true, attributeFilter: ["class"] }); }, Number(process.env.VERDICT_MS || 120));
           await p.click("#btn-open"); await p.waitForSelector("#clash-edge i.on", { timeout: 30000 }); await p.waitForTimeout(2500); }
         else if (scene === "emo" || scene === "emo-in") {   /* 한 막을 끝까지(빨리 감기 없이) → 흡수 직전 멈춤 / 흡수 EMO_MS 뒤 페이지 시간을 멈춤 */
           await p.evaluate(() => { window.__emoHold = true; }); await p.click("#btn-open");

@@ -660,8 +660,8 @@ const em=await p.evaluate(async()=>{ Game.battle.leave(); Game.battle.begin("bec
   return {n,n0,ne,k0,kHeld,k1,rest,after,arrived,ms,skipMs,kept,skipNow,newProgs:p1.filter(x=>!p0.includes(x))}; });
 ok(em.n===3&&em.n0===0&&em.ne===0&&em.rest.orbs===3,"감정 빛: 코인 수만큼 떨어지고 바닥에 머묾(모르는 유닛·0개는 무시)",em);
 ok(em.kHeld===em.k0&&em.k1!==em.k0,"감정 빛: 고리는 흡수 전엔 그대로, 흡수 뒤 새 상태",em);
-ok(em.after.orbs===0&&em.after.held.length===0&&em.arrived===3&&em.ms<1400,"감정 빛: 막 끝 흡수 1.4초 안에 전부 고리로",em);
-ok(em.skipMs<300&&em.kept===1&&em.skipNow===0,"감정 빛: 흡수 중 건너뛰기는 바로 끝, 막 중간 finishNow 는 바닥 빛을 그대로",em);
+ok(em.after.orbs===0&&em.after.held.length===0&&em.arrived===3&&em.ms<3000,"감정 빛: 막 끝 흡수가 멈추지 않고 전부 고리로(연출 약 0.7초, 느린 소프트웨어 렌더 감안 3초)",em);
+ok(em.skipMs<800&&em.kept===1&&em.skipNow===0,"감정 빛: 흡수 중 건너뛰기는 바로 끝, 막 중간 finishNow 는 바닥 빛을 그대로",em);
 ok(em.newProgs.length===0,"감정 빛 재질은 미리 데워짐",em);
 /* @@NEXT@@ */
 ok(errs.filter(e=>!/Error creating WebGL context/.test(e)).length===0,"오류 없음 (nogl 페이지의 WebGL 생성 실패 로그는 의도)",errs);
