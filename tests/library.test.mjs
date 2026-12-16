@@ -59,7 +59,9 @@ ok(await p.$eval("#deck-pool .pool-card .rng",e=>/~/.test(e.textContent)&&/정�
 const swipe=async()=>{ const b=await (await p.$("#deck-slots .slot-card")).boundingBox(), x=b.x+b.width/3, y=b.y+b.height/2;
   await p.mouse.move(x,y); await p.mouse.down(); for(let s=1;s<=6;s++){ await p.mouse.move(x+s*14,y); await p.waitForTimeout(10); } await p.mouse.up(); await p.waitForTimeout(60); };
 { await p.$eval("#deck-pool",e=>{ e.scrollTop=0; }); const sl=await p.$$("#deck-slots .slot-card"), last=sl[sl.length-1], pid=await last.getAttribute("data-page");
-  await last.click(); await p.waitForTimeout(700);
+  await last.click();
+  /* 부드러운 스크롤이 느린 컨테이너에선 0.7초를 넘기도 해서, 그 책장이 목록 안에 들어올 때까지(최대 2.5초) 기다림 */
+  await p.waitForFunction(id=>{ const pool=document.querySelector("#deck-pool"), c=pool&&pool.querySelector(`.pool-card[data-page="${id}"]`); if(!c) return false; const pr=pool.getBoundingClientRect(), cr=c.getBoundingClientRect(); return cr.top>=pr.top-2&&cr.top<pr.bottom-10; },pid,{timeout:2500}).catch(()=>{});
   const j=await p.evaluate(id=>{ const pool=document.querySelector("#deck-pool"), c=pool.querySelector(`.pool-card[data-page="${id}"]`), pr=pool.getBoundingClientRect(), cr=c.getBoundingClientRect();
     return {flash:c.classList.contains("flash"),inView:cr.top>=pr.top-2&&cr.top<pr.bottom-10}; },pid);
   ok(await cnt()===d0+1&&j.flash&&j.inView,"덱 칸 짧게 누르면 빼지 않고 목록의 그 책장으로",j); }
