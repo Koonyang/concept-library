@@ -457,9 +457,12 @@ function mbJointAdd(u){
   const g=mb&&mb.guest&&mb.guest.gimmick&&mb.guest.gimmick.joint, B=mb&&mb.battle;
   if(!g||!B||!u||u.side!=="enemy"||!(u.hp>0)||!mb.x[u.id]) return 0;
   if(B.question&&B.question.answered&&B.question.correct) return 0;
-  const tg=x=>new Set((x.dice||[]).map(d=>d&&d.target&&d.target.unit).filter(Boolean)), mine=tg(u); if(!mine.size) return 0;
-  const pal=B.units.some(o=>o!==u&&o.side==="enemy"&&o.hp>0&&mb.x[o.id]&&mb.x[o.id].cu.stag===0&&[...tg(o)].some(t=>mine.has(t)));
-  return pal?(g.add||1):0;
+  return mbJointPal(u)?(g.add||1):0;
+}
+/* 합동 조건만(답과 상관없이): 살아 있고 흐트러지지 않은 다른 적이 이번 막에 같은 사서를 노리는가 */
+function mbJointPal(u){
+  const tg=x=>new Set((x.dice||[]).map(d=>d&&d.target&&d.target.unit).filter(Boolean)), mine=tg(u); if(!mine.size) return false;
+  return mb.battle.units.some(o=>o!==u&&o.side==="enemy"&&o.hp>0&&mb.x[o.id]&&mb.x[o.id].cu.stag===0&&[...tg(o)].some(t=>mine.has(t)));
 }
 /* 체포 면탈(docs/gimmicks.md 8절, 2026-12-16 준강도): guest.gimmick.flee={key:적 key, at:체력 비율, add}.
    그 적은 체력이 at 이하로 떨어지면 붙잡히지 않으려 폭행한다(절도가 준강도로) — 주사위 최솟값·최댓값 +add.
@@ -469,6 +472,21 @@ function mbFleeAdd(u){
   if(!g||!B||!u||u.side!=="enemy"||u.key!==g.key||!(u.hp>0)||u.hp>u.maxHp*(g.at||0.5)) return 0;
   if(B.question&&B.question.answered&&B.question.correct) return 0;
   return g.add||1;
+}
+/* 적 기믹 표시(2026-12-16 큐 양: "적 기믹이 있는지도 모르겠다"): 그 적에게 걸린 손님 기믹과 지금 상태. 화면이 체력바 칩·주사위 표시로 그린다.
+   state: on = 지금 발동(주사위 +add, 헷갈림은 이번 막 회복함) · wait = 조건이 섰고 이 막 답을 기다림(오답이면 on) · off = 이 막 정답으로 풀림 · idle = 조건 안 섬 */
+function mbGimmicks(uid){
+  const u=mbUnit(uid), g=mb&&mb.guest&&mb.guest.gimmick, B=mb&&mb.battle;
+  if(!u||!g||!B||u.side!=="enemy"||!(u.hp>0)||!mb.x[u.id]) return [];
+  const q=B.question||{}, ans=!!q.answered, ok=ans&&!!q.correct, out=[];
+  const st=(cond,live)=>!cond?"idle":ok?"off":!ans?"wait":live?"on":"idle";
+  if(g.night){ const a=g.night.add||1; out.push({id:"night",name:"밤",add:a,state:st(!!B.night,!!B.night),text:`${g.night.every||2}막마다 밤 · 밤에 오답이면 주사위 +${a}`}); }
+  if(g.joint){ const a=g.joint.add||1, c=mbJointPal(u); out.push({id:"joint",name:"합동",add:a,state:st(c,c),text:`둘 이상이 같은 사서를 노리면 주사위 +${a} · 정답이면 풀림`}); }
+  if(g.flee&&u.key===g.flee.key){ const a=g.flee.add||1, at=g.flee.at||0.5, c=u.hp<=u.maxHp*at; out.push({id:"flee",name:"도주",add:a,state:st(c,c),text:`체력 ${Math.round(at*100)}% 이하면 주사위 +${a} · 정답이면 풀림`}); }
+  if(g.confuse&&Array.isArray(g.confuse.pair)&&g.confuse.pair.includes(u.key)){
+    const from=mbUnit(q.fromUnit), c=!!(from&&g.confuse.pair.includes(from.key)), healed=!!(q.heal&&q.heal.unit===u.id);
+    out.push({id:"confuse",name:"헷갈림",add:0,state:healed?"on":st(c,false),text:`짝이 낸 문제를 틀리면 다른 쪽이 체력 ${Math.round((g.confuse.heal||0.15)*100)}% 회복`}); }
+  return out;
 }
 /* 적 주사위 대상 다시 잇기: 원래 노린 대상으로 되돌린 뒤, 배치한 순서대로 "내 주사위가 더 빠르면 그 적 주사위를 나에게 끌어온다" */
 function mbRelink(){

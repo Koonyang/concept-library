@@ -92,7 +92,7 @@ export function giftMotes(fx, at, h = 1.6) {
 }
 /* 부드러운 둥근 빛 텍스처(하나를 계속 같이 씀) */
 let glowTexture = null;
-function glowTex() {
+export function glowTex() {
   if (glowTexture) return glowTexture;
   const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d"), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
   gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.35, "rgba(255,255,255,.45)"); gr.addColorStop(1, "rgba(255,255,255,0)");

@@ -147,6 +147,19 @@ ok(qi.lightOk&&qi.badUnit===null&&qi.spent,"lightOf: 사서 빛·최대 빛·감
 ok(qi.keySeen,"핵심 문제 막에서 questionInfo.isKey === true");
 const bk=await p.evaluate(()=>{ const s=__studyGame.save; __studyGame.acq.addBooks(s,"active-recall",3); return {count:Game.books.count("active-recall"),shown:Game.books.shown("active-recall"),total:Game.books.total(),maxed:Game.books.maxed("active-recall")}; });
 ok(bk.count===3&&bk.shown===3&&bk.total>=3&&bk.maxed===false,"Game.books.count/shown/total/maxed 가 저장을 읽음",bk);
+/* 소각 NEW(2026-12-16 큐 양): 2번째 장을 얻어도 NEW. 상한(2장)이면 나오지 않음 */
+const nw=await p.evaluate(()=>{ const A=__studyGame.acq, s=__studyGame.save, gid="active-recall", pool=A.BOOK_POOLS[gid].filter(e=>e.k==="page"), pid=pool[0].id;
+  s.pageCounts={...s.pageCounts,[pid]:1}; if(!s.unlockedPageIds.includes(pid)) s.unlockedPageIds=[...s.unlockedPageIds,pid]; s.pageNew=(s.pageNew||[]).filter(x=>x!==pid); A.addBooks(s,gid,1);
+  const only=x=>{ for(const e of A.BOOK_POOLS[gid]) e._w=e._w??e.w, e.w=e.id===x?1:0; }, back=()=>{ for(const e of A.BOOK_POOLS[gid]) { e.w=e._w; delete e._w; } };
+  only(pid); const r=A.burnBookOnce(s,gid,()=>0); back();
+  return {ok:r.ok,id:r.entry&&r.entry.id,isNew:r.isNew,count:A.ownedCount(s,pid),inNew:(s.pageNew||[]).includes(pid)}; });
+ok(nw.ok&&nw.isNew&&nw.count===2&&nw.inNew,"소각으로 얻은 2번째 장도 NEW(결과 카드·덱 탭)",nw);
+/* 적 기믹 칩(2026-12-16): 준강도 도주 — 체력 절반 아래 + 답 전 wait → 오답 on(+1) / 정답 off. 기믹 없는 손님·사서는 빈 목록 */
+const gmk=await p.evaluate(()=>{ const G=Game, o={}; const run=correct=>{ G.battle.leave(); G.battle.begin("quasi-robbery"); const B=G.battle.state, e=B.units.find(u=>u.side==="enemy"&&u.key==="quasi-robbery-cornered");
+    const X=__studyGame.battleApi.internals()[e.id]; X.cu.hp=e.hp=Math.floor(e.maxHp*0.4); const w=G.battle.gimmicks(e.id).find(x=>x.id==="flee"); const wait=w&&w.state;
+    if(B.phase==="question") G.battle.answer(correct); const x=G.battle.gimmicks(e.id).find(x=>x.id==="flee"); return {wait,after:x&&x.state,add:x&&x.add,ally:G.battle.gimmicks(B.units.find(u=>u.side==="ally").id).length}; };
+  o.wrong=run(false); o.right=run(true); G.battle.leave(); G.battle.begin("pomodoro"); o.none=G.battle.gimmicks(G.battle.state.units.find(u=>u.side==="enemy").id).length; G.battle.leave(); return o; });
+ok(gmk.wrong.wait==="wait"&&gmk.wrong.after==="on"&&gmk.wrong.add===1&&gmk.right.after==="off"&&gmk.wrong.ally===0&&gmk.none===0,"적 기믹 상태: 도주 wait → 오답 on +1 / 정답 off, 사서·기믹 없는 손님은 빈 목록",gmk);
 /* 회피 재사용 (2026-11-19): resolveScene — 이기거나 비기면 남고 지면 깨짐, 상대가 떨어지면 남은 회피 번호를 heldP/heldG 로 돌려줌, pHeld 로 다시 시작 */
 const evr=await p.evaluate(()=>{ const E=__studyGame.engine, mk=()=>({P:E.mkUnit(999,999),G:E.mkUnit(999,999)}), ev=[{type:"회피",min:5,max:5}], a=v=>({type:"참격",min:v,max:v}), R=d=>[d.min,d.max];
   const o={pRangeFn:R,gRangeFn:R,rng:()=>0.5};

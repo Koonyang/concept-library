@@ -10,6 +10,8 @@
      S.mergeBooks({covers:[url…], boss:url, fast}) 보스 책 합쳐짐: 하위 책 셋이 펼쳐지고 낱장이 소용돌이쳐 한 권의 보스 책이 됨(3.6초, fast 1.1초) → Promise
      S.burnBook({cover, n, fast}) 도서관 책 소각: 사서 앞에서 책이 빛나다 낱장으로 흩날리며 사라짐(1.4초, fast 0.4초) → Promise
      S.wrongBonk(ids?)      오답: 살아 있는 사서(ids, 없으면 전부) 머리에 작은 책이 떨어져 콩 → 움찔·짧은 흔들림(0.6초) → Promise
+     S.emoDrop(id, pos, neg, {fast})  감정 코인 pos·neg 개만큼 그 캐릭터 발치에 빛이 떨어져 머묾(고리는 흡수 때까지 그대로) → 떨군 빛 수
+     S.emoAbsorb({fast, skip})  막 끝: 바닥 빛이 각자 발밑 고리로 빨려 듦(하나마다 고리 한 조각) → Promise (js/stage/emolight.js)
      S.sceneEnd({fast})     막 끝: 합 치러 나간 유닛을 제자리로 되돌리고 카메라를 원래대로 → Promise (fast·건너뛰기는 바로)
      S.debug                {kind, props, frames, ...} 테스트용 */
 import * as THREE from "three";
@@ -22,6 +24,7 @@ import { lookOf, MAGIC_MODELS } from "./looks.js";
 import { SPECIAL_MOVES, libMove, LIB_CLIP } from "./moves.js";
 import { createLife } from "./life.js";
 import { CUSTOM_FX, registerFx, TIERS, tierRank, burst, flash, ring, fragments, dropBook, burnBook as burnBookFx, furnaceBurn, bonkBook, BONK_HIT_AT, typeFx, preloadCover, giftMotes, legendFx, LEGEND_GOLD, mergeBooks as mergeBooksFx, MERGE_MS } from "./fx.js";
+import { createEmoLights } from "./emolight.js";
 import { LEGEND_RIGS, SEAL_BEAT_MS, loadLegendModels, sealRig, nightRig } from "./legend.js";
 export { registerFx };
 
@@ -66,7 +69,7 @@ const ATTACK_ANIM = { 참격: "1H_Melee_Attack_Slice_Diagonal", 관통: "1H_Mele
 
 function nullStage() {
   const done = () => Promise.resolve();
-  return { ok: false, setFloor() {}, resize() {}, setUnits: done, sceneEnd: done, showLibrarian: done, showLife: done, cheer: done, play: done, burnBook: done, mergeBooks: done, wrongBonk: done, finishNow() {}, syncUnits() {}, syncEmotion() {}, setStaggered() {}, setCharging() {}, chargingIds: () => [], unitPoint: () => null, setArrows() {}, flashUnit: () => false, giftGlint: () => false, figure: () => null, timeScale: () => 1,
+  return { ok: false, setFloor() {}, resize() {}, setUnits: done, sceneEnd: done, showLibrarian: done, showLife: done, cheer: done, play: done, burnBook: done, mergeBooks: done, wrongBonk: done, emoDrop: () => 0, emoAbsorb: done, finishNow() {}, syncUnits() {}, syncEmotion() {}, setStaggered() {}, setCharging() {}, chargingIds: () => [], unitPoint: () => null, setArrows() {}, flashUnit: () => false, giftGlint: () => false, figure: () => null, timeScale: () => 1,
     ring: () => null, onFrame() {}, dispose() {}, debug: { mood: null, props: [], frames: 0 } };
 }
 
@@ -110,9 +113,11 @@ function emoTexOf(filled, per, full) {
 }
 const emoState = u => { const per = Math.max(1, u.chargesPerEmotion || 2), lv = u.emotion || 0, max = u.emotionMax || 5;
   return { lv, per, full: lv >= max, filled: Math.max(0, Math.min(per, u.emotionCharge || 0)) }; };
-function setEmotionRing(ringM, u) {
-  const e = emoState(u), key = e.lv + ":" + (e.full ? "full" : e.filled + "/" + e.per); if (ringM.userData.emo === key) return false;
-  ringM.userData.emo = key; ringM.material.map = emoTexOf(e.filled, e.per, e.full); ringM.material.needsUpdate = true;
+function setEmotionRing(ringM, u) { return paintEmo(ringM, emoState(u)); }
+/* 감정 고리를 그 상태 {lv, per, filled, full} 로 그린다(감정 빛 흡수 중엔 한 조각씩 직접 부름) */
+function paintEmo(ringM, e) {
+  const key = e.lv + ":" + (e.full ? "full" : e.filled + "/" + e.per); if (ringM.userData.emo === key) return false;
+  ringM.userData.emo = key; ringM.userData.st = { ...e }; ringM.material.map = emoTexOf(e.filled, e.per, e.full); ringM.material.needsUpdate = true;
   const num = ringM.getObjectByName("ring-number"); if (num) { num.material.map = numTexOf(e.lv); num.material.needsUpdate = true; num.userData.n = e.lv; }
   return true;
 }
@@ -377,6 +382,7 @@ export async function createStage(canvas) {
   function resetUnits() {
     if (life) { life.dispose(); life = null; debug.life = null; }
     if (unitsRoot) { scene.remove(unitsRoot); for (const f of figures.values()) disposeFigure(f); }
+    emo.clear(); emoHeld.clear(); emoPulse.clear();
     figures.clear(); unitsRoot = new THREE.Group(); unitsRoot.name = "units"; scene.add(unitsRoot);
   }
   async function setUnits(units, guest) {
@@ -499,10 +505,12 @@ export async function createStage(canvas) {
         const pal = f.look ? [f.look.palette.accent, f.look.palette.cloth, f.look.palette.light] : [0x6e2c38];
         fragments(fx, pos, pal.map(c => new THREE.Color(c).getHex()), 14); f.F.obj.visible = false;
         if (f.side === "enemy") { dropBook(fx, pos, coverUrl(), new THREE.Color(debug.spark || 0xffd28a).getHex(), 700); debug.bookDrops++; } }
-      setStaggered(u.id, u.hp > 0 && !!u.staggered); if (f.ring && f.ring.userData.emo != null) setEmotionRing(f.ring, u); }
+      setStaggered(u.id, u.hp > 0 && !!u.staggered); ringSync(f, u); }
   }
+  /* 바닥에 감정 빛이 남은 캐릭터는 흡수 때까지 고리를 그대로 두고 마지막 상태만 기억한다 */
+  function ringSync(f, u) { if (!f.ring || f.ring.userData.emo == null) return; if (emoHeld.has(u.id)) { f.emoLatest = u; return; } setEmotionRing(f.ring, u); }
   /* 감정 고리만 규칙 상태에 맞춤(답을 낼 때마다 UI 가 부름, 바뀐 것만 다시 그림) */
-  function syncEmotion(units) { for (const u of units || []) { const f = figures.get(u.id); if (f && f.ring && f.ring.userData.emo != null) setEmotionRing(f.ring, u); } }
+  function syncEmotion(units) { for (const u of units || []) { const f = figures.get(u.id); if (f) ringSync(f, u); } }
 
   /* ---------- 이펙트 묶음 ---------- */
   const fxRoot = new THREE.Group(); scene.add(fxRoot);
@@ -512,6 +520,36 @@ export async function createStage(canvas) {
     kill(e) { if (!live.delete(e)) return; fxRoot.remove(e.obj); e.cleanup && e.cleanup(); } };
   tickers.add(dt => { for (const e of live) { e.el += dt * 1000; const k = Math.min(1, e.el / e.ms); e.step(k, dt, e.el);
     if (k >= 1) { live.delete(e); fxRoot.remove(e.obj); e.cleanup && e.cleanup(); } } });
+
+  /* ---------- 감정 빛(2026-12-16 큐 양, js/stage/emolight.js) ----------
+     떨어진 빛이 남은 동안 그 캐릭터 고리는 막 시작 때 모습(emoHeld)으로 멈춰 있고, 빛이 하나 들어올 때마다 한 조각씩 차며 톡 부푼다.
+     마지막 빛이 들어오면 규칙 상태(f.emoLatest) 그대로 맞춘다 */
+  const emoHeld = new Map(), emoPulse = new Map();
+  const emo = createEmoLights(scene, {
+    owner: id => { const f = figures.get(id); return f ? { pos: f.F.obj.position, alive: !f.dead && f.F.obj.visible } : null; },
+    onArrive(id, n) {
+      const f = figures.get(id), st = emoHeld.get(id); if (!f || !f.ring || !st) return;
+      const fin = emoState(f.emoLatest || f.unit || {});
+      for (let i = 0; i < n && !st.full; i++) {
+        st.filled++;
+        if (st.filled >= st.per) { if (st.lv < fin.lv) { st.lv++; st.filled = 0; if (st.lv === fin.lv) st.per = fin.per; st.full = fin.full && st.lv === fin.lv; } else st.filled = st.per; }
+      }
+      paintEmo(f.ring, st); emoPulse.set(id, 0); debug.emoArrived = (debug.emoArrived || 0) + 1;
+      if (!emo.count(id)) emoRelease(id);
+    } });
+  function emoRelease(id) { const f = figures.get(id); emoHeld.delete(id); if (f && f.ring) setEmotionRing(f.ring, f.emoLatest || f.unit || {}); if (f) f.emoLatest = null; }
+  tickers.add(dt => { emo.tick(dt);
+    for (const [id, el] of emoPulse) { const f = figures.get(id), t = el + dt * 1000, k = t / 260; emoPulse.set(id, t);
+      if (!f || !f.ring || flashes.has(id)) { emoPulse.delete(id); continue; }
+      if (k >= 1) { f.ring.scale.setScalar(1); f.ring.material.opacity = f.ringOp; emoPulse.delete(id); continue; }
+      const p = (1 - k) * (1 - k); f.ring.scale.setScalar(1 + 0.2 * p); f.ring.material.opacity = f.ringOp + (1 - f.ringOp) * p; } });
+  function emoDrop(id, pos, neg, o = {}) {
+    const f = figures.get(id); if (!f || f.dead || !f.ring || !(pos > 0 || neg > 0)) return 0;
+    if (!emoHeld.has(id)) emoHeld.set(id, { ...(f.ring.userData.st || emoState(f.unit || {})) });
+    const n = emo.drop(id, pos | 0, neg | 0, o); debug.emoDropped = (debug.emoDropped || 0) + n; return n;
+  }
+  async function emoAbsorb(o = {}) { try { await emo.absorb(o); } finally { for (const id of [...emoHeld.keys()]) if (!emo.count(id)) emoRelease(id); } }
+  debug.emo = () => ({ orbs: emo.count(), held: [...emoHeld.keys()], busy: emo.busy() });
 
   /* ---------- 교환 연출 ---------- */
   let current = null;                                   /* 진행 중인 play 의 토큰 */
@@ -596,7 +634,7 @@ export async function createStage(canvas) {
       if (!dummyCover) { const c = document.createElement("canvas"); c.width = c.height = 1; dummyCover = c.toDataURL(); }
       sealRig(fake, { obj: new THREE.Object3D(), height: 1.6 }).group.traverse(n => { n.visible = true; });   /* 전설 봉인 디졸브 재질 */
       nightRig(fake, { obj: new THREE.Object3D(), height: 1.6 }).group.traverse(n => { n.visible = true; });   /* 「밤에 들어 올린 것」 달·손·보석·밤 웅덩이 */
-      burst(fake, far, 0xffffff, 2); flash(fake, far, 0xffffff); ring(fake, far, 0xffffff); fragments(fake, far, [0xffffff], 2); dropBook(fake, far, dummyCover, 0xffffff); bonkBook(fake, far); giftMotes(fake, null);
+      burst(fake, far, 0xffffff, 2); flash(fake, far, 0xffffff); ring(fake, far, 0xffffff); fragments(fake, far, [0xffffff], 2); dropBook(fake, far, dummyCover, 0xffffff); bonkBook(fake, far); giftMotes(fake, null); emo.warm(warm);   /* 감정 빛 방울·물결 */
       warm.add(new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.1), new THREE.MeshBasicMaterial({ map: chargeTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })));   /* 큰 일격 경고 기운 */
       warm.traverse(n => { if (n.material) [].concat(n.material).forEach(m => { m.colorWrite = false; m.depthWrite = false; }); if (n.isMesh) n.frustumCulled = false; });
       renderer.compile(scene, cam); renderer.render(scene, cam);
@@ -815,7 +853,8 @@ export async function createStage(canvas) {
     finally { back.forEach(f => { f.F.obj.position.copy(f.home); f.F.obj.rotation.y = f.homeRy; if (!f.dead && f.F.current !== "Cheer") f.F.act("Idle", { fadeMs: 120 }); });
       if (sceneTok === tok) sceneTok = null; }
   }
-  function finishNow() { for (const tok of [current, burnTok, mergeTok, bonkTok]) { if (!tok) continue; tok.abort = true; for (const w of [...tok.waits]) w(); } }
+  function finishNow() { for (const tok of [current, burnTok, mergeTok, bonkTok]) { if (!tok) continue; tok.abort = true; for (const w of [...tok.waits]) w(); }
+    if (emo.busy()) emo.finish(); }   /* 감정 빛은 흡수 중일 때만 바로 넣는다(막 중간의 바닥 빛은 그대로) */
 
   /* ---------- 도서관 책 소각 ---------- */
   /* 사서 앞 공중, 상반신 높이. 가로는 사서(x=-2.6) 조금 오른쪽 앞, 세로는 가운데 */
@@ -934,7 +973,7 @@ export async function createStage(canvas) {
     setFloor, resize,
     timeScale: () => time.scale,
     setUnits, syncEmotion, showLibrarian, showLife, lifeNow: () => ({ life, spots: lifeSpots }), cheer, unitPoint, setArrows, flashUnit, giftGlint, ring: ringInfo, figure: id => (figures.get(id) || {}).F || null, figures,
-    play, finishNow, sceneEnd, burnBook, mergeBooks, wrongBonk, setStaggered, setCharging, chargingIds, syncUnits, fx,
+    play, finishNow, sceneEnd, emoDrop, emoAbsorb, burnBook, mergeBooks, wrongBonk, setStaggered, setCharging, chargingIds, syncUnits, fx,
     onFrame(f) { tickers.add(f); return () => tickers.delete(f); },
     dispose() { cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener("visibilitychange", wake); if (world) disposeTree(world); renderer.dispose(); },
   };

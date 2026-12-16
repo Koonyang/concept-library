@@ -163,7 +163,11 @@ for(const fast of [true,false]){ await go("beccaria"); await answer(true);
   if(fast) ok(t.t&&t.t.unit===a.enemy&&t.t.die==null&&!t.clash,"몸통에 끌어다 놓기(적이 더 빠름) → 그 적의 몸에 일방 공격",t);
   else ok(t.t&&t.t.unit===a.enemy&&t.t.die!=null&&t.clash,"몸통에 끌어다 놓기(내가 더 빠름) → 그 적의 느린 주사위와 합",t); }
 /* 발밑 감정 고리(2026-12-12): 숫자 = 감정 단계, 고리 = 다음 단계까지 찬 조각. 체력바를 누르면 그 캐릭터 발밑 고리가 반짝(2026-11-23) */
+/* 감정 빛(2026-12-16): 정답 덤 코인은 사서 발치에 빛으로 떨어지고 고리는 막 끝 흡수 때 찬다 → 답 직후엔 빛만, 흡수 뒤 고리 확인 */
 await go("beccaria"); await answer(true); await p.waitForTimeout(300);
+{ const pre=await p.evaluate(()=>{ const S=window.__stage, a=Game.battle.state.units.find(u=>u.side==="ally"&&u.hp>0); return {...S.debug.emo(),key:S.figures.get(a.id).ring.userData.emo,a:a.id}; });
+  ok(pre.orbs>0&&pre.held.includes(pre.a)&&/:0\/\d+$/.test(pre.key),"정답 덤 코인 → 사서 발치에 감정 빛, 고리는 아직 그대로",pre);
+  await p.evaluate(()=>window.__stage.emoAbsorb({})); await p.waitForTimeout(100); }
 { const nb=await p.evaluate(()=>{ const S=window.__stage, out=[];
     for(const u of Game.battle.state.units){ const f=S.figures.get(u.id), n=f&&f.ring&&f.ring.getObjectByName("ring-number"); if(!f||u.hp<=0) continue;
       const full=(u.emotion||0)>=(u.emotionMax||5), per=u.chargesPerEmotion||2;

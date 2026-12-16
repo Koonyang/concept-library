@@ -643,6 +643,26 @@ ok(ln.ms>2000&&ln.ms<6000*SLOW,"밤: 교환이 연출을 읽을 만큼 길고, �
 ok(ln.fastMs<2000*SLOW,"밤: 빨리 감기는 맺음을 기다리지 않음",ln);
 ok(ln.doneLater&&ln.skip.done&&!ln.skip.frozen,"밤: 끝나면 치워지고, 건너뛰면 바로 치우고 정지도 풂",ln);
 ok(ln.newProgs.length===0,"밤: 달·손·보석·웅덩이 재질은 미리 데워져 셰이더를 새로 안 만듦",ln);
+/* ---------- 감정 빛(2026-12-16 큐 양): 코인마다 발치에 빛이 떨어져 머물고, 막 끝에 발밑 고리로 빨려 듦 ---------- */
+await goStage();
+const em=await p.evaluate(async()=>{ Game.battle.leave(); Game.battle.begin("beccaria"); const U=Game.battle.state.units, a=U.find(u=>u.side==="ally"), e=U.find(u=>u.side==="enemy");
+  const S=await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await S.setUnits(U, Game.data.GUEST_BY.beccaria);
+  await new Promise(r=>setTimeout(r,400));
+  const progs=()=>S.renderer.info.programs.map(p=>p.name+"|"+p.cacheKey.length), p0=progs(), key=()=>S.figures.get(a.id).ring.userData.emo;
+  const k0=key(); a.emotionCharge=(a.emotionCharge||0)+3; a.emoPos=(a.emoPos||0)+2; a.emoNeg=(a.emoNeg||0)+1;
+  const n=S.emoDrop(a.id,2,1), n0=S.emoDrop("nope",1,0), ne=S.emoDrop(e.id,0,0); S.syncEmotion(U); const kHeld=key();
+  await new Promise(r=>setTimeout(r,700)); const rest=S.debug.emo(), p1=progs();
+  const t0=performance.now(); await S.emoAbsorb({}); const ms=performance.now()-t0, k1=key(), after=S.debug.emo(), arrived=S.debug.emoArrived;
+  /* 건너뛰기: 흡수 중 finishNow → 바로 끝 */
+  a.emotionCharge+=2; S.emoDrop(a.id,2,0); await new Promise(r=>setTimeout(r,500)); const t1=performance.now(); const pr=S.emoAbsorb({}); await new Promise(r=>setTimeout(r,30)); S.finishNow(); await pr; const skipMs=performance.now()-t1;
+  /* 막 중간의 finishNow(다음 교환 시작)는 바닥 빛을 치우지 않음 */
+  S.emoDrop(a.id,1,0); S.finishNow(); const kept=S.debug.emo().orbs; await S.emoAbsorb({skip:true}); const skipNow=S.debug.emo().orbs;
+  return {n,n0,ne,k0,kHeld,k1,rest,after,arrived,ms,skipMs,kept,skipNow,newProgs:p1.filter(x=>!p0.includes(x))}; });
+ok(em.n===3&&em.n0===0&&em.ne===0&&em.rest.orbs===3,"감정 빛: 코인 수만큼 떨어지고 바닥에 머묾(모르는 유닛·0개는 무시)",em);
+ok(em.kHeld===em.k0&&em.k1!==em.k0,"감정 빛: 고리는 흡수 전엔 그대로, 흡수 뒤 새 상태",em);
+ok(em.after.orbs===0&&em.after.held.length===0&&em.arrived===3&&em.ms<1400,"감정 빛: 막 끝 흡수 1.4초 안에 전부 고리로",em);
+ok(em.skipMs<300&&em.kept===1&&em.skipNow===0,"감정 빛: 흡수 중 건너뛰기는 바로 끝, 막 중간 finishNow 는 바닥 빛을 그대로",em);
+ok(em.newProgs.length===0,"감정 빛 재질은 미리 데워짐",em);
 /* @@NEXT@@ */
 ok(errs.filter(e=>!/Error creating WebGL context/.test(e)).length===0,"오류 없음 (nogl 페이지의 WebGL 생성 실패 로그는 의도)",errs);
 console.log("fails",fails); await b.close(); server.close(); process.exit(fails?1:0);

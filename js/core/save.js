@@ -41,10 +41,9 @@ function poolEntries(s,gid){
 }
 function grantEntry(s,e){
   if(e.k==="page"){
-    if(ownedCount(s,e.id)===0){   /* 처음 얻은 책장: 획득 시각(정렬용) + NEW 표시(덱 탭에서 보면 지움) */
-      s.pageGot={...(s.pageGot||{}),[e.id]:Date.now()};
-      if(!(s.pageNew||[]).includes(e.id)) s.pageNew=[...(s.pageNew||[]),e.id];
-    }
+    if(ownedCount(s,e.id)===0) s.pageGot={...(s.pageGot||{}),[e.id]:Date.now()};   /* 처음 얻은 책장: 획득 시각(정렬용) */
+    /* NEW 표시(덱 탭에서 보면 지움): 처음 얻을 때뿐 아니라 2번째 장도(2026-12-16 큐 양, 덱에 두 장 넣을 수 있게 됨) */
+    if(ownedCount(s,e.id)<DECK_MAX_COPIES&&!(s.pageNew||[]).includes(e.id)) s.pageNew=[...(s.pageNew||[]),e.id];
     s.pageCounts={...(s.pageCounts||{}),[e.id]:Math.min(DECK_MAX_COPIES,ownedCount(s,e.id)+1)};
     if(!s.unlockedPageIds.includes(e.id)) s.unlockedPageIds=[...s.unlockedPageIds,e.id];
   } else if(!s.unlockedKeyIds.includes(e.id)) s.unlockedKeyIds=[...s.unlockedKeyIds,e.id];
@@ -55,10 +54,10 @@ function burnBookOnce(s,gid,rng){
   if(!list.some(e=>e.w>0)) return {ok:false,why:"이 책의 책장을 모두 모았다"};
   let r=(rng||Math.random)()*list.reduce((a,e)=>a+e.w,0), pick=list.find(e=>e.w>0);
   for(const e of list){ if(e.w<=0) continue; if(r<e.w){ pick=e; break; } r-=e.w; }
-  const isNew=pick.count===0;
+  const first=pick.count===0, isNew=pick.count<pick.cap;   /* NEW = 장수가 늘었음(2번째 장도, 2026-12-16 큐 양). 연속 중복 보정은 처음 얻을 때만 풀린다 */
   grantEntry(s,pick);
   s.bookCounts={...s.bookCounts,[gid]:bookCount(s,gid)-1};
-  s.bookPity={...(s.bookPity||{}),[gid]:isNew?0:(((s.bookPity||{})[gid])||0)+1};
+  s.bookPity={...(s.bookPity||{}),[gid]:first?0:(((s.bookPity||{})[gid])||0)+1};
   return {ok:true,entry:pick,isNew,name:entryName(pick)};
 }
 /* 어느 손님의 책에서 나오는가 */
