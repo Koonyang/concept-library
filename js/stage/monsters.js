@@ -6,7 +6,7 @@
           puppet?: { base }(파일 없이 바탕 모델에 꼭두각시 칠·막대·실, js/stage/puppet.js) }
    동작: 빌드(tools/assets/build-monsters.mjs)가 이름을 Idle·Run·Attack·Attack2·Hit·Death·Block·Dodge·Cheer 로 바꿔 둔다. 없는 건 무대가 코드 동작으로 대신.
    그림으로 고르기: docs/monsters/<kind>.png */
-export const MONSTER_KINDS = ["slime", "monster", "undead", "robot", "ghost", "animal", "puppet"];
+export const MONSTER_KINDS = ["slime", "monster", "undead", "robot", "ghost", "animal", "puppet", "object"];
 
 const T = 0.15;   /* 원래 색을 손님 색으로 물들이는 정도 */
 const q = (kind, h, extra) => Object.assign({ kind, h, tint: T }, extra || {});
@@ -37,6 +37,8 @@ const TABLE = {
   bat: q("animal", SMALL), cat: q("animal", BEAST, LONG), deer: q("animal", BEAST, LONG), fox: q("animal", BEAST, LONG), husky: q("animal", BEAST, LONG), pug: q("animal", BEAST, LONG),
   shiba: q("animal", BEAST, LONG), stag: q("animal", BEAST, LONG), wolf: q("animal", BEAST, LONG),
   raptor: q("animal", DINO, DINO_W), trex: q("animal", DINO, DINO_W), triceratops: q("animal", DINO, DINO_W), dino: q("animal", MID),
+  /* 물건(자작, Blender 스크립트 tools/assets/blender/monster-<이름>.py): 이름이 물건인 손님. 동작 클립을 직접 넣어 둠 */
+  phone: q("object", 1.35),
   /* 꼭두각시: 파일 없이 코드로 만든다(js/stage/puppet.js). base = 바탕 사람 모델(KayKit) 또는 해골 */
   puppet_knight: q("puppet", 1.75, { puppet: { base: "Knight" } }), puppet_barbarian: q("puppet", 1.75, { puppet: { base: "Barbarian" } }),
   puppet_mage: q("puppet", 1.75, { puppet: { base: "Mage" } }), puppet_rogue: q("puppet", 1.75, { puppet: { base: "Rogue" } }),
