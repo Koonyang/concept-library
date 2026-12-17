@@ -62,7 +62,7 @@ No Library of Ruina / Project Moon assets are included.
 
 ## 개념의 서고 — app icons (made for this game)
 - License: same as this project (made in-repo, no third-party art)
-- Used for: home-screen app icons (`assets/icons/icon-192.png`, `icon-512.png`, `icon-maskable-512.png`), drawn with a small Python/PIL script: dark stage, crimson valance, glowing open book
+- Used for: home-screen app icons (`assets/icons/icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `icon.svg`) and the title mark (`assets/icons/mark.svg`), drawn as SVG by `tools/assets/icon.mjs` (2026-12-17): the round library seen from above, a ring of book spines around the light ✦. Title text uses Pretendard (OFL, see fonts)
 
 ## three.js — three.js authors
 - License: MIT

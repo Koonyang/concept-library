@@ -1,6 +1,8 @@
 /* 평면 화면 3개(층 고르기·손님 고르기·결과). 각 함수는 root 를 채우고 이벤트를 붙인다. 규칙은 Game, 이동은 nav 콜백. */
 import { sfx } from "./sfx.js";
 import { playLore, loreOn, LORE_LABEL, coverWrap } from "./lore.js";
+/* 제목 로고(2026-12-17): 앱 아이콘과 같은 표식(둥근 서고 + 빛) + 금박 글자, "의"는 작게 */
+const LOGO = `<h1 class="logo" aria-label="개념의 서고"><img class="logo-mark" src="assets/icons/mark.svg" alt="" width="26" height="26"><span class="logo-word" aria-hidden="true">개념<span class="logo-p">의</span>서고</span></h1>`;
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const G = () => window.Game;
 const coverUrl = g => G().data.bookCoverSrc(g);
@@ -29,7 +31,7 @@ function bossCard(g, ready, fresh) {
    층 카드는 책갈피 메뉴의 [접대]를 눌러야 나온다 ---------- */
 export function renderHome(root) {
   root.dataset.screen = "home"; root.style.removeProperty("--accent");
-  root.innerHTML = `<header class="lobby-head"><h1>개념의 서고</h1></header>`;
+  root.innerHTML = `<header class="lobby-head">${LOGO}</header>`;
 }
 
 /* ---------- 층 고르기 ---------- */
@@ -38,7 +40,7 @@ export function renderFloors(root, nav) {
   root.dataset.screen = "floors"; root.style.removeProperty("--accent");
   const ready = G().deck.ready();
   root.innerHTML = `
-    <header class="lobby-head"><h1>개념의 서고</h1></header>
+    <header class="lobby-head">${LOGO}</header>
     ${ready ? "" : `<p class="notice">책장이 ${D.DECK_MIN}장 이상 있어야 접대할 수 있어</p>`}
     <div class="floor-row">${D.FLOORS.map(f => { const gs = guestsOf(f.id), n = gs.filter(done).length, st = D.floorStage(f.id);
       return `<button type="button" class="floor-card has-peek" data-floor="${f.id}" style="--fa:${st.accent}">
