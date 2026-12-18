@@ -112,8 +112,15 @@ assets/models/characters/  KayKit Adventurers 5종 + anims.glb (tools/assets/bui
 - 꼭두각시(`puppet.js`): 사람·해골 모델(같은 뼈대)에 나무색·머리 위 십자 막대(키+0.35)·실 4줄(머리·두 손·가슴을 따라감)·관절 구슬 6개.
 - 로딩: `setUnits` 가 그 전투에 나오는 몬스터만 `loadMonsters` 로 받고, 못 받으면 사람 모델.
 - 확인: `node tools/shot.mjs monsters monsters-assign`, 겹침 `node tests/overlap-check.mjs --monsters`, 카탈로그 그림 `node tools/assets/catalog.mjs` → `docs/monsters/`.
-- **자작 물건 적(2026-12-17~, 분류 `object`)**: 이름이 물건인 손님을 Blender 스크립트로 직접 만든다(꼬마 몸은 사서 전용으로 남김). `phone`(「끊이지 않는 전화벨」: 다이얼 한가운데 눈 하나·들썩이는 수화기·놋쇠 벨과 망치·꼬인 전화선·다리 넷, `npm run assets:phone`), `server`(「멈춰 선 서버」 우두머리: 바퀴 달린 랙·화면에 째려보는 빨간 눈·케이블 팔 끝 플러그·옆 팬·경광등, 공격 = 케이블 채찍 / 서버 칸 내지르기, `npm run assets:server`), `gate`(「굳게 닫힌 철문」: 기둥 다리·가로대 틈새의 호박색 눈·창살 가시·문짝 둘·경고 띠·쇠사슬 자물쇠, 공격 = 문 열었다 쾅 닫기 / 몸통 박치기, `npm run assets:gate`). 스크립트 `tools/assets/blender/monster-<id>.py`, 공용 도구 `mkit.py`(begin·mat·add·blend·부품·tube·catmull·slope_frame·rig·clip·rattle·merge·pivot·finish, 맨 위 주석에 좌표·포즈 규칙).
-  형식: 뼈 몇 개(Root > Body > 부품)에 메시 하나, 다리·전화선은 두 뼈 사이로 가중치를 나눠 늘어남. 동작 9개(Idle·Run·Attack·Attack2·Hit·Block·Dodge·Death·Cheer)를 스크립트가 직접 키로 넣음(`clip()`), 내보내기 `export_animation_mode='ACTIONS'`. 재질은 이름 아무거나(무대가 phong 으로 바꿈, 손님 색 15% 물들임). 미리보기는 Cycles CPU(이 컨테이너엔 EGL 이 없어 Workbench 불가).
+- **자작 물건 적(2026-12-17~, 분류 `object`)**: 이름이 물건인 손님을 Blender 스크립트로 직접 만든다(꼬마 몸은 사서 전용으로 남김). 만들기 `npm run assets:made [id…]`(`tools/assets/build-made.mjs` 의 `MADE` 표: id → 스크립트 `tools/assets/blender/monster-<이름>.py` + 인자), 공용 도구 `mkit.py`(begin·mat·add·blend·부품·tube·catmull·slope_frame·rig·clip·rattle·merge·pivot·finish, 맨 위 주석에 좌표·포즈 규칙).
+  - `phone` 「끊이지 않는 전화벨」: 다이얼 눈·들썩이는 수화기·벨과 망치·꼬인 전화선 / 공격 수화기 던지기·뛰어 찍기
+  - `server` 「멈춰 선 서버」(우두머리): 바퀴 랙·화면 빨간 눈·케이블 팔 플러그·팬 / 케이블 채찍·서버 칸 내지르기
+  - `gate` 「굳게 닫힌 철문」 / `gate_boss` 「쟁의의 철문」(같은 스크립트 `boss`: 더 크고 붉은 틀·빨간 눈·기둥 현수막·가시철사): 문 열었다 쾅 닫기·몸통 박치기
+  - `banner` 「구호를 외치는 깃발」(우두머리): 세 발 받침 깃대·얼굴 그린 깃발(뼈 셋으로 펄럭임)·머리띠·확성기 / 깃대로 후려치기·확성기 외침
+  - `kinlock` 「핏줄의 자물쇠」: 핏빛 자물쇠(열쇠 구멍 입·핏줄)가 사슬 끝에 작은 자물쇠(가족)를 매닮 / 고리로 물기·작은 자물쇠 휘두르기
+  - `checkpoint` 「구멍 난 심사대」: 구멍 난 관공서 책상·전등 머리(전구 눈)·도장 팔 / 도장 쾅·전등 째려보기
+  - `workshop` 「멈춰 선 작업장」: 무한궤도 노란 기계·압력계 눈 둘(바늘)·걸린 톱니·굴뚝·망치 팔·작업 중지 테이프 / 망치 내리찍기·들이받기
+  형식: 뼈 몇 개(Root > Body > 부품)에 메시 하나, 늘어나는 부분(다리·선)은 두 뼈 사이로 가중치 나눔. 동작 9개(Idle·Run·Attack·Attack2·Hit·Block·Dodge·Death·Cheer)를 스크립트가 키로 넣음. 재질 이름 아무거나(무대가 phong, 손님 색 15%). 미리보기는 Cycles CPU(이 컨테이너엔 EGL 이 없어 Workbench 불가).
 
 ## 7-2. 종류별 타격 이펙트 (2026-11-25)
 - `fx.js` `typeFx(fx, kind, pos, dir)`: 참격·관통·타격·방어·회피 로우폴리 파티클(공유 지오메트리, 재질만 매번). `stage.js` `typeFxStep` 이 교환 단계마다 맞은 쪽(이긴 주사위 종류)·막은/흘린 쪽에 붙인다. 비김엔 없음.

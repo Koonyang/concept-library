@@ -85,11 +85,15 @@ def bevel_all(bm, w, seg=3):
     return bm
 def tube(pts, rad, sides=8, rad_fn=None):
     """점 목록(Vector)을 따라가는 관. rad_fn(i/n) 로 굵기 바꿈. 양끝 막음"""
-    bm = new(); rings = []; n = len(pts)
+    bm = new(); rings = []; n = len(pts); a = None
     for i, p in enumerate(pts):
         tng = (pts[min(i + 1, n - 1)] - pts[max(i - 1, 0)]).normalized()
-        a = tng.cross(Vector((0, 0, 1)))
-        if a.length < 1e-3: a = tng.cross(Vector((1, 0, 0)))
+        if a is None:   # 첫 고리만 정하고, 다음부터는 앞 고리 방향을 이어 받아 꼬이지 않게(평행 이동)
+            a = tng.cross(Vector((0, 0, 1)))
+            if a.length < 1e-3: a = tng.cross(Vector((1, 0, 0)))
+        else:
+            a = a - tng * a.dot(tng)
+            if a.length < 1e-6: a = tng.orthogonal()
         a.normalize(); b = tng.cross(a); r = rad * (rad_fn(i / (n - 1)) if rad_fn else 1)
         rings.append([bm.verts.new(p + (a * math.cos(k / sides * TAU) + b * math.sin(k / sides * TAU)) * r) for k in range(sides)])
     for i in range(n - 1):

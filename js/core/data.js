@@ -294,7 +294,7 @@ const WEAK_POINTS = [
     ],
     enemies:[
       { key:"business-means-impostor", name:"공무를 사칭한 위계", topic:"위계: 공무와 업무의 구분", leader:true, model:"ninja_brute", q:["business-means-q0","business-means-q1","business-means-q2","business-means-q3","business-means-q16","business-means-k0","business-means-k1"] },
-      { key:"business-means-checkpoint", name:"구멍 난 심사대", topic:"위계: 속임과 심사", model:"ghost_skull", q:["business-means-q4","business-means-q5","business-means-q6","business-means-q7","business-means-q8","business-means-q9","business-means-q10","business-means-q17"] },
+      { key:"business-means-checkpoint", name:"구멍 난 심사대", topic:"위계: 속임과 심사", model:"checkpoint", q:["business-means-q4","business-means-q5","business-means-q6","business-means-q7","business-means-q8","business-means-q9","business-means-q10","business-means-q17"] },
       { key:"business-means-caller", name:"끊이지 않는 전화벨", topic:"위력에 의한 업무방해", model:"phone", q:["business-means-q11","business-means-q12","business-means-q13","business-means-q14","business-means-q15","business-means-q18","business-means-q19"] }
     ]
   },
@@ -319,8 +319,8 @@ const WEAK_POINTS = [
       { id:"business-dispute-q13", type:"ox", prompt:"적법한 직장폐쇄 뒤 퇴거 요청에 불응한 경우에는 주거침입죄가 성립한다.", options:["O","X"], correctIndex:1 }
     ],
     enemies:[
-      { key:"business-dispute-banner", name:"구호를 외치는 깃발", topic:"쟁의의 목적과 절차", leader:true, model:"demon", q:["business-dispute-q0","business-dispute-q1","business-dispute-q2","business-dispute-q3","business-dispute-k0","business-dispute-k1"] },
-      { key:"business-dispute-stoppage", name:"멈춰 선 작업장", topic:"성립하지 않는 쟁의와 판례의 변화", model:"robot_walker", q:["business-dispute-q4","business-dispute-q5","business-dispute-q6","business-dispute-q7","business-dispute-q8","business-dispute-q9","business-dispute-q10"] },
+      { key:"business-dispute-banner", name:"구호를 외치는 깃발", topic:"쟁의의 목적과 절차", leader:true, model:"banner", q:["business-dispute-q0","business-dispute-q1","business-dispute-q2","business-dispute-q3","business-dispute-k0","business-dispute-k1"] },
+      { key:"business-dispute-stoppage", name:"멈춰 선 작업장", topic:"성립하지 않는 쟁의와 판례의 변화", model:"workshop", q:["business-dispute-q4","business-dispute-q5","business-dispute-q6","business-dispute-q7","business-dispute-q8","business-dispute-q9","business-dispute-q10"] },
       { key:"business-dispute-gate", name:"굳게 닫힌 철문", topic:"직장폐쇄와 퇴거·침입", model:"gate", q:["business-dispute-q11","business-dispute-q12","business-dispute-q13"] }
     ]
   },
@@ -401,7 +401,7 @@ const WEAK_POINTS = [
     enemies:[
       { key:"business-boss-crown", name:"보호가치의 군주", topic:"업무의 보호가치와 공무", leader:true, model:"dragon", q:["business-boss-q0","business-boss-q1","business-boss-q2","business-boss-q3","business-boss-q4","business-boss-q5","business-boss-q6","business-boss-q7","business-boss-k0","business-boss-k1"] },
       { key:"business-boss-twin", name:"위계와 위력의 쌍두", topic:"위계와 위력", model:"wyvern", q:["business-boss-q8","business-boss-q9","business-boss-q10","business-boss-q11","business-boss-q12","business-boss-q13","business-boss-q14","business-boss-q15","business-boss-q24"] },
-      { key:"business-boss-gate", name:"쟁의의 철문", topic:"쟁의행위와 직장폐쇄", model:"robot_large", q:["business-boss-q16","business-boss-q17","business-boss-q18","business-boss-q19","business-boss-q20","business-boss-q21","business-boss-q22","business-boss-q23"] }
+      { key:"business-boss-gate", name:"쟁의의 철문", topic:"쟁의행위와 직장폐쇄", model:"gate_boss", q:["business-boss-q16","business-boss-q17","business-boss-q18","business-boss-q19","business-boss-q20","business-boss-q21","business-boss-q22","business-boss-q23"] }
     ]
   },
   {
@@ -455,7 +455,7 @@ const WEAK_POINTS = [
     enemies:[
       { key:"property-theft-hand", name:"점유를 넘보는 손", topic:"절도죄: 타인의 점유와 불법영득의사", leader:true, model:"skeleton_rogue", q:["property-theft-q5","property-theft-q6","property-theft-q7","property-theft-q8","property-theft-q12","property-theft-q15","property-theft-q16","property-theft-q17","property-theft-q18","property-theft-k0","property-theft-k1"] },
       { key:"property-theft-courier", name:"맡은 짐을 삼키는 여우", topic:"점유의 타인성과 재산죄의 객체", model:"fox", q:["property-theft-q0","property-theft-q1","property-theft-q2","property-theft-q3","property-theft-q4","property-theft-q9","property-theft-q10","property-theft-q11","property-theft-q13","property-theft-q14"] },
-      { key:"property-theft-kin", name:"핏줄의 자물쇠", topic:"친족상도례", model:"slime_horned", q:["property-theft-q19","property-theft-q20","property-theft-q21","property-theft-q22","property-theft-q23","property-theft-q24","property-theft-q25","property-theft-q26","property-theft-q27"] }
+      { key:"property-theft-kin", name:"핏줄의 자물쇠", topic:"친족상도례", model:"kinlock", q:["property-theft-q19","property-theft-q20","property-theft-q21","property-theft-q22","property-theft-q23","property-theft-q24","property-theft-q25","property-theft-q26","property-theft-q27"] }
     ]
   },
   {

@@ -1,5 +1,6 @@
-# 자작 적 모델 「굳게 닫힌 철문」(2026-12-18) → assets/models/monsters/gate.glb
-# 실행: npm run assets:gate. 공용 도구 mkit.py
+# 자작 적 모델 「굳게 닫힌 철문」(2026-12-18) → assets/models/monsters/gate.glb, 보스 변형 「쟁의의 철문」 → gate_boss.glb
+# 실행: npm run assets:gate (보스: python3 monster-gate.py -- <glb> boss). 공용 도구 mkit.py
+# 보스 변형: 더 넓고 높은 붉은 녹 틀, 빨간 눈, 기둥마다 세로 투쟁 현수막(빨강 천 + 흰 글자 칸), 위에 가시철사 고리.
 # 직장폐쇄된 공장 철문: 기둥 둘(=다리) + 위 가로대(틈새 안 호박색 눈, 위로 창살 끝 가시), 여닫는 문짝 둘(위는 창살, 아래는 리벳 판 + 노랑·검정 경고 띠),
 # 문짝을 가로지르는 쇠사슬에 커다란 자물쇠.
 # 뼈: Root > Body(틀) > DoorL·DoorR(경첩 = 바깥 기둥 안쪽)·Lock(자물쇠, 사슬 가운데에 매달림)
@@ -7,17 +8,22 @@ import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mkit import *
 OUT = out_path()
+BOSS = sys.argv[-1] == "boss"
 begin(["Root", "Body", "DoorL", "DoorR", "Lock"])
 
 FRAME, DOOR, DOOR_D, RUST, BAR, YEL, BLK, CHAIN, BRASS, BRASS_D, SLOT, EYE = (
     mat("Main_Dark", "#2c3138", 0.5), mat("Main", "#56606b", 0.45), mat("Door_Dark", "#3a424b"), mat("Rust", "#8a4a2b", 0.8),
     mat("Bar", "#3e464f", 0.4), mat("Hazard", "#f2c21b", 0.4), mat("HazardDark", "#1d1f22"), mat("Chain", "#b9c0c8", 0.3),
-    mat("Brass", "#d6a43e", 0.3), mat("BrassDark", "#7a5a1c"), mat("Slot", "#0d0f12", 0.2), mat("Eye", "#ffc93a", 0.2))
+    mat("Brass", "#d6a43e", 0.3), mat("BrassDark", "#7a5a1c"), mat("Slot", "#0d0f12", 0.2), mat("Eye", "#ff3a2e" if BOSS else "#ffc93a", 0.2))
+if BOSS:
+    MATS[FRAME].node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (*lin("#5a2620"), 1)
+    MATS[DOOR].node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (*lin("#4c545e"), 1)
+    CLOTH, INK = mat("Cloth", "#c8322a", 0.9), mat("Ink", "#f3ece0", 0.9)
 
-W, H, DEP = 1.04, 1.36, 0.16   # 전체 폭·키·두께
+W, H, DEP = (1.2, 1.5, 0.18) if BOSS else (1.04, 1.36, 0.16)   # 전체 폭·키·두께
 PW = 0.13                      # 기둥 폭
 FOOT = 0.08                    # 발 높이
-DZ0, DZ1 = 0.14, 1.08          # 문짝 아래·위
+DZ0, DZ1 = (0.14, 1.2) if BOSS else (0.14, 1.08)         # 문짝 아래·위
 LZ0, LZ1 = DZ1, H              # 가로대
 HX = W / 2 - PW                # 경첩 x(기둥 안쪽)
 DW = HX                        # 문짝 하나 폭(가운데에서 만남)
@@ -102,6 +108,29 @@ sh = [Vector((math.cos(a) * 0.055, 0, math.sin(a) * 0.06)) for a in [math.pi * i
 add(tube([LK + Vector((0, -0.02, -0.05)) + v for v in sh], 0.014, 8), CHAIN, Matrix(), "Lock")
 add(cyl(0.02, 0.02, 0.012, 10), SLOT, T(LK.x, LK.y - 0.058, LK.z - 0.11) @ R('X', math.pi / 2), "Lock")
 add(cube(0.012, 0.012, 0.04), SLOT, T(LK.x, LK.y - 0.058, LK.z - 0.14), "Lock")
+
+# ---------- 보스: 기둥 현수막 + 가시철사 ----------
+if BOSS:
+    for s in (-1, 1):
+        x = s * (W / 2 - PW / 2); z0, z1 = FOOT + 0.25, LZ0 - 0.08
+        cl = cube(PW + 0.05, 0.012, z1 - z0)
+        for v in cl.verts: v.co.y += math.sin(v.co.z * 9) * 0.006
+        add(cl, CLOTH, T(x, -DEP / 2 - 0.012, (z0 + z1) / 2), ang=60)
+        for k in range(5):   # 흰 글자 칸(구호)
+            zc = z1 - 0.1 - k * (z1 - z0 - 0.15) / 5
+            add(cube(0.07, 0.006, 0.07 if k % 2 else 0.09), INK, T(x + (0.01 if k % 2 else -0.008), -DEP / 2 - 0.021, zc))
+        add(cube(PW + 0.1, 0.03, 0.03), BAR, T(x, -DEP / 2 - 0.012, z1 + 0.01))   # 현수막 막대
+        for zz in (z0 - 0.03,):
+            add(cube(0.02, 0.012, 0.06), CLOTH, T(x - 0.03, -DEP / 2 - 0.012, zz) @ R('Y', 0.3))
+            add(cube(0.02, 0.012, 0.06), CLOTH, T(x + 0.03, -DEP / 2 - 0.012, zz) @ R('Y', -0.3))
+    # 가시철사 고리(가로대 위, 창살 끝 사이를 감고 지나감)
+    pts = []; N = 220
+    for i in range(N + 1):
+        t = i / N; a = t * 26 * TAU
+        pts.append(Vector((-W / 2 + 0.04 + t * (W - 0.08), math.cos(a) * 0.085, LZ1 + 0.09 + math.sin(a) * 0.085)))
+    add(tube(pts, 0.007, 5), CHAIN, Matrix(), ang=80)
+    for i in range(0, N, 9):
+        p = pts[i]; add(cube(0.035, 0.006, 0.006), CHAIN, T(*p) @ R('Z', i * 0.7) @ R('Y', 0.8))
 
 # ---------- 뼈 ----------
 rig({"Root": (0, 0, 0), "Body": (0, 0, FOOT), "DoorL": (-HX, 0, DZ0), "DoorR": (HX, 0, DZ0), "Lock": tuple(LK)},
