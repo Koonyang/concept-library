@@ -105,8 +105,8 @@ assets/models/characters/  KayKit Adventurers 5종 + anims.glb (tools/assets/bui
 ## 7-1. 적 모델 (괴물·동물·로봇·유령·슬라임·해골·꼭두각시, 2026-11-25)
 - 적 데이터 `enemies[i].model` → 코어 유닛 `model` → `lookOf` 가 `look.monster` 로. 없거나 모르는 id 면 지금처럼 사람 모델(모르는 id 는 콘솔 경고 1번).
 - 표: `js/stage/monsters.js`(순수 데이터, `tools/content/check.mjs` 도 읽음). 파일: `assets/models/monsters/`(만들기 `npm run assets:monsters`, Quaternius CC0 npm 사본 + KayKit 해골).
-  빌드가 동작 이름을 Idle·Run·Attack·Attack2·Hit·Death·Block·Dodge·Cheer 로 바꿔 둔다. 꼭 있는 건 Idle 뿐.
-- figure(`characters.js` `monsterFigure`): 무대가 부르는 이름(`Hit_A`, `Cheer`…)을 표준 클립으로 짝짓고, 없으면 코드 동작(공격=들이받기, 맞음=흔들기, 쓰러짐=옆으로 눕기, 환호=통통)으로 대신해 연출이 멈추지 않는다. `F.current` 는 무대가 부른 이름 그대로.
+  빌드가 동작 이름을 Idle·Run·Attack·Attack2·Hit·Death·Block·Dodge 로 바꿔 둔다(환호 클립은 버림). 꼭 있는 건 Idle 뿐.
+- figure(`characters.js` `monsterFigure`): 무대가 부르는 이름(`Hit_A`, `Death_A`…)을 표준 클립으로 짝짓고, 없으면 코드 동작(공격=들이받기, 맞음=흔들기, 쓰러짐=옆으로 눕기)으로 대신해 연출이 멈추지 않는다. `F.current` 는 무대가 부른 이름 그대로.
 - 크기: 표의 키 `h`(≤ 1.9) 에 맞추고, Idle 여러 순간을 합친 폭이 `maxW`(기본 1.9, 길쭉한 짐승 2.2, 공룡 2.6)를 넘으면 더 줄인다. 우두머리 1.1·따르는 적 0.9 배는 사람과 같음.
 - 색: 슬라임은 `Main` 재질만 손님 색(눈·이빨 그대로), 나머지는 원래 색을 손님 색으로 15% 물들임. 손님 장신구는 몸 밖 옆자리.
 - 꼭두각시(`puppet.js`): 사람·해골 모델(같은 뼈대)에 나무색·머리 위 십자 막대(키+0.35)·실 4줄(머리·두 손·가슴을 따라감)·관절 구슬 6개.
@@ -120,7 +120,7 @@ assets/models/characters/  KayKit Adventurers 5종 + anims.glb (tools/assets/bui
   - `kinlock` 「핏줄의 자물쇠」: 핏빛 자물쇠(열쇠 구멍 입·핏줄)가 사슬 끝에 작은 자물쇠(가족)를 매닮 / 고리로 물기·작은 자물쇠 휘두르기
   - `checkpoint` 「구멍 난 심사대」: 구멍 난 관공서 책상·전등 머리(전구 눈)·도장 팔 / 도장 쾅·전등 째려보기
   - `workshop` 「멈춰 선 작업장」: 무한궤도 노란 기계·압력계 눈 둘(바늘)·걸린 톱니·굴뚝·망치 팔·작업 중지 테이프 / 망치 내리찍기·들이받기
-  형식: 뼈 몇 개(Root > Body > 부품)에 메시 하나, 늘어나는 부분(다리·선)은 두 뼈 사이로 가중치 나눔. 동작 9개(Idle·Run·Attack·Attack2·Hit·Block·Dodge·Death·Cheer)를 스크립트가 키로 넣음. 재질 이름 아무거나(무대가 phong, 손님 색 15%). 미리보기는 Cycles CPU(이 컨테이너엔 EGL 이 없어 Workbench 불가).
+  형식: 뼈 몇 개(Root > Body > 부품)에 메시 하나, 늘어나는 부분(다리·선)은 두 뼈 사이로 가중치 나눔. 동작 8개(Idle·Run·Attack·Attack2·Hit·Block·Dodge·Death, 적 환호는 안 만듦)를 스크립트가 키로 넣음. 재질 이름 아무거나(무대가 phong, 손님 색 15%). 미리보기는 Cycles CPU(이 컨테이너엔 EGL 이 없어 Workbench 불가).
 
 ## 7-2. 종류별 타격 이펙트 (2026-11-25)
 - `fx.js` `typeFx(fx, kind, pos, dir)`: 참격·관통·타격·방어·회피 로우폴리 파티클(공유 지오메트리, 재질만 매번). `stage.js` `typeFxStep` 이 교환 단계마다 맞은 쪽(이긴 주사위 종류)·막은/흘린 쪽에 붙인다. 비김엔 없음.

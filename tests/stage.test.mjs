@@ -359,7 +359,7 @@ const mf=await p.evaluate(async()=>{ const o={};
   /* 짝 없는 동작도 제때 끝남 */
   const P=C.makeFigure({monster:"pug",model:"Rogue",palette:L.PALETTES.crimson,scale:1}); P.act("Idle");
   const tick=setInterval(()=>P.update(0.05),50), t=async n=>{ const t0=performance.now(); await Promise.race([P.act(n,{once:true}),new Promise(r=>setTimeout(r,3000))]); return [n,Math.round(performance.now()-t0),P.current]; };
-  o.missing=[]; for(const n of ["Block_Hit","Cheer","Dodge_Backward","Hit_A","Death_A","1H_Melee_Attack_Stab"]) o.missing.push(await t(n)); clearInterval(tick);
+  o.missing=[]; for(const n of ["Block_Hit","Dodge_Backward","Hit_A","Death_A","1H_Melee_Attack_Stab"]) o.missing.push(await t(n)); clearInterval(tick);
   /* 공격은 Attack/Attack2 */
   const D=C.makeFigure({monster:"dragon",model:"Rogue",palette:L.PALETTES.crimson,scale:1}); D.act("1H_Melee_Attack_Stab",{once:true}); D.update(0.05); o.atkClip=D.debugClip&&D.debugClip();
   D.act("2H_Melee_Attack_Chop",{once:true}); D.update(0.05); o.atkClip2=D.debugClip&&D.debugClip();

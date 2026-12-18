@@ -4,7 +4,7 @@
           tint: "body"(몸 전체를 손님 팔레트 색으로) | 숫자(원래 색을 손님 색 쪽으로 이만큼 물들임),
           kaykit?: true(지금 캐릭터와 같은 뼈대 → characters/anims.glb 동작을 그대로),
           puppet?: { base }(파일 없이 바탕 모델에 꼭두각시 칠·막대·실, js/stage/puppet.js) }
-   동작: 빌드(tools/assets/build-monsters.mjs)가 이름을 Idle·Run·Attack·Attack2·Hit·Death·Block·Dodge·Cheer 로 바꿔 둔다. 없는 건 무대가 코드 동작으로 대신.
+   동작: 빌드(tools/assets/build-monsters.mjs)가 이름을 Idle·Run·Attack·Attack2·Hit·Death·Block·Dodge 로 바꿔 둔다(적 환호는 안 씀, 옛 파일엔 Cheer 가 남아 있음). 없는 건 무대가 코드 동작으로 대신.
    그림으로 고르기: docs/monsters/<kind>.png */
 export const MONSTER_KINDS = ["slime", "monster", "undead", "robot", "ghost", "animal", "puppet", "object"];
 

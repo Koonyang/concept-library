@@ -3,7 +3,7 @@
    - Quaternius 로우폴리(CC0): npm 패키지 @netforge/asset-library-files 의 library/lowpoly/*.glb(meshopt 압축 사본)
      poly.pizza·quaternius.com 은 이 작업 환경에서 막혀 있어 npm 경로를 쓴다. 출처·라이선스는 그 패키지 NOTICE.
    - KayKit Character Pack: Skeletons 1.0(CC0): 지금 캐릭터와 뼈대가 같다 → 동작을 빼고 characters/anims.glb 를 같이 쓴다
-   - 동작 이름을 게임 표준 이름으로 바꿔 남긴다: 필수 Idle Run Attack Hit Death, 있으면 Attack2 Block Dodge Cheer. 나머지 클립은 지움.
+   - 동작 이름을 게임 표준 이름으로 바꿔 남긴다: 필수 Idle Run Attack Hit Death, 있으면 Attack2 Block Dodge. 나머지 클립(환호·춤 포함)은 지움.
    - meshopt 를 풀어 손본 뒤 텍스처 256px, quantize, 마지막에 meshopt 로 다시 압축(pack.mjs). 받은 원본은 tools/assets/.cache/ (git 무시) */
 import { NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
@@ -36,7 +36,6 @@ export const CLIP_RULES = [
   ["Death", [/death/i, /^die/i, /dead/i]],
   ["Block", [/block/i, /duck/i, /defend/i]],
   ["Dodge", [/dodge/i, /roll/i]],
-  ["Cheer", [/^yes$/i, /wave/i, /dance/i, /victory/i, /cheer/i]],
 ];
 /* 규칙으로 안 맞는 모델만 손으로: CLIP_OVERRIDES[name] = { 표준이름: "원본이름" } */
 const CLIP_OVERRIDES = {

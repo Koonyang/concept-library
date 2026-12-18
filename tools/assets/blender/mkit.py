@@ -2,7 +2,7 @@
 # 흐름: begin(뼈 이름들) → mat(...) 로 재질 → add(부품 bmesh, 재질, 행렬, 뼈) 로 메시 하나에 모음 → rig(머리 위치, 부모) → clip(...) 동작들 → finish(OUT)
 # 좌표: Blender z 위, -y 앞(→ glTF +z 카메라 쪽). 뼈는 위(+z)를 향해 세우므로 뼈 좌표 = (x 오른쪽, y 위, z 앞).
 #   pose 값: loc=(오른쪽, 위, 앞), rot=(앞으로 숙임, 돌기, 옆 기울기 — 양수면 왼쪽으로), scl=(x, 위, 앞). 30fps.
-# 동작 이름은 몬스터 표준(js/stage/characters.js MON_ACT): Idle·Run·Attack·Attack2·Hit·Block·Dodge·Death·Cheer. 꼭 있는 건 Idle.
+# 동작 이름은 몬스터 표준(js/stage/characters.js MON_ACT): Idle·Run·Attack·Attack2·Hit·Block·Dodge·Death. 꼭 있는 건 Idle. 환호(Cheer)는 만들지 않는다(적은 환호할 일이 없음, 2026-12-18).
 import bpy, bmesh, sys, math
 from mathutils import Vector, Matrix
 TAU = math.pi * 2
