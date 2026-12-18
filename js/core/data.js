@@ -261,7 +261,7 @@ const WEAK_POINTS = [
       { id:"credit-bid-q12", type:"mc", prompt:"판례상 경매·입찰방해죄가 성립하지 않는다고 볼 수 있는 단서는?", options:["입찰에서 자유로운 경쟁이 이뤄졌다는 언급","부당한 영향이 있었다는 언급만 있는 경우","담합과 경쟁 영향이 있었으나 실이득이 없었다는 언급","일부 담합이 있었다는 언급"], correctIndex:0 }
     ],
     enemies:[
-      { key:"credit-bid-server", name:"멈춰 선 서버", topic:"컴퓨터 등 장애업무방해죄", leader:true, model:"mech", q:["credit-bid-q3","credit-bid-q4","credit-bid-q5","credit-bid-k0","credit-bid-k1"] },
+      { key:"credit-bid-server", name:"멈춰 선 서버", topic:"컴퓨터 등 장애업무방해죄", leader:true, model:"server", q:["credit-bid-q3","credit-bid-q4","credit-bid-q5","credit-bid-k0","credit-bid-k1"] },
       { key:"credit-bid-rumor", name:"지불 능력의 소문꾼", topic:"신용훼손죄", model:"blob_bird", q:["credit-bid-q0","credit-bid-q1","credit-bid-q2"] },
       { key:"credit-bid-colluder", name:"담합한 입찰자", topic:"경매·입찰방해죄", model:"demon", q:["credit-bid-q6","credit-bid-q7","credit-bid-q8","credit-bid-q9","credit-bid-q10","credit-bid-q11","credit-bid-q12"] }
     ]
@@ -321,7 +321,7 @@ const WEAK_POINTS = [
     enemies:[
       { key:"business-dispute-banner", name:"구호를 외치는 깃발", topic:"쟁의의 목적과 절차", leader:true, model:"demon", q:["business-dispute-q0","business-dispute-q1","business-dispute-q2","business-dispute-q3","business-dispute-k0","business-dispute-k1"] },
       { key:"business-dispute-stoppage", name:"멈춰 선 작업장", topic:"성립하지 않는 쟁의와 판례의 변화", model:"robot_walker", q:["business-dispute-q4","business-dispute-q5","business-dispute-q6","business-dispute-q7","business-dispute-q8","business-dispute-q9","business-dispute-q10"] },
-      { key:"business-dispute-gate", name:"굳게 닫힌 철문", topic:"직장폐쇄와 퇴거·침입", model:"mech_heavy", q:["business-dispute-q11","business-dispute-q12","business-dispute-q13"] }
+      { key:"business-dispute-gate", name:"굳게 닫힌 철문", topic:"직장폐쇄와 퇴거·침입", model:"gate", q:["business-dispute-q11","business-dispute-q12","business-dispute-q13"] }
     ]
   },
   {

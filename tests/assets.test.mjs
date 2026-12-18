@@ -31,10 +31,10 @@ if(exist.every(Boolean)){
 /* 몬스터(적 모델 다양화): Quaternius 59 + KayKit 해골 4, 동작은 표준 이름으로 */
 {
   const MD=join(ROOT,"assets/models/monsters"), Q=("slime_drop slime_green slime_horned slime_pink slime_spiky blob_alien blob_bird blob_ninja blob_orc blob_wizard blob_yeti jelly_flyer alien_big demon demon_blue imp goblin orc_brute ninja_brute yeti ghost ghost_skull skull_hopper mushroom_imp mushroom_king monarch fluffy_flyer pebble_flyer bat bee armored_bee crab frog dragon dragon_whelp wyvern skeleton skeleton_crew skeleton_grunt zombie zombie_grunt mech mech_heavy robot_flyer robot_large robot_walker robot_gunner cat deer fox husky pug shiba stag wolf raptor trex triceratops dino").split(" ");
-  const MADE=["phone"]; /* 자작(tools/assets/blender/monster-*.py) */
+  const MADE=["phone","server","gate"]; /* 자작(tools/assets/blender/monster-*.py) */
   const SK=["Skeleton_Minion","Skeleton_Warrior","Skeleton_Mage","Skeleton_Rogue"], STD=["Idle","Run","Attack","Attack2","Hit","Death","Block","Dodge","Cheer"], NEED=["Idle"];
   const have=existsSync(MD)?readdirSync(MD).filter(f=>f.endsWith(".glb")).map(f=>f.slice(0,-4)).sort():[];
-  ok(Q.length===59&&JSON.stringify(have)===JSON.stringify([...Q,...SK,...MADE].sort()),"monsters/ 에 64개(자작 phone 포함, wolf_cartoon 없음)",{n:have.length,missing:[...Q,...SK,...MADE].filter(x=>!have.includes(x))});
+  ok(Q.length===59&&JSON.stringify(have)===JSON.stringify([...Q,...SK,...MADE].sort()),"monsters/ 에 66개(자작 phone·server·gate 포함, wolf_cartoon 없음)",{n:have.length,missing:[...Q,...SK,...MADE].filter(x=>!have.includes(x))});
   if(have.length){
     const J=f=>{ const b=readFileSync(f); const l=b.readUInt32LE(12); return {j:JSON.parse(b.subarray(20,20+l).toString()),b}; };
     const bad=[], big=[], tex=[], mo=[];

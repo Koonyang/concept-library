@@ -37,8 +37,18 @@ No Library of Ruina / Project Moon assets are included.
 
 ## 개념의 서고 자작 — 적 「끊이지 않는 전화벨」 다이얼 전화기 (phone.glb)
 - License: 이 저장소의 자작 에셋(외부 에셋 아님)
-- Made with: Blender 5 파이썬 스크립트 `tools/assets/blender/monster-phone.py`(몸·다이얼 눈·수화기·벨·전화선·다리, 뼈 넷과 동작 9개), meshopt 압축 `tools/assets/pack.mjs` (`npm run assets:phone`)
+- Made with: Blender 5 파이썬 스크립트 `tools/assets/blender/monster-phone.py`(공용 도구 `mkit.py`; 몸·다이얼 눈·수화기·벨·전화선·다리, 뼈 넷과 동작 9개), meshopt 압축 `tools/assets/pack.mjs` (`npm run assets:phone`)
 - Used for: 적 모델 `phone` (`assets/models/monsters/phone.glb`, `js/stage/monsters.js`)
+
+## 개념의 서고 자작 — 적 「멈춰 선 서버」 서버 랙 (server.glb)
+- License: 이 저장소의 자작 에셋(외부 에셋 아님)
+- Made with: Blender 5 파이썬 스크립트 `tools/assets/blender/monster-server.py`(공용 도구 `mkit.py`; 랙·화면 눈·서버 칸·팬·바퀴·케이블 팔, 뼈 여덟과 동작 9개), meshopt 압축 `tools/assets/pack.mjs` (`npm run assets:server`)
+- Used for: 적 모델 `server` (`assets/models/monsters/server.glb`, `js/stage/monsters.js`)
+
+## 개념의 서고 자작 — 적 「굳게 닫힌 철문」 공장 철문 (gate.glb)
+- License: 이 저장소의 자작 에셋(외부 에셋 아님)
+- Made with: Blender 5 파이썬 스크립트 `tools/assets/blender/monster-gate.py`(공용 도구 `mkit.py`; 기둥·가로대 눈 틈새·가시·문짝 둘·경고 띠·쇠사슬·자물쇠, 뼈 다섯과 동작 9개), meshopt 압축 `tools/assets/pack.mjs` (`npm run assets:gate`)
+- Used for: 적 모델 `gate` (`assets/models/monsters/gate.glb`, `js/stage/monsters.js`)
 
 ## 개념의 서고 자작 — 둥근 꼬마 사서 (Chibi.glb)
 - License: 이 저장소의 자작 에셋(외부 에셋 아님)

@@ -38,7 +38,7 @@ const TABLE = {
   shiba: q("animal", BEAST, LONG), stag: q("animal", BEAST, LONG), wolf: q("animal", BEAST, LONG),
   raptor: q("animal", DINO, DINO_W), trex: q("animal", DINO, DINO_W), triceratops: q("animal", DINO, DINO_W), dino: q("animal", MID),
   /* 물건(자작, Blender 스크립트 tools/assets/blender/monster-<이름>.py): 이름이 물건인 손님. 동작 클립을 직접 넣어 둠 */
-  phone: q("object", 1.35),
+  phone: q("object", 1.35), server: q("object", 1.75), gate: q("object", 1.6),
   /* 꼭두각시: 파일 없이 코드로 만든다(js/stage/puppet.js). base = 바탕 사람 모델(KayKit) 또는 해골 */
   puppet_knight: q("puppet", 1.75, { puppet: { base: "Knight" } }), puppet_barbarian: q("puppet", 1.75, { puppet: { base: "Barbarian" } }),
   puppet_mage: q("puppet", 1.75, { puppet: { base: "Mage" } }), puppet_rogue: q("puppet", 1.75, { puppet: { base: "Rogue" } }),

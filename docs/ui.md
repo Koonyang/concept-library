@@ -112,7 +112,7 @@ assets/models/characters/  KayKit Adventurers 5종 + anims.glb (tools/assets/bui
 - 꼭두각시(`puppet.js`): 사람·해골 모델(같은 뼈대)에 나무색·머리 위 십자 막대(키+0.35)·실 4줄(머리·두 손·가슴을 따라감)·관절 구슬 6개.
 - 로딩: `setUnits` 가 그 전투에 나오는 몬스터만 `loadMonsters` 로 받고, 못 받으면 사람 모델.
 - 확인: `node tools/shot.mjs monsters monsters-assign`, 겹침 `node tests/overlap-check.mjs --monsters`, 카탈로그 그림 `node tools/assets/catalog.mjs` → `docs/monsters/`.
-- **자작 물건 적(2026-12-17~, 분류 `object`)**: 이름이 물건인 손님을 Blender 스크립트로 직접 만든다(꼬마 몸은 사서 전용으로 남김). 첫 작품 `phone`(「끊이지 않는 전화벨」: 다이얼 한가운데 눈 하나·들썩이는 수화기·놋쇠 벨과 망치·꼬인 전화선·다리 넷) = `tools/assets/blender/monster-phone.py`, `npm run assets:phone`.
+- **자작 물건 적(2026-12-17~, 분류 `object`)**: 이름이 물건인 손님을 Blender 스크립트로 직접 만든다(꼬마 몸은 사서 전용으로 남김). `phone`(「끊이지 않는 전화벨」: 다이얼 한가운데 눈 하나·들썩이는 수화기·놋쇠 벨과 망치·꼬인 전화선·다리 넷, `npm run assets:phone`), `server`(「멈춰 선 서버」 우두머리: 바퀴 달린 랙·화면에 째려보는 빨간 눈·케이블 팔 끝 플러그·옆 팬·경광등, 공격 = 케이블 채찍 / 서버 칸 내지르기, `npm run assets:server`), `gate`(「굳게 닫힌 철문」: 기둥 다리·가로대 틈새의 호박색 눈·창살 가시·문짝 둘·경고 띠·쇠사슬 자물쇠, 공격 = 문 열었다 쾅 닫기 / 몸통 박치기, `npm run assets:gate`). 스크립트 `tools/assets/blender/monster-<id>.py`, 공용 도구 `mkit.py`(begin·mat·add·blend·부품·tube·catmull·slope_frame·rig·clip·rattle·merge·pivot·finish, 맨 위 주석에 좌표·포즈 규칙).
   형식: 뼈 몇 개(Root > Body > 부품)에 메시 하나, 다리·전화선은 두 뼈 사이로 가중치를 나눠 늘어남. 동작 9개(Idle·Run·Attack·Attack2·Hit·Block·Dodge·Death·Cheer)를 스크립트가 직접 키로 넣음(`clip()`), 내보내기 `export_animation_mode='ACTIONS'`. 재질은 이름 아무거나(무대가 phong 으로 바꿈, 손님 색 15% 물들임). 미리보기는 Cycles CPU(이 컨테이너엔 EGL 이 없어 Workbench 불가).
 
 ## 7-2. 종류별 타격 이펙트 (2026-11-25)
