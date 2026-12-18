@@ -25,6 +25,11 @@ No Library of Ruina / Project Moon assets are included.
 - URL: https://commons.wikimedia.org/wiki/File:AbbeyLibrary-SaintGallen.jpg
 - Used for (old UI, archived): lobby, title, and battle backgrounds (`legacy/assets/bg/`)
 
+## 개념의 서고 자작 — 타격·방어·회피 이펙트 모델 (hit-fx.glb)
+- License: 이 저장소의 자작 에셋(외부 에셋 아님)
+- Made with: Blender 5 파이썬 스크립트 `tools/assets/blender/hit-fx.py`(칼자국 띠·나선 창·충격 원뿔·충격 별·끊긴 고리·육각 타일 방패·바람 띠·파편), meshopt 압축 `tools/assets/pack.mjs`
+- Used for: 참격·관통·타격·방어·회피 타격 이펙트 (`assets/models/fx/hit-fx.glb`, `js/stage/fx.js` `typeFx`)
+
 ## 개념의 서고 자작 — 전설 책장 봉인 연출 모델 (legend-seal.glb)
 - License: 이 저장소의 자작 에셋(외부 에셋 아님)
 - Made with: Blender 5 파이썬 스크립트 `tools/assets/blender/legend-seal.py`(봉인 띠·자물쇠·세 갈래 바닥 문양), meshopt 압축 `tools/assets/pack.mjs`

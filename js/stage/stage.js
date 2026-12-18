@@ -23,7 +23,7 @@ import { loadCharacters, loadMonsters, makeFigure } from "./characters.js";
 import { lookOf, MAGIC_MODELS } from "./looks.js";
 import { SPECIAL_MOVES, libMove, LIB_CLIP } from "./moves.js";
 import { createLife } from "./life.js";
-import { CUSTOM_FX, registerFx, TIERS, tierRank, burst, flash, ring, fragments, dropBook, burnBook as burnBookFx, furnaceBurn, bonkBook, BONK_HIT_AT, typeFx, preloadCover, giftMotes, legendFx, LEGEND_GOLD, mergeBooks as mergeBooksFx, MERGE_MS } from "./fx.js";
+import { CUSTOM_FX, registerFx, TIERS, tierRank, burst, flash, ring, fragments, dropBook, burnBook as burnBookFx, furnaceBurn, bonkBook, BONK_HIT_AT, typeFx, loadHitFx, warmHitFx, preloadCover, giftMotes, legendFx, LEGEND_GOLD, mergeBooks as mergeBooksFx, MERGE_MS } from "./fx.js";
 import { createEmoLights } from "./emolight.js";
 import { LEGEND_RIGS, SEAL_BEAT_MS, loadLegendModels, sealRig, nightRig } from "./legend.js";
 export { registerFx };
@@ -411,6 +411,7 @@ export async function createStage(canvas) {
       });
     }
     preloadCover(coverUrl(), t => renderer.initTexture(t));   /* 이 전투 책 표지를 미리(셰이더 데우기는 빛 구성이 바뀌는 setFloor 에서) */
+    loadHitFx();   /* 타격·방어·회피 이펙트 모델(hit-fx.glb 69KB) */
     if ((units || []).some(u => u.side === "ally")) loadLegendModels();   /* 전설 책장 장치 모델(봉인 36KB·밤 22KB): 사서가 있는 전투면 미리 */
   }
   /* 화면 비율이 바뀌면 전투 유닛 자리를 다시 잡는다(제자리에 서 있는 유닛만 옮김) */
@@ -631,6 +632,7 @@ export async function createStage(canvas) {
       const warm = new THREE.Group(), fake = { add: obj => warm.add(obj) }, far = new THREE.Vector3(0, 0, 0); fxRoot.add(warm);
       warm.position.copy(cam.position).add(cam.getWorldDirection(new THREE.Vector3()).multiplyScalar(3));
       for (const k of ["참격", "관통", "타격", "방어", "회피"]) typeFx(fake, k, far);
+      warmHitFx(fake);   /* Blender 타격 이펙트 셰이더(fxSweep): 모델을 받기 전이어도 미리 */
       if (!dummyCover) { const c = document.createElement("canvas"); c.width = c.height = 1; dummyCover = c.toDataURL(); }
       sealRig(fake, { obj: new THREE.Object3D(), height: 1.6 }).group.traverse(n => { n.visible = true; });   /* 전설 봉인 디졸브 재질 */
       nightRig(fake, { obj: new THREE.Object3D(), height: 1.6 }).group.traverse(n => { n.visible = true; });   /* 「밤에 들어 올린 것」 달·손·보석·밤 웅덩이 */
@@ -648,7 +650,11 @@ export async function createStage(canvas) {
     const side = w => w === "a" ? A : w === "b" ? B : null, other = f => f === A ? (B || T) : A;
     const shot = (kind, f, from) => { if (!f || f.dead) return; const dir = from ? Math.sign(f.F.obj.position.x - from.F.obj.position.x) || 1 : 1;
       if (typeFx(fx, kind, bodyPos(f), dir, () => debug.typeFxLive--)) { debug.typeFx.push(kind); debug.typeFxLive++; } };
-    if (st.dmg) { const w = st.winner === "b" ? "b" : "a", t = dieType(st, w), hitF = figures.get(st.dmg.unit); if (/^(참격|관통|타격)$/.test(t || "")) shot(t, hitF, side(w)); }
+    /* 공격 이펙트는 공격자 기준(2026-12-18 큐 양): 공격자 몸에서 시작해 맞는 쪽 몸으로 */
+    const strike = (kind, hitF, atk) => { if (!hitF) return; if (!atk || atk === hitF) return shot(kind, hitF, null);
+      const to = bodyPos(hitF), dir = Math.sign(to.x - atk.F.obj.position.x) || 1;
+      if (typeFx(fx, kind, bodyPos(atk), dir, () => debug.typeFxLive--, to)) { debug.typeFx.push(kind); debug.typeFxLive++; debug.typeFxFrom = atk.unit ? atk.unit.id : null; } };
+    if (st.dmg) { const w = st.winner === "b" ? "b" : "a", t = dieType(st, w), hitF = figures.get(st.dmg.unit); if (/^(참격|관통|타격)$/.test(t || "")) strike(t, hitF, side(w)); }
     for (const [w, r] of [["a", st.aResult], ["b", st.bResult]]) { if (r === "block") shot("방어", side(w), other(side(w))); else if (r === "evade") shot("회피", side(w), other(side(w))); }
   }
   /* 합에서 다가가는 쪽: 공격 주사위 쪽, 같은 갈래(공격끼리·수비끼리)면 무작위 */

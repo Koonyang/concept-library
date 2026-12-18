@@ -124,7 +124,9 @@ assets/models/characters/  KayKit Adventurers 5종 + anims.glb (tools/assets/bui
 
 ## 7-2. 종류별 타격 이펙트 (2026-11-25)
 - `fx.js` `typeFx(fx, kind, pos, dir)`: 참격·관통·타격·방어·회피 로우폴리 파티클(공유 지오메트리, 재질만 매번). `stage.js` `typeFxStep` 이 교환 단계마다 맞은 쪽(이긴 주사위 종류)·막은/흘린 쪽에 붙인다. 비김엔 없음.
-- 처음 쓸 때 멈칫하지 않게 무대 생성 때 `renderer.compile` 로 미리 데운다. 확인: `node tools/shot.mjs fx:참격` (가로, 멈춰 세운 모습).
+- 2026-12-18 Blender VFX: 모델 `assets/models/fx/hit-fx.glb`(`npm run assets:hit`, `tools/assets/blender/hit-fx.py`) + 셰이더 하나 `fxSweep`(uv.x 꼬리~머리 사이만 보임·머리 밝음, 잡음 디졸브). 모델을 받기 전엔 옛 도형(`typeFxBasic`).
+  **공격(참격·관통·타격)은 공격자 기준**: `typeFx(fx, kind, 공격자 몸, dir, onEnd, 맞는 쪽 몸)` — 칼자국은 공격자 앞에서 휘둘러 맞는 쪽 앞면까지, 창은 공격자 앞에서 맞는 쪽 등 뒤까지 꿰뚫고 뒤에서 충격 원뿔, 타격은 맞는 쪽 앞면에서 별·고리. 방어(육각 타일 방패, 공격 오는 쪽)·회피(몸을 감는 바람 띠)는 수비자 기준.
+- 처음 쓸 때 멈칫하지 않게 무대 생성 때 `renderer.compile` 로 미리 데운다(`warmHitFx`). 확인: `node tools/shot.mjs fx:참격:0.2` (진행 k 에 멈춘 모습, 사서→적. 0.08·0.2·0.4·0.65·0.85 여러 장으로 흐름 보기).
 
 ## 7-3. 최후의 일격 (2026-11-26)
 - `stage.js` `finisher(pos, fast)`: `o.final` 교환에서 쓰러질 적에게 들어가는 마지막 한 방에. 슬로우 `FINISH_SLOW`(0.2) × `FINISH_HOLD_MS`(700ms) → 0.5배 200ms → 1. 충격파는 `renderOut` 이 그동안만 장면을 렌더 타깃에 그린 뒤 고리 둘레를 굴절·색 갈라짐 셰이더로(`FINISH_WAVE_S` 0.9초, 실제 시간). 빨리 감기는 0.35초 충격파만.

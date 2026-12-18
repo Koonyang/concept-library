@@ -2,6 +2,8 @@
    registerFx(pageId, async ctx => {...})  — 등록된 책장이 쓰인 교환은 등급 연출 대신 이 함수가 연출한다.
    ctx = {stage, ev, a:Figure, b:Figure|null, target:Figure, fast, wait(ms), burst(pos,color,n), flash(pos,color), shake(amp), hitAt:Promise} */
 import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 
 export const CUSTOM_FX = new Map();
 export function registerFx(pageId, fn) { CUSTOM_FX.set(pageId, fn); }
@@ -357,8 +359,17 @@ function typeGeos() {
 }
 const rnd = (a, b) => a + Math.random() * (b - a);
 export const TYPE_FX = Object.keys(TCOL);
-export function typeFx(fx, kind, pos, dir = 1, onEnd) {
-  const C = TCOL[kind]; if (!C) return false;
+/* 2026-12-18 큐 양: 공격(참격·관통·타격)은 공격자 기준 — pos = 공격자 몸, to = 맞는 쪽 몸(월드). 휘두름·찌름이 공격자에서 시작해 맞는 쪽으로 간다.
+   방어·회피는 수비자 기준 — pos = 수비자 몸, dir = 공격이 오는 방향(±1, 화면 x), to 없음 */
+export const ATTACK_FX = /^(참격|관통|타격)$/;
+export function typeFx(fx, kind, pos, dir = 1, onEnd, to) {
+  if (!TCOL[kind]) return false;
+  if (HIT && HIT.SlashArc) return hitFx(fx, kind, pos, dir, onEnd, to);
+  return to && ATTACK_FX.test(kind) ? typeFxBasic(fx, kind, to, dir, onEnd) : typeFxBasic(fx, kind, pos, dir, onEnd);   /* 옛 도형은 맞는 쪽 몸에 */
+}
+/* 모델을 못 받았을 때(또는 받기 전) 쓰는 코드 도형 이펙트(2026-11-25 판) */
+function typeFxBasic(fx, kind, pos, dir = 1, onEnd) {
+  const C = TCOL[kind];
   const G = typeGeos(), g = new THREE.Group(); g.position.copy(pos); g.scale.x = dir < 0 ? -1 : 1;   /* 오른쪽에서 오는 공격은 거울 */
   const mats = [], mat = c => { const m = new THREE.MeshBasicMaterial({ color: c, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide }); mats.push(m); return m; };
   const mesh = (geo, c) => { const m = new THREE.Mesh(geo, mat(c)); m.renderOrder = 10; g.add(m); return m; };
@@ -393,6 +404,127 @@ export function typeFx(fx, kind, pos, dir = 1, onEnd) {
     anim(k);
     for (const q of parts) { q.m.position.copy(q.v).multiplyScalar(k * 0.9); q.m.position.y -= k * k * 0.6; q.m.rotation.set(q.r.x * k, q.r.y * k, q.r.z * k); q.m.material.opacity = 1 - k; }
   }, () => { mats.forEach(m => m.dispose()); onEnd && onEnd(); });
+  return true;
+}
+
+/* ---------- Blender 타격 이펙트(2026-12-18 큐 양: 임시 도형을 VFX 로) ----------
+   모델 assets/models/fx/hit-fx.glb (tools/assets/blender/hit-fx.py). 셰이더 하나(fxSweep)로 그린다:
+   uv.x = 진행(꼬리→머리 / 가운데→가장자리), 꼬리(uTail)~머리(uHead) 사이만 보이고 머리 쪽이 밝다. 사라질 땐 잡음 디졸브(uDis), 디졸브 가장자리가 빛난다.
+   나타남 → 하는 일 → 사라짐이 종류마다 다르다:
+     참격  칼자국이 꼬리부터 그어지고(머리가 쓸고 감) 꼬리가 따라잡으며 지워진다, 칼끝 쪽으로 불티
+     관통  나선 창이 몸을 꿰뚫고 나가 → 뒤쪽에서 충격 원뿔이 터지고 → 창은 뒤에서부터 가늘어지며 사라짐
+     타격  들쭉날쭉 별이 튀어나와(작게→크게) → 끊긴 고리가 퍼지고 땅 고리도 번짐, 덩어리가 사방으로 → 별이 잡음으로 부서짐
+     방어  육각 타일 방패가 공격 오는 쪽에 가운데부터 맞춰지고 → 맞는 순간 물결·불티가 공격자 쪽으로 튐 → 타일이 하나씩 흩어짐
+     회피  바람 띠 셋이 몸을 감아 돌며 비켜 나는 쪽으로 흐르고, 꼬리가 따라와 흩어진다 */
+let HIT = null, hitLoading = null;
+export function loadHitFx() {
+  if (HIT) return Promise.resolve(HIT); if (hitLoading) return hitLoading;
+  const url = new URL("../../assets/models/fx/hit-fx.glb", import.meta.url).href;
+  hitLoading = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url).then(g => {
+    const P = {}; g.scene.updateMatrixWorld(true);
+    g.scene.traverse(n => { if (n.isMesh) { const geo = n.geometry.clone().applyMatrix4(n.matrixWorld); geo.userData.keep = true; P[n.name] = geo; } });
+    HIT = P; return P; }).catch(e => { console.warn("hit-fx.glb", e); HIT = {}; return HIT; });
+  return hitLoading;
+}
+const SWEEP_VS = `varying vec2 vUv; varying vec3 vP; varying float vFr;
+void main(){ vUv = uv; vP = position; vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  vec3 n = normalize(normalMatrix * normal); vFr = 1.0 - abs(dot(n, normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }`;
+const SWEEP_FS = `uniform vec3 uCore, uEdge; uniform float uHead, uTail, uAlpha, uDis, uAcross, uTile, uNs, uGlow;
+varying vec2 vUv; varying vec3 vP; varying float vFr;
+float h3(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+float vn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
+void main(){
+  float u = vUv.x;
+  float vis = smoothstep(uTail, uTail + 0.07, u) * (1.0 - smoothstep(uHead - 0.04, uHead, u));
+  if (vis < 0.003) discard;
+  float n = mix(vn(vP * uNs) * 0.75 + vn(vP * uNs * 2.7) * 0.25, vUv.y, uTile);
+  float dz = n - uDis; if (dz < 0.0) discard;
+  float rim = (1.0 - smoothstep(0.0, 0.1, dz)) * step(0.001, uDis) * (1.0 - uTile);   /* 타일은 통째로 빛나지 않고 옅어지며 흩어진다 */
+  float hd = exp(-max(0.0, uHead - u) * 6.0);
+  float ac = abs(vUv.y - 0.5) * 2.0, mid = mix(1.0, 1.0 - ac * ac, uAcross);
+  vec3 col = mix(uEdge, uCore, clamp(hd * 0.75 + (1.0 - ac) * 0.45 * uAcross + vFr * 0.25 + rim, 0.0, 1.0));
+  float a = vis * mid * uAlpha * (0.5 + 0.5 * hd + 0.8 * rim) * mix(1.0, smoothstep(0.0, 0.18, dz), uTile);
+  gl_FragColor = vec4(col * uGlow, clamp(a, 0.0, 1.0));
+}`;
+const rawCol = h => new THREE.Color().setHex(h, THREE.LinearSRGBColorSpace);   /* 셰이더가 색 공간 변환 없이 그대로 쓴다(16진 그대로 보이게) */
+function sweepMat(core, edge, o = {}) {
+  return new THREE.ShaderMaterial({ vertexShader: SWEEP_VS, fragmentShader: SWEEP_FS, transparent: true, depthWrite: false, depthTest: !!o.depth,
+    blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false,
+    uniforms: { uCore: { value: rawCol(core) }, uEdge: { value: rawCol(edge) }, uHead: { value: 0 }, uTail: { value: -0.2 }, uAlpha: { value: 1 }, uDis: { value: 0 },
+      uAcross: { value: o.across ?? 1 }, uTile: { value: o.tile ? 1 : 0 }, uNs: { value: o.ns ?? 7 }, uGlow: { value: o.glow ?? 1 } } });
+}
+/* 무대 warmFx 가 부른다: 모델 유무와 상관없이 fxSweep 셰이더를 미리 만든다 */
+export function warmHitFx(fx) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.1), sweepMat(0xffffff, 0xffffff)); fx.add(m, 1, () => {}, () => {}); }
+export const hitFxReady = () => !!(HIT && HIT.SlashArc);
+export const HIT_MS = { 참격: 560, 관통: 580, 타격: 600, 방어: 720, 회피: 640 };
+const cl = x => x < 0 ? 0 : x > 1 ? 1 : x, seg = (k, a, b) => cl((k - a) / (b - a));
+const eOut = x => 1 - (1 - x) * (1 - x) * (1 - x), eIn = x => x * x, eBack = x => 1 + 2.7 * Math.pow(x - 1, 3) + 1.7 * Math.pow(x - 1, 2);
+function hitFx(fx, kind, pos, dir, onEnd, to) {
+  const C = TCOL[kind], G = HIT, g = new THREE.Group(); g.position.copy(pos);
+  let R = 1.2;   /* 공격: 로컬 +x = 맞는 쪽, R = 공격자~맞는 쪽 거리(바닥). 방어·회피: 공격은 로컬 -x 에서 온다 */
+  if (ATTACK_FX.test(kind)) {
+    const dx = to ? to.x - pos.x : dir * 1.2, dz = to ? to.z - pos.z : 0, sx = dx < 0 ? -1 : 1; R = Math.max(0.6, Math.hypot(dx, dz));
+    g.scale.x = sx; g.rotation.y = sx > 0 ? Math.atan2(-dz, dx) : Math.atan2(dz, -dx);   /* 거울(카메라 쪽은 그대로) + 앞뒤 줄 차이만큼 돌림 */
+    if (to) g.position.y = (pos.y + to.y) / 2;
+  } else g.scale.x = dir < 0 ? -1 : 1;
+  const mats = [], put = (geo, mat, parent = g) => { const m = new THREE.Mesh(geo, mat); m.renderOrder = 10; m.frustumCulled = false; parent.add(m); return m; };
+  const M = (c, e, o) => { const m = sweepMat(c, e, o); mats.push(m); return m.uniforms; };
+  /* 파편: 한 재질 공유, t0 부터 날아감 */
+  const shardU = M(C[0], C[1], { across: 0 }); shardU.uHead.value = 2; const shardMat = mats[mats.length - 1];
+  const parts = [], spray = (n, t0, vfn) => { for (let i = 0; i < n; i++) { const m = put(G["Shard" + (i % 3)], shardMat); m.visible = false;
+    parts.push({ m, t0: t0 + Math.random() * 0.05, v: vfn(i), r: new THREE.Vector3(rnd(-9, 9), rnd(-9, 9), rnd(-9, 9)), s: rnd(0.7, 1.3) }); } };
+  const L = kind === "회피" ? null : borrow(fx, C[1], 5, pos.clone().add(new THREE.Vector3(0, 0, 0.5)));
+  let anim, lightK = k => (1 - seg(k, 0.05, 0.5)) * seg(k, 0, 0.05) * 3;
+  if (kind === "참격") {
+    const tilt = new THREE.Group(); tilt.rotation.z = rnd(-0.35, 0.15); tilt.position.x = Math.max(0.1, R - 0.85); tilt.scale.setScalar(1.2); g.add(tilt);   /* 공격자 앞에서 휘둘러 칼끝이 맞는 쪽 몸에 닿는다 */
+    const a = M(C[1], C[2], { glow: 1.1 }), c = M(C[0], C[1], { glow: 1.2 }), arc = put(G.SlashArc, mats.at(-2), tilt), core = put(G.SlashCore, mats.at(-1), tilt);
+    spray(8, 0.16, () => new THREE.Vector3(rnd(0.2, 1.4), rnd(0.2, 1.4), rnd(-0.4, 0.4))); const cfrom = new THREE.Vector3(R - 0.1, 0, 0); parts.forEach(q => q.from = cfrom);   /* 불티는 칼날이 몸을 지나는 자리에서 */
+    anim = k => { const sw = eOut(seg(k, 0, 0.3)); tilt.rotation.y = 0; arc.rotation.z = core.rotation.z = -0.45 + 0.45 * eOut(seg(k, 0, 0.5));
+      const sc = 0.92 + 0.14 * eOut(seg(k, 0, 0.6)); arc.scale.setScalar(sc); core.scale.setScalar(sc);
+      a.uHead.value = c.uHead.value = sw * 1.06; a.uTail.value = -0.1 + 1.1 * eIn(seg(k, 0.16, 0.78)); c.uTail.value = -0.1 + 1.1 * eIn(seg(k, 0.08, 0.5));
+      a.uDis.value = seg(k, 0.5, 1) * 0.9; c.uAlpha.value = 1 - seg(k, 0.4, 0.7); };
+  } else if (kind === "관통") {
+    const ln = M(C[1], C[2], { across: 0, glow: 0.75 }), lance = put(G.PierceLance, mats.at(-1));
+    const cu = M(C[1], C[2], { across: 0 }), cone = put(G.PierceCone, mats.at(-1)); cone.position.x = R + 0.3;   /* 맞는 쪽 등 뒤로 터짐 */ cu.uHead.value = 1.1;
+    spray(9, 0.18, () => new THREE.Vector3(rnd(0.9, 2.2), rnd(-0.6, 0.6), rnd(-0.5, 0.5))); const pfrom = new THREE.Vector3(R, 0, 0); parts.forEach(q => q.from = pfrom);
+    anim = k => { const th = eOut(seg(k, 0, 0.22)); lance.position.x = 0.3 + (R - 0.16) * th;   /* 끝이 공격자 앞(0.6)에서 맞는 쪽 등 뒤(R+0.45)까지, 꼬리는 공격자 몸 앞 */ ln.uHead.value = 1.08 * eOut(seg(k, 0, 0.16));
+      ln.uTail.value = -0.1 + 1.1 * eIn(seg(k, 0.32, 0.8)); const thin = 1 - 0.55 * seg(k, 0.3, 0.8); lance.scale.set(1, thin, thin); ln.uDis.value = seg(k, 0.6, 1) * 0.8;
+      const ck = seg(k, 0.17, 0.75); cone.visible = k > 0.17; cone.scale.set(0.3 + 0.75 * eOut(ck), 0.2 + 0.8 * eOut(ck), 0.2 + 0.8 * eOut(ck)); cone.rotation.x = k * 4;
+      cu.uTail.value = -0.1 + 0.9 * eIn(ck); cu.uAlpha.value = 1 - seg(k, 0.45, 1); cu.uDis.value = seg(k, 0.45, 1) * 0.7; };
+  } else if (kind === "타격") {
+    const hitAt = new THREE.Group(); hitAt.position.x = R - 0.22; g.add(hitAt);   /* 공격자 주먹·둔기가 닿는 자리(맞는 쪽 몸 앞면) */
+    const su = M(C[0], C[1], { across: 0, glow: 0.85, ns: 8 }), star = put(G.ImpactStar, mats.at(-1), hitAt); star.rotation.z = rnd(0, 6.28);
+    const ru = M(C[1], C[2]), ring1 = put(G.ImpactRing, mats.at(-1), hitAt); ru.uHead.value = 1.1;
+    const gu = M(C[1], C[2]), ring2 = put(G.ImpactRing, mats.at(-1), hitAt); gu.uHead.value = 1.1; ring2.rotation.x = -1.25; ring2.position.y = -0.55;   /* 땅 쪽으로 번지는 고리 */
+    spray(10, 0.06, i => { const a = i / 10 * Math.PI * 2 + rnd(-0.2, 0.2); return new THREE.Vector3(Math.cos(a) * rnd(0.7, 1.3) + 0.4, Math.sin(a) * rnd(0.7, 1.3) + 0.3, rnd(-0.5, 0.5)); }); const sfrom = new THREE.Vector3(R - 0.22, 0, 0); parts.forEach(q => { q.from = sfrom; q.s *= 0.65; });
+    anim = k => { const p = eBack(seg(k, 0, 0.16)); star.scale.setScalar(0.3 + 0.75 * p); star.rotation.z += 0.004; su.uHead.value = 1.25 * eOut(seg(k, 0, 0.12));
+      su.uDis.value = eIn(seg(k, 0.28, 0.95)) * 1.02; su.uGlow.value = 0.8 + 0.5 * (1 - seg(k, 0.1, 0.4));
+      const rk = eOut(seg(k, 0.04, 0.7)); ring1.scale.setScalar(0.6 + 1.6 * rk); ring1.rotation.z = 0.5 * k; ru.uDis.value = seg(k, 0.3, 1); ru.uAlpha.value = 1 - seg(k, 0.6, 1);
+      const gk = eOut(seg(k, 0.1, 0.85)); ring2.scale.setScalar(0.5 + 1.6 * gk); gu.uDis.value = seg(k, 0.35, 1); gu.uAlpha.value = 0.7 * (1 - seg(k, 0.55, 1)); ring2.visible = k > 0.1; };
+  } else if (kind === "방어") {
+    const hold = new THREE.Group(); hold.position.x = -0.28; hold.rotation.y = 0.7; g.add(hold);   /* 공격 쪽을 보되 카메라 쪽으로 열어 타일이 보이게 */
+    const hu = M(C[1], C[2], { across: 0, tile: true, glow: 0.8 }), sh = put(G.GuardShield, mats.at(-1), hold); sh.position.x = 0.62;   /* 구 중심을 뒤로 → 방패 앞면이 hold 자리 */
+    spray(7, 0.2, () => new THREE.Vector3(rnd(-1.8, -0.8), rnd(-0.5, 1.3), rnd(-0.4, 0.6)));
+    anim = k => { hu.uHead.value = 1.15 * eOut(seg(k, 0, 0.26)); const hit = seg(k, 0.18, 0.4), pulse = Math.sin(Math.PI * hit);
+      hold.scale.setScalar(0.85 + 0.15 * eOut(seg(k, 0, 0.26)) + 0.06 * pulse); hold.position.x = -0.28 - 0.04 * pulse;
+      hu.uGlow.value = 0.8 + 0.7 * pulse; hu.uDis.value = eIn(seg(k, 0.55, 1)) * 1.02; };
+    lightK = k => Math.sin(Math.PI * seg(k, 0.12, 0.5)) * 2.5;
+  } else {   /* 회피 */
+    const spin = new THREE.Group(); spin.position.y = -0.05; g.add(spin);
+    const rs = [0, 1, 2].map(i => { const u = M(i ? C[1] : C[0], C[2], { depth: true, glow: 1.1 }), m = put(G.WindRibbon, mats.at(-1), spin);
+      m.rotation.y = i * 2.1; m.scale.set(1 + i * 0.12, 0.85 + i * 0.12, 1 + i * 0.12); m.position.y = (i - 1) * 0.08; return u; });
+    spray(6, 0.2, () => new THREE.Vector3(rnd(0.6, 1.4), rnd(-0.2, 0.8), rnd(-0.6, 0.6)));
+    anim = k => { spin.rotation.y = -2.6 * eOut(seg(k, 0, 0.9)); spin.position.x = 0.32 * eOut(seg(k, 0, 0.8));
+      rs.forEach((u, i) => { const d = i * 0.07; u.uHead.value = 1.08 * eOut(seg(k, d, 0.42 + d)); u.uTail.value = -0.1 + 1.1 * eIn(seg(k, 0.28 + d, 0.95)); u.uDis.value = seg(k, 0.7, 1) * 0.7; }); };
+  }
+  fx.add(g, HIT_MS[kind], k => {
+    anim(k); if (L) L.intensity = Math.max(0, lightK(k));
+    for (const q of parts) { const t = k - q.t0; if (t <= 0) continue; q.m.visible = true; q.m.position.copy(q.v).multiplyScalar(t * 0.75); if (q.from) q.m.position.add(q.from); q.m.position.y -= t * t * 0.9;
+      q.m.rotation.set(q.r.x * t, q.r.y * t, q.r.z * t); q.m.scale.setScalar(q.s * (1 - t * 0.6)); }
+    shardU.uAlpha.value = 1 - seg(k, 0.5, 1);
+  }, () => { mats.forEach(m => m.dispose()); L && L.release(); onEnd && onEnd(); });
   return true;
 }
 

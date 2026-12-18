@@ -221,14 +221,18 @@ async function run(scene, w, h) {
         F.debugPose(clip, kind === "회피" ? 0.5 : 0.4); return true; }, kind);
       if (!ok) { errs.push(`${scene}: 사서 몸(body) 없음`); return; }
       await p.waitForTimeout(800);
-    } else if (scene.startsWith("fx:")) {   /* fx:<참격|관통|타격|방어|회피> 그 종류 로우폴리 타격 이펙트를 첫 적 몸에 멈춰 세운 모습(3:3). swiftshader 는 느려서 실제 재생 순간을 못 잡으므로 고정 */
-      const kind = scene.slice(3);
+    } else if (scene.startsWith("fx:")) {   /* fx:<참격|관통|타격|방어|회피>[:k] 그 종류 타격 이펙트(hit-fx.glb)를 첫 적 몸에 걸고 진행 k(0~1, 기본 0.25)에 멈춘 모습. swiftshader 는 느려서 실제 재생 순간을 못 잡으므로 고정 */
+      const [kind, kk] = scene.slice(3).split(":"), k = kk ? +kk : 0.25;
       await p.goto(BASE + "tests/stage.html"); await p.waitForFunction(() => window.__stageMod);
-      await p.evaluate(async kind => { Game.battle.leave(); Game.battle.begin("beccaria"); const U = Game.battle.state.units, e = U.find(u => u.side === "enemy").id, a = U.find(u => u.side === "ally").id;
+      await p.evaluate(async ([kind, k]) => { Game.battle.leave(); Game.battle.begin("beccaria"); const U = Game.battle.state.units, e = U.find(u => u.side === "enemy").id, a = U.find(u => u.side === "ally").id;
         const S = await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await S.setUnits(U, Game.data.GUEST_BY.beccaria);
-        const FX = await import("/js/stage/fx.js"), THREE = await import("three"), F = S.figure(e), o = F.obj;
-        const pos = o.position.clone().add(new THREE.Vector3(0, F.height * o.scale.y * 0.55, 0.3));
-        FX.typeFx({ add: (obj, ms, step) => { S.scene.add(obj); step(0.25, 0, 0); } }, kind, pos, 1); }, kind);
+        const FX = await import("/js/stage/fx.js"), THREE = await import("three"), F = S.figure(e), o = F.obj, A = S.figure(a);
+        const body = G => G.obj.position.clone().add(new THREE.Vector3(0, G.height * G.obj.scale.y * 0.55, 0.3));
+        U.filter(u => u.id !== a && u.id !== e).forEach(u => { const G = S.figure(u.id); if (G) G.obj.visible = false; });
+        A.obj.position.set(o.position.x + Math.sign(A.obj.position.x - o.position.x) * 1.25, 0, o.position.z); A.obj.rotation.y = Math.atan2(o.position.x - A.obj.position.x, 0);   /* 사서를 합 거리로 */
+        const atk = FX.ATTACK_FX.test(kind), dir = Math.sign(o.position.x - A.obj.position.x) || 1;
+        await FX.loadHitFx(); FX.typeFx({ light: S.debug.fxApi && S.debug.fxApi.light, add: (obj, ms, step) => { S.scene.add(obj); for (let t = 0; t <= k + 1e-6; t += 0.02) step(Math.min(t, k), 0.016, 0); step(k, 0, 0); } },
+          kind, atk ? body(A) : body(F), dir, null, atk ? body(F) : undefined); }, [kind, k]);   /* 공격: 사서 → 적, 방어·회피: 적이 막음 */
       await p.waitForTimeout(600);
     } else if (scene.startsWith("glint:")) {   /* 기프트 발동 빛(2026-12-12): 첫 사서에 giftMotes 를 걸고 ms 까지 돌려 멈춘 모습 */
       const t = +scene.split(":")[1];

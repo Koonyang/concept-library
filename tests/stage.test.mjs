@@ -463,14 +463,17 @@ const tf=await p.evaluate(async()=>{ Game.battle.leave(); Game.battle.begin("bec
   const S=await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await S.setUnits(U, Game.data.GUEST_BY.beccaria);
   const hit=(t,w)=>({aDie:{type:t},winner:"a",dmg:{unit:e,hp:1,stagger:1}});
   await S.play({kind:"one",a:{unit:a},target:e,steps:[hit("참격"),hit("관통"),hit("타격")]},{fast:true});
-  const one=S.debug.typeFx.slice();
+  const one=S.debug.typeFx.slice(), from=S.debug.typeFxFrom;
+  const FX=await import("/js/stage/fx.js"); await FX.loadHitFx();   /* Blender 모델(hit-fx.glb)로 다시: 공격은 사서에서 시작 */
+  S.debug.typeFxFrom=null; await S.play({kind:"one",a:{unit:a},target:e,steps:[hit("관통")]},{fast:true}); const from2=S.debug.typeFxFrom, model=FX.hitFxReady(), n1=S.debug.typeFx.length;
   await S.play({kind:"clash",a:{unit:a},b:{unit:e},target:e,steps:[{aDie:{type:"참격"},bDie:{type:"방어"},winner:"b",bResult:"block"},{aDie:{type:"타격"},bDie:{type:"회피"},winner:"b",bResult:"evade"},{aDie:{type:"관통"},bDie:{type:"관통"},winner:"tie",aResult:"draw",bResult:"draw"}]},{fast:true});
-  const two=S.debug.typeFx.slice(one.length);
+  const two=S.debug.typeFx.slice(n1);
   const t0=performance.now(); while(S.debug.typeFxLive>0&&performance.now()-t0<6000) await new Promise(r=>setTimeout(r,50));   /* 느린 swiftshader 는 프레임이 띄엄띄엄 → 시간 상한만 */
-  return {one,two,live:S.debug.typeFxLive}; });
+  return {one,two,live:S.debug.typeFxLive,from,from2,a,model}; });
 ok(JSON.stringify(tf.one)==='["참격","관통","타격"]',"맞을 때 공격 종류별 이펙트",tf);
 ok(JSON.stringify(tf.two)==='["방어","회피"]',"막기·흘리기 이펙트, 비김엔 없음",tf);
 ok(tf.live===0,"이펙트가 끝나면 남지 않음",tf.live);
+ok(tf.from===tf.a&&tf.from2===tf.a&&tf.model,"공격 이펙트는 공격자(사서) 기준으로 시작(2026-12-18)",tf);
 /* ---------- 사서 기본 전투 몸동작(2026-12-04): 참격·관통·타격·막기·회피가 각각 다름 ---------- */
 await goStage();
 const lm=await p.evaluate(async()=>{ const o={}; try{
