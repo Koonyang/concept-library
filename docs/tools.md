@@ -8,7 +8,7 @@
 - 사서 책장 세기 검수: `npm run check:pages`(표), `npm run check:content` 가 ✗로 잡는다. 기준 `docs/battle.md` 6-1.
   `data.js`·`assets/data/` 를 Edit/Write 하면 훅(`.claude/hooks/check-content.sh`)이 `check:content` 를 바로 돌려 ✗ 가 있을 때만 알려 준다.
 - 오프라인 캐시 `sw.js`(https 에서만, 로컬 확인은 `?sw=1`). build 표시가 바뀌면 모델·그림을 서버에 다시 확인(바뀐 것만 새로 받음)하므로 배포 스킬의 build 올리기를 빠뜨리지 않는다.
-- 밸런스 시뮬레이션: `npm run sim`(`tools/sim/balance.mjs`), 체력표 `npm run sim:hp`(`tools/sim/hp.mjs`).
+- 밸런스 시뮬레이션: `npm run sim`(`tools/sim/balance.mjs`, `CSV=<경로>` 면 한 판 한 행 원자료 CSV), 체력표 `npm run sim:hp`(`tools/sim/hp.mjs`).
 - 큐 양 플레이 기록: 큐 양이 붙여넣은 기록(설정 → [플레이 기록] → 복사)을 파일로 저장해 `npm run playlog -- <파일>`. 실제 정답률로 시뮬 비교는 `ACC=0.8 GUESTS=<id> npm run sim`.
 - 겹침 검사 `tests/overlap-check.mjs`(새 UI 기준): 전투 UI끼리(주사위·체력/흐트러짐 막대·화살표·손패·[개막]·상태판·문제) 겹침은 0건이어야 하고, 하나라도 있으면 배포하지 않는다. 무대·캐릭터는 배경층이라 세지 않는다. 배포 전 844×390·390×844 스크린샷을 직접 눈으로 본다.
 - 캐릭터 에셋 다시 만들기: `npm run assets:characters`(KayKit 원본을 받아 줄임).
@@ -20,7 +20,8 @@
 - 할 수 있는 것: CSV 올리기(`upload_dataset`, 본문을 인자로)·**공개 GitHub raw 주소에서 가져오기(`import_dataset_from_url`, 25MiB까지, 대화를 안 거침)**·요약·필터·정렬·그룹 집계(count/sum/mean/min/max)·열 고르기/상수 연산·구간 읽기(`read_dataset_chunk`, 열 이름 한 번+행 배열이라 짧음)·비동기(`submit_batch`→`get_task_result`→`acknowledge_task`)·사칙연산·행렬곱. 코드 실행은 꺼져 있음.
 - 필터 숨은 인자(도구 정의엔 아직 없음, 서버는 받음): `include_preview:false`(미리보기 20행 끔), `conditions:[{column,operator,value},…]`(AND 여러 조건 한 번에).
 - 쓰임(2026-12-19 큐 양: Axiom Engine만 적극 검토 — 큐 양이 직접 운용하는 서버라 고칠 수 있음, 막지 않음. 다른 외부 엔진·모델 중계는 해당 없음):
-  - 데이터는 GitHub 에 올린 커밋의 raw 주소(커밋 해시로 고정)로 `import_dataset_from_url`. `upload_dataset` 은 몇 KB 짜리만.
+  - sim 절차: `CSV=tools/sim/out/battles.csv npm run sim`(ACC·GUESTS·CFG·N 은 평소대로) → 그 파일만 커밋·작업 브랜치 push → `import_dataset_from_url`(`https://raw.githubusercontent.com/Koonyang/concept-library/<커밋 해시>/tools/sim/out/battles.csv`) → `filter_dataset`(`conditions`, `include_preview:false`) → `group_dataset`. 열: gid,lv,party,acc,result(1승 0패 -1미결),win(승=1, 평균=승률),turns,qs,hp_pct, 그 밖 막당 피해·주사위(이름은 `tools/sim/balance.mjs` CSV 머리줄). 파일은 같은 경로에 덮어쓴다(새 이름 만들지 않음).
+  - 플레이 기록도 CSV 로 만들어 같은 식으로(공개 허용, 2026-12-19). `upload_dataset` 은 몇 KB 짜리만.
   - 필터는 늘 `include_preview:false`, 조건 여럿은 `conditions` 로 한 번에. 결과는 그룹 집계·`read_dataset_chunk` 로 필요한 만큼만.
   - 도구는 필요한 것만 `ToolSearch` `select:` 로 부른다. 한 줄짜리 집계는 엔진 없이 `node -e`.
   - 다 쓰면 `delete_dataset`, 비동기는 `acknowledge_task`. 플레이 기록도 공개 저장소에 올려 raw 주소로 가져와도 된다(2026-12-19 큐 양).

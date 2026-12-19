@@ -11,12 +11,13 @@
      ACC       정답률 쉼표 목록 (기본 0.3,0.7,1). 플레이 기록과 견줄 때 큐 양의 실제 정답률을 넣는다(npm run playlog 이 알려 줌)
      G12       기프트 12 프리셋 바꾸기 (JSON {부위:기프트id})
      OUT       원자료 JSON 저장 경로 (선택)
+     CSV       원자료 CSV 저장 경로 (선택, 한 판 = 한 행). Axiom Engine 분석용: 보통 tools/sim/out/battles.csv 에 쓰고 커밋·push 뒤 raw 주소로 가져온다(docs/tools.md)
      DECK      사서 덱 덮어쓰기(책장 id 쉼표 목록, 같은 id 두 번 = 2장). 책장 세기 검수: 기본 6장 덱 vs 새 책장을 2장 넣은 덱의 승률 비교 (docs/battle.md 6절)
    표: 승률 / 평균 막 / 막÷문제 수 중앙값 / 막÷문제 수가 0.8~1.2 인 판 비율 / 60막 넘어 미결 비율 /
        한 방 중앙(사서가 적을 때린 체력 피해 하나 ÷ 그 적 최대 체력의 중앙값) / 꽉 찬 적 한 방 사망%(체력이 가득한 적을 때린 한 방 중 그 한 방에 쓰러진 비율),
        그리고 정답률 70% 손님별 막 수·승률 */
 import { chromium } from "playwright-core";
-import { createServer } from "http"; import { readFileSync, existsSync, writeFileSync } from "fs"; import { extname, join, normalize } from "path";
+import { createServer } from "http"; import { readFileSync, existsSync, writeFileSync, mkdirSync } from "fs"; import { extname, join, normalize, dirname } from "path";
 import { LIB_ROOT, launchBrowser } from "../../tests/lib/browser.mjs";
 const ROOT=LIB_ROOT, N=+(process.env.N||200);
 const server=createServer((q,r)=>{const u=decodeURIComponent((q.url||"/").split("?")[0]);const a=normalize(join(ROOT,u==="/"?"/index.html":u));if(!a.startsWith(ROOT)||!existsSync(a)){r.writeHead(404);return r.end()}r.writeHead(200,{"content-type":extname(a)===".html"?"text/html; charset=utf-8":extname(a)===".js"?"text/javascript":"application/octet-stream"});r.end(readFileSync(a))});
@@ -92,6 +93,10 @@ const res=await p.evaluate(({N,HPO,CFG,GUESTS,DECK,ACC,OUTFITS,G12})=>{
 },{N,HPO:process.env.HPO?JSON.parse(process.env.HPO):null,CFG:process.env.CFG?JSON.parse(process.env.CFG):null,GUESTS:process.env.GUESTS?process.env.GUESTS.split(","):null,DECK:process.env.DECK?process.env.DECK.split(","):null,ACC:process.env.ACC?process.env.ACC.split(",").map(Number):null,OUTFITS:(process.env.OUTFITS||"truth-robe,protection-coat,bid-coat").split(","),G12:process.env.G12?JSON.parse(process.env.G12):null});
 await b.close(); server.close();
 if(process.env.OUT) writeFileSync(process.env.OUT,JSON.stringify(res));
+if(process.env.CSV){ /* 열 = R 배열 순서(아래 주석) + 앞에 조건 열. result 1승 0패 -1미결, win 은 승=1 */
+  const H="gid,lv,party,acc,result,win,turns,qs,hp_pct,enemy_stag,boss_stag,lib_dmg_turn,enemy_dmg_turn,weak,onesided_hits_turn,enemy_dice_turn,lib_dice_turn,lib_dmg_onesided,lib_dmg_clash_lost,lib_dmg_reused_die,lib_dmg_left_dice";
+  const rows=[H]; for(const x of res) for(const r of x.R) rows.push([x.gid,x.lv,x.party,x.acc,r[0],r[0]===1?1:0,...r.slice(1)].join(","));
+  mkdirSync(dirname(process.env.CSV),{recursive:true}); writeFileSync(process.env.CSV,rows.join("\n")+"\n"); console.log(`CSV ${rows.length-1}행 → ${process.env.CSV}`); }
 const hitsRaw=res.map(x=>{ const h=x.hitsRaw; delete x.hitsRaw; return h; });
 /* 행: R=[승(1)/패(0)/미결(-1), 막 수, 문제 수, 남은 HP%, 적 흐트러짐, 우두머리 흐트러짐, 사서 피해/막, 적 피해/막, 약점, 일방 피격/막, 적 주사위/막, 사서 쓴 주사위/막, 사서 피해/막: 일방·합 패배·남은 회피 패배, 합에서 상대 주사위가 먼저 떨어져 남은 주사위에 맞음] */
 const med=a=>{ const s=a.slice().sort((x,y)=>x-y); return s.length?s[s.length>>1]:0; }, pct=x=>Math.round(x*100);
