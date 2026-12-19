@@ -23,6 +23,6 @@
   - 데이터는 GitHub 에 올린 커밋의 raw 주소(커밋 해시로 고정)로 `import_dataset_from_url`. `upload_dataset` 은 몇 KB 짜리만.
   - 필터는 늘 `include_preview:false`, 조건 여럿은 `conditions` 로 한 번에. 결과는 그룹 집계·`read_dataset_chunk` 로 필요한 만큼만.
   - 도구는 필요한 것만 `ToolSearch` `select:` 로 부른다. 한 줄짜리 집계는 엔진 없이 `node -e`.
-  - 다 쓰면 `delete_dataset`, 비동기는 `acknowledge_task`.
+  - 다 쓰면 `delete_dataset`, 비동기는 `acknowledge_task`. 플레이 기록도 공개 저장소에 올려 raw 주소로 가져와도 된다(2026-12-19 큐 양).
 - 같은 일(sim 원자료 11,520행 340KB → 정답률 70% 거르기 → 사서 수별·손님별 승률) 메인 맥락 토큰: 엔진 ≈2.5천(데이터 크기와 무관, 로컬 계산과 결과 일치) · `node -e` ≈1천 · runner(Haiku) 전체 ≈7.7만(메인엔 ≈0.6천). 개선 전 엔진은 같은 데이터에 ≈20만(본문을 대화로 올려야 했음).
-- 남은 개선 바람: 도구 정의(inputSchema·설명)에 새 인자 반영, 그룹 결과도 `read_dataset_chunk` 처럼 열+행 배열(+소수 자리 반올림), `data/output` 정리 도구.
+- 남은 개선 바람: 도구 정의(inputSchema·설명)에 새 인자 반영, 그룹 결과도 `read_dataset_chunk` 처럼 열+행 배열(+소수 자리 반올림). 결과 파일(`data/output`)은 서버가 90일 뒤 자동 삭제하므로 따로 치우지 않는다.
