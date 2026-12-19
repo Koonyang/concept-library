@@ -16,13 +16,13 @@
 - three.js 작업 참고 스킬: `.claude/skills/threejs-*`(animation·asset-pipeline·loaders·materials·lighting·shaders·postprocessing·performance, r186 기준 → 우리는 r180이라 API 확인 후 사용).
 
 
-## Axiom Engine(MCP, CSV 처리 서버) — 2026-12-19 검토
-- 할 수 있는 것: CSV 올리기(`upload_dataset`, **본문을 도구 인자로 직접 넣어야 함**)·요약(`analyze`)·필터(조건 1개, 결과 파일에 다시 걸어 AND)·정렬·그룹 집계(count/sum/mean/min/max)·열 고르기/상수 연산·구간 읽기·비동기(`submit_batch`→`get_task_result`→`acknowledge_task`)·사칙연산·행렬곱. 코드 실행(`execute_code`)은 꺼져 있음.
-- 저장소 파일을 못 읽는다 → 데이터가 전부 대화(메인 모델 맥락)를 거쳐 올라간다. sim 원자료(`OUT=` JSON, 전투 1판 1행 CSV ≈ 340KB)는 사실상 못 올리고, 설정별 요약(≈9KB)만 가능.
-- 같은 집계를 비교했을 때 결과는 셋 다 같았다: 직접 `node -e`(맥락 ≈1천 토큰) < 엔진(메인 맥락 ≈7천 토큰, 이후 매 턴 다시 읽힘) < runner(Haiku 7.6만 토큰, 대부분 고정 시작 비용·메인 맥락엔 ≈0.6천).
-- 쓰임(2026-12-19 큐 양: Axiom Engine만 적극 검토 — 큐 양이 직접 운용하는 서버라 고칠 수 있음, 막지 않음. 다른 외부 엔진·모델 중계는 해당 없음): 집계·필터·정렬이 여러 단계로 이어지는 일에 쓴다. 토큰 아끼는 법:
-  - 도구는 그 일에 필요한 것만 `ToolSearch` `select:` 로 이름을 집어 불러온다(18개 통째로 부르지 않는다).
-  - 원자료 대신 줄인 CSV(설정별 요약, 필요한 열만)를 `node -e` 로 만들어 올린다. 한 줄짜리 집계는 엔진 없이 `node -e` 로 끝낸다.
-  - 필터 미리보기 20행이 늘 붙으니, 결과는 그룹 집계·`read_dataset_chunk`(필요한 구간만)로 받는다.
-  - 다 쓰면 `delete_dataset`, 비동기 작업은 `acknowledge_task` 로 치운다.
-- 엔진 쪽에 바라는 개선(큐 양이 서버를 고치면 다시 잴 것): 저장소 파일을 경로로 받기, 미리보기 끄기·짧은 CSV 응답, 필터 조건 여러 개 한 번에, 비슷한 도구 합치기.
+## Axiom Engine(MCP, CSV 처리 서버, 큐 양이 운용) — 2026-12-19 검토·재검토
+- 할 수 있는 것: CSV 올리기(`upload_dataset`, 본문을 인자로)·**공개 GitHub raw 주소에서 가져오기(`import_dataset_from_url`, 25MiB까지, 대화를 안 거침)**·요약·필터·정렬·그룹 집계(count/sum/mean/min/max)·열 고르기/상수 연산·구간 읽기(`read_dataset_chunk`, 열 이름 한 번+행 배열이라 짧음)·비동기(`submit_batch`→`get_task_result`→`acknowledge_task`)·사칙연산·행렬곱. 코드 실행은 꺼져 있음.
+- 필터 숨은 인자(도구 정의엔 아직 없음, 서버는 받음): `include_preview:false`(미리보기 20행 끔), `conditions:[{column,operator,value},…]`(AND 여러 조건 한 번에).
+- 쓰임(2026-12-19 큐 양: Axiom Engine만 적극 검토 — 큐 양이 직접 운용하는 서버라 고칠 수 있음, 막지 않음. 다른 외부 엔진·모델 중계는 해당 없음):
+  - 데이터는 GitHub 에 올린 커밋의 raw 주소(커밋 해시로 고정)로 `import_dataset_from_url`. `upload_dataset` 은 몇 KB 짜리만.
+  - 필터는 늘 `include_preview:false`, 조건 여럿은 `conditions` 로 한 번에. 결과는 그룹 집계·`read_dataset_chunk` 로 필요한 만큼만.
+  - 도구는 필요한 것만 `ToolSearch` `select:` 로 부른다. 한 줄짜리 집계는 엔진 없이 `node -e`.
+  - 다 쓰면 `delete_dataset`, 비동기는 `acknowledge_task`.
+- 같은 일(sim 원자료 11,520행 340KB → 정답률 70% 거르기 → 사서 수별·손님별 승률) 메인 맥락 토큰: 엔진 ≈2.5천(데이터 크기와 무관, 로컬 계산과 결과 일치) · `node -e` ≈1천 · runner(Haiku) 전체 ≈7.7만(메인엔 ≈0.6천). 개선 전 엔진은 같은 데이터에 ≈20만(본문을 대화로 올려야 했음).
+- 남은 개선 바람: 도구 정의(inputSchema·설명)에 새 인자 반영, 그룹 결과도 `read_dataset_chunk` 처럼 열+행 배열(+소수 자리 반올림), `data/output` 정리 도구.
