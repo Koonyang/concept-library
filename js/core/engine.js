@@ -205,7 +205,13 @@ const GUEST_COMBAT={
     pages:[{name:"남의 지배를 쥔 이빨",dice:[{type:"관통",min:2,max:5}],fx:[{on:"hit",give:"bind",n:1}],text:"[적중] 다음 막 속박 1."},
       {name:"거꾸로 흐르는 모래",dice:[{type:"방어",min:3,max:6},{type:"관통",min:2,max:5}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."},
       {name:"나눠 든 등불",dice:[{type:"참격",min:2,max:5},{type:"회피",min:3,max:5}],fx:[{on:"hit",give:"bleed",n:1}],text:"[적중] 출혈 1."}],
-    big:{name:"절도죄의 대장부",dice:[{type:"관통",min:7,max:11},{type:"참격",min:3,max:6}],fx:[{on:"hit",give:"bleed",n:2}],text:"[적중] 출혈 2."}}
+    big:{name:"절도죄의 대장부",dice:[{type:"관통",min:7,max:11},{type:"참격",min:3,max:6}],fx:[{on:"hit",give:"bleed",n:2}],text:"[적중] 출혈 2."}},
+  /* AI란 무엇인가(2026-12-19): 헷갈림 쌍 — 규칙 기반(자판기) ↔ 학습 기반(만 장을 본 눈), 한쪽 문제를 틀리면 다른 쪽 회복 */
+  "what-is-ai":{names:["만 장을 본 눈","일일이 적힌 자판기","한 판만 아는 기계"],bigName:"그럴듯한 오답",atk:"관통",alt:"타격",
+    pages:[{name:"패턴을 잡는 눈",dice:[{type:"관통",min:3,max:6}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."},
+      {name:"적힌 대로의 응답",dice:[{type:"방어",min:3,max:6},{type:"타격",min:2,max:5}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."},
+      {name:"한 수만 두는 팔",dice:[{type:"타격",min:2,max:5},{type:"회피",min:3,max:5}],fx:[{on:"use",give:"bind",n:1}],text:"[사용 시] 다음 막 속박 1."}],
+    big:{name:"그럴듯한 오답",dice:[{type:"관통",min:6,max:10},{type:"타격",min:3,max:6}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."}}
 };
 const GUEST_SCALE=[0,1,1.2,1.45];
 function guestCombat(g){
@@ -396,6 +402,11 @@ const KEY_QUESTIONS={
     {id:"theft-boss-k0",type:"mc",hard:true,prompt:"절도죄가 성립하는 것끼리 묶은 것은? ① 당구장에 떨어진 남의 금반지를 가져감 ② 배달 기사가 배달 중인 음식을 빼돌림 ③ 남의 신용카드를 쓰고 제자리에 둠 ④ 수탁받은 화물의 포장을 풀고 일부를 빼냄",
       options:["①②","①④","②③","③④"],correctIndex:1,fixed:true},
     {id:"theft-boss-k1",type:"short",hard:true,prompt:"절도죄가 되려면 타인 소유·타인 점유의 물건이라는 것 말고도, 주관적으로 (    )가 있어야 한다.",answer:"불법영득의사",accept:["불법영득의 의사","불법 영득 의사","영득의사"]}
+  ],
+  "what-is-ai":[
+    {id:"what-is-ai-k0",type:"mc",hard:true,prompt:"AI에 대한 설명으로 옳은 것은?",
+      options:["바둑 AI처럼 한 분야에서 사람보다 잘하면 강한 AI다","규칙 기반 방식은 예시를 많이 보여 줄수록 스스로 규칙을 찾는다","요즘 AI는 대부분 예시에서 스스로 배우며, 지금 쓰는 AI는 전부 약한 AI다","지금 AI는 통계적 패턴을 쓰기 때문에 틀리는 일이 없다"],correctIndex:2},
+    {id:"what-is-ai-k1",type:"short",hard:true,prompt:"AI의 3요소: 교재 = 데이터, 공부 방법 = 알고리즘, 체력 = (    )",answer:"컴퓨팅",accept:["GPU","컴퓨팅(GPU)","컴퓨팅 파워","컴퓨팅파워"]}
   ]
 };
 function keyQsOf(g){

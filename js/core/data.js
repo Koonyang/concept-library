@@ -7,7 +7,8 @@ const FLOORS = [
   { id:"crime", name:"범죄학의 층", subject:"범죄학의 기초", motto:"처벌은 복수가 아니라 예방이라는 오래된 문장들.", stage:{ kind:"archive", accent:"#d9a35a", props:["scales","candles"] } },
   { id:"memory", name:"기억의 층 · 예시", subject:"학습법 (예시)", motto:"잊힐 때까지 기다리는 책장.", stage:{ kind:"clock", accent:"#7fc8e8", props:["hourglass","bookpile"] } },
   { id:"cognition", name:"인지의 층 · 예시", subject:"학습법 (예시)", motto:"알고 있는지, 아직 모르는지를 보는 창.", stage:{ kind:"observatory", accent:"#a99be0", props:["globe","clock"] } },
-  { id:"criminal-law", name:"형법의 층", subject:"형법", motto:"진실과 공익이 함께 설 때, 적시한 말은 벌하지 않는다.", stage:{ kind:"court", accent:"#c4705a", props:["scales","scroll"] } }
+  { id:"criminal-law", name:"형법의 층", subject:"형법", motto:"진실과 공익이 함께 설 때, 적시한 말은 벌하지 않는다.", stage:{ kind:"court", accent:"#c4705a", props:["scales","scroll"] } },
+  { id:"ai", name:"인공지능의 층", subject:"AI 학개론", motto:"규칙을 적어 주는 대신, 예시를 보여 주면 스스로 배운다.", stage:{ kind:"workshop", accent:"#5fc4d0", props:["gear","orb"] } }
 ];
 
 const WEAK_POINTS = [
@@ -645,6 +646,37 @@ const WEAK_POINTS = [
       { key:"quasi-robbery-killer", name:"면탈을 꾀한 살의", topic:"강도살인·치사", model:"skeleton_grunt", q:["quasi-robbery-q7","quasi-robbery-q8","quasi-robbery-q9","quasi-robbery-q10"] },
       { key:"quasi-robbery-chance", name:"강도의 기회를 엿보는 그림자", topic:"강도강간·상습강도", model:"bat", q:["quasi-robbery-q11","quasi-robbery-q12","quasi-robbery-q13","quasi-robbery-q14"] }
     ]
+  },
+  {
+    id:"what-is-ai", floorId:"ai", concept:"AI란 무엇인가", subject:"AI 학개론", weakness:1, archetype:"scholar", palette:"steel", accessory:"gear", book:12,
+    sourceNote:"AI 학개론 · 1강 AI란 무엇인가 (12/19)",
+    explanation:"AI(인공지능)는 알아보기·말 알아듣기·판단·글쓰기처럼 사람이 머리를 써야 했던 일을 기계가 하게 만든 기술 전체로, '교통수단'처럼 여러 기술을 품는 큰 우산입니다. 옛날에는 사람이 \"이러면 저렇게\"를 일일이 적는 규칙 기반(예: 자판기)이었지만, 요즘 AI는 예시를 잔뜩 보고 규칙을 스스로 찾는 학습 기반이 거의 전부입니다(고양이 사진 1만 장 → 뾰족한 귀·수염·동그란 눈). 지금 쓰는 AI는 바둑 AI·번역기처럼 한 가지만 잘하는 약한 AI(좁은 AI)이고, 사람처럼 뭐든 해내는 강한 AI(범용 AI, AGI)는 아직 목표 단계입니다. AI의 3요소는 데이터(교재)·알고리즘(공부 방법)·컴퓨팅(체력, GPU)이며 하나라도 부족하면 성능이 안 납니다. 지금 AI는 \"이런 입력엔 이런 출력이 많았다\"는 통계적 패턴을 정교하게 쓰는 것이고, 그것이 사람의 이해와 같은지는 학자들도 갈립니다. 그래서 그럴듯하지만 틀릴 수 있습니다.",
+    enemyHpMul:0.8,   /* 쉬움(1) 손님인데 문제가 14개라 적 체력이 커서 낮춤 (2026-12-19 시뮬 70%·사서 3명) */
+    gimmick:{ confuse:{ pair:["what-is-ai-learner","what-is-ai-rulebook"], heal:0.1 } },   /* 헷갈림 쌍(2026-12-19): 규칙 기반 ↔ 학습 기반 */
+    questions:[
+      { id:"what-is-ai-q0", type:"mc", prompt:"AI(인공지능)를 가장 잘 설명한 것은?", options:["사람이 머리 써서 하던 일을 기계가 하게 만든 기술 전체","사람처럼 생각하고 말하는 로봇 한 종류","외국어를 번역하는 프로그램","계산을 아주 빠르게 하는 기계"], correctIndex:0 },
+      { id:"what-is-ai-q1", type:"short", prompt:"\"만약 A면 B\"를 사람이 일일이 적어 주는 방식은 (    ) 기반이다.", answer:"규칙", accept:["규칙 기반","규칙기반"] },
+      { id:"what-is-ai-q2", type:"ox", prompt:"자판기는 학습 기반 방식의 예다.", options:["O","X"], correctIndex:1,
+        alt:[ { prompt:"자판기는 규칙 기반 방식의 예다.", correctIndex:0 } ] },
+      { id:"what-is-ai-q3", type:"mc", prompt:"고양이 사진 1만 장을 보여 주자 컴퓨터가 '뾰족한 귀+수염+동그란 눈' 패턴을 스스로 잡았다. 어떤 방식인가?", options:["규칙 기반","학습 기반","강한 AI","컴퓨팅"], correctIndex:1 },
+      { id:"what-is-ai-q4", type:"ox", prompt:"요즘 AI는 거의 다 예시를 보고 스스로 규칙을 찾는 학습 기반 방식이다.", options:["O","X"], correctIndex:0,
+        alt:[ { prompt:"요즘 AI는 거의 다 사람이 규칙을 일일이 적어 주는 규칙 기반 방식이다.", correctIndex:1 } ] },
+      { id:"what-is-ai-q5", type:"ox", prompt:"번역기와 바둑 AI는 강한 AI다.", options:["O","X"], correctIndex:1,
+        alt:[ { prompt:"번역기와 바둑 AI는 약한 AI다.", correctIndex:0 } ] },
+      { id:"what-is-ai-q6", type:"mc", prompt:"강한 AI(범용 AI, AGI)에 대한 설명으로 옳은 것은?", options:["바둑 AI가 나오면서 이미 완성되었다","한 가지 일만 아주 잘하는 AI다","사람처럼 뭐든 해내는 AI로, 아직 목표 단계다","규칙 기반 AI를 부르는 다른 이름이다"], correctIndex:2 },
+      { id:"what-is-ai-q7", type:"ox", prompt:"지금 우리가 쓰는 AI는 전부 약한 AI(좁은 AI)다.", options:["O","X"], correctIndex:0 },
+      { id:"what-is-ai-q8", type:"mc", prompt:"AI의 3요소를 '교재 / 공부 방법 / 체력'에 짝지을 때, '공부 방법'에 해당하는 것은?", options:["데이터","알고리즘","컴퓨팅(GPU)","약한 AI"], correctIndex:1,
+        alt:[ { prompt:"AI의 3요소를 '교재 / 공부 방법 / 체력'에 짝지을 때, '교재'에 해당하는 것은?", correctIndex:0 } ] },
+      { id:"what-is-ai-q9", type:"ox", prompt:"AI의 3요소 중 하나만 뛰어나면, 나머지가 부족해도 성능이 잘 나온다.", options:["O","X"], correctIndex:1 },
+      { id:"what-is-ai-q10", type:"ox", prompt:"지금 AI는 '이런 입력엔 이런 출력이 많았다'는 통계적 패턴을 아주 정교하게 쓰는 것이다.", options:["O","X"], correctIndex:0 },
+      { id:"what-is-ai-q11", type:"ox", prompt:"지금 AI가 하는 일이 사람의 '이해'와 같은지는 학자들 사이에서도 의견이 갈린다.", options:["O","X"], correctIndex:0,
+        alt:[ { prompt:"지금 AI가 사람처럼 '이해'한다는 데에 학자들의 결론은 이미 났다.", correctIndex:1 } ] }
+    ],
+    enemies:[
+      { key:"what-is-ai-learner", name:"만 장을 본 눈", topic:"학습 기반: 예시에서 패턴 찾기", leader:true, model:"robot_large", q:["what-is-ai-q0","what-is-ai-q3","what-is-ai-q4","what-is-ai-q10","what-is-ai-q11","what-is-ai-k0","what-is-ai-k1"] },
+      { key:"what-is-ai-rulebook", name:"일일이 적힌 자판기", topic:"규칙 기반: 사람이 적어 준 규칙", model:"robot_walker", q:["what-is-ai-q1","what-is-ai-q2"] },
+      { key:"what-is-ai-narrow", name:"한 판만 아는 기계", topic:"약한 AI·강한 AI와 AI의 3요소", model:"mech", q:["what-is-ai-q5","what-is-ai-q6","what-is-ai-q7","what-is-ai-q8","what-is-ai-q9"] }
+    ]
   }
 ];
 
@@ -803,7 +835,13 @@ const EGO_GIFTS = [
   { id:"two-moments-lens", guestId:"quasi-robbery", name:"두 시각의 렌즈", slot:"눈", art:"lens",
     text:"기수는 절도시에, 흉기는 폭행시에 본다.", eff:{ on:"key", do:"str", k:1 } },
   { id:"separate-sentence-tag", guestId:"quasi-robbery", name:"강도장의 꼬리표", slot:"목", art:"stamp",
-    text:"강도·도박·장물의 상습은 따로 형을 정한다.", eff:{ on:"lose", do:"prot", k:1 } }
+    text:"강도·도박·장물의 상습은 따로 형을 정한다.", eff:{ on:"lose", do:"prot", k:1 } },
+  { id:"vending-button", guestId:"what-is-ai", name:"자판기의 단추", slot:"손", art:"knob",
+    text:"누르면 정해진 대로. 사람이 적어 준 만큼만 안다.", eff:{ on:"correct", do:"prot", k:1 } },
+  { id:"whisker-lens", guestId:"what-is-ai", name:"수염을 세는 렌즈", slot:"눈", art:"lens",
+    text:"귀와 수염과 눈, 만 장을 보고 스스로 찾은 무늬.", eff:{ on:"combo", n:2, do:"light", k:1 } },
+  { id:"plausible-mask", guestId:"what-is-ai", name:"그럴듯함의 가면", slot:"얼굴", art:"mask",
+    text:"그럴듯하지만 틀릴 수 있다는 것을 잊지 않는다.", eff:{ on:"wrong", do:"calm", k:1 } }
 ];
 const EGO_BY = Object.fromEntries(EGO_GIFTS.map(g=>[g.id,g]));
 
@@ -1013,7 +1051,14 @@ const COMBAT_PAGES = [
   {id:"attempt-and-completion",name:"착수와 기수",cost:2,emotion:2,dice:[{type:"관통",min:3,max:5},{type:"타격",min:2,max:5}],text:"[적중] 출혈 1.",rarity:"SR",floorId:"criminal-law",subject:"형법",sourceGuest:"theft-boss",
     fx:[{on:"hit",give:"bleed",n:1}],flavor:"뻗으면 시작, 들어 올리면 끝. 그 사이가 짧을수록 실수가 많다."},
   {id:"habitual-weight",name:"상습의 무게",cost:1,emotion:0,dice:[{type:"타격",min:3,max:6}],text:"[적중] 다음 막 허약 1.",rarity:"R",floorId:"criminal-law",subject:"형법",sourceGuest:"theft-boss",
-    fx:[{on:"hit",give:"feeble",n:1}],flavor:"버릇은 형을 1.5배까지 무겁게 한다. 버릇을 위해 넘은 문턱은 따로 센다."}
+    fx:[{on:"hit",give:"feeble",n:1}],flavor:"버릇은 형을 1.5배까지 무겁게 한다. 버릇을 위해 넘은 문턱은 따로 센다."},
+  /* AI란 무엇인가(12/19) 책에서 나오는 책장 */
+  {id:"written-rule",name:"일일이 적은 규칙",cost:1,emotion:0,dice:[{type:"방어",min:4,max:7}],text:"[합 승리] 다음 막 보호 1.",rarity:"R",floorId:"ai",subject:"AI 학개론",sourceGuest:"what-is-ai",
+    fx:[{on:"win",give:"prot",n:1,to:"self"}],flavor:"이러면 저렇게. 적혀 있는 만큼은 틀림없이 막는다."},
+  {id:"ten-thousand-cats",name:"고양이 1만 장",cost:2,emotion:1,dice:[{type:"관통",min:5,max:8}],text:"[감정 2 이상] 위력 +2.",rarity:"R",floorId:"ai",subject:"AI 학개론",sourceGuest:"what-is-ai",
+    power:{when:"emotion",n:2,add:2},flavor:"규칙은 아무도 적어 주지 않았다. 많이 볼수록 날카로워질 뿐."},
+  {id:"one-board-move",name:"한 판만 아는 수",cost:2,emotion:2,dice:[{type:"관통",min:4,max:6},{type:"방어",min:3,max:5}],text:"한 판 위에서만은, 누구보다 잘 둔다.",rarity:"SR",floorId:"ai",subject:"AI 학개론",sourceGuest:"what-is-ai",
+    flavor:"바둑은 이기지만 번역은 못 한다. 지금의 AI는 모두 이렇다."}
 ];
 
 /* look: 3D 복장(선택, docs/ui.md 9절). 사서는 자작 꼬마(2026-12-03) — 얼굴·머리카락은 사서마다 그대로, 장서복이 옷·모자·손 물건을 정한다.
@@ -1037,7 +1082,8 @@ const KEY_PAGES = [
   {id:"nightfall-coat",name:"밤과 낮의 장서복",text:"착수의 시각을 가려낸다. 막마다 자신에게 출혈 2. 주는 출혈 +2.",perk:"none",stats:{hp:62,st:28,speed:[3,7]},passive:{selfBleed:2,bleedPlus:2},coat:14,look:{outfit:"Nightfall",hand:"lantern",top:"Rogue",cloth:"#3a4a6a",body:"#2a3448",hide:["cape"],show:["Rogue_Cape"],props:[{name:"hourglass",bone:"back",scale:0.42,pos:[0.28,0.42,-0.22]}]}},
   {id:"sunset-coat",name:"일몰의 장서복",text:"해가 진 뒤의 문턱을 가려낸다. 감정 단계 1로 시작.",perk:"emotion",stats:{hp:75,st:30,speed:[3,6]},coat:15,look:{hat:"Night",hand:"lantern",top:"Rogue",cloth:"#5a4a8a",body:"#2e2a4a",hide:["cape"],show:["Rogue_Cape"],props:[{name:"lantern",bone:"back",scale:0.42,pos:[0.28,0.42,-0.22]}]}},
   {id:"robbery-coat",name:"억눌린 반항의 장서복",text:"폭행의 순간에 무엇을 노렸는지 가려낸다. 흐트러짐 피해 +10%.",perk:"stagger10",stats:{hp:75,st:30,speed:[3,6]},coat:16,look:{hat:"Cap",hand:"axe",top:"Barbarian",cloth:"#a0503a",body:"#5a2e24",hide:["cape"],props:[{name:"chain",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}},
-  {id:"custody-coat",name:"신병 확보의 장서복",text:"붙잡은 뒤의 폭행이 무엇이 되는지 가려낸다. 매 턴 빛 회복 +1.",perk:"recover",stats:{hp:75,st:30,speed:[3,6]},coat:17,look:{hat:"Watch",hand:"sword",top:"Knight",cloth:"#7a2a3a",body:"#3a2228",hide:["cape"],props:[{name:"cage",bone:"back",scale:0.42,pos:[0.28,0.42,-0.22]}]}}
+  {id:"custody-coat",name:"신병 확보의 장서복",text:"붙잡은 뒤의 폭행이 무엇이 되는지 가려낸다. 매 턴 빛 회복 +1.",perk:"recover",stats:{hp:75,st:30,speed:[3,6]},coat:17,look:{hat:"Watch",hand:"sword",top:"Knight",cloth:"#7a2a3a",body:"#3a2228",hide:["cape"],props:[{name:"cage",bone:"back",scale:0.42,pos:[0.28,0.42,-0.22]}]}},
+  {id:"learner-coat",name:"스스로 배우는 장서복",text:"규칙 대신 예시에서 무늬를 찾아낸다. 체력 +10.",perk:"hp10",stats:{hp:75,st:30,speed:[3,6]},coat:18,look:{hat:"Top",hand:"wand",top:"Mage",cloth:"#3a6a7a",body:"#24343c",hide:["cape"],props:[{name:"gear",bone:"back",scale:0.42,pos:[0.28,0.42,-0.22]}]}}
 ];
 
 /* 책 소각 풀 — 모든 비기본 책장/핵심 책장은 최소 한 손님의 책에서 나온다 (acqAudit가 검사) */
@@ -1065,7 +1111,8 @@ const BOOK_POOLS = {
   "aggravated-theft":[{k:"page",id:"after-sunset",w:10},{k:"page",id:"detached-screen",w:10},{k:"page",id:"waiting-accomplice",w:6},{k:"key",id:"sunset-coat",w:4}],
   robbery:[{k:"page",id:"suppressed-resistance",w:10},{k:"page",id:"apparent-gain",w:10},{k:"page",id:"hostage-ransom",w:6},{k:"key",id:"robbery-coat",w:4}],
   "quasi-robbery":[{k:"page",id:"after-theft-began",w:10},{k:"page",id:"secured-custody",w:10},{k:"page",id:"theft-time-assault-time",w:6},{k:"key",id:"custody-coat",w:4}],
-  "theft-boss":[{k:"page",id:"lifted-at-night",w:4},{k:"page",id:"others-possession",w:10},{k:"page",id:"attempt-and-completion",w:10},{k:"page",id:"habitual-weight",w:8}]
+  "theft-boss":[{k:"page",id:"lifted-at-night",w:4},{k:"page",id:"others-possession",w:10},{k:"page",id:"attempt-and-completion",w:10},{k:"page",id:"habitual-weight",w:8}],
+  "what-is-ai":[{k:"page",id:"written-rule",w:10},{k:"page",id:"ten-thousand-cats",w:10},{k:"page",id:"one-board-move",w:6},{k:"key",id:"learner-coat",w:4}]
 };
 const BOOK_RULES = { recallOne:0.65, firstClear:1, pityGuarantee:2, newMul:3, dupMul:0.5, burnDraws:1 };
 const DECK_MAX_COPIES = 2;

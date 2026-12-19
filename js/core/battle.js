@@ -182,10 +182,10 @@ function enemyStats(guest,e,idx,ctx){
 const ENEMY_BODY={};
 for(const [b,ks] of Object.entries({
   human:["beccaria-author","beccaria-no-revenge","tc-scale-knight","bentham-preacher","bentham-warden","legality-gatekeeper","legality-whim-judge","deterrence-brakeman","limits-article-ten","meta-scribe","defamation-advocate","defamation-accuser","insult-curser","insult-megaphone","business-value-force","business-value-shop","credit-bid-colluder","business-means-impostor","residence-intrusion-guest","property-theft-hand","theft-intent-night","aggravated-theft-intruder","robbery-fist","quasi-robbery-cornered","theft-boss-tyrant","business-dispute-banner","business-dispute-stoppage","business-boss-crown","business-boss-twin"],
-  machine:["tc-fine-collector","bentham-accountant","deterrence-tracker","limits-dim-lobe","pomodoro-clockwork","pomodoro-intruder","recall-echo","spaced-sentinel","meta-mirror","credit-bid-server","business-means-caller","residence-intrusion-knob","business-dispute-gate","business-boss-gate"],
+  machine:["tc-fine-collector","bentham-accountant","deterrence-tracker","limits-dim-lobe","pomodoro-clockwork","pomodoro-intruder","recall-echo","spaced-sentinel","meta-mirror","credit-bid-server","business-means-caller","residence-intrusion-knob","business-dispute-gate","business-boss-gate","what-is-ai-learner","what-is-ai-rulebook","what-is-ai-narrow"],
   puppet:["beccaria-rack-ghost","tc-harshness","deterrence-same-price","limits-shadow","recall-reread","spaced-cram-night","defamation-rumormonger","insult-crowd","business-value-broker","credit-bid-rumor","business-means-checkpoint","residence-intrusion-lodger","property-theft-courier","property-theft-kin","theft-intent-keeper","theft-intent-nominee","aggravated-theft-lookout","aggravated-theft-habit","robbery-snatcher","robbery-hostage","quasi-robbery-killer","quasi-robbery-chance","theft-boss-stag","theft-boss-gang"]})) for(const k of ks) ENEMY_BODY[k]=b;
 const MB_ARCH_FORM={fixer:"basic",knight:"basic",beast:"basic",scholar:"knowledge",mage:"knowledge",puppet:"ritual"};
-const MB_BODIES=["human","machine","puppet"], MB_FLOOR_BODY={crime:"human","criminal-law":"human",cognition:"machine",memory:"puppet"};
+const MB_BODIES=["human","machine","puppet"], MB_FLOOR_BODY={crime:"human","criminal-law":"human",cognition:"machine",memory:"puppet",ai:"machine"};
 function mbHash(str){ let h=0; for(const ch of String(str)) h=(h*31+ch.charCodeAt(0))>>>0; return h; }
 function enemyBody(guest,e){
   if(e&&MB_BODIES.includes(e.body)) return e.body;
