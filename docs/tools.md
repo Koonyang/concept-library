@@ -9,21 +9,32 @@
   `data.js`·`assets/data/` 를 Edit/Write 하면 훅(`.claude/hooks/check-content.sh`)이 `check:content` 를 바로 돌려 ✗ 가 있을 때만 알려 준다.
 - 오프라인 캐시 `sw.js`(https 에서만, 로컬 확인은 `?sw=1`). build 표시가 바뀌면 모델·그림을 서버에 다시 확인(바뀐 것만 새로 받음)하므로 배포 스킬의 build 올리기를 빠뜨리지 않는다.
 - 밸런스 시뮬레이션: `npm run sim`(`tools/sim/balance.mjs`, `CSV=<경로>` 면 한 판 한 행 원자료 CSV), 체력표 `npm run sim:hp`(`tools/sim/hp.mjs`).
-- 큐 양 플레이 기록: 큐 양이 붙여넣은 기록(설정 → [플레이 기록] → 복사)을 파일로 저장해 `npm run playlog -- <파일>`. 실제 정답률로 시뮬 비교는 `ACC=0.8 GUESTS=<id> npm run sim`.
+- 큐 양 플레이 기록: 큐 양이 붙여넣은 기록(설정 → [플레이 기록] → 복사)을 파일로 저장해 `npm run playlog -- <파일>`. 한 문제 = 한 행 CSV 는 `CSV=1`(Axiom 절). 실제 정답률로 시뮬 비교는 `ACC=0.8 GUESTS=<id> npm run sim`.
 - 겹침 검사 `tests/overlap-check.mjs`(새 UI 기준): 전투 UI끼리(주사위·체력/흐트러짐 막대·화살표·손패·[개막]·상태판·문제) 겹침은 0건이어야 하고, 하나라도 있으면 배포하지 않는다. 무대·캐릭터는 배경층이라 세지 않는다. 배포 전 844×390·390×844 스크린샷을 직접 눈으로 본다.
 - 캐릭터 에셋 다시 만들기: `npm run assets:characters`(KayKit 원본을 받아 줄임).
 - 3D 모델은 meshopt 압축(빌드 스크립트가 끝에 `tools/assets/pack.mjs` 를 부름, 따로 `npm run assets:pack`). 로더는 `js/stage/characters.js` 의 `newLoader()`.
 - three.js 작업 참고 스킬: `.claude/skills/threejs-*`(animation·asset-pipeline·loaders·materials·lighting·shaders·postprocessing·performance, r186 기준 → 우리는 r180이라 API 확인 후 사용).
 
 
-## Axiom Engine(MCP, CSV 처리 서버, 큐 양이 운용) — 2026-12-19 검토·재검토
-- 할 수 있는 것: CSV 올리기(`upload_dataset`, 본문을 인자로)·**공개 GitHub raw 주소에서 가져오기(`import_dataset_from_url`, 25MiB까지, 대화를 안 거침)**·요약·필터·정렬·그룹 집계(count/sum/mean/min/max)·열 고르기/상수 연산·구간 읽기(`read_dataset_chunk`, 열 이름 한 번+행 배열이라 짧음)·비동기(`submit_batch`→`get_task_result`→`acknowledge_task`)·사칙연산·행렬곱. 코드 실행은 꺼져 있음.
-- 필터 숨은 인자(도구 정의엔 아직 없음, 서버는 받음): `include_preview:false`(미리보기 20행 끔), `conditions:[{column,operator,value},…]`(AND 여러 조건 한 번에).
+## Axiom Engine(MCP, CSV 처리 서버, 큐 양이 운용) — 2026-12-19 검토·재검토·실측
+- 할 수 있는 것: CSV 올리기(`upload_dataset`, 본문을 인자로)·**공개 GitHub raw 주소에서 가져오기(`import_dataset_from_url`, 25MiB까지, 대화를 안 거침)**·요약·필터·정렬·그룹 집계(count/sum/mean/min/max)·**한 번에 거르기→묶기→정렬(`pipeline_dataset`)**·열 고르기/상수 연산·구간 읽기(`read_dataset_chunk`, 열 이름 한 번+행 배열)·비동기(`submit_batch`→`get_task_result`→`acknowledge_task`)·사칙연산·행렬곱. 코드 실행은 꺼져 있음.
+- 도구 정의(2026-12-19 확인, 모두 정의에 나옴):
+  - `filter_dataset`: `conditions:[{column,operator,value}]`(최대 20, value 는 문자열)·`condition_logic`(and/or)·`include_preview`·`preview_limit`(≤20)·`response_format`(json/csv).
+  - `group_dataset`: `aggregations:[{operation,numeric_column}]`(최대 10, 한 번에 여러 집계)·`response_format:"compact"`(columns+행 배열)·`decimal_places`. 결과 열 이름은 `count`, `<열>_mean` 식.
+  - `pipeline_dataset`: `file`·`filters`(=conditions 형식)·`condition_logic`·`group:{group_column,aggregations,decimal_places}`·`sort:{column,sort_type:numeric|text,order}`. 결과는 **앞 10행만 미리보기**(값은 문자열), 나머지는 `output_file` 을 `read_dataset_chunk`(offset 10).
 - 쓰임(2026-12-19 큐 양: Axiom Engine만 적극 검토 — 큐 양이 직접 운용하는 서버라 고칠 수 있음, 막지 않음. 다른 외부 엔진·모델 중계는 해당 없음):
-  - sim 절차: `CSV=tools/sim/out/battles.csv npm run sim`(ACC·GUESTS·CFG·N 은 평소대로) → 그 파일만 커밋·작업 브랜치 push → `import_dataset_from_url`(`https://raw.githubusercontent.com/Koonyang/concept-library/<커밋 해시>/tools/sim/out/battles.csv`) → `filter_dataset`(`conditions`, `include_preview:false`) → `group_dataset`. 열: gid,lv,party,acc,result(1승 0패 -1미결),win(승=1, 평균=승률),turns,qs,hp_pct, 그 밖 막당 피해·주사위(이름은 `tools/sim/balance.mjs` CSV 머리줄). 파일은 같은 경로에 덮어쓴다(새 이름 만들지 않음).
-  - 플레이 기록도 CSV 로 만들어 같은 식으로(공개 허용, 2026-12-19). `upload_dataset` 은 몇 KB 짜리만.
-  - 필터는 늘 `include_preview:false`, 조건 여럿은 `conditions` 로 한 번에. 결과는 그룹 집계·`read_dataset_chunk` 로 필요한 만큼만.
+  - sim 절차: `CSV=tools/sim/out/battles.csv npm run sim`(ACC·GUESTS·CFG·N 은 평소대로) → 그 파일만 커밋·작업 브랜치 push → `import_dataset_from_url`(`https://raw.githubusercontent.com/Koonyang/concept-library/<커밋 해시>/tools/sim/out/battles.csv`) → **`pipeline_dataset` 한 번**. 예(정답률 0.7·사서 3명 → 손님별 승률·평균 막): `filters:[{column:"acc",operator:"==",value:"0.7"},{column:"party",operator:"==",value:"3"}]`, `group:{group_column:"gid",aggregations:[{operation:"count"},{operation:"mean",numeric_column:"win"},{operation:"mean",numeric_column:"turns"}],decimal_places:3}`, `sort:{column:"win_mean",sort_type:"numeric",order:"asc"}`(약한 손님이 미리보기 10행에 들게). 열: gid,lv,party,acc,result(1승 0패 -1미결),win(승=1, 평균=승률),turns(막 수),qs,hp_pct, 그 밖 막당 피해·주사위(이름은 `tools/sim/balance.mjs` CSV 머리줄). 파일은 같은 경로에 덮어쓴다(새 이름 만들지 않음).
+  - 플레이 기록: 큐 양 기록 파일로 `CSV=1 npm run playlog -- <파일>`(또는 `CSV=<경로>`; 기본 `tools/playlog/out/answers.csv`) → 커밋·push → 같은 식. 한 문제 = 한 행, 열: date(서울 날짜),at(판 시작 ISO),play(판 번호),gid,result(win/lose/quit),win,re(재방문),scenes(막 수),party,hp,ehp,seq(낸 순서),qid,ok(맞음=1),key(핵심=1),var(바꾼판). 예: 손님별 정답률 = `group_column:"gid"`, `mean ok`; 많이 틀린 문제 = `group_column:"qid"` + `mean ok` 오름차순. 공개 저장소에 시각까지 올려도 된다(2026-12-19 큐 양). `upload_dataset` 은 몇 KB 짜리만.
+  - 단계별로 할 땐 필터는 `include_preview:false`+`conditions`, 그룹은 `response_format:"compact"`+`decimal_places`.
   - 도구는 필요한 것만 `ToolSearch` `select:` 로 부른다. 한 줄짜리 집계는 엔진 없이 `node -e`.
-  - 다 쓰면 `delete_dataset`, 비동기는 `acknowledge_task`. 플레이 기록도 공개 저장소에 올려 raw 주소로 가져와도 된다(2026-12-19 큐 양).
-- 같은 일(sim 원자료 11,520행 340KB → 정답률 70% 거르기 → 사서 수별·손님별 승률) 메인 맥락 토큰: 엔진 ≈2.5천(데이터 크기와 무관, 로컬 계산과 결과 일치) · `node -e` ≈1천 · runner(Haiku) 전체 ≈7.7만(메인엔 ≈0.6천). 개선 전 엔진은 같은 데이터에 ≈20만(본문을 대화로 올려야 했음).
-- 남은 개선 바람: 도구 정의(inputSchema·설명)에 새 인자 반영, 그룹 결과도 `read_dataset_chunk` 처럼 열+행 배열(+소수 자리 반올림). 결과 파일(`data/output`)은 서버가 90일 뒤 자동 삭제하므로 따로 치우지 않는다.
+  - 다 쓰면 `delete_dataset`(입력 파일), 비동기는 `acknowledge_task`. 결과 파일(`data/output`)은 서버가 90일 뒤 자동 삭제하므로 따로 치우지 않는다.
+- 실측(같은 일: sim 원자료 11,520행 843KB → 정답률 0.7·사서 3명 1,920행 → 손님 24명 승률·평균 막, 로컬 계산과 일치), 메인 맥락 토큰(호출 인자+결과):
+
+  | 방식 | 단계 | 토큰 | 시간(호출만) |
+  |---|---|---|---|
+  | 지난번(미리보기·긴 json 그룹) | 4 | ≈2.5천 | - |
+  | 가져오기→필터(미리보기 끔)→그룹(compact) | 3 | ≈1.0천 | 필터+그룹 ≈4.7초 |
+  | 가져오기→pipeline(정렬, 미리보기 10행) | 2 | ≈0.65천 | ≈2.4초 |
+  | 위 + 나머지 14행 `read_dataset_chunk` | 3 | ≈0.9천 | - |
+  | 참고: `node -e` 로컬 | 1 | ≈1천 | - |
+- 남은 개선 바람: `pipeline_dataset` 에 미리보기 행 수 인자(`preview_limit`, 지금 10 고정)와 숫자를 숫자로(지금 문자열 "0.563") 돌려주기.

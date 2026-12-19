@@ -52,7 +52,7 @@ python3 -m http.server 8000   # 저장소 루트에서. 그다음 http://localho
 - 맡길 것: 긴 테스트·검사·시뮬 돌리고 요약 받기(`tests/run.mjs`, `check:content`, `check:pages`, `overlap-check`, `sim`), 정확히 정해 준 기계적 수정(여러 파일의 같은 문자열 바꾸기, 형식이 정해진 데이터 줄 채우기), 파일·위치 찾기.
 - 맡기지 말 것: 설계·밸런스·문제 내용·UI 판단, 버그 원인 찾기, 스크린샷 눈으로 검수, 커밋·배포·검수함. 한두 번 명령으로 끝나는 일(맡기는 비용이 더 큼).
 - 지시는 그대로 따라 할 수 있게 구체적으로(파일·명령·바꿀 문자열). 결과는 믿되 실패·"멈춤" 보고는 직접 확인한다.
-- **데이터 분석은 Axiom Engine**(MCP, 큐 양 운용): sim 원자료·플레이 기록을 여러 단계로 거르고 묶을 때. `CSV=tools/sim/out/battles.csv npm run sim` → 커밋·push → `import_dataset_from_url`(커밋 해시 raw 주소) → 필터·그룹. 한 줄 집계는 `node -e`. 절차·요령은 `docs/tools.md` Axiom 절.
+- **데이터 분석은 Axiom Engine**(MCP, 큐 양 운용): sim 원자료·플레이 기록을 여러 단계로 거르고 묶을 때. `CSV=tools/sim/out/battles.csv npm run sim`(플레이 기록은 `CSV=1 npm run playlog -- <파일>`) → 커밋·push → `import_dataset_from_url`(커밋 해시 raw 주소) → `pipeline_dataset` 한 번(거르기·묶기·정렬). 한 줄 집계는 `node -e`. 절차·요령은 `docs/tools.md` Axiom 절.
 
 ## 배포
 **자동 배포(2026-12-04 큐 양):** 작업이 끝나고 전체 테스트 통과·겹침 0건이면 묻지 않고 바로 배포한다. 큐 양이 "배포하지 마"·"보류"라고 하면 작업 브랜치에만 둔다. 고칠 때마다 올리는 실시간 반영은 하지 않는다(작업 단위로).

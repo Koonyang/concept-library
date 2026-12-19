@@ -2,11 +2,12 @@
    큐 양이 게임 [설정 → 플레이 기록 → 기록 복사하기]로 복사해 준 글을 파일로 저장한 뒤:
      npm run playlog -- <파일>            (파일 없이 실행하면 표준 입력에서 읽음)
      GUEST=<손님id> npm run playlog -- <파일>   한 손님만 자세히
+     CSV=<경로> npm run playlog -- <파일>     한 문제 = 한 행 CSV 도 저장(CSV=1 이면 tools/playlog/out/answers.csv). Axiom Engine 분석용
    보여 주는 것: 손님별 판 수·승률·막 수·정답률·남은 체력, 많이 틀린 문제, 책장 사용(덱에 있었는데 안 쓴 책장),
    그리고 실제 정답률로 시뮬과 견주는 명령(ACC=… GUESTS=… npm run sim).
    기록 형식은 js/core/save.js 의 PLAYLOG 주석. */
 import vm from "node:vm";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -35,6 +36,18 @@ const only = process.env.GUEST || null;
 const L = only ? log.filter(r => r.g === only) : log;
 const W = L.filter(r => r.r === "win").length, Lo = L.filter(r => r.r === "lose").length, Qu = L.filter(r => r.r === "quit").length;
 const ans = L.flatMap(r => r.a || []);
+
+/* 원자료 CSV (Axiom Engine 분석용, docs/tools.md): 한 문제 = 한 행. CSV=<경로>, CSV=1 이면 기본 경로.
+   열: date(서울 날짜) at(판 시작 ISO) play(판 번호, 1부터) gid result(win|lose|quit) win(승=1) re(재방문) scenes(막 수) party(사서 수)
+       hp(사서 남은 체력%) ehp(적 남은 체력%) seq(그 판에서 낸 순서) qid ok(맞음=1) key(핵심=1) var(바꾼판 번호) */
+if (process.env.CSV) {
+  const out = process.env.CSV === "1" ? join(root, "tools/playlog/out/answers.csv") : process.env.CSV;
+  const ymd = t => new Date(t).toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
+  const rows = ["date,at,play,gid,result,win,re,scenes,party,hp,ehp,seq,qid,ok,key,var"];
+  L.forEach((r, i) => (r.a || []).forEach(([id, ok, key, vr], k) => rows.push([ymd(r.at), new Date(r.at).toISOString(), i + 1, r.g, r.r,
+    r.r === "win" ? 1 : 0, r.re ? 1 : 0, r.sc ?? "", r.n ?? "", r.hp ?? "", r.ehp ?? "", k + 1, id, ok ? 1 : 0, key ? 1 : 0, vr || 0].join(","))));
+  mkdirSync(dirname(out), { recursive: true }); writeFileSync(out, rows.join("\n") + "\n"); console.error(`CSV ${rows.length - 1}행 → ${out}`);
+}
 console.log(`# 플레이 기록 요약${only ? ` — ${only}` : ""}`);
 console.log(`${L.length}판 (${day(L[0].at)} ~ ${day(L[L.length - 1].at)}) · 승 ${W} · 패 ${Lo} · 도중에 나감 ${Qu} · 정답률 ${pct(ans.filter(a => a[1]).length, ans.length)}% (${ans.length}문제)\n`);
 
