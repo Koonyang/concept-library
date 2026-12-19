@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "echo '{\"hookSpecificOutput\":{\"hookEventName\":\"UserPromptSubmit\",\"additionalContext\":\"큐 양에게 보내는 모든 글은 한국어로 쓴다 — 마지막 보고뿐 아니라 작업 중 한 줄 상황 알림(테스트 돌리는 중·다음 할 일)도. 코드·명령·파일 이름만 그대로. 영어 글이 섞이면 Stop 훅이 되돌려 보낸다.\"}}'",
+            "command": "echo '{\"hookSpecificOutput\":{\"hookEventName\":\"UserPromptSubmit\",\"additionalContext\":\"큐 양에게 하는 보고(턴의 마지막 글)는 늘 한국어로 쓴다. 작업 중 글은 영어여도 된다. 코드·명령·파일 이름은 그대로. 보고가 영어면 Stop 훅이 되돌려 보낸다.\"}}'",
             "timeout": 5
           }
         ]
