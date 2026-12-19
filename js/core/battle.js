@@ -425,30 +425,42 @@ function mbAnswer(correct){
   mb.log.push(correct?`${B.scene}막 문제 정답 — 이번 막 내 주사위가 커지고 손님 주사위가 작아진다`:`${B.scene}막 문제 오답 — 해설 · ${guest.explanation}`);
   B.phase="assign";
   mbConfuse(correct);
-  if(!correct&&mbNightAdd({side:"enemy"})) mb.log.push(`${B.scene}막은 밤 — 손님 주사위가 커진다.`);
-  if(!correct&&mbLive("enemy").some(u=>mbJointAdd(u))) mb.log.push(`${B.scene}막 — 같은 사서를 노린 공범들이 합동한다.`);
-  if(!correct){ const f=mbLive("enemy").find(u=>mbFleeAdd(u)); if(f) mb.log.push(`${B.scene}막 — ${f.name}이(가) 붙잡히지 않으려 폭행한다(준강도).`); }
+  if(mbNightAdd({side:"enemy"})) mb.log.push(`${B.scene}막은 밤 — 손님 주사위가 커진다.`);
+  if(mbLive("enemy").some(u=>mbJointAdd(u))) mb.log.push(`${B.scene}막 — 같은 사서를 노린 공범들이 합동한다.`);
+  { const f=mbLive("enemy").find(u=>mbFleeAdd(u)); if(f) mb.log.push(`${B.scene}막 — ${f.name}이(가) 붙잡히지 않으려 폭행한다(준강도).`); }
   for(const u of mbLive("ally")){ if(correct) mbGiftFire(u,"combo",null,mb.giftPings); if(correct&&mb.cur&&mb.cur.isKey) mbGiftFire(u,"key",null,mb.giftPings); mbGiftFire(u,correct?"correct":"wrong",null,mb.giftPings); }   /* 드문 것부터 */
   mbEmit("onAnswer",{correct,id:B.question.id,isKey:!!(mb.cur&&mb.cur.isKey),fromUnit:B.question.fromUnit});
   persist();
   return true;
 }
+/* 기믹 단계(2026-12-19 큐 양 — 정답으로 기믹이 다 무력화되면 곤란): 손님 weakness 로 나눈다.
+   1 쉬움 = 정답이면 풀림 · 2 보통 = 정답이어도 좁아진 조건(narrow)에선 그대로 켜짐 · 3 어려움 = 2 + 오답이면 +1 더(헷갈림 회복 1.5배).
+   좁아진 조건: 밤 = 깊은 밤(every×2 막마다) · 합동 = 셋 이상 · 도주 = 체력 at/2 이하 · 헷갈림 = 짝이 체력 절반 이하 */
+function mbGmTier(){ const w=(mb&&mb.guest&&mb.guest.weakness)||1; return w>=3?3:w>=2?2:1; }
+/* 기믹 주사위 더하기: cond 기본 조건 · narrow 좁아진 조건 · needWrong 오답이어야 켜짐(밤) */
+function mbGmAdd(cond,narrow,add,needWrong){
+  if(!cond) return 0; const q=mb.battle.question||{}, ans=!!q.answered, ok=ans&&!!q.correct, t=mbGmTier();
+  if(ok) return t>=2&&narrow?add:0;
+  if(needWrong&&!ans) return 0;
+  return add+(t>=3&&ans?1:0);
+}
 /* 헷갈림 쌍(docs/gimmicks.md 4-F, 2026-12-06): guest.gimmick.confuse={pair:[적 key 둘], heal:최대 체력 비율}.
    쌍 한쪽이 낸 문제를 틀리면 살아 있는 다른 쪽이 체력을 회복한다. 결과는 battle.question.heal={unit,hp} (화면이 머리 위에 띄움) */
 function mbConfuse(correct){
-  const B=mb.battle, g=mb.guest&&mb.guest.gimmick&&mb.guest.gimmick.confuse; B.question.heal=null;
-  if(!g||correct||!Array.isArray(g.pair)) return;
+  const B=mb.battle, g=mb.guest&&mb.guest.gimmick&&mb.guest.gimmick.confuse, t=mbGmTier(); B.question.heal=null;
+  if(!g||!Array.isArray(g.pair)||(correct&&t<2)) return;
   const from=mbUnit(B.question.fromUnit); if(!from||!g.pair.includes(from.key)) return;
   const other=B.units.find(u=>u.side==="enemy"&&u.hp>0&&u.key!==from.key&&g.pair.includes(u.key)); if(!other) return;
-  const cu=mb.x[other.id].cu, b=cu.hp; cu.hp=Math.min(other.maxHp,cu.hp+Math.max(1,Math.round(other.maxHp*(g.heal||0.15)))); mbSync(other);
+  if(correct&&other.hp>other.maxHp*0.5) return;   /* 단계 2↑ 정답: 짝이 절반 아래일 때만 */
+  const cu=mb.x[other.id].cu, b=cu.hp, r=(g.heal||0.15)*(!correct&&t>=3?1.5:1); cu.hp=Math.min(other.maxHp,cu.hp+Math.max(1,Math.round(other.maxHp*r))); mbSync(other);
   if(cu.hp>b){ B.question.heal={unit:other.id,hp:cu.hp-b}; mb.log.push(`${other.name}이(가) 헷갈림을 틈타 체력 ${cu.hp-b}을 되찾았다.`); }
 }
 /* 밤 막(docs/gimmicks.md 4-J, 2026-12-09 절도죄 착수·기수): guest.gimmick.night={every:2, add:1}.
    every 번째 막마다 밤(battle.night=true, 상태판 "N막 · 밤"). 밤인 막에 그 막 문제를 틀리면 적 주사위 최솟값·최댓값 +add(야간엔 착수가 앞당겨짐) */
 function mbNightAdd(u){
   const g=mb&&mb.guest&&mb.guest.gimmick&&mb.guest.gimmick.night, B=mb&&mb.battle;
-  if(!g||!B||!B.night||!u||u.side!=="enemy"||!B.question.answered||B.question.correct) return 0;
-  return g.add||1;
+  if(!g||!B||!u||u.side!=="enemy") return 0;
+  return mbGmAdd(!!B.night,!!B.night&&B.scene%((g.every||2)*2)===0,g.add||1,true);
 }
 /* 합동(docs/gimmicks.md 8절, 2026-12-11 특수절도 합동절도): guest.gimmick.joint={add:1}.
    살아 있고 흐트러지지 않은 적 둘 이상이 이번 막에 같은 사서를 노리면 그 적들 주사위 최솟값·최댓값 +add(가까이서 기다린 공범).
@@ -456,36 +468,36 @@ function mbNightAdd(u){
 function mbJointAdd(u){
   const g=mb&&mb.guest&&mb.guest.gimmick&&mb.guest.gimmick.joint, B=mb&&mb.battle;
   if(!g||!B||!u||u.side!=="enemy"||!(u.hp>0)||!mb.x[u.id]) return 0;
-  if(B.question&&B.question.answered&&B.question.correct) return 0;
-  return mbJointPal(u)?(g.add||1):0;
+  const n=mbJointPal(u); return mbGmAdd(n>=1,n>=2,g.add||1,false);
 }
-/* 합동 조건만(답과 상관없이): 살아 있고 흐트러지지 않은 다른 적이 이번 막에 같은 사서를 노리는가 */
+/* 합동 조건만(답과 상관없이): 살아 있고 흐트러지지 않은 다른 적 중 이번 막에 나와 같은 사서를 노리는 수(0이면 합동 아님) */
 function mbJointPal(u){
-  const tg=x=>new Set((x.dice||[]).map(d=>d&&d.target&&d.target.unit).filter(Boolean)), mine=tg(u); if(!mine.size) return false;
-  return mb.battle.units.some(o=>o!==u&&o.side==="enemy"&&o.hp>0&&mb.x[o.id]&&mb.x[o.id].cu.stag===0&&[...tg(o)].some(t=>mine.has(t)));
+  const tg=x=>new Set((x.dice||[]).map(d=>d&&d.target&&d.target.unit).filter(Boolean)), mine=tg(u); if(!mine.size) return 0;
+  return mb.battle.units.filter(o=>o!==u&&o.side==="enemy"&&o.hp>0&&mb.x[o.id]&&mb.x[o.id].cu.stag===0&&[...tg(o)].some(t=>mine.has(t))).length;
 }
 /* 체포 면탈(docs/gimmicks.md 8절, 2026-12-16 준강도): guest.gimmick.flee={key:적 key, at:체력 비율, add}.
    그 적은 체력이 at 이하로 떨어지면 붙잡히지 않으려 폭행한다(절도가 준강도로) — 주사위 최솟값·최댓값 +add.
    그 막 문제를 맞히면 신병 확보로 풀린다. 파훼: 정답 · 절반 근처에서 한 막에 몰아쳐 쓰러뜨림 · 그 막엔 방어·회피로 받기 */
 function mbFleeAdd(u){
   const g=mb&&mb.guest&&mb.guest.gimmick&&mb.guest.gimmick.flee, B=mb&&mb.battle;
-  if(!g||!B||!u||u.side!=="enemy"||u.key!==g.key||!(u.hp>0)||u.hp>u.maxHp*(g.at||0.5)) return 0;
-  if(B.question&&B.question.answered&&B.question.correct) return 0;
-  return g.add||1;
+  if(!g||!B||!u||u.side!=="enemy"||u.key!==g.key||!(u.hp>0)) return 0;
+  const at=g.at||0.5; return mbGmAdd(u.hp<=u.maxHp*at,u.hp<=u.maxHp*at/2,g.add||1,false);
 }
 /* 적 기믹 표시(2026-12-16 큐 양: "적 기믹이 있는지도 모르겠다"): 그 적에게 걸린 손님 기믹과 지금 상태. 화면이 체력바 칩·주사위 표시로 그린다.
    state: on = 지금 발동(주사위 +add, 헷갈림은 이번 막 회복함) · wait = 조건이 섰고 이 막 답을 기다림(오답이면 on) · off = 이 막 정답으로 풀림 · idle = 조건 안 섬 */
 function mbGimmicks(uid){
   const u=mbUnit(uid), g=mb&&mb.guest&&mb.guest.gimmick, B=mb&&mb.battle;
   if(!u||!g||!B||u.side!=="enemy"||!(u.hp>0)||!mb.x[u.id]) return [];
-  const q=B.question||{}, ans=!!q.answered, ok=ans&&!!q.correct, out=[];
-  const st=(cond,live)=>!cond?"idle":ok?"off":!ans?"wait":live?"on":"idle";
-  if(g.night){ const a=g.night.add||1; out.push({id:"night",name:"밤",add:a,state:st(!!B.night,!!B.night),text:`${g.night.every||2}막마다 밤 · 밤에 오답이면 주사위 +${a}`}); }
-  if(g.joint){ const a=g.joint.add||1, c=mbJointPal(u); out.push({id:"joint",name:"합동",add:a,state:st(c,c),text:`둘 이상이 같은 사서를 노리면 주사위 +${a} · 정답이면 풀림`}); }
-  if(g.flee&&u.key===g.flee.key){ const a=g.flee.add||1, at=g.flee.at||0.5, c=u.hp<=u.maxHp*at; out.push({id:"flee",name:"도주",add:a,state:st(c,c),text:`체력 ${Math.round(at*100)}% 이하면 주사위 +${a} · 정답이면 풀림`}); }
+  const q=B.question||{}, ans=!!q.answered, ok=ans&&!!q.correct, t=mbGmTier(), out=[];
+  /* 단계 2↑: 정답이어도 좁아진 조건(nar)이 서면 켜짐. 단계 3: 오답이면 +1 더 */
+  const st=(cond,live,nar)=>!cond?"idle":ok?(t>=2&&nar?"on":"off"):!ans?"wait":live?"on":"idle";
+  const up=a=>a+(t>=3&&ans&&!ok?1:0), tail=(a,narTxt)=>(t>=2?` · 정답이면 ${narTxt}`:" · 정답이면 풀림")+(t>=3?` · 오답이면 +${a+1}`:"");
+  if(g.night){ const a=g.night.add||1, ev=g.night.every||2, deep=!!B.night&&B.scene%(ev*2)===0; out.push({id:"night",name:"밤",add:up(a),state:st(!!B.night,!!B.night,deep),text:`${ev}막마다 밤 · 밤에 오답이면 주사위 +${a}`+(t>=2?` · ${ev*2}막마다 깊은 밤엔 정답이어도`:"")+(t>=3?` · 오답이면 +${a+1}`:"")}); }
+  if(g.joint){ const a=g.joint.add||1, n=mbJointPal(u); out.push({id:"joint",name:"합동",add:up(a),state:st(n>=1,n>=1,n>=2),text:`둘 이상이 같은 사서를 노리면 주사위 +${a}`+tail(a,"셋 이상일 때만")}); }
+  if(g.flee&&u.key===g.flee.key){ const a=g.flee.add||1, at=g.flee.at||0.5, c=u.hp<=u.maxHp*at; out.push({id:"flee",name:"도주",add:up(a),state:st(c,c,u.hp<=u.maxHp*at/2),text:`체력 ${Math.round(at*100)}% 이하면 주사위 +${a}`+tail(a,`${Math.round(at*50)}% 이하일 때만`)}); }
   if(g.confuse&&Array.isArray(g.confuse.pair)&&g.confuse.pair.includes(u.key)){
-    const from=mbUnit(q.fromUnit), c=!!(from&&g.confuse.pair.includes(from.key)), healed=!!(q.heal&&q.heal.unit===u.id);
-    out.push({id:"confuse",name:"헷갈림",add:0,state:healed?"on":st(c,false),text:`짝이 낸 문제를 틀리면 다른 쪽이 체력 ${Math.round((g.confuse.heal||0.15)*100)}% 회복`}); }
+    const from=mbUnit(q.fromUnit), c=!!(from&&g.confuse.pair.includes(from.key)), healed=!!(q.heal&&q.heal.unit===u.id), h=Math.round((g.confuse.heal||0.15)*100);
+    out.push({id:"confuse",name:"헷갈림",add:0,state:healed?"on":st(c,false,false),text:`짝이 낸 문제를 틀리면 다른 쪽이 체력 ${h}% 회복`+(t>=2?" · 정답이어도 체력 절반 이하면 회복":"")+(t>=3?` · 오답이면 ${Math.round(h*1.5)}%`:"")}); }
   return out;
 }
 /* 적 주사위 대상 다시 잇기: 원래 노린 대상으로 되돌린 뒤, 배치한 순서대로 "내 주사위가 더 빠르면 그 적 주사위를 나에게 끌어온다" */

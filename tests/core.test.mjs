@@ -160,6 +160,14 @@ const gmk=await p.evaluate(()=>{ const G=Game, o={}; const run=correct=>{ G.batt
     if(B.phase==="question") G.battle.answer(correct); const x=G.battle.gimmicks(e.id).find(x=>x.id==="flee"); return {wait,after:x&&x.state,add:x&&x.add,ally:G.battle.gimmicks(B.units.find(u=>u.side==="ally").id).length}; };
   o.wrong=run(false); o.right=run(true); G.battle.leave(); G.battle.begin("pomodoro"); o.none=G.battle.gimmicks(G.battle.state.units.find(u=>u.side==="enemy").id).length; G.battle.leave(); return o; });
 ok(gmk.wrong.wait==="wait"&&gmk.wrong.after==="on"&&gmk.wrong.add===1&&gmk.right.after==="off"&&gmk.wrong.ally===0&&gmk.none===0,"적 기믹 상태: 도주 wait → 오답 on +1 / 정답 off, 사서·기믹 없는 손님은 빈 목록",gmk);
+/* 기믹 단계(2026-12-19 큐 양): weakness 1 정답 풀림 · 2 정답이어도 좁아진 조건(도주 25% 이하)에선 켜짐 · 3 오답이면 +1 더 */
+const gtr=await p.evaluate(()=>{ const G=Game, GU=G.data.GUEST_BY["quasi-robbery"], w0=GU.weakness;
+  const run=(w,frac,correct)=>{ GU.weakness=w; G.battle.leave(); G.battle.begin("quasi-robbery"); const B=G.battle.state, e=B.units.find(u=>u.side==="enemy"&&u.key==="quasi-robbery-cornered");
+    const X=__studyGame.battleApi.internals()[e.id]; X.cu.hp=e.hp=Math.max(1,Math.floor(e.maxHp*frac)); if(B.phase==="question") G.battle.answer(correct);
+    const x=G.battle.gimmicks(e.id).find(x=>x.id==="flee"); return (x&&x.state)+":"+(x&&x.add); };
+  const o={t1deep:run(1,0.2,true),t2mid:run(2,0.4,true),t2deep:run(2,0.2,true),t2wrong:run(2,0.4,false),t3wrong:run(3,0.4,false),t3deep:run(3,0.2,true)};
+  GU.weakness=w0; G.battle.leave(); return o; });
+ok(JSON.stringify(gtr)==='{"t1deep":"off:1","t2mid":"off:1","t2deep":"on:1","t2wrong":"on:1","t3wrong":"on:2","t3deep":"on:1"}',"기믹 단계: 1 정답 풀림 · 2 정답이어도 좁은 조건이면 켜짐 · 3 오답 +2",gtr);
 /* 회피 재사용 (2026-11-19): resolveScene — 이기거나 비기면 남고 지면 깨짐, 상대가 떨어지면 남은 회피 번호를 heldP/heldG 로 돌려줌, pHeld 로 다시 시작 */
 const evr=await p.evaluate(()=>{ const E=__studyGame.engine, mk=()=>({P:E.mkUnit(999,999),G:E.mkUnit(999,999)}), ev=[{type:"회피",min:5,max:5}], a=v=>({type:"참격",min:v,max:v}), R=d=>[d.min,d.max];
   const o={pRangeFn:R,gRangeFn:R,rng:()=>0.5};
