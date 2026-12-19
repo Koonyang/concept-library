@@ -15,3 +15,9 @@
 - 3D 모델은 meshopt 압축(빌드 스크립트가 끝에 `tools/assets/pack.mjs` 를 부름, 따로 `npm run assets:pack`). 로더는 `js/stage/characters.js` 의 `newLoader()`.
 - three.js 작업 참고 스킬: `.claude/skills/threejs-*`(animation·asset-pipeline·loaders·materials·lighting·shaders·postprocessing·performance, r186 기준 → 우리는 r180이라 API 확인 후 사용).
 
+
+## Axiom Engine(MCP, CSV 처리 서버) — 2026-12-19 검토
+- 할 수 있는 것: CSV 올리기(`upload_dataset`, **본문을 도구 인자로 직접 넣어야 함**)·요약(`analyze`)·필터(조건 1개, 결과 파일에 다시 걸어 AND)·정렬·그룹 집계(count/sum/mean/min/max)·열 고르기/상수 연산·구간 읽기·비동기(`submit_batch`→`get_task_result`→`acknowledge_task`)·사칙연산·행렬곱. 코드 실행(`execute_code`)은 꺼져 있음.
+- 저장소 파일을 못 읽는다 → 데이터가 전부 대화(메인 모델 맥락)를 거쳐 올라간다. sim 원자료(`OUT=` JSON, 전투 1판 1행 CSV ≈ 340KB)는 사실상 못 올리고, 설정별 요약(≈9KB)만 가능.
+- 같은 집계를 비교했을 때 결과는 셋 다 같았다: 직접 `node -e`(맥락 ≈1천 토큰) < 엔진(메인 맥락 ≈7천 토큰, 이후 매 턴 다시 읽힘) < runner(Haiku 7.6만 토큰, 대부분 고정 시작 비용·메인 맥락엔 ≈0.6천).
+- 규칙: sim·플레이 기록 집계는 `node -e`/스크립트로 직접 한다. 엔진은 쓰지 않는다(대용량·반복 집계가 생기면 `tools/sim/` 에 스크립트로 만든다).
