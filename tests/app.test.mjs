@@ -17,7 +17,7 @@ ok((await p.$$(".floor-card")).length===0&&!!(await p.$("#nav-bm")),"첫 화면�
 await p.click("#nav-bm"); await p.waitForSelector("#nav-drawer.open"); await p.click('.nav-item[data-go="floors"]');
 await p.waitForSelector('#ui[data-screen="floors"]');
 const nFloors=await p.$$eval(".floor-card",e=>e.length);
-ok(nFloors===4,"층 카드 4개",{nFloors});
+ok(nFloors===5,"층 카드 5개",{nFloors});
 await p.click('.floor-card[data-floor="memory"]');
 await p.waitForSelector('#ui[data-screen="guests"]');
 ok(await p.evaluate(()=>window.__app.stage.debug.kind)==="clock","기억의 층 → 시계 기록실");
