@@ -68,6 +68,11 @@
 - 상태 `u.status=[{id,stacks,pending}]`(최대 10): 출혈 `bleed`(바로, 공격 주사위를 굴릴 때마다 그만큼 체력 −, 1/3 감소, 막 끝 1/3 감소) · 다음 막에 켜지는 것: 마비 `para`(주사위 n개 최솟값) · 힘 `str`/허약 `feeble`(공격 주사위 ±) · 보호 `prot`/무방비 `frag`(맞을 때 체력 피해 ±, `hitUnit` 의 `m.flat`) · 신속 `haste`/속박 `bind`(속도 주사위 ±, 최소 1).
 - 교환 이벤트에 `ev.fx=[{unit,kind:"bleed",hp}|{unit,kind:"give",status,n}|{unit,kind:"light",n}|{unit,kind:"nextLight",n}|{unit,kind:"draw",n}]`. API: `Game.battle.status(uid)`, `statusInfo`, `give(uid,id,n)`, `isCounter(uid,i)`, `cardInfo` 의 `counter`·`gimmick`.
 
+### 아공간 (2026-12-20, `MB.GARDEN`)
+- 책장 fx `{on:"use", place:"garden"}`: 그 교환에서 「핏빛 정원」이 열림(`mb.place`). 하나만, 접대당 한 번(`mbUsable` reason `place`). 여는 조건 없음(`openNeed:0`), 연 막은 통행세 없음(`last.grace`).
+- 열린 동안 교환마다 체력 피해를 받은 쪽(사서·적 모두) 출혈 +`hit`(1), 공격한 책장이 출혈을 거는 책장이면 `mode` 대로(stack = +1 과 +2 둘 다). 막 끝(출혈 줄기 전) 산 적마다 `toll`(1) 거둠, 정답 막엔 가장 모자란 적 하나 면제. 못 낸 적이 있으면 닫힘: 거둔 출혈(`flowers`)을 산 적 수로 나눠 체력 피해. `Game.battle.place()` → `{kind, open, by, flowers, last:{scene, pay, fail, exempt, burst, closed, grace}}`.
+- 시뮬 덮어쓰기 `GARDEN='{"mode":"swap","toll":2}'`, 시험 책장 `PAGES='[…]'`, 사서마다 덱 `DECKS='a,b|c,d|e,f'`(책장은 저장 전체에서 종류마다 2장이라 `DECK` 하나는 사실상 첫 사서 몫). 결과는 docs/design-space.md 연습 ⑱.
+
 ## 3. 공개 API `Game` (`js/core/api.js`)
 
 새 UI는 `window.Game` 만 부른다. 부른 다음 `Game.save`, `Game.battle.state`(= `mb.battle`) 를 읽어 그린다.

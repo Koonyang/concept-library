@@ -26,6 +26,7 @@
      guests                              손님 고르기(숙달 별·다시 찾아옴 칩, 표지 각인 눈금·정착·흐림)
      lore · lore-seal · lore-book        손님 이야기(--guest): 첫 접대 시작 화면 / 결과 앞 1차 각인 / 손님 정보의 기록(★3, 전부 열림)
      faces                               다섯 모델 얼굴 가까이(정면·비스듬히·옆), 실제 게임과 같은 입 메우기 적용
+     garden                              아공간 핏빛 정원: 첫 사서가 정원 책장을 내고 한 막을 치른 뒤(무대 정원·적 발밑 장미·상태판)
      set:<kind> · sets                   무대 세트 하나(전투 3:3, UI 숨김) / 세트 8종 전부. kind: court archive clock observatory crypt greenhouse workshop scriptorium
      life[:초]                           첫 화면 중앙 홀 일상(장서복 전부 해금 → 사서 4명), 초(기본 2) 뒤
      burnk:<k>                           화로 정화 컷신을 20초로 늘려 진행도 k(0~1)에서 찍음
@@ -155,7 +156,7 @@ async function run(scene, w, h) {
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
       if (scene !== "home") await p.evaluate(s => window.__app.nav[s](), scene);
       await p.waitForTimeout(1500);
-    } else if (["battle", "assign", "aim", "einfo", "hold", "gimmick", "resolve", "verdict", "monsters", "monsters-assign", "big", "emo", "emo-in", "gm"].includes(scene)) {
+    } else if (["battle", "assign", "aim", "einfo", "hold", "gimmick", "resolve", "verdict", "monsters", "monsters-assign", "big", "emo", "emo-in", "gm", "garden"].includes(scene)) {
       await p.goto(BASE + "tests/battle.html?guest=" + (scene === "gimmick" ? "insult" : scene === "gm" ? "quasi-robbery" : GUEST)); await p.waitForFunction(() => window.__ready, null, { timeout: 30000 });
       await p.evaluate(party3);
       if (scene.startsWith("monsters")) await p.evaluate(([gid, ms]) => { ms.forEach((m, i) => { const e = Game.data.GUEST_BY[gid].enemies[i]; if (e) e.model = m; }); }, [GUEST, MONSTER_MODELS]);
@@ -184,6 +185,16 @@ async function run(scene, w, h) {
           await p.waitForFunction(() => __stage.debug.emo && __stage.debug.emo().orbs > 0 && !document.querySelector("#clash-panel.on"), null, { timeout: 90000 }); await p.waitForTimeout(1200);
           console.log(scene, w + "x" + h, "감정 빛", JSON.stringify(await p.evaluate(() => ({ ...__stage.debug.emo(), dropped: __stage.debug.emoDropped }))));
           if (scene === "emo-in") await p.evaluate(ms => new Promise(res => { const S = __stage; const t0 = performance.now(); S.emoAbsorb({}); const off = S.onFrame(() => { if (performance.now() - t0 >= ms) { off(); S.tickers.clear(); res(); } }); }), Number(process.env.EMO_MS || 250));
+        }
+        else if (scene === "garden") {   /* 아공간 핏빛 정원: 첫 사서가 정원 책장을 내고 막을 치른 뒤(무대가 정원, 적 발밑 장미) */
+          await p.evaluate(() => { const A = __studyGame.battleApi, X = A.internals(), B = Game.battle.state; X.a1.handIds.unshift("blood-garden"); const a = B.units.find(u => u.id === "a1"); a.light = 6; a.maxLight = 6; a.emotion = 2;
+            for (const u of B.units.filter(u => u.side === "ally" && u.hp > 0)) u.dice.forEach((d, i) => { const e = B.units.filter(x => x.side === "enemy" && x.hp > 0 && x.dice.length)[i % 2] || B.units.find(x => x.side === "enemy" && x.hp > 0);
+              const c = u.id === "a1" && i === 0 ? "blood-garden" : Game.battle.hand(u.id).find(c => c !== "blood-garden" && Game.battle.usable(u.id, c).usable); if (c && e) Game.battle.assign(u.id, i, c, { unit: e.id, die: e.dice.length ? i % e.dice.length : null }); }); window.__battle.render(); });
+          await p.click("#btn-open"); await p.waitForFunction(() => __stage.place() === "garden" && Game.battle.state.phase !== "resolve" && !document.querySelector("#clash-panel.on"), null, { timeout: 120000 });
+          await p.waitForSelector("#question.on"); const ci2 = await p.evaluate(() => Game.battle.question().correctIndex);
+          await p.evaluate(ci => { const b = document.querySelector(`.q-opt[data-i="${ci}"]`); if (b) b.click(); else Game.battle.answer(true); }, ci2);
+          await p.waitForTimeout(2500);
+          console.log(scene, w + "x" + h, JSON.stringify(await p.evaluate(() => ({ place: Game.battle.place(), roses: __stage.debug.roses }))));
         }
         else if (scene === "resolve") { await p.click("#btn-open"); await p.waitForSelector("#clash-panel.on .cp-die.shown", { timeout: 30000 }); await p.waitForTimeout(150); }
         else await p.waitForTimeout(400);

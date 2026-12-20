@@ -42,7 +42,7 @@ const MB={ allyDice:2, allySpeed:[2,5], leaderSpeed:[2,6], followerSpeed:[1,5], 
      열린 동안: 공격에 맞은 쪽(사서·적 모두, 교환당 한 번) 출혈 +hit, 출혈을 거는 책장에 맞으면 +hit 대신 +bleedHit.
      막 끝(출혈이 줄기 전) 산 적마다 출혈 toll 을 거둔다(정답 막엔 가장 모자란 적 한 명 면제). 한 명이라도 못 내면 닫히고, 거둔 출혈(꽃)이 적 전원에게 나눠 터진다.
      mode: swap = 출혈 책장 +bleedHit(대신) · stack = +hit 과 +bleedHit 둘 다 · keep = 모두 +hit, 출혈 책장이 건 출혈은 통행세로 두 배 · bloom = 모두 +hit, 출혈 책장은 꽃 +1 */
-  GARDEN:{ toll:2, hit:1, bleedHit:2, mode:"swap", exempt:1, openNeed:0 } };   /* openNeed 1 = 적 전원 출혈 중일 때만 열림(시뮬에서 거의 못 엶 → 끔, 대신 연 막은 통행세 없음) */
+  GARDEN:{ toll:1, hit:1, bleedHit:2, mode:"stack", exempt:1, openNeed:0 } };   /* openNeed 1 = 적 전원 출혈 중일 때만 열림(시뮬에서 거의 못 엶 → 끔, 대신 연 막은 통행세 없음) */
 /* 적 key별 덮어쓰기: {maxHp, maxStagger, speedDice, speed:[lo,hi], resist, pages:[{name,dice}], big, bigEvery} — 비어 있으면 공식대로 */
 const ENEMY_STATS={};
 const MB_TYPE_EN={참격:"slash",관통:"pierce",타격:"blunt",방어:"guard",회피:"evade"};

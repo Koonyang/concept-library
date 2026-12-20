@@ -1043,6 +1043,9 @@ const COMBAT_PAGES = [
     fx:[{on:"win",give:"str",n:1,to:"self"}],flavor:"붙잡은 것만으로는 부족하다. 놓치지 않을 때까지 쥐어야 한다."},
   {id:"theft-time-assault-time",name:"절도시와 폭행시",cost:2,emotion:2,dice:[{type:"참격",min:3,max:5},{type:"타격",min:2,max:4}],text:"[적중] 다음 막 마비 1.",rarity:"SR",floorId:"criminal-law",subject:"형법",sourceGuest:"quasi-robbery",
     fx:[{on:"hit",give:"para",n:1}],flavor:"기수는 훔친 순간에, 흉기는 휘두른 순간에 묻는다."},
+  /* 아공간(2026-12-20 큐 양, MB.GARDEN): 강도치상 — 폭행으로 생긴 상처는 의도하지 않은 결과까지 번져 묻는다 */
+  {id:"blood-garden",name:"핏빛 정원",cost:1,emotion:1,dice:[{type:"참격",min:2,max:5}],text:"[사용 시] 핏빛 정원을 연다(접대당 한 번). 열린 동안 맞으면 출혈 1, 출혈을 거는 책장이면 2 더. 막 끝 적마다 출혈 1을 바치고, 하나라도 못 바치면 닫히며 바친 출혈이 적 전원에게 터진다.",rarity:"SR",floorId:"criminal-law",subject:"형법",sourceGuest:"quasi-robbery",
+    fx:[{on:"use",place:"garden"}],flavor:"강도의 폭행이 남긴 상처는, 바라지 않은 결과까지 강도치상으로 묻는다. 한번 핀 상처는 저절로 지지 않는다."},
   /* 절도죄 보스 책에서 나오는 책장 (2026-12-11): 전설(L)은 단 1장, 나머지는 준수한 등급 */
   {id:"lifted-at-night",name:"밤에 들어 올린 것",cost:1,emotion:3,dice:[{type:"관통",min:3,max:5},{type:"타격",min:3,max:5}],text:"[적중] 출혈 2. [상대 출혈] 위력 +1.",rarity:"L",floorId:"criminal-law",subject:"형법",sourceGuest:"theft-boss",
     fx:[{on:"hit",give:"bleed",n:2}],power:{when:"foeBleed",add:1},flavor:"남의 지배에서, 내 것으로 삼으려는 마음으로, 들어 올린 순간. 밤이라면 문고리에서 이미 시작되었다."},
@@ -1110,7 +1113,7 @@ const BOOK_POOLS = {
   "theft-intent":[{k:"page",id:"reaching-hand",w:10},{k:"page",id:"lifted-moment",w:8},{k:"key",id:"nightfall-coat",w:4}],
   "aggravated-theft":[{k:"page",id:"after-sunset",w:10},{k:"page",id:"detached-screen",w:10},{k:"page",id:"waiting-accomplice",w:6},{k:"key",id:"sunset-coat",w:4}],
   robbery:[{k:"page",id:"suppressed-resistance",w:10},{k:"page",id:"apparent-gain",w:10},{k:"page",id:"hostage-ransom",w:6},{k:"key",id:"robbery-coat",w:4}],
-  "quasi-robbery":[{k:"page",id:"after-theft-began",w:10},{k:"page",id:"secured-custody",w:10},{k:"page",id:"theft-time-assault-time",w:6},{k:"key",id:"custody-coat",w:4}],
+  "quasi-robbery":[{k:"page",id:"after-theft-began",w:10},{k:"page",id:"secured-custody",w:10},{k:"page",id:"theft-time-assault-time",w:6},{k:"page",id:"blood-garden",w:4},{k:"key",id:"custody-coat",w:4}],
   "theft-boss":[{k:"page",id:"lifted-at-night",w:4},{k:"page",id:"others-possession",w:10},{k:"page",id:"attempt-and-completion",w:10},{k:"page",id:"habitual-weight",w:8}],
   "what-is-ai":[{k:"page",id:"written-rule",w:10},{k:"page",id:"ten-thousand-cats",w:10},{k:"page",id:"one-board-move",w:6},{k:"key",id:"learner-coat",w:4}]
 };

@@ -75,7 +75,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
   const standOrder = side => units(side).sort((a, b) => (b.leader ? 1 : 0) - (a.leader ? 1 : 0));
   const liveAllies = () => units("ally").filter(u => u.hp > 0);
   function setMsg(text, cls, ms) { const m = el.status.querySelector(".msg"); m.textContent = text || ""; m.className = "msg " + (cls || ""); clearTimeout(msgT); if (ms) msgT = setTimeout(() => setMsg(""), ms); }
-  function renderStatus() { el.status.querySelector(".scene").textContent = `${B().scene}막${B().night ? " · 밤" : ""}`; el.status.querySelector(".guest").textContent = guest.concept;
+  function renderStatus() { const pl = G.battle.place ? G.battle.place() : null; el.status.querySelector(".scene").textContent = `${B().scene}막${B().night ? " · 밤" : ""}${pl && pl.open ? " · 핏빛 정원" : ""}`; el.status.querySelector(".guest").textContent = guest.concept;
     /* 연속 정답 콤보: 2부터 보이고, 주사위가 커지는 3부터 강조 */
     const c = G.battle.combo ? G.battle.combo() : 0, ce = el.status.querySelector(".combo"); ce.hidden = c < 2; ce.classList.toggle("hot", c >= 3); ce.textContent = c >= 3 ? `연속 ${c} · 주사위 +1` : `연속 ${c}`; }
 
@@ -450,7 +450,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
   /* ---------- 배정 ---------- */
   function firstEmptyDie() { for (const u of liveAllies()) { const i = u.dice.findIndex(d => !d.card); if (i >= 0) return { unit: u.id, die: i }; } return null; }
   const dieOf = (uid, i) => { const u = B().units.find(x => x.id === uid); return u && u.dice[i]; };
-  const failMsg = r => setMsg(r.reason === "light" ? "빛이 모자라" : r.reason === "emotion" ? "감정 단계가 모자라" : "놓을 수 없어", "bad", 1800);
+  const failMsg = r => setMsg(r.reason === "light" ? "빛이 모자라" : r.reason === "emotion" ? "감정 단계가 모자라" : r.reason === "place" ? "정원은 한 번만" : "놓을 수 없어", "bad", 1800);
   /* 책장 끼운 내 주사위(uid,i)의 대상을 정한다: 적 주사위면 그 주사위, 몸이면 일방 공격 */
   function aim(uid, i, target) {
     const r = G.battle.target(uid, i, target); if (!r.ok) { failMsg(r); return false; }
@@ -591,14 +591,16 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
       if (window.__verdictHold && !ev.idle && ev.b) await new Promise(() => {});   /* 화면 확인용: 합 하나 뒤에서 멈춤(tools/shot.mjs verdict) */
       if (!skipAll) { dropEmo(fast); gmWatch(); }   /* 이 교환에서 생긴 감정 코인 → 빛 / 도주 같은 기믹이 켜졌으면 표시 */
       /* 기믹 발동: 출혈로 잃은 체력, 걸린 상태, 얻은 빛을 머리 위에 잠깐 */
-      (ev.fx || []).forEach((f, n) => { const side = (B().units.find(u => u.id === f.unit) || {}).side, txt = f.kind === "bleed" ? `출혈 -${f.hp}` : f.kind === "light" ? `빛 +${f.n}` : f.kind === "nextLight" ? `다음 막 빛 ${f.n > 0 ? "+" : "−"}${Math.abs(f.n)}` : f.kind === "draw" ? `책장 +${f.n}` : `${(ST()[f.status] || {}).name || f.status} ${f.n}`;
+      (ev.fx || []).forEach((f, n) => { const side = (B().units.find(u => u.id === f.unit) || {}).side, txt = f.kind === "bleed" ? `출혈 -${f.hp}` : f.kind === "light" ? `빛 +${f.n}` : f.kind === "nextLight" ? `다음 막 빛 ${f.n > 0 ? "+" : "−"}${Math.abs(f.n)}` : f.kind === "draw" ? `책장 +${f.n}` : f.kind === "place" ? "핏빛 정원" : `${(ST()[f.status] || {}).name || f.status} ${f.n}`;
         const cls = f.kind === "bleed" ? "hp" + (side === "ally" ? " ally" : "") : "fx" + ((ST()[f.status] || {}).bad ? " bad" : "");
         if (fast || skipAll) floatNum(f.unit, txt, cls); else setTimeout(() => alive && floatNum(f.unit, txt, cls), 140 * n); });
+      { const op = (ev.fx || []).find(f => f.kind === "place"); if (op && stage.setPlace) { try { await stage.setPlace(op.place, { fast, skip: skipAll, from: op.unit }); } catch (e) { console.warn(e); } if (!alive) return; renderStatus(); } }
       if ((ev.result && ev.result.staggered || []).length) sfx.stagger();
       if ((ev.result && ev.result.dead || []).some(id => id[0] === "e")) sfx.book();
       if (!alive) return;
     }
     G.battle.stepEnd(R); barSnap = null; hideClash(); renderStack([]);
+    await placeEnd(); if (!alive) return;
     if (stage.chargingIds) for (const id of stage.chargingIds()) stage.setCharging(id, false);
     /* 막 끝: 합 치러 나갔던 캐릭터·카메라를 한 번에 제자리로 */
     dropEmo(fast || skipAll);
@@ -614,6 +616,20 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
       return;
     }
     busy = false; render();
+  }
+  /* 아공간 막 끝(핏빛 정원 통행세): 바친 수·면제·못 바침을 머리 위에, 닫히면 꽃이 터지고 원래 무대로 */
+  async function placeEnd() {
+    const pl = G.battle.place ? G.battle.place() : null, t = pl && pl.last;
+    const sync = async () => { if (!stage.place || !stage.setPlace) return; const want = pl && pl.open ? pl.kind : null; if (stage.place() !== want) await stage.setPlace(want, { skip: true }); };
+    if (!t || t.scene !== B().scene || t.grace) { await sync(); return; }
+    const quick = fast || skipAll;
+    if (!skipAll) { for (const p of t.pay || []) floatNum(p.unit, p.exempt ? "면제" : `출혈 ${p.n} 바침`, "fx bad"); for (const id of t.fail || []) floatNum(id, "못 바침", "fx"); }
+    try {
+      if (stage.placeToll) await stage.placeToll({ pay: (t.pay || []).filter(p => !p.exempt).map(p => p.unit), fail: t.fail, burst: t.burst }, { fast: quick, skip: skipAll });
+      if (!skipAll) for (const b of t.burst || []) floatNum(b.unit, "-" + b.hp, "hp");
+      if (t.closed && stage.setPlace) await stage.setPlace(null, { fast: quick, skip: skipAll });
+    } catch (e) { console.warn(e); }
+    await sync(); renderBars(); renderStatus();
   }
   el.open.addEventListener("click", () => { sfx.tap(); runOpen(); });
 
@@ -632,5 +648,5 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
   const loop = () => { if (!alive) return; layoutTop(); placeDice(); placeStack(); placeClash(); drawArrows(); markLinks(); raf = requestAnimationFrame(loop); };
   render(); raf = requestAnimationFrame(loop);
   return { render: () => { if (alive) render(); },   /* 화면 밖(API·도구)에서 상태를 바꾼 뒤 다시 그리기 */
-    unmount() { alive = false; rootAC.abort(); cancelAnimationFrame(raf); if (stage.setArrows) stage.setArrows([]); clearTimeout(msgT); flashT.forEach(clearTimeout); root.innerHTML = ""; delete root.dataset.screen; } };
+    unmount() { alive = false; if (stage.setPlace && stage.place && stage.place()) stage.setPlace(null, { skip: true }); rootAC.abort(); cancelAnimationFrame(raf); if (stage.setArrows) stage.setArrows([]); clearTimeout(msgT); flashT.forEach(clearTimeout); root.innerHTML = ""; delete root.dataset.screen; } };
 }

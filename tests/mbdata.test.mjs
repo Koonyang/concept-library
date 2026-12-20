@@ -501,4 +501,24 @@ ok(errs.length===0,"no errors",errs);
   ok(r.after.some(u=>u.side==="enemy"&&u.c>0)&&r.after.some(u=>u.side==="ally"&&u.neg>0),"교환 뒤 적도 감정 코인을 모으고, 맞은 사서는 부정 코인",r.after);
   ok(r.lv.a.join()===[1,1,r.lv.need[1],1].join()&&r.lv.e.join()===[4,0,r.lv.need[4]].join(),"막 끝: 코인이 need 를 넘으면 단계 오름(넘친 코인 이어짐), 사서는 다음 막 책장 +1",r.lv);
   ok(!r.edice||r.edice[0]===r.edice[1]+1,"적도 감정 4 이상이면 속도 주사위 +1",r.edice); }
+/* ---------- 아공간 핏빛 정원(2026-12-20, MB.GARDEN) ---------- */
+{ await p.evaluate(()=>{ const G=__studyGame, s=G.save; s.unlockedKeyIds=["novice","reading-room","midnight","archivist","classical-robe"]; G.libs.setParty(s,["kyu"]); });
+  const g=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi, o={}; A.create("beccaria",{rng:()=>0.5}); const m=A.mb, B=m.battle, X=A.internals().a1, u=B.units.find(x=>x.id==="a1");
+    o.cfg={...A.MB.GARDEN};
+    A.answer(true); X.handIds.unshift("blood-garden"); u.emotion=2; u.light=9;
+    o.usable=A.usable("a1","blood-garden").usable;
+    const en=B.units.filter(x=>x.side==="enemy"&&x.hp>0); A.assign("a1",0,"blood-garden",{unit:en[0].id,die:en[0].dice.length?0:null});
+    if(u.dice[1]) A.assign("a1",1,X.handIds.find(c=>c!=="blood-garden"&&A.usable("a1",c).usable),{unit:en[0].id,die:null});
+    A.resolveOnly(); o.open=!!m.place; o.grace=m.place&&m.place.last&&m.place.last.grace; o.again=A.usable("a1","blood-garden").reason;
+    /* 통행세: 출혈 없는 적이 있으면 닫히고 꽃이 터진다 */
+    if(!m.outcome){ A.nextScene(); A.answer(false); const live=B.units.filter(x=>x.side==="enemy"&&x.hp>0); for(const e of live){ e.status=(e.status||[]).filter(s=>s.id!=="bleed"); }
+      Game.battle.give(live[0].id,"bleed",3); m.place.flowers=6; const hp0=live.map(e=>e.hp);
+      for(const x of B.units.filter(x=>x.side==="ally")){ const I=A.internals()[x.id]; I.cu.hp=x.hp=x.maxHp=9999; }   /* 사서가 이 막에 쓰러지지 않게(통행세는 승패가 안 났을 때만) */
+      for(const x of B.units.filter(x=>x.side==="ally")) x.dice.forEach((d,i)=>{ if(d.card) A.unassign(x.id,i); });
+      A.resolveOnly(); o.last=m.placeClosed&&m.placeClosed.last; o.closed=!m.place; o.burstHp=live.map((e,i)=>hp0[i]-e.hp); o.api=Game.battle.place(); }
+    return o; });
+  ok(g.cfg.mode==="stack"&&g.cfg.toll===1&&g.cfg.openNeed===0,"정원 수치: 겹침·통행세 1·여는 조건 없음",g.cfg);
+  ok(g.usable&&g.open&&g.grace&&g.again==="place","정원 책장: 쓰면 열림, 연 막은 통행세 없음, 접대당 한 번",g);
+  ok(g.closed&&g.last&&g.last.fail.length>=1&&g.last.burst&&g.burstHp.every(x=>x>=2),"못 바친 적이 있으면 닫히고 꽃(거둔 출혈)이 적 전원에게 나눠 터짐",g);
+  ok(g.api&&g.api.open===false&&g.api.last.closed,"Game.battle.place(): 닫힌 뒤 마지막 통행세",g.api); }
 console.log("fails",fails); await b.close(); server.close(); process.exit(fails?1:0);

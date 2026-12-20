@@ -13,10 +13,13 @@
      S.emoDrop(id, pos, neg, {fast})  감정 코인 pos·neg 개만큼 그 캐릭터 발치에 빛이 떨어져 머묾(고리는 흡수 때까지 그대로) → 떨군 빛 수
      S.emoAbsorb({fast, skip})  막 끝: 바닥 빛이 각자 발밑 고리로 빨려 듦(하나마다 고리 한 조각) → Promise (js/stage/emolight.js)
      S.sceneEnd({fast})     막 끝: 합 치러 나간 유닛을 제자리로 되돌리고 카메라를 원래대로 → Promise (fast·건너뛰기는 바로)
+     S.setPlace(kind|null, {fast, skip, from})  아공간(2026-12-20): 무대를 임시 세트로 바꿨다가(null) 원래 층으로. 여는 사서(from) 발밑에서 핏물 물결이 퍼지며 어두워졌다 바뀜 → Promise
+     S.placeToll({pay, fail, burst}, {fast})  핏빛 정원 막 끝: 바친 적 꽃은 맥박, 못 바친 적 꽃은 시듦, burst 면 꽃이 터져 꽃잎 → Promise
      S.debug                {kind, props, frames, ...} 테스트용 */
 import * as THREE from "three";
 import { SETS, resolveKind } from "./sets/index.js";
-import { makeKit, finish as finishSet } from "./sets/kit.js";
+import { makeKit, finish as finishSet, standardMat, glowMat } from "./sets/kit.js";
+import { loadGarden, gardenRose } from "./sets/garden.js";
 import { makeEnv } from "./sets/textures.js";
 import { buildProp } from "./props.js";
 import { loadCharacters, loadMonsters, makeFigure } from "./characters.js";
@@ -69,7 +72,7 @@ const ATTACK_ANIM = { 참격: "1H_Melee_Attack_Slice_Diagonal", 관통: "1H_Mele
 
 function nullStage() {
   const done = () => Promise.resolve();
-  return { ok: false, setFloor() {}, resize() {}, setUnits: done, sceneEnd: done, showLibrarian: done, showLife: done, cheer: done, play: done, burnBook: done, mergeBooks: done, wrongBonk: done, emoDrop: () => 0, emoAbsorb: done, finishNow() {}, syncUnits() {}, syncEmotion() {}, setStaggered() {}, setCharging() {}, chargingIds: () => [], unitPoint: () => null, setArrows() {}, flashUnit: () => false, giftGlint: () => false, figure: () => null, timeScale: () => 1,
+  return { ok: false, setFloor() {}, resize() {}, setPlace: done, placeToll: done, place: () => null, setUnits: done, sceneEnd: done, showLibrarian: done, showLife: done, cheer: done, play: done, burnBook: done, mergeBooks: done, wrongBonk: done, emoDrop: () => 0, emoAbsorb: done, finishNow() {}, syncUnits() {}, syncEmotion() {}, setStaggered() {}, setCharging() {}, chargingIds: () => [], unitPoint: () => null, setArrows() {}, flashUnit: () => false, giftGlint: () => false, figure: () => null, timeScale: () => 1,
     ring: () => null, onFrame() {}, dispose() {}, debug: { mood: null, props: [], frames: 0 } };
 }
 
@@ -175,14 +178,16 @@ export async function createStage(canvas) {
   const camBase = { pos: CAM.pos.clone(), look: CAM.look.clone() };   /* 화면 비율에 따라 resize 가 정한다 */
   const FOCUS0 = { dz: 3.4, dy: -0.7, ly: 0.15 };   /* 당길 때 카메라가 앞으로·아래로 가는 거리, 바라보는 높이 */
   const focus = { k: 0, target: 0, x: 0, z: 0, ...FOCUS0 }, dim = { k: 0, target: 0 }, time = { scale: 1 };
+  let floorCfg = null, placeKind = null;   /* 아공간: 원래 층 설정 · 지금 열린 아공간 */
   /* 대기 중 카메라 흔들림: 전투(유닛이 있을 때)는 끈다 — 머리 위 주사위가 카메라를 따라 움직이다 막대에 부딪혀 튀지 않게 */
   let sway = 0.3, unitsReady = false;   /* unitsReady: 유닛 표(figures)가 만들어진 뒤에만 resize 가 자리를 다시 잡는다 */
   let lightBase = { hemi: 1, key: 1, rim: 0 };
 
   function disposeTree(o) { o.traverse(n => { if (n.geometry && !n.geometry.userData.keep) n.geometry.dispose(); if (n.material) [].concat(n.material).forEach(m => m.dispose()); }); }
 
-  function setFloor(cfg) {
+  function setFloor(cfg, keepPlace) {
     cfg = cfg || {};
+    if (!keepPlace) { floorCfg = cfg; if (placeKind) { placeKind = null; debug.place = null; } }
     const kind = resolveKind(cfg), SET = SETS[kind], T = SET.T;
     const accent = new THREE.Color(cfg.accent || 0xd9a35a);
     if (world) { scene.remove(world); disposeTree(world); }
@@ -383,7 +388,7 @@ export async function createStage(canvas) {
     if (life) { life.dispose(); life = null; debug.life = null; }
     if (unitsRoot) { scene.remove(unitsRoot); for (const f of figures.values()) disposeFigure(f); }
     emo.clear(); emoHeld.clear(); emoPulse.clear();
-    figures.clear(); unitsRoot = new THREE.Group(); unitsRoot.name = "units"; scene.add(unitsRoot);
+    clearRoses(); figures.clear(); unitsRoot = new THREE.Group(); unitsRoot.name = "units"; scene.add(unitsRoot);
   }
   async function setUnits(units, guest) {
     const my = ++unitsSeq; await loadCharacters(); if (my !== unitsSeq) return;   /* 그새 다른 setUnits/showLibrarian 이 불렸으면 그쪽이 이김 */
@@ -974,9 +979,55 @@ export async function createStage(canvas) {
     return { color: "#" + f.ring.material.color.getHexString(), radius: f.ringR * f.F.obj.scale.x, opacity: f.ring.material.opacity, visible: f.ring.visible && f.F.obj.visible };
   }
 
+  /* ---------- 아공간(2026-12-20) ---------- */
+  const roses = new Map();   /* unitId → {g, k, target, wilt, pulse} 적 발밑 장미 */
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  function clearRoses() { for (const r of roses.values()) { if (r.g.parent) r.g.parent.remove(r.g); r.g.traverse(n => { if (n.isMesh) n.geometry.dispose(); }); } roses.clear(); debug.roses = 0; }
+  tickers.add(dt => { for (const [id, r] of roses) { r.k += (r.target - r.k) * Math.min(1, dt * (r.wilt ? 3 : 5)); r.pulse = Math.max(0, r.pulse - dt * 2.2);
+      const f = figures.get(id), sc = f ? f.F.obj.scale.x || 1 : 1, s = (0.95 * r.k * (1 + 0.35 * Math.sin(Math.PI * Math.min(1, r.pulse)))) / sc;
+      r.g.scale.setScalar(Math.max(0.0001, s)); r.g.rotation.x = r.wilt ? -0.9 * (1 - r.k) - 0.5 : 0;
+      if (r.wilt) r.g.traverse(n => { if (n.isMesh && n.material.color) n.material.color.setScalar(0.35 + 0.65 * r.k); });
+      if (r.k < 0.02 && r.target === 0) { if (r.g.parent) r.g.parent.remove(r.g); roses.delete(id); } } debug.roses = roses.size; });
+  async function bloomRoses() {
+    const items = await loadGarden(); if (placeKind !== "garden") return;
+    for (const [id, f] of figures) { if (f.side !== "enemy" || f.dead || roses.has(id)) continue;
+      const rm = standardMat("P", null); rm.emissive.set(0x6a0c1a);
+      const g = gardenRose(items, rm, glowMat()) || (() => { const m = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.4, 6), new THREE.MeshLambertMaterial({ color: 0x9a1024 })); const q = new THREE.Group(); q.add(m); return q; })();
+      g.position.set(0.42, 0.02, -0.3); g.scale.setScalar(0.0001); f.F.obj.add(g); roses.set(id, { g, k: 0, target: 1, wilt: false, pulse: 0 }); }
+  }
+  /* 여는 사서 발밑에서 핏물 원판이 번져 나가며 어두워짐 → 세트 바뀜 → 밝아짐 */
+  function bloodWave(pos, ms, inward) {
+    const m = new THREE.MeshBasicMaterial({ color: 0x8a0a1c, transparent: true, opacity: 0, toneMapped: false, depthWrite: false }), d = new THREE.Mesh(new THREE.CircleGeometry(1, 40), m);
+    d.rotation.x = -Math.PI / 2; d.position.set(pos.x, 0.03, pos.z);
+    const L = borrowLight(0xff2a3a, 9, new THREE.Vector3(pos.x, 1.2, pos.z + 0.4));
+    fx.add(d, ms, k => { const e = inward ? 1 - k : k, s = 0.2 + 15 * e * e * (3 - 2 * e); d.scale.setScalar(s); m.opacity = Math.min(1, k * 4) * (inward ? 0.85 : 0.85 * (1 - Math.max(0, k - 0.7) / 0.3)); if (L) L.intensity = Math.sin(Math.PI * k) * 5; },
+      () => { d.geometry.dispose(); m.dispose(); L && L.release(); });
+  }
+  async function setPlace(kind, o = {}) {
+    kind = kind || null; if (kind === placeKind) return;
+    const ms = o.skip ? 0 : o.fast ? 240 : 720, from = o.from && figures.get(o.from), at = from ? from.F.obj.position : new THREE.Vector3(0, 0, 0);
+    debug.placeSwitches = (debug.placeSwitches || 0) + 1;
+    if (!kind) for (const r of roses.values()) { r.target = 0; r.wilt = true; }
+    if (ms) { bloodWave(at, ms * 1.6, !kind); dim.target = 0.9; await wait(ms); }
+    placeKind = kind; debug.place = kind;
+    setFloor(kind ? { kind, accent: "#c4283a", props: [] } : (floorCfg || {}), true);
+    if (!kind) clearRoses();
+    dim.target = 0; if (kind === "garden") { if (from) { const F = from.F; if (F.act) F.act("Spellcast_Long", { once: true }); } bloomRoses(); }
+    if (ms) await wait(ms);
+  }
+  /* 핏빛 정원 통행세: pay = 바친 적 id, fail = 못 바친 적 id, burst = [{unit,hp}] 터진 꽃 */
+  async function placeToll(t = {}, o = {}) {
+    for (const id of t.pay || []) { const r = roses.get(id); if (r) r.pulse = 1; const f = figures.get(id); if (f && !o.fast) burst(fx, f.F.obj.position.clone().add(new THREE.Vector3(0, 0.3, 0.3)), 0x9a1024, 6, 0.5); }
+    for (const id of t.fail || []) { const r = roses.get(id); if (r) { r.wilt = true; r.target = 0.35; } }
+    if (t.fail && t.fail.length && !o.skip) await wait(o.fast ? 120 : 520);
+    for (const b of t.burst || []) { const f = figures.get(b.unit), r = roses.get(b.unit); if (r) { r.pulse = 1; r.target = 0; r.wilt = false; }
+      if (f) { const p = f.F.obj.position.clone().add(new THREE.Vector3(0, 0.5, 0.2)); burst(fx, p, 0xc4283a, 18, 1.6); flash(fx, p, 0xff3a4a, 1.2); } }
+    if ((t.burst || []).length && !o.skip) await wait(o.fast ? 150 : 480);
+  }
+
   const S = {
     ok: true, three: THREE, scene, camera: cam, renderer, debug, camShake, tickers,
-    setFloor, resize,
+    setFloor, resize, setPlace, placeToll, place: () => placeKind,
     timeScale: () => time.scale,
     setUnits, syncEmotion, showLibrarian, showLife, lifeNow: () => ({ life, spots: lifeSpots }), cheer, unitPoint, setArrows, flashUnit, giftGlint, ring: ringInfo, figure: id => (figures.get(id) || {}).F || null, figures,
     play, finishNow, sceneEnd, emoDrop, emoAbsorb, burnBook, mergeBooks, wrongBonk, setStaggered, setCharging, chargingIds, syncUnits, fx,

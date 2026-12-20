@@ -666,6 +666,26 @@ ok(em.kHeld===em.k0&&em.k1!==em.k0,"감정 빛: 고리는 흡수 전엔 그대�
 ok(em.after.orbs===0&&em.after.held.length===0&&em.arrived===3&&em.ms<3000,"감정 빛: 막 끝 흡수가 멈추지 않고 전부 고리로(연출 약 0.7초, 느린 소프트웨어 렌더 감안 3초)",em);
 ok(em.skipMs<800&&em.kept===1&&em.skipNow===0,"감정 빛: 흡수 중 건너뛰기는 바로 끝, 막 중간 finishNow 는 바닥 빛을 그대로",em);
 ok(em.newProgs.length===0,"감정 빛 재질은 미리 데워짐",em);
+/* ---------- 아공간 핏빛 정원(2026-12-20): setPlace 로 세트가 바뀌었다 원래 층으로, 예산, 빨리 감기·건너뛰기 ---------- */
+await goStage();
+const pg=await p.evaluate(async()=>{ const o={}, S=await __stageMod.createStage(document.getElementById("stage")); const {SETS,SET_KINDS,PLACE_KINDS}=await import("/js/stage/sets/index.js");
+  o.outside=!!SETS.garden&&!SET_KINDS.includes("garden")&&PLACE_KINDS.includes("garden");
+  S.setFloor(Game.data.floorStage("crime")); o.base=S.debug.kind;
+  let t=performance.now(); await S.setPlace("garden"); o.openMs=performance.now()-t; o.kind=S.debug.kind; o.place=S.place();
+  const {loadGarden}=await import("/js/stage/sets/garden.js"); o.loaded=!!(await loadGarden()); await new Promise(r=>setTimeout(r,300));
+  S.renderer.info.autoReset=true; S.renderer.render(S.scene,S.camera); o.calls=S.renderer.info.render.calls; o.tris=S.renderer.info.render.triangles;
+  o.garden=!!S.scene.getObjectByName("garden")&&!!S.scene.getObjectByName("petals");
+  await S.placeToll({pay:["없음"],fail:["없음"],burst:[{unit:"없음",hp:3}]},{fast:true});
+  t=performance.now(); await S.setPlace(null,{fast:true}); o.closeMs=performance.now()-t; o.back=S.debug.kind; o.place2=S.place();
+  t=performance.now(); await S.setPlace("garden",{skip:true}); await S.setPlace(null,{skip:true}); o.skipMs=performance.now()-t;
+  await S.setPlace("garden",{skip:true}); S.setFloor(Game.data.floorStage("crime")); o.reset=S.place();
+  return o; });
+ok(pg.outside&&pg.base!=="garden","정원은 층 세트 목록 밖(PLACE_KINDS)",pg);
+ok(pg.kind==="garden"&&pg.place==="garden"&&pg.loaded&&pg.garden,"setPlace: 무대가 정원으로(Blender 부품·꽃잎)",pg);
+ok(pg.calls<=45&&pg.tris<=30000,"정원: 그리기 호출 ≤45, 삼각형 ≤3만",{calls:pg.calls,tris:pg.tris});
+ok(pg.back===pg.base&&pg.place2===null,"setPlace(null): 원래 층 무대로",pg);
+ok(pg.openMs>1400&&pg.closeMs<pg.openMs-500&&pg.skipMs<pg.closeMs,"박자: 보통 0.72초×2(+세트 짓기), 빨리 감기 짧게, 건너뛰기는 세트 짓기만",pg);
+ok(pg.reset===null,"층을 새로 정하면 아공간 상태가 풀림",pg);
 /* @@NEXT@@ */
 ok(errs.filter(e=>!/Error creating WebGL context/.test(e)).length===0,"오류 없음 (nogl 페이지의 WebGL 생성 실패 로그는 의도)",errs);
 console.log("fails",fails); await b.close(); server.close(); process.exit(fails?1:0);
