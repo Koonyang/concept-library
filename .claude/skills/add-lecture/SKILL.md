@@ -82,6 +82,7 @@ description: 큐 양이 준 인강·강의 노트(텍스트, 사진, PDF)를 읽
 | 6 | `js/core/data.js` | `EGO_GIFTS` | 기프트 3개(부위 겹치지 않게) |
 | 7 | `js/core/data.js` | `COMBAT_PAGES` | 새 사서 책장 2–3장 |
 | 8 | `js/core/data.js` | `KEY_PAGES` | 새 장서복 **정확히 1벌**(`look` 포함) |
+| 8-1 | `js/core/data.js` · `js/stage/moves.js` | `COMBAT_PAGES` · `SPECIAL_MOVES` | **전용 책장 뽑기**: `node tools/content/check.mjs --roll <guest>`. 뽑히면 그 장서복 짝 전용 책장 1장(`exclusiveKey`↔`exclusivePage`, 풀에 넣기) + 장서복 소품을 쓰는 특수 모션. 예시는 `mirror-turn`↔`deception-coat`(모션 `mirrorBlock`, 연출은 스킬 `stage-fx`). 안 뽑히면 만들지 않는다. 빠뜨리면 `check:content` 가 ✗ |
 | 9 | `js/core/data.js` | `BOOK_POOLS` | 위 책장들 + 장서복 |
 | 10 | `assets/data/lore.js` | `GUEST_LORE` | 손님 이야기(탈출·도서관·기억·3회차). 세계관·형식·문체는 `docs/lore.md` — 그 문서를 통째로 읽고, 표본 `GUEST_LORE.beccaria`·`theft-intent` 도 읽어 같은 결로 쓴다. 끝에 lore.md 4절 점검표 |
 
@@ -168,6 +169,6 @@ description: 큐 양이 준 인강·강의 노트(텍스트, 사진, PDF)를 읽
 - `docs/gimmicks.md` 8절 사용 기록에 이 손님의 기믹 카드 상태를 `구현`으로(배포 후 `라이브`).
 - `docs/decisions.md`에 새로 정한 것이 있으면 한 줄(날짜 KST). 층·손님 목록이 문서에 있으면(`docs/HANDOFF.md`) 한 줄 추가.
 - 배포는 루트 `CLAUDE.md` "배포" 절(빌드 표시 올리기, 한국어 커밋, `[library-…]`).
-- 큐 양에게 보고: 손님 이름·층, 적(이름·소주제·문제 수), 문제 수(일반/핵심), 검사 결과(세기는 "기준 안" 정도), 노트에서 애매해서 뺀 내용.
+- 큐 양에게 보고: 전용 책장 뽑기 결과(뽑힘/안 뽑힘 한마디, 내용은 말하지 않음), 손님 이름·층, 적(이름·소주제·문제 수), 문제 수(일반/핵심), 검사 결과(세기는 "기준 안" 정도), 노트에서 애매해서 뺀 내용.
   **손님 이야기 내용도 알리지 않는다**(2026-12-09 큐 양: 인게임에서만). "이야기 넣음" 한 줄까지만.
   **새 책장·장서복·기프트의 이름·수치·효과·기믹은 알리지 않는다**(2026-12-05 큐 양: 인게임에서 보는 재미, 스포일러). "새 책장 N장·장서복 1벌"까지만. 검수함 items 도 같다.

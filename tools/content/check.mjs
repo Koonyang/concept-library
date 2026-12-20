@@ -29,12 +29,18 @@ const DIE = ["참격", "관통", "타격", "방어", "회피"];
 const PERK = ["none", "light", "emotion", "recover", "hp10", "stagger10", "legend"];   /* legend = 전설 장서복(보스 책) */
 const BONES = ["head", "back", "hand.l", "hand.r"];
 const BODIES = ["human", "machine", "puppet"];
+/* 전용 책장 뽑기(2026-12-20 큐 양): 장서복이 나오는 새 손님은 무작위로 전용 책장을 들고 나온다(반반).
+   손님 id 로 정해지는 뽑기라 다시 돌려도 같고, 빠뜨리면 검사가 잡는다. 이 날 전에 있던 장서복은 뽑지 않는다 */
+const EXCL_BEFORE = new Set(["reading-room","midnight","archivist","classical-robe","panopticon-coat","truth-robe","social-norm-coat","dwelling-coat","protection-coat","bid-coat","deception-coat","dispute-coat","possession-coat","nightfall-coat","sunset-coat","robbery-coat","custody-coat","learner-coat"]);
+const MOVES_SRC = readFileSync(join(root, "js/stage/moves.js"), "utf8");
+const exclRoll = id => { let h = 2166136261; for (const c of id) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0; return h % 2 === 0; };
 
 const errs = [], warns = [];
 const bad = (where, msg) => errs.push(`✗ ${where}: ${msg}`);
 const warn = (where, msg) => warns.push(`△ ${where}: ${msg}`);
 const flags = process.argv.slice(2).filter(a => a.startsWith("--")), only = process.argv.slice(2).filter(a => !a.startsWith("--"));
 if (flags.includes("--pages")) { console.log(pageReport(D.COMBAT_PAGES)); process.exit(0); }
+if (flags.includes("--roll")) { only.forEach(id => console.log(`${id}: 전용 책장 ${exclRoll(id) ? "뽑힘 — 장서복 짝 전용 책장 1장 + 특수 모션을 만든다" : "안 뽑힘"}`)); process.exit(0); }
 const guests = only.length ? D.WEAK_POINTS.filter(g => only.includes(g.id)) : D.WEAK_POINTS;
 only.filter(id => !D.WEAK_POINTS.some(g => g.id === id)).forEach(id => bad(id, "WEAK_POINTS에 없는 손님"));
 
@@ -146,6 +152,8 @@ for (const g of guests) {
   for (const e of (pool || []).filter(e => e.k === "key")) {
     const k = D.KEY_PAGES.find(k => k.id === e.id); if (!k) continue;
     const K = `${W} 장서복 ${k.id}`;
+    if (k.exclusivePage && !MOVES_SRC.includes(`"${k.exclusivePage}"`)) warn(K, `전용 책장 ${k.exclusivePage} 특수 모션이 SPECIAL_MOVES(js/stage/moves.js)에 없음`);
+    if (!EXCL_BEFORE.has(k.id) && exclRoll(g.id) && !k.exclusivePage) bad(K, "전용 책장 뽑힘(--roll) — exclusivePage 짝 책장 + 특수 모션(js/stage/moves.js SPECIAL_MOVES)이 없음");
     if (!PERK.includes(k.perk)) bad(K, `perk "${k.perk}"`);
     if (!k.look) warn(K, "look 없음 → 사서 기본 모습");
     else {
