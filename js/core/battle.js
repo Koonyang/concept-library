@@ -37,7 +37,12 @@ const MB={ allyDice:2, allySpeed:[2,5], leaderSpeed:[2,6], followerSpeed:[1,5], 
   /* 피해량 = 주사위 값 그대로 (2026-11-19). 숨은 배율 없음: 적·사서 모두 이름 있는 보정(상성 TIER·정답/오답 주사위 범위·
      흐트러짐 중 ×2(치명)·기프트/장서복 dmgPct·staggerPct·정답 흐트러짐 배율·오답 벌점 WRONG)만 곱한다. 체력·흐트러짐도 주사위 단위 */
   /* 오답 막 벌점(다대다 전용, COMBAT.pct 는 그대로): 그 막에 사서가 받는 체력/흐트러짐 피해 × hp / st */
-  WRONG:{ hp:2.3, st:2 } };
+  WRONG:{ hp:2.3, st:2 },
+  /* 아공간 「핏빛 정원」(2026-12-20 큐 양, docs/design-space.md 연습 ⑱). 책장 fx {on:"use",place:"garden"} 로 연다(적 전원 출혈 중일 때, 접대당 한 번).
+     열린 동안: 공격에 맞은 쪽(사서·적 모두, 교환당 한 번) 출혈 +hit, 출혈을 거는 책장에 맞으면 +hit 대신 +bleedHit.
+     막 끝(출혈이 줄기 전) 산 적마다 출혈 toll 을 거둔다(정답 막엔 가장 모자란 적 한 명 면제). 한 명이라도 못 내면 닫히고, 거둔 출혈(꽃)이 적 전원에게 나눠 터진다.
+     mode: swap = 출혈 책장 +bleedHit(대신) · stack = +hit 과 +bleedHit 둘 다 · keep = 모두 +hit, 출혈 책장이 건 출혈은 통행세로 두 배 · bloom = 모두 +hit, 출혈 책장은 꽃 +1 */
+  GARDEN:{ toll:2, hit:1, bleedHit:2, mode:"swap", exempt:1, openNeed:0 } };   /* openNeed 1 = 적 전원 출혈 중일 때만 열림(시뮬에서 거의 못 엶 → 끔, 대신 연 막은 통행세 없음) */
 /* 적 key별 덮어쓰기: {maxHp, maxStagger, speedDice, speed:[lo,hi], resist, pages:[{name,dice}], big, bigEvery} — 비어 있으면 공식대로 */
 const ENEMY_STATS={};
 const MB_TYPE_EN={참격:"slash",관통:"pierce",타격:"blunt",방어:"guard",회피:"evade"};
@@ -271,6 +276,47 @@ function mbPaceDrain(){
   mb.pace.last=out; mb.pace.drains++;
   mb.log.push("문제가 다 넘어갔다 — 서고가 흔들려 모두 체력을 잃는다.");
   if(!mbLive("enemy").length) mb.outcome="win"; else if(!mbLive("ally").length) mb.outcome="lose";
+}
+/* 아공간(2026-12-20, MB.GARDEN 주석). mb.place = {kind, by, page, at, flowers, credit:{unitId:n}, last} */
+function mbPlaceOpen(kind,u,page){
+  mb.placeUsed=mb.placeUsed||{}; if(page) mb.placeUsed[page.id]=1;
+  mb.place={kind,by:u.id,page:page&&page.id,at:mb.battle.scene,flowers:0,credit:{},last:null};
+  if(mb.trace) mb.trace.place=(mb.trace.place||0)+1;
+  mb.log.push(`${mb.battle.scene}막 — ${u.name}이(가) 핏빛 정원을 열었다.`);
+}
+const mbGivesBleed=P=>!!(P&&P.fx&&P.fx.some(f=>f.give==="bleed"&&f.to!=="self"));
+function mbGardenHits(steps,ally,enemy,pPage,gPage,fxOut){
+  const G=MB.GARDEN, P=mb.place;
+  for(const [who,tgt,atk] of [[enemy,"G",pPage],[ally,"P",gPage]]){
+    if(!who||who.hp<=0||!steps.some(st=>st.events.some(e=>e.target===tgt&&e.kind==="hit"&&e.hp>0))) continue;
+    const bp=mbGivesBleed(atk); let n=G.hit;
+    if(bp&&G.mode==="swap") n=G.bleedHit; else if(bp&&G.mode==="stack") n=G.hit+G.bleedHit;
+    if(bp&&G.mode==="keep"&&who.side==="enemy"){ const f=atk.fx.find(f=>f.give==="bleed"); P.credit[who.id]=(P.credit[who.id]||0)+(f.n||1); }
+    if(bp&&G.mode==="bloom"&&who.side==="enemy") P.flowers+=1;
+    const k=mbGive(who,"bleed",n); if(k) fxOut.push({unit:who.id,kind:"give",status:"bleed",n:k,place:"garden"});
+  }
+}
+function mbGardenToll(){
+  const G=MB.GARDEN, P=mb.place, B=mb.battle, L=mbLive("enemy"); if(!L.length) return;
+  if(P.at===B.scene){ P.credit={}; P.last={scene:B.scene,grace:true}; return; }   /* 연 막은 통행세 없음(출혈을 깔 시간) */
+  const need=u=>Math.max(0,G.toll-(P.credit[u.id]||0));
+  let ex=null; if(G.exempt&&B.question&&B.question.correct) ex=L.slice().sort((a,b)=>(mbSt(a,"bleed")-need(a))-(mbSt(b,"bleed")-need(b)))[0];   /* 정답 막: 가장 모자란 적 면제 */
+  const pay=[], fail=[];
+  for(const u of L){ if(u===ex){ pay.push({unit:u.id,n:0,exempt:true}); continue; }
+    const n=need(u), e=(u.status||[]).find(s=>s.id==="bleed"&&!s.pending);
+    if(mbSt(u,"bleed")>=n){ if(n&&e) e.stacks-=n; P.flowers+=G.toll; pay.push({unit:u.id,n}); } else fail.push(u.id); }
+  for(const u of L) u.status=(u.status||[]).filter(s=>s.stacks>0);
+  P.credit={};
+  P.last={scene:B.scene,pay,fail,exempt:ex&&ex.id};
+  if(!fail.length) return;
+  /* 닫힘: 꽃이 적 전원에게 나눠 터진다 */
+  const d=Math.max(1,Math.floor(P.flowers/L.length)), burst=[];
+  if(P.flowers>0) for(const u of L){ const X=mb.x[u.id]; X.cu.hp=Math.max(0,X.cu.hp-d); mbSync(u); burst.push({unit:u.id,hp:d}); }
+  P.last.burst=burst; P.last.closed=true;
+  mb.placeClosed={...P,closedAt:B.scene}; if(mb.trace) mb.trace.placeActs=(mb.trace.placeActs||0)+(B.scene-P.at+1);
+  mb.log.push(`${B.scene}막 — 출혈을 바치지 못해 핏빛 정원이 닫혔다. 꽃이 터진다(${d}씩).`);
+  mb.place=null;
+  if(!mbLive("enemy").length) mb.outcome="win";
 }
 /* 판 길이 보정 ①: minScene 막 전에는 우두머리가 체력 1에서 버틴다 */
 function mbPaceHold(u){ if(!MB.PACE.hold||!u||u.side!=="enemy"||!u.leader) return; const X=mb.x[u.id];
@@ -605,6 +651,8 @@ function mbUsable(u,P,die){
   const d=die!=null?u.dice[die]:null, refund=d&&d.card&&PAGE_BY[d.card]?(PAGE_BY[d.card].cost||0):0;
   if(pageEmotionReq(P)>(u.emotion||0)) return {usable:false,reason:"emotion"};
   if((P.cost||0)>u.light+refund) return {usable:false,reason:"light"};
+  { const pf=P.fx&&P.fx.find(f=>f.place); if(pf&&mb){ if(mb.place||(mb.placeUsed&&mb.placeUsed[P.id])) return {usable:false,reason:"place"};
+      if(pf.place==="garden"&&MB.GARDEN.openNeed&&!mbLive("enemy").every(e=>mbSt(e,"bleed")>0)) return {usable:false,reason:"bleed"}; } }   /* 아공간: 하나만, 접대당 한 번 */
   return {usable:true,reason:null};
 }
 /* 카드 정보. 사서 책장 id, 적 주사위 카드 id(e1@막.주사위), 또는 적 책장 이름+unitId.
@@ -719,7 +767,9 @@ function mbResolveNext(R){
           if(f.light&&u.side==="ally"){ const b=u.light; u.light=Math.min(u.maxLight,u.light+f.light); if(u.light>b) fxOut.push({unit:u.id,kind:"light",n:u.light-b}); }
           if(f.nextLight&&u.side==="ally"){ mb.x[u.id].pendingLight+=f.nextLight; fxOut.push({unit:u.id,kind:"nextLight",n:f.nextLight}); }   /* 다음 막 빛 ±n (빛 카드 2026-12-05) */
           if(f.draw&&u.side==="ally"){ mb.x[u.id].pendingDraw+=f.draw; fxOut.push({unit:u.id,kind:"draw",n:f.draw}); }   /* 다음 막 책장 n장 더 */
+          if(f.place&&u.side==="ally"&&!mb.place){ mbPlaceOpen(f.place,u,page); fxOut.push({unit:u.id,kind:"place",place:f.place}); }
         } }
+      if(mb.place&&mb.place.kind==="garden") mbGardenHits(steps,ally,enemy,pPage,gPage,fxOut);
       /* 장서복 효과: 방어로 합 승리 → 다음 막 힘 / 합 패배 → 다음 막 힘 */
       { const pv=mb.x[ally.id].passive;
         if(pv&&ally.hp>0&&clashNow){
@@ -810,6 +860,7 @@ function mbResolveEnd(R){
   const B=mb.battle, events=R.events;
   for(const u of B.units) mb.x[u.id].heldEvade=[];   /* 남은 회피는 그 막에서만 */
   for(const u of mbSide("ally")){ const X=mb.x[u.id]; u.dice.forEach(d=>{ if(d.card){ X.discardIds.push(d.card); if(d.card==="breathe") X.breathe++; } }); }
+  if(mb.place&&mb.place.kind==="garden"&&!mb.outcome) mbGardenToll();
   for(const u of B.units) mbStatusEnd(u);
   if(!mb.outcome) mbEmoLevel();   /* 감정 단계는 막 끝에 오른다(라오루식) */
   mb.events=events;
