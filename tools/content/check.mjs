@@ -29,11 +29,11 @@ const DIE = ["참격", "관통", "타격", "방어", "회피"];
 const PERK = ["none", "light", "emotion", "recover", "hp10", "stagger10", "legend"];   /* legend = 전설 장서복(보스 책) */
 const BONES = ["head", "back", "hand.l", "hand.r"];
 const BODIES = ["human", "machine", "puppet"];
-/* 전용 책장 뽑기(2026-12-20 큐 양): 장서복이 나오는 새 손님은 무작위로 전용 책장을 들고 나온다(반반).
+/* 전용 책장 뽑기(2026-12-20 큐 양): 장서복이 나오는 새 손님은 무작위로 전용 책장을 들고 나온다(20%).
    손님 id 로 정해지는 뽑기라 다시 돌려도 같고, 빠뜨리면 검사가 잡는다. 이 날 전에 있던 장서복은 뽑지 않는다 */
 const EXCL_BEFORE = new Set(["reading-room","midnight","archivist","classical-robe","panopticon-coat","truth-robe","social-norm-coat","dwelling-coat","protection-coat","bid-coat","deception-coat","dispute-coat","possession-coat","nightfall-coat","sunset-coat","robbery-coat","custody-coat","learner-coat"]);
 const MOVES_SRC = readFileSync(join(root, "js/stage/moves.js"), "utf8");
-const exclRoll = id => { let h = 2166136261; for (const c of id) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0; return h % 2 === 0; };
+const exclRoll = id => { let h = 2166136261; for (const c of id) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0; return h % 5 === 0; };   /* 20% */
 
 const errs = [], warns = [];
 const bad = (where, msg) => errs.push(`✗ ${where}: ${msg}`);
