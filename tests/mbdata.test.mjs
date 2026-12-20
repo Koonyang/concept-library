@@ -521,4 +521,19 @@ ok(errs.length===0,"no errors",errs);
   ok(g.usable&&g.open&&g.grace&&g.again==="place","정원 책장: 쓰면 열림, 연 막은 통행세 없음, 접대당 한 번",g);
   ok(g.closed&&g.last&&g.last.fail.length>=1&&g.last.burst&&g.burstHp.every(x=>x>=2),"못 바친 적이 있으면 닫히고 꽃(거둔 출혈)이 적 전원에게 나눠 터짐",g);
   ok(g.api&&g.api.open===false&&g.api.last.closed,"Game.battle.place(): 닫힌 뒤 마지막 통행세",g.api); }
+/* ---------- [경계] 책장(2026-12-20 큐 양): 1장 상한, 덱에서 빼서 조건 갖춘 첫 막에 손패로 따로 ---------- */
+{ const k=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi, s=G.save, o={};
+    s.unlockedPageIds=[...new Set([...(s.unlockedPageIds||[]),"blood-garden"])]; s.pageCounts={...(s.pageCounts||{}),"blood-garden":2};
+    o.cap=[G.acq.ownedCount(s,"blood-garden"),G.acq.deckLimit(s,"blood-garden")];
+    const d=s.decks.find(x=>x.id===s.librarians.kyu.deckId); d.pageIds=d.pageIds.filter(x=>x!=="blood-garden"); d.pageIds.push("blood-garden");
+    A.create("beccaria",{rng:()=>0.5}); const X=A.internals().a1, u=A.mb.battle.units.find(x=>x.id==="a1");
+    o.deck=X.deckIds.includes("blood-garden"); o.hand=X.handIds.filter(c=>c==="blood-garden").length; o.n=X.handIds.length; o.boundIn=Game.battle.boundIn("a1");
+    o.tag=G.engine.PAGE_BY["blood-garden"].boundary===true;
+    A.answer(true); u.emotion=2; u.light=9; const en=A.mb.battle.units.filter(x=>x.side==="enemy"&&x.hp>0);
+    A.assign("a1",0,"blood-garden",{unit:en[0].id,die:en[0].dice.length?0:null}); A.resolveOnly();
+    o.discard=X.discardIds.includes("blood-garden"); o.gone=!X.handIds.includes("blood-garden")&&!X.deckIds.includes("blood-garden");
+    return o; });
+  ok(k.cap.join()==="1,1"&&k.tag,"[경계] 책장은 2장 얻었어도 1장으로(보유·덱 상한 1)",k.cap);
+  ok(!k.deck&&k.hand===1&&k.n===5&&k.boundIn&&k.boundIn.includes("blood-garden"),"[경계] 책장은 덱에서 뽑지 않고 1막에 손패로 따로 들어옴(시작 손패 4 + 1)",k);
+  ok(!k.discard&&k.gone,"쓴 [경계] 책장은 버린 더미로 가지 않음",k); }
 console.log("fails",fails); await b.close(); server.close(); process.exit(fails?1:0);

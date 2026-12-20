@@ -242,7 +242,8 @@ function mbCreate(guestId,o){
     const AS=mbAllyStats(t,guest,party.length,libId), KS=libKeyStats(libId), hpMax=AS.hp, stMax=AS.st, emo=libStartEmotion(libId), sl=libStartLight(libId);
     units.push({id,side:"ally",slot:i,libId,name:L.name,hp:hpMax,maxHp:hpMax,stagger:stMax,maxStagger:stMax,staggered:false,
       light:sl,maxLight:Math.min(COMBAT.maxLightCap,Math.max(sl,COMBAT.baseLight+emo)),emotion:emo,emotionCharge:0,emotionMax:COMBAT.emotionMax,chargesPerEmotion:mbEmoNeed(emo),emoPos:0,emoNeg:0,status:[],dice:[],expr:"idle"});
-    x[id]={cu:mkUnit(hpMax,stMax,FLAT_RESIST),mods:t,charge:0,deckIds:shuffle(libDeckIds(libId)),handIds:[],discardIds:[],
+    const deck0=shuffle(libDeckIds(libId)), isB=pid=>!!(PAGE_BY[pid]&&PAGE_BY[pid].boundary);
+    x[id]={cu:mkUnit(hpMax,stMax,FLAT_RESIST),mods:t,charge:0,deckIds:deck0.filter(pid=>!isB(pid)),boundIds:[...new Set(deck0.filter(isB))],boundIn:[],handIds:[],discardIds:[],
       seq:[],pendingDraw:0,pendingLight:0,breathe:0,nDice:KS.dice,speed:KS.speed,passive:libPassive(libId),log:null,gifts:giftEffects(save,libId,nowMs()),giftUsed:new Set()};
   });
   const all=(guest.enemies&&guest.enemies.length?guest.enemies:[{key:guest.id,name:guest.concept,topic:guest.concept,leader:true,q:(guest.questions||[]).map(q=>q.id)}]);
@@ -285,6 +286,19 @@ function mbPlaceOpen(kind,u,page){
   mb.log.push(`${mb.battle.scene}막 — ${u.name}이(가) 핏빛 정원을 열었다.`);
 }
 const mbGivesBleed=P=>!!(P&&P.fx&&P.fx.some(f=>f.give==="bleed"&&f.to!=="self"));
+/* [경계] 책장(2026-12-20 큐 양): 아공간 책장. 덱에서 뽑지 않고, 접대에서 처음 쓸 조건이 갖춰진 막에 손패로 따로 들어온다
+   (손패 상한과 따로). 쓴 뒤엔 버린 더미로 가지 않는다. 조건: mbBoundReady — 핏빛 정원은 조건이 없어 1막에 바로 */
+function mbBoundReady(P){
+  const pf=P&&P.fx&&P.fx.find(f=>f.place); if(!pf) return true;
+  if(mb.place||(mb.placeUsed&&mb.placeUsed[P.id])) return false;
+  if(pf.place==="garden"&&MB.GARDEN.openNeed&&!mbLive("enemy").every(e=>mbSt(e,"bleed")>0)) return false;
+  return true;
+}
+function mbBoundDeal(u,X){
+  X.boundIn=[];
+  for(const pid of (X.boundIds||[]).slice()){ if(!mbBoundReady(PAGE_BY[pid])) continue;
+    X.boundIds=X.boundIds.filter(i=>i!==pid); X.handIds.push(pid); X.boundIn.push(pid); }
+}
 function mbGardenHits(steps,ally,enemy,pPage,gPage,fxOut){
   const G=MB.GARDEN, P=mb.place;
   for(const [who,tgt,atk] of [[enemy,"G",pPage],[ally,"P",gPage]]){
@@ -338,6 +352,7 @@ function mbStartScene(){
       if(B.scene>1) u.light=Math.max(0,Math.min(u.maxLight,u.light+libLightRegen(u.libId)+X.breathe+X.pendingLight));
       X.breathe=0; X.pendingLight=0;
       drawPages(X,(B.scene===1?STARTING_HAND-X.handIds.length:1)+X.pendingDraw); X.pendingDraw=0;
+      mbBoundDeal(u,X);
       X.seq=[];
       if(cu.hp>0&&cu.hp<=cu.hpMax/2) mbGiftFire(u,"low",null,mb.giftPings);   /* 빛·책장을 받은 뒤라 「다음 막」 효과가 정말 다음 막에 */
     }
@@ -859,7 +874,7 @@ function mbResolveEnd(R){
   if(R.ended) return R.events; R.ended=true;
   const B=mb.battle, events=R.events;
   for(const u of B.units) mb.x[u.id].heldEvade=[];   /* 남은 회피는 그 막에서만 */
-  for(const u of mbSide("ally")){ const X=mb.x[u.id]; u.dice.forEach(d=>{ if(d.card){ X.discardIds.push(d.card); if(d.card==="breathe") X.breathe++; } }); }
+  for(const u of mbSide("ally")){ const X=mb.x[u.id]; u.dice.forEach(d=>{ if(d.card){ if(!(PAGE_BY[d.card]&&PAGE_BY[d.card].boundary)) X.discardIds.push(d.card); if(d.card==="breathe") X.breathe++; } }); }
   if(mb.place&&mb.place.kind==="garden"&&!mb.outcome) mbGardenToll();
   for(const u of B.units) mbStatusEnd(u);
   if(!mb.outcome) mbEmoLevel();   /* 감정 단계는 막 끝에 오른다(라오루식) */

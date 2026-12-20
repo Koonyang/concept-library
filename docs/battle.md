@@ -70,6 +70,7 @@
 
 ### 아공간 (2026-12-20, `MB.GARDEN`)
 - 책장 fx `{on:"use", place:"garden"}`: 그 교환에서 「핏빛 정원」이 열림(`mb.place`). 하나만, 접대당 한 번(`mbUsable` reason `place`). 여는 조건 없음(`openNeed:0`), 연 막은 통행세 없음(`last.grace`).
+- [경계] 책장(`boundary:true`): `mbCreate` 가 덱에서 빼 `X.boundIds` 에 두고, 막 시작에 `mbBoundReady` 가 참이면 손패로(손패 상한 무시, `Game.battle.boundIn(uid)`). 쓴 뒤 버린 더미로 안 감. 보유·덱 상한 `pageCap`=1.
 - 열린 동안 교환마다 체력 피해를 받은 쪽(사서·적 모두) 출혈 +`hit`(1), 공격한 책장이 출혈을 거는 책장이면 `mode` 대로(stack = +1 과 +2 둘 다). 막 끝(출혈 줄기 전) 산 적마다 `toll`(1) 거둠, 정답 막엔 가장 모자란 적 하나 면제. 못 낸 적이 있으면 닫힘: 거둔 출혈(`flowers`)을 산 적 수로 나눠 체력 피해. `Game.battle.place()` → `{kind, open, by, flowers, last:{scene, pay, fail, exempt, burst, closed, grace}}`.
 - 시뮬 덮어쓰기 `GARDEN='{"mode":"swap","toll":2}'`, 시험 책장 `PAGES='[…]'`, 사서마다 덱 `DECKS='a,b|c,d|e,f'`(책장은 저장 전체에서 종류마다 2장이라 `DECK` 하나는 사실상 첫 사서 몫). 결과는 docs/design-space.md 연습 ⑱.
 

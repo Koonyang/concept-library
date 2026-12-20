@@ -1,10 +1,12 @@
 /* 개념의 서고 — 저장·책 소각·덱 (화면 없음) */
+/* 장수 상한: 보통 DECK_MAX_COPIES, [경계] 책장(boundary)은 1장(2026-12-20 큐 양: 한 장 말고는 필요 없다) */
+function pageCap(id){ const p=PAGE_BY[id]; return p&&p.boundary?1:DECK_MAX_COPIES; }
 function ownedCount(s,id){
   const p=PAGE_BY[id]; if(!p) return 0;
-  if(p.starter) return DECK_MAX_COPIES;
-  return Math.min(DECK_MAX_COPIES,Math.max((s.pageCounts||{})[id]||0,(s.unlockedPageIds||[]).includes(id)?1:0));
+  if(p.starter) return pageCap(id);
+  return Math.min(pageCap(id),Math.max((s.pageCounts||{})[id]||0,(s.unlockedPageIds||[]).includes(id)?1:0));
 }
-function deckLimit(s,id){ return Math.min(DECK_MAX_COPIES,ownedCount(s,id)); }
+function deckLimit(s,id){ return Math.min(pageCap(id),ownedCount(s,id)); }
 function bookCount(s,gid){ return Math.max(0,(s.bookCounts||{})[gid]||0); }
 /* 책장을 전부 모은 손님의 책은 소각해도 새로 얻을 것이 없으므로 보유 수·목록에서 제외한다 */
 function bookMaxed(s,gid){ const l=BOOK_POOLS[gid]; return !!l&&l.every(e=>{ const o=entryOwned(s,e); return o.count>=o.cap; }); }
@@ -21,7 +23,7 @@ function addBooks(s,gid,n){ if(n>0) s.bookCounts={...(s.bookCounts||{}),[gid]:bo
 function rollRecallBooks(rng){ return (rng||Math.random)()<BOOK_RULES.recallOne?1:2; }
 function entryName(e){ return e.k==="page"?(PAGE_BY[e.id]||{}).name:(KEY_BY[e.id]||{}).name; }
 function entryOwned(s,e){
-  return e.k==="page"?{count:ownedCount(s,e.id),cap:DECK_MAX_COPIES}:{count:(s.unlockedKeyIds||[]).includes(e.id)?1:0,cap:1};
+  return e.k==="page"?{count:ownedCount(s,e.id),cap:pageCap(e.id)}:{count:(s.unlockedKeyIds||[]).includes(e.id)?1:0,cap:1};
 }
 /* 가중치: 미보유 ×3 (연속으로 새 책장을 못 얻을수록 추가 가산), 보유 1장이면 ×0.5, 상한이면 제외.
    pityGuarantee번 연속 중복이면 미보유 책장만 나온다. */
@@ -42,10 +44,10 @@ function poolEntries(s,gid){
 function grantEntry(s,e){
   if(e.k==="page"){
     /* 획득 시각(정렬용): 장수가 늘 때마다 새로 — 2장이면 나중에 얻은 장 기준(2026-12-16 큐 양) */
-    if(ownedCount(s,e.id)<DECK_MAX_COPIES) s.pageGot={...(s.pageGot||{}),[e.id]:Date.now()};
+    if(ownedCount(s,e.id)<pageCap(e.id)) s.pageGot={...(s.pageGot||{}),[e.id]:Date.now()};
     /* NEW 표시(덱 탭에서 보면 지움): 처음 얻을 때뿐 아니라 2번째 장도(2026-12-16 큐 양, 덱에 두 장 넣을 수 있게 됨) */
-    if(ownedCount(s,e.id)<DECK_MAX_COPIES&&!(s.pageNew||[]).includes(e.id)) s.pageNew=[...(s.pageNew||[]),e.id];
-    s.pageCounts={...(s.pageCounts||{}),[e.id]:Math.min(DECK_MAX_COPIES,ownedCount(s,e.id)+1)};
+    if(ownedCount(s,e.id)<pageCap(e.id)&&!(s.pageNew||[]).includes(e.id)) s.pageNew=[...(s.pageNew||[]),e.id];
+    s.pageCounts={...(s.pageCounts||{}),[e.id]:Math.min(pageCap(e.id),ownedCount(s,e.id)+1)};
     if(!s.unlockedPageIds.includes(e.id)) s.unlockedPageIds=[...s.unlockedPageIds,e.id];
   } else if(!s.unlockedKeyIds.includes(e.id)) s.unlockedKeyIds=[...s.unlockedKeyIds,e.id];
 }
@@ -275,7 +277,7 @@ function fixDecks(s){
     const d=deckOfLib(s,id); if(!d||d.pageIds.length>=DECK_MIN||!trimmed.has(d.id)) continue;
     for(const pid of fill){
       if(!deckPageOk(s,id,pid)) continue;
-      while(d.pageIds.length<DECK_MIN&&(used[pid]||0)<ownedCount(s,pid)&&d.pageIds.filter(x=>x===pid).length<DECK_MAX_COPIES){ d.pageIds.push(pid); used[pid]=(used[pid]||0)+1; }
+      while(d.pageIds.length<DECK_MIN&&(used[pid]||0)<ownedCount(s,pid)&&d.pageIds.filter(x=>x===pid).length<pageCap(pid)){ d.pageIds.push(pid); used[pid]=(used[pid]||0)+1; }
       if(d.pageIds.length>=DECK_MIN) break;
     }
   }

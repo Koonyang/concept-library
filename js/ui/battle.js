@@ -59,6 +59,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
   const ST = () => (G.battle.statusInfo || {});
   function fxTag(P) {
     if (!P) return ""; const t = [];
+    if (P.boundary) t.push("경계");
     if (P.counter) t.push("반격");
     if (P.power) { const w = P.power; t.push(w.when === "emotion" ? `감정${w.n} +${w.add}` : w.when === "lastFoe" ? `혼자면 +${w.add}` : w.when === "foeBleed" ? `출혈이면 +${w.add}` : `+${w.add}`); }
     for (const f of P.fx || []) { const on = { use: "", hit: "적중 ", win: "합승 ", lose: "합패 " }[f.on] || "";
