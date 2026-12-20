@@ -13,6 +13,7 @@
      OUT       원자료 JSON 저장 경로 (선택)
      CSV       원자료 CSV 저장 경로 (선택, 한 판 = 한 행). Axiom Engine 분석용: 보통 tools/sim/out/battles.csv 에 쓰고 커밋·push 뒤 raw 주소로 가져온다(docs/tools.md)
      PAGES     시험용 책장 JSON 배열(PAGE_BY 에 넣음, 게임엔 없음). GARDEN  MB.GARDEN 덮어쓰기 JSON(아공간 핏빛 정원)
+     DECKS     사서마다 덱(kyu|lib2|lib3, 각자 쉼표 목록). 책장은 저장 전체에서 한 종류 2장까지라 DECK 하나는 사실상 첫 사서 몫
      DECK      사서 덱 덮어쓰기(책장 id 쉼표 목록, 같은 id 두 번 = 2장). 책장 세기 검수: 기본 6장 덱 vs 새 책장을 2장 넣은 덱의 승률 비교 (docs/battle.md 6절)
    표: 승률 / 평균 막 / 막÷문제 수 중앙값 / 막÷문제 수가 0.8~1.2 인 판 비율 / 60막 넘어 미결 비율 /
        한 방 중앙(사서가 적을 때린 체력 피해 하나 ÷ 그 적 최대 체력의 중앙값) / 꽉 찬 적 한 방 사망%(체력이 가득한 적을 때린 한 방 중 그 한 방에 쓰러진 비율),
@@ -27,7 +28,7 @@ const b=await launchBrowser(chromium,{args:["--no-sandbox"],headless:true});
 const p=await b.newPage(); p.on("pageerror",e=>console.log("ERR",String(e)));
 await p.goto("http://127.0.0.1:"+server.address().port+"/?multi=1");await p.waitForFunction(()=>window.__studyGame&&__studyGame.battleApi);
 const ACC_LIST=process.env.ACC?process.env.ACC.split(",").map(Number):[.3,.7,1], ACC_SHOW=ACC_LIST.includes(0.7)?0.7:ACC_LIST[0];
-const res=await p.evaluate(({N,HPO,CFG,GUESTS,DECK,ACC,OUTFITS,G12,PAGES,GARDEN})=>{
+const res=await p.evaluate(({N,HPO,CFG,GUESTS,DECK,DECKS,ACC,OUTFITS,G12,PAGES,GARDEN})=>{
   const HEAL=HPO&&HPO.HEAL; if(HEAL) delete HPO.HEAL;
   const G=__studyGame, A=G.battleApi, s=G.save;
   if(PAGES) for(const P of PAGES){ G.engine.PAGE_BY[P.id]=P; if(!G.engine.COMBAT_PAGES.some(x=>x.id===P.id)) G.engine.COMBAT_PAGES.push(P); }   /* 시험용 책장(게임에 없는 것) */
@@ -40,8 +41,9 @@ const res=await p.evaluate(({N,HPO,CFG,GUESTS,DECK,ACC,OUTFITS,G12,PAGES,GARDEN}
   const lightV=cid=>{ const p=G.data.PAGE_BY&&G.data.PAGE_BY[cid]; if(!p||!p.fx) return 0; return p.fx.reduce((t,f)=>t+((f.light||0)+(f.nextLight||0))*1.2*(f.on==="use"?1:0.5)+(f.draw||0)*0.8,0); };
   function battle(gid,acc,lv,party,rng){
     let GS={0:{},4:{머리:"fading-ribbon",눈:"recall-lens",손:"sand-heart",발:"blind-spot-pin"},8:{손:"sand-heart",가슴:"cycle-crest",목:"short-rest-charm",눈:"recall-lens",얼굴:"underlined-mark",등:"interval-gear",머리:"fading-ribbon",발:"blind-spot-pin"},12:{머리:"legal-wig",눈:"panopticon-eye",얼굴:"deception-mask",목:"article10-gavel",가슴:"legal-tablet",손:"lifted-ring",등:"catch-chart",발:"marginal-stairs"}}; if(G12) GS[12]=G12;  GS=GS[lv===13?12:lv]||{};
-    if(DECK){ const ids=["kyu","lib2","lib3"]; s.decks=ids.map(id=>({id:"deck-sim-"+id,name:"sim "+id,pageIds:DECK.slice()})); s.activeDeckId="deck-sim-kyu";
-      s.pageCounts=s.pageCounts||{}; for(const pid of new Set(DECK)) s.pageCounts[pid]=Math.max(s.pageCounts[pid]||0,DECK.filter(x=>x===pid).length*ids.length);   /* 사서 셋 모두 같은 덱(2026-12-20, 옛: 첫 사서만) */
+    if(DECK||DECKS){ const ids=["kyu","lib2","lib3"], DS=DECKS||ids.map(()=>DECK); s.decks=ids.map((id,i)=>({id:"deck-sim-"+id,name:"sim "+id,pageIds:(DS[i]||DS[0]).slice()})); s.activeDeckId="deck-sim-kyu";
+      /* 책장은 저장 전체에서 한 종류 최대 2장(ownedCount) — DECK 하나를 셋에게 주면 첫 사서만 다 받는다. 사서마다 다르게는 DECKS */
+      s.pageCounts=s.pageCounts||{}; const all=DS.flat(); for(const pid of new Set(all)) s.pageCounts[pid]=Math.max(s.pageCounts[pid]||0,all.filter(x=>x===pid).length);
       for(const id of ids){ const L=s.librarians&&s.librarians[id]; if(L&&typeof L==="object") L.deckId="deck-sim-"+id; } }
     if(party>=3) s.pageCounts=Object.assign(s.pageCounts||{},Object.fromEntries(G.data.COMBAT_PAGES.filter(x=>!x.starter&&!x.exclusiveKey&&x.rarity==="R").slice(0,4).map(x=>[x.id,2])));   /* 장서복 10벌이면 책장도 더 가짐 — 사서 셋 덱이 다 6장 이상 */
     s.unlockedKeyIds=G.data.KEY_PAGES.map(k=>k.id); G.libs.sync(s);   /* 2026-12-09: 사서 셋 다 열고, 장서복은 OUTFITS 로 */
@@ -49,12 +51,13 @@ const res=await p.evaluate(({N,HPO,CFG,GUESTS,DECK,ACC,OUTFITS,G12,PAGES,GARDEN}
     for(const id of ["kyu","lib2","lib3"]){ const L=G.gifts.libOf(s,id); L.gifts.owned=Object.values(GS); L.gifts.equipped={...GS}; } s.vivid=lv===13?Object.fromEntries(G.data.WEAK_POINTS.map(g=>[g.id,Date.now()+864e5])):{};   /* 12=조건부 기프트 8개, 13=그 8개가 모두 선명(2026-12-12) */
     const spr=G.libs.setParty(s,["kyu","lib2","lib3"].slice(0,party)); 
     A.create(gid,{rng}); const m=A.mb; if(m.battle.units.filter(u=>u.side==="ally").length!==party) throw new Error("party "+party+" got "+m.battle.units.filter(u=>u.side==="ally").length); const qn=Object.keys(m.qpool).length;
-    let gOpen=0, stag=0, lstag=0, scenes=0; const hits=[]; let fullN=0, fullK=0, oneS=0, eAct=0, aAct=0, dOne=0, dClash=0, dReuse=0, dLeft=0;
+    let gOpen=0, bleedN=0, bleedSum=0, stag=0, lstag=0, scenes=0; const hits=[]; let fullN=0, fullK=0, oneS=0, eAct=0, aAct=0, dOne=0, dClash=0, dReuse=0, dLeft=0;
     while(!m.outcome && scenes<60){
       scenes++;
       const ok=rng()<acc; A.answer(ok);
       const B=m.battle, en=B.units.filter(u=>u.side==="enemy"&&u.hp>0), aimed={};
       if(m.place) gOpen++;
+      for(const e of en){ bleedN++; bleedSum+=(e.status||[]).filter(x=>x.id==="bleed").reduce((a,x)=>a+x.stacks,0); }   /* 막 시작 적 출혈 */
       for(const u of B.units.filter(u=>u.side==="ally"&&u.hp>0)){
         u.dice.forEach((d,i)=>{
           const hand=A.hand(u.id).filter(c=>A.usable(u.id,c).usable).sort((x,y)=>score(y)-score(x));
@@ -63,7 +66,7 @@ const res=await p.evaluate(({N,HPO,CFG,GUESTS,DECK,ACC,OUTFITS,G12,PAGES,GARDEN}
           let t=null;
           for(const e of en) e.dice.forEach((ed,k)=>{ if(!t&&ed.target&&ed.target.unit===u.id&&ed.target.die===i) t={unit:e.id,die:k}; });
           if(!t) for(const e of en) e.dice.forEach((ed,k)=>{ if(!t&&ed.target&&ed.target.unit===u.id) t={unit:e.id,die:k}; });
-          if(!t&&m.place&&m.place.kind==="garden"){ const bl=e=>(e.status||[]).filter(x=>x.id==="bleed").reduce((a,x)=>a+x.stacks,0)+(aimed[e.id]||0)*2; const e=en.slice().sort((x,y)=>bl(x)-bl(y))[0]; if(e) t={unit:e.id,die:e.dice.length?0:null}; }   /* 정원: 출혈이 가장 모자란 적부터(통행세) */
+          if(!t&&m.place&&m.place.kind==="garden"&&!(GARDEN&&GARDEN.noSpread)){ const bl=e=>(e.status||[]).filter(x=>x.id==="bleed").reduce((a,x)=>a+x.stacks,0)+(aimed[e.id]||0)*2; const e=en.slice().sort((x,y)=>bl(x)-bl(y))[0]; if(e) t={unit:e.id,die:e.dice.length?0:null}; }   /* 정원: 출혈이 가장 모자란 적부터(통행세) */
           if(!t){ const e=en.slice().sort((x,y)=>x.hp-y.hp)[0]; if(!e) return; t={unit:e.id,die:e.dice.length?0:null}; }
           aimed[t.unit]=(aimed[t.unit]||0)+1;
           A.assign(u.id,i,hand[0],t);
@@ -84,7 +87,7 @@ const res=await p.evaluate(({N,HPO,CFG,GUESTS,DECK,ACC,OUTFITS,G12,PAGES,GARDEN}
     const al=m.battle.units.filter(u=>u.side==="ally"), leader=m.battle.units.find(u=>u.side==="enemy"&&u.leader);
     const en2=m.battle.units.filter(u=>u.side==="enemy");
     const dA=al.reduce((t,u)=>t+u.maxHp-Math.max(0,u.hp),0)/scenes, dE=en2.reduce((t,u)=>t+u.maxHp-Math.max(0,u.hp),0)/scenes;
-    return {dA,dE,win:m.outcome==="win"?1:(m.outcome==="lose"?0:-1),scenes,qn,hp:al.reduce((t,u)=>t+Math.max(0,u.hp),0)/al.reduce((t,u)=>t+u.maxHp,0),stag,lstag,hits,fullN,fullK,oneS:oneS/scenes,eAct:eAct/scenes,aAct:aAct/scenes,dOne:dOne/scenes,dClash:dClash/scenes,dReuse:dReuse/scenes,dLeft:dLeft/scenes,gOpen,gOpened:m.placeUsed?1:0};
+    return {dA,dE,win:m.outcome==="win"?1:(m.outcome==="lose"?0:-1),scenes,qn,hp:al.reduce((t,u)=>t+Math.max(0,u.hp),0)/al.reduce((t,u)=>t+u.maxHp,0),stag,lstag,hits,fullN,fullK,oneS:oneS/scenes,eAct:eAct/scenes,aAct:aAct/scenes,dOne:dOne/scenes,dClash:dClash/scenes,dReuse:dReuse/scenes,dLeft:dLeft/scenes,gOpen,gOpened:m.placeUsed?1:0,bleed:bleedN?bleedSum/bleedN:0};
   }
   const m0w=gid=>G.data.WEAK_POINTS.find(g=>g.id===gid).weakness;
   const out=[]; const save0=JSON.stringify(s);
@@ -93,17 +96,17 @@ const res=await p.evaluate(({N,HPO,CFG,GUESTS,DECK,ACC,OUTFITS,G12,PAGES,GARDEN}
     for(const gid of guests){ const rng=mul(gid.length*7919+lv*31+Math.round(acc*100)); const R=[];
       for(let i=0;i<N;i++) R.push(battle(gid,acc,lv,party,rng));
       const H=R.flatMap(r=>r.hits).sort((a,b)=>a-b);
-      out.push({gid,lv,acc,party,R:R.map(r=>[r.win,r.scenes,r.qn,Math.round(r.hp*100),r.stag,r.lstag,+r.dA.toFixed(1),+r.dE.toFixed(1),m0w(gid),+r.oneS.toFixed(2),+r.eAct.toFixed(2),+r.aAct.toFixed(2),+r.dOne.toFixed(2),+r.dClash.toFixed(2),+r.dReuse.toFixed(2),+r.dLeft.toFixed(2),r.gOpen,r.gOpened]),
+      out.push({gid,lv,acc,party,R:R.map(r=>[r.win,r.scenes,r.qn,Math.round(r.hp*100),r.stag,r.lstag,+r.dA.toFixed(1),+r.dE.toFixed(1),m0w(gid),+r.oneS.toFixed(2),+r.eAct.toFixed(2),+r.aAct.toFixed(2),+r.dOne.toFixed(2),+r.dClash.toFixed(2),+r.dReuse.toFixed(2),+r.dLeft.toFixed(2),r.gOpen,r.gOpened,+r.bleed.toFixed(2)]),
         hit:{n:H.length,sum:H.reduce((t,x)=>t+x,0),q:[.25,.5,.75].map(f=>H.length?+H[Math.floor(H.length*f)].toFixed(3):0),fullN:R.reduce((t,r)=>t+r.fullN,0),fullK:R.reduce((t,r)=>t+r.fullK,0)},
         hitsRaw:H.map(x=>+x.toFixed(3))}); }
   }
   Object.assign(s,JSON.parse(save0));
   return out;
-},{N,HPO:process.env.HPO?JSON.parse(process.env.HPO):null,CFG:process.env.CFG?JSON.parse(process.env.CFG):null,GUESTS:process.env.GUESTS?process.env.GUESTS.split(","):null,DECK:process.env.DECK?process.env.DECK.split(","):null,ACC:process.env.ACC?process.env.ACC.split(",").map(Number):null,OUTFITS:(process.env.OUTFITS||"truth-robe,protection-coat,bid-coat").split(","),G12:process.env.G12?JSON.parse(process.env.G12):null,PAGES:process.env.PAGES?JSON.parse(process.env.PAGES):null,GARDEN:process.env.GARDEN?JSON.parse(process.env.GARDEN):null});
+},{N,HPO:process.env.HPO?JSON.parse(process.env.HPO):null,CFG:process.env.CFG?JSON.parse(process.env.CFG):null,GUESTS:process.env.GUESTS?process.env.GUESTS.split(","):null,DECK:process.env.DECK?process.env.DECK.split(","):null,ACC:process.env.ACC?process.env.ACC.split(",").map(Number):null,OUTFITS:(process.env.OUTFITS||"truth-robe,protection-coat,bid-coat").split(","),G12:process.env.G12?JSON.parse(process.env.G12):null,PAGES:process.env.PAGES?JSON.parse(process.env.PAGES):null,GARDEN:process.env.GARDEN?JSON.parse(process.env.GARDEN):null,DECKS:process.env.DECKS?process.env.DECKS.split("|").map(x=>x.split(",")):null});
 await b.close(); server.close();
 if(process.env.OUT) writeFileSync(process.env.OUT,JSON.stringify(res));
 if(process.env.CSV){ /* 열 = R 배열 순서(아래 주석) + 앞에 조건 열. result 1승 0패 -1미결, win 은 승=1 */
-  const H="gid,lv,party,acc,result,win,turns,qs,hp_pct,enemy_stag,boss_stag,lib_dmg_turn,enemy_dmg_turn,weak,onesided_hits_turn,enemy_dice_turn,lib_dice_turn,lib_dmg_onesided,lib_dmg_clash_lost,lib_dmg_reused_die,lib_dmg_left_dice,garden_open_acts,garden_opened";
+  const H="gid,lv,party,acc,result,win,turns,qs,hp_pct,enemy_stag,boss_stag,lib_dmg_turn,enemy_dmg_turn,weak,onesided_hits_turn,enemy_dice_turn,lib_dice_turn,lib_dmg_onesided,lib_dmg_clash_lost,lib_dmg_reused_die,lib_dmg_left_dice,garden_open_acts,garden_opened,enemy_bleed_act_start";
   const rows=[H]; for(const x of res) for(const r of x.R) rows.push([x.gid,x.lv,x.party,x.acc,r[0],r[0]===1?1:0,...r.slice(1)].join(","));
   mkdirSync(dirname(process.env.CSV),{recursive:true}); writeFileSync(process.env.CSV,rows.join("\n")+"\n"); console.log(`CSV ${rows.length-1}행 → ${process.env.CSV}`); }
 const hitsRaw=res.map(x=>{ const h=x.hitsRaw; delete x.hitsRaw; return h; });

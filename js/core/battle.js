@@ -288,7 +288,7 @@ const mbGivesBleed=P=>!!(P&&P.fx&&P.fx.some(f=>f.give==="bleed"&&f.to!=="self"))
 function mbGardenHits(steps,ally,enemy,pPage,gPage,fxOut){
   const G=MB.GARDEN, P=mb.place;
   for(const [who,tgt,atk] of [[enemy,"G",pPage],[ally,"P",gPage]]){
-    if(!who||who.hp<=0||!steps.some(st=>st.events.some(e=>e.target===tgt&&e.kind==="hit"&&e.hp>0))) continue;
+    if(!who||who.hp<=0||(who.side==="ally"&&G.allyBleed===0)||!steps.some(st=>st.events.some(e=>e.target===tgt&&e.kind==="hit"&&e.hp>0))) continue;
     const bp=mbGivesBleed(atk); let n=G.hit;
     if(bp&&G.mode==="swap") n=G.bleedHit; else if(bp&&G.mode==="stack") n=G.hit+G.bleedHit;
     if(bp&&G.mode==="keep"&&who.side==="enemy"){ const f=atk.fx.find(f=>f.give==="bleed"); P.credit[who.id]=(P.credit[who.id]||0)+(f.n||1); }
