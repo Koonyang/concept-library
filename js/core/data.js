@@ -1069,6 +1069,8 @@ const COMBAT_PAGES = [
     flavor:"전부 보지 않고 몇 개만 집어 한 걸음. 흔들리며 내려가도 결국 골짜기에 닿는다."},
   {id:"chance-room",name:"확률의 방",boundary:true,cost:1,emotion:0,dice:[{type:"참격",min:2,max:4,boom:true}],text:"[경계] 덱에서 뽑지 않고, 한 막에 폭주가 3번 터지면 다음 막 손패로 들어온다. [사용 시] 확률의 방을 연다(접대 끝까지). 열린 동안 사서 주사위가 모두 폭주한다.",rarity:"SR",floorId:"ai",subject:"AI 학개론",sourceGuest:"what-is-ai",
     fx:[{on:"use",place:"chance"}],flavor:"같은 물음에도 매번 조금씩 다른 답. 배우는 기계는 정해진 길이 아니라 확률 위를 걷는다."},
+  {id:"confidence-interval",name:"신뢰 구간",cost:1,emotion:0,dice:[{type:"방어",min:3,max:5,boom:true}],text:"[폭주] 최댓값이면 한 번 더 굴려 더한다. [합 승리] 다음 막 빛 +1.",rarity:"SR",floorId:"ai",subject:"AI 학개론",sourceGuest:"what-is-ai",exclusiveKey:"sampling-coat",
+    fx:[{on:"win",nextLight:1}],flavor:"한 번의 답은 믿지 않는다. 여러 번 뽑아 본 폭 안에서만 버틴다."},
 ];
 
 /* look: 3D 복장(선택, docs/ui.md 9절). 사서는 자작 꼬마(2026-12-03) — 얼굴·머리카락은 사서마다 그대로, 장서복이 옷·모자·손 물건을 정한다.
@@ -1093,7 +1095,8 @@ const KEY_PAGES = [
   {id:"sunset-coat",name:"일몰의 장서복",text:"해가 진 뒤의 문턱을 가려낸다. 감정 단계 1로 시작.",perk:"emotion",stats:{hp:75,st:30,speed:[3,6]},coat:15,look:{hat:"Night",hand:"lantern",top:"Rogue",cloth:"#5a4a8a",body:"#2e2a4a",hide:["cape"],show:["Rogue_Cape"],props:[{name:"lantern",bone:"back",scale:0.42,pos:[0.28,0.42,-0.22]}]}},
   {id:"robbery-coat",name:"억눌린 반항의 장서복",text:"폭행의 순간에 무엇을 노렸는지 가려낸다. 흐트러짐 피해 +10%.",perk:"stagger10",stats:{hp:75,st:30,speed:[3,6]},coat:16,look:{hat:"Cap",hand:"axe",top:"Barbarian",cloth:"#a0503a",body:"#5a2e24",hide:["cape"],props:[{name:"chain",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}},
   {id:"custody-coat",name:"신병 확보의 장서복",text:"붙잡은 뒤의 폭행이 무엇이 되는지 가려낸다. 매 턴 빛 회복 +1.",perk:"recover",stats:{hp:75,st:30,speed:[3,6]},coat:17,look:{hat:"Watch",hand:"sword",top:"Knight",cloth:"#7a2a3a",body:"#3a2228",hide:["cape"],props:[{name:"cage",bone:"back",scale:0.42,pos:[0.28,0.42,-0.22]}]}},
-  {id:"learner-coat",name:"스스로 배우는 장서복",text:"규칙 대신 예시에서 무늬를 찾아낸다. 체력 +10.",perk:"hp10",stats:{hp:75,st:30,speed:[3,6]},coat:18,look:{hat:"Top",hand:"wand",top:"Mage",cloth:"#3a6a7a",body:"#24343c",hide:["cape"],props:[{name:"gear",bone:"back",scale:0.42,pos:[0.28,0.42,-0.22]}]}}
+  {id:"learner-coat",name:"스스로 배우는 장서복",text:"규칙 대신 예시에서 무늬를 찾아낸다. 체력 +10.",perk:"hp10",stats:{hp:75,st:30,speed:[3,6]},coat:18,look:{hat:"Top",hand:"wand",top:"Mage",cloth:"#3a6a7a",body:"#24343c",hide:["cape"],props:[{name:"gear",bone:"back",scale:0.42,pos:[0.28,0.42,-0.22]}]}},
+  {id:"sampling-coat",name:"표본 추출의 장서복",text:"같은 물음을 몇 번이고 다시 던진다. 폭주 주사위 최솟값 +1. 폭주가 터지면 다음 막 빛 +1(막마다 한 번).",perk:"none",stats:{hp:72,st:30,speed:[3,6]},passive:{boomMin:1,boomLight:1},coat:19,exclusivePage:"confidence-interval",look:{hat:"Top",hand:"wand",top:"Mage",cloth:"#3a4a9a",body:"#1c2250",hide:["cape"],props:[{name:"orb",bone:"back",scale:0.42,pos:[0.28,0.42,-0.22]}]}}
 ];
 
 /* 책 소각 풀 — 모든 비기본 책장/핵심 책장은 최소 한 손님의 책에서 나온다 (acqAudit가 검사) */
@@ -1122,7 +1125,7 @@ const BOOK_POOLS = {
   robbery:[{k:"page",id:"suppressed-resistance",w:10},{k:"page",id:"apparent-gain",w:10},{k:"page",id:"hostage-ransom",w:6},{k:"key",id:"robbery-coat",w:4}],
   "quasi-robbery":[{k:"page",id:"after-theft-began",w:10},{k:"page",id:"secured-custody",w:10},{k:"page",id:"theft-time-assault-time",w:6},{k:"page",id:"blood-garden",w:4},{k:"key",id:"custody-coat",w:4}],
   "theft-boss":[{k:"page",id:"lifted-at-night",w:4},{k:"page",id:"others-possession",w:10},{k:"page",id:"attempt-and-completion",w:10},{k:"page",id:"habitual-weight",w:8}],
-  "what-is-ai":[{k:"page",id:"written-rule",w:10},{k:"page",id:"ten-thousand-cats",w:10},{k:"page",id:"one-board-move",w:6},{k:"page",id:"random-init",w:6},{k:"page",id:"stochastic-step",w:6},{k:"page",id:"chance-room",w:3},{k:"key",id:"learner-coat",w:4}]
+  "what-is-ai":[{k:"page",id:"written-rule",w:10},{k:"page",id:"ten-thousand-cats",w:10},{k:"page",id:"one-board-move",w:6},{k:"page",id:"random-init",w:6},{k:"page",id:"stochastic-step",w:6},{k:"page",id:"chance-room",w:3},{k:"key",id:"learner-coat",w:4},{k:"key",id:"sampling-coat",w:3},{k:"page",id:"confidence-interval",w:5}]
 };
 const BOOK_RULES = { recallOne:0.65, firstClear:1, pityGuarantee:2, newMul:3, dupMul:0.5, burnDraws:1 };
 const DECK_MAX_COPIES = 2;

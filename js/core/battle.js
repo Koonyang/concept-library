@@ -757,6 +757,7 @@ function mbResolveNext(R){
       if(isAttack(d.type)){ const k=mbSt(u,"str")-mbSt(u,"feeble"); if(k){ lo=Math.max(1,lo+k); hi=Math.max(lo,hi+k); } }
       if(page&&page.power&&mbPowerOn(page.power,u,foe)){ lo+=page.power.add||0; hi+=page.power.add||0; }
       if(u.side==="ally"&&X.passive){ const k=mbPassiveAdd(u,X.passive,page,foe,d); if(k){ lo+=k; hi+=k; } }   /* 장서복 효과 (2026-12-09) */
+      if(u.side==="ally"&&X.passive&&X.passive.boomMin&&(d.boom||(mb.place&&mb.place.kind==="chance"))) lo=Math.min(hi,lo+X.passive.boomMin);   /* 표본 추출의 장서복: 폭주 주사위 범위를 좁혀 더 자주 터지게 */
       if((X.paraLeft||0)>0){ X.paraLeft--; hi=lo; }
       return [lo,hi]; };
     /* 흐트러짐 배율은 1:1 과 같다: 정답이면 사서→적 흐트러짐 피해만 ×correctStagger(핵심 ×keyCorrectStagger), 적→사서 는 ×1 (resolveScene 기본값) */
@@ -768,7 +769,8 @@ function mbResolveNext(R){
       pBoom:d=>!!d.boom||!!(mb.place&&mb.place.kind==="chance")});
     /* 기믹 발동: 출혈(굴린 공격 주사위 수만큼) → 책장 효과(fx). 결과는 res.fx=[{unit,kind:"bleed",hp}|{unit,kind:"give",status,n}|{unit,kind:"light",n}] */
     const fxOut=[];
-    { const nb=steps.filter(st=>st.pd&&st.pd.boom).length; if(nb){ mb.boomAct=(mb.boomAct||0)+nb; fxOut.push({unit:ally.id,kind:"boom",n:nb}); } }   /* 폭주 */
+    { const nb=steps.filter(st=>st.pd&&st.pd.boom).length; if(nb){ mb.boomAct=(mb.boomAct||0)+nb; fxOut.push({unit:ally.id,kind:"boom",n:nb});
+        const pv=mb.x[ally.id].passive; if(pv&&pv.boomLight&&mb.x[ally.id].boomLit!==B.scene){ mb.x[ally.id].boomLit=B.scene; mb.x[ally.id].pendingLight+=pv.boomLight; fxOut.push({unit:ally.id,kind:"nextLight",n:pv.boomLight}); } } }   /* 폭주 · 표본 추출의 장서복 */
     for(const [u,key] of [[ally,"pd"],[enemy,"gd"]]){ const n=steps.filter(st=>st[key]&&isAttack(st[key].type)).length, cu=mb.x[u.id].cu; let lost=0;
       for(let k=0;k<n&&cu.hp>0;k++){ const e=(u.status||[]).find(x=>x.id==="bleed"&&!x.pending); if(!e||e.stacks<=0) break;
         const b=e.stacks; cu.hp=Math.max(0,cu.hp-b); lost+=b; e.stacks-=Math.ceil(b/3); }

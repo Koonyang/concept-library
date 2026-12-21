@@ -525,6 +525,22 @@ ok(mv.normal.maxTurn>2.6&&mv.normal.end<0.05&&Math.abs(mv.normal.sy-1)<0.01&&mv.
 ok(mv.fast.end<0.05&&mv.fast.live===false,"빨리 감기도 끝나면 원래 방향",mv.fast);
 ok(mv.skip.end<0.05&&mv.skip.live===false&&Math.abs(mv.skip.sy-1)<0.01,"도중에 건너뛰어도 원래 방향·크기",mv.skip);
 ok(mv.plain.cur==="Block_Hit"&&mv.plain.special===0,"일반 방어 책장은 Block_Hit 그대로",mv.plain);
+/* ---------- 전용 책장 모션(2026-12-21): 신뢰 구간 = 한 바퀴 굴러 막고 한 번 더 튀어 오름, 끝나면 원래 방향·높이·크기 ---------- */
+await goStage();
+const iv=await p.evaluate(async()=>{ const s=__studyGame.save; s.unlockedKeyIds=Game.data.KEY_PAGES.map(k=>k.id); __studyGame.libs.sync(s); __studyGame.libs.equipKey(s,"kyu","sampling-coat");
+  Game.battle.leave(); Game.battle.begin("beccaria"); const U=Game.battle.state.units, a=U.find(u=>u.side==="ally"&&u.libId==="kyu").id, e=U.find(u=>u.side==="enemy").id;
+  const S=await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await S.setUnits(U,Game.data.GUEST_BY.beccaria);
+  const F=S.figure(a), wait=ms=>new Promise(r=>setTimeout(r,ms)), wrap=x=>Math.abs(Math.atan2(Math.sin(x),Math.cos(x)));
+  const ev=card=>({kind:"clash",a:{unit:e,card:"x"},b:{unit:a,card},target:a,steps:[{aDie:{type:"참격"},bDie:{type:"방어"},winner:"b",bResult:"block"}]});
+  const y0=F.obj.position.y, o={}; let seen=0;
+  const pr=S.play(ev("confidence-interval"),{}); const t0=performance.now();
+  while(performance.now()-t0<4000){ await wait(20); if(S.debug.special.live&&S.debug.special.card==="confidence-interval") seen++; else if(seen) break; }
+  await pr; o.normal={seen, end:+wrap(F.obj.rotation.y-S.debug.special.ry0).toFixed(3), dy:+(F.obj.position.y-y0).toFixed(3), sy:+(F.obj.scale.y/F.obj.scale.x).toFixed(3), flash:S.debug.special.flash};
+  const p2=S.play(ev("confidence-interval"),{}); const t1=performance.now(); while(!S.debug.special.live&&performance.now()-t1<4000) await wait(10); await wait(80); S.finishNow(); await p2; await wait(50);
+  o.skip={end:+wrap(F.obj.rotation.y-S.debug.special.ry0).toFixed(3), dy:+(F.obj.position.y-y0).toFixed(3), live:S.debug.special.live};
+  Game.battle.leave(); return o; });
+ok(iv.normal.seen>3&&iv.normal.end<0.05&&Math.abs(iv.normal.dy)<0.01&&Math.abs(iv.normal.sy-1)<0.01&&iv.normal.flash>=1,"신뢰 구간 막기: 한 바퀴 돌고 번쩍, 끝나면 원래 방향·높이·크기",iv.normal);
+ok(iv.skip.end<0.05&&Math.abs(iv.skip.dy)<0.01&&iv.skip.live===false,"신뢰 구간: 도중에 건너뛰어도 원래대로",iv.skip);
 /* ---------- 사서 크기(2026-12-03): 꼬마 셋 같은 키, 머리 크기가 손님 KayKit 머리와 비슷 ---------- */
 await goStage();
 const ls=await p.evaluate(async()=>{ const C=await import("/js/stage/characters.js"), L=await import("/js/stage/looks.js"), THREE=await import("three"); await C.loadCharacters();

@@ -555,4 +555,16 @@ ok(errs.length===0,"no errors",errs);
   ok(c.boom[0]>3&&c.boom[1]>0&&c.boom[2]===3&&!c.boom[3],"폭주: 최댓값이면 한 번 더 굴려 더함(폭주 없으면 그대로)",c.boom);
   ok(!c.notYet&&c.inBound&&c.dealt,"확률의 방: 처음엔 손패에 없고, 한 막 폭주 need 번 뒤 다음 막 손패로",c);
   ok(c.open==="chance"&&(c.stay===undefined||c.stay==="chance"),"확률의 방: 쓰면 열리고 닫히지 않음(상주형)",c); }
+/* ---------- 표본 추출의 장서복(2026-12-21): 폭주 주사위 최솟값 +1, 폭주가 터지면 다음 막 빛 +1(막마다 한 번) ---------- */
+{ const k=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi, s=G.save, o={};
+    s.unlockedKeyIds=[...new Set([...(s.unlockedKeyIds||[]),"sampling-coat"])]; G.libs.setParty(s,["kyu"]); G.libs.equipKey(s,"kyu","sampling-coat");
+    const kp=G.data.KEY_PAGES.find(x=>x.id==="sampling-coat"); o.excl=kp.exclusivePage==="confidence-interval"&&G.engine.PAGE_BY["confidence-interval"].exclusiveKey==="sampling-coat";
+    A.create("beccaria",{rng:()=>0.99}); const m=A.mb, X=A.internals().a1, u=m.battle.units.find(x=>x.id==="a1");
+    o.passive=X.passive; A.answer(true); X.handIds.unshift("random-init"); u.light=9; const en=m.battle.units.filter(x=>x.side==="enemy"&&x.hp>0);
+    for(let i=0;i<u.dice.length;i++) if(u.dice[i].card) A.unassign("a1",i);
+    A.assign("a1",0,"random-init",{unit:en[0].id,die:null}); const pl0=X.pendingLight; A.resolveOnly(); o.boom=m.boomLast!=null?(m.boomAct||0):0; o.light=X.pendingLight-pl0;
+    o.ev=(m.events||[]).flatMap(e=>e.fx||[]).filter(f=>f.kind==="boom"||f.kind==="nextLight").map(f=>f.kind);
+    return o; });
+  ok(k.excl&&k.passive&&k.passive.boomMin===1&&k.passive.boomLight===1,"표본 추출의 장서복: 수치·전용 책장 신뢰 구간 짝",k);
+  ok(k.boom>=1&&k.light>=1&&k.ev.filter(x=>x==="nextLight").length===1,"폭주가 터지면 다음 막 빛 +1(여러 번 터져도 막마다 한 번)",k); }
 console.log("fails",fails); await b.close(); server.close(); process.exit(fails?1:0);

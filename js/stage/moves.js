@@ -16,7 +16,21 @@ export async function mirrorBlock(F, ctx) {
   } finally { pose(0, 0); }
 }
 
-export const SPECIAL_MOVES = { "mirror-turn": mirrorBlock };
+/* 표본 추출(신뢰 구간): 주사위를 굴리듯 제자리에서 한 바퀴 돌며 몸을 낮춤 → 돌던 힘으로 막고 지팡이 끝이 번쩍 → 한 번 더 작게 튀어 오르며 정면 복귀(폭주처럼 한 번 더) */
+export async function intervalBlock(F, ctx) {
+  const o = F.obj, sp = ctx.speed || 1, ry0 = o.rotation.y, y0 = o.position.y, sy0 = o.scale.y, sx0 = o.scale.x;
+  const pose = (turn, crouch, hop) => { o.rotation.y = ry0 + Math.PI * 2 * turn; o.position.y = y0 - 0.05 * crouch + 0.12 * hop; o.scale.y = sy0 * (1 - 0.08 * crouch + 0.04 * hop); o.scale.x = o.scale.z = sx0 * (1 + 0.03 * crouch); };
+  try {
+    F.act("Spellcast_Shoot", { once: true, speed: sp * 1.6, fadeMs: 40 });
+    await ctx.tween(220 / sp, k => pose(ease(k), ease(k), 0));   /* 한 바퀴 굴러 웅크림 */
+    F.act("Block", { once: true, speed: sp, fadeMs: 40 });
+    const h = F.parts && (F.parts.wand || F.parts.hand); if (ctx.flash) { const p = o.position.clone(); p.y += 0.9; if (h && h.getWorldPosition) { h.updateMatrixWorld(true); h.getWorldPosition(p); } ctx.flash(p); }
+    await ctx.tween(220 / sp, () => pose(1, 1, 0));               /* 막고 버팀 */
+    await ctx.tween(200 / sp, k => pose(1, 1 - ease(k), Math.sin(Math.PI * k)));   /* 한 번 더 튀어 오르며 일어섬 */
+  } finally { pose(0, 0, 0); }
+}
+
+export const SPECIAL_MOVES = { "mirror-turn": mirrorBlock, "confidence-interval": intervalBlock };
 
 /* ---------- 사서 기본 전투 몸동작(2026-12-04): 참격·관통·타격·막기·회피가 각각 다르게 ----------
    꼬마는 팔다리가 짧아 KayKit 클립만으로는 종류가 잘 안 갈려서, 클립 + 몸 전체 움직임(F.body, 사서만)을 함께 쓴다.
