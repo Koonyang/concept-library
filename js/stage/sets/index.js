@@ -10,6 +10,7 @@ import * as workshop from "./workshop.js";
 import * as scriptorium from "./scriptorium.js";
 import * as hall from "./hall.js";
 import * as garden from "./garden.js";
+import * as chance from "./chance.js";
 
 const NAMES = { court: "법정 서고", archive: "등불 문서고", clock: "시계 기록실", observatory: "천문 열람실", crypt: "지하 서고", greenhouse: "온실 서고", workshop: "기계 공방", scriptorium: "필사실" };
 const MODS = { archive, court, clock, observatory, crypt, greenhouse, workshop, scriptorium };
@@ -20,7 +21,8 @@ export const SETS = Object.fromEntries(SET_KINDS.map(k => { const m = MODS[k] ||
 export const HUB_KIND = "hall";
 SETS[HUB_KIND] = { name: "중앙 홀", T: hall.T, build: hall.build };
 /* 아공간(2026-12-20): 접대 도중 사서 책장이 여는 임시 무대. 층 세트가 아니다(stage.setPlace) */
-export const PLACE_KINDS = ["garden"];
+export const PLACE_KINDS = ["garden", "chance"];
 SETS.garden = { name: "핏빛 정원", T: garden.T, build: garden.build };
+SETS.chance = { name: "확률의 방", T: chance.T, build: chance.build };
 const MOOD_KIND = { lamp: "archive", moon: "clock" };
 export function resolveKind(cfg) { cfg = cfg || {}; return SETS[cfg.kind] ? cfg.kind : (!cfg.kind && MOOD_KIND[cfg.mood]) || DEFAULT_KIND; }

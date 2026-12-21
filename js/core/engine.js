@@ -72,7 +72,11 @@ function resolveScene(o){
     let pr=0,gr=0,pRange=null,gRange=null;
     if(pd){ pRange=o.pRangeFn?o.pRangeFn(pd):playerDieRange(pd,correct,isKey,o.emotion,mods.dieMin); pr=randInt(rng,pRange[0],pRange[1]); }
     if(gd){ gRange=o.gRangeFn?o.gRangeFn(gd):guestDieRange(gd,correct,isKey); gr=randInt(rng,gRange[0],gRange[1]); }
-    const st={pd:pd?{type:pd.type,roll:pr,reused:!!(pd&&heldP)}:null, gd:gd?{type:gd.type,roll:gr,reused:!!(gd&&heldG)}:null, outcome:"none", events:[], newStag:[]};
+    /* 폭주(2026-12-21, [경계] 확률의 방 아키타입): 최댓값이 나오면 한 번 더 굴려 더한다(한 번만). o.pBoom/o.gBoom(d) 가 참인 주사위만 */
+    let pBoom=0,gBoom=0;
+    if(pd&&o.pBoom&&o.pBoom(pd)&&pr===pRange[1]){ pBoom=randInt(rng,pRange[0],pRange[1]); pr+=pBoom; }
+    if(gd&&o.gBoom&&o.gBoom(gd)&&gr===gRange[1]){ gBoom=randInt(rng,gRange[0],gRange[1]); gr+=gBoom; }
+    const st={pd:pd?{type:pd.type,roll:pr,reused:!!(pd&&heldP),...(pBoom?{boom:pBoom}:{})}:null, gd:gd?{type:gd.type,roll:gr,reused:!!(gd&&heldG),...(gBoom?{boom:gBoom}:{})}:null, outcome:"none", events:[], newStag:[]};
     const ev=(t,e)=>{ e.target=t; st.events.push(e); if(e.newStag) st.newStag.push(t); };
     if(pd&&gd){
       const pa=isAttack(pd.type), ga=isAttack(gd.type);

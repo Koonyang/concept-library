@@ -60,12 +60,14 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
   function fxTag(P) {
     if (!P) return ""; const t = [];
     if (P.boundary) t.push("경계");
+    if ((P.dice || []).some(d => d.boom)) t.push("폭주");
     if (P.counter) t.push("반격");
     if (P.power) { const w = P.power; t.push(w.when === "emotion" ? `감정${w.n} +${w.add}` : w.when === "lastFoe" ? `혼자면 +${w.add}` : w.when === "foeBleed" ? `출혈이면 +${w.add}` : `+${w.add}`); }
     for (const f of P.fx || []) { const on = { use: "", hit: "적중 ", win: "합승 ", lose: "합패 " }[f.on] || "";
       if (f.give) t.push(`${on}${(ST()[f.give] || {}).name || f.give}${f.n || 1}${f.to === "self" ? "(나)" : ""}`); if (f.light) t.push(`${on}빛+${f.light}`); if (f.nextLight) t.push(`${on}다음 막 빛${f.nextLight > 0 ? "+" : "−"}${Math.abs(f.nextLight)}`); if (f.draw) t.push(`${on}책장+${f.draw}`); }
     return t.join(" · ");
   }
+  const PLACE_NAME = { garden: "핏빛 정원", chance: "확률의 방" };
   /* 상태 칩: 켜진 것은 진하게, 다음 막에 켜질 것(pending)은 흐리게 */
   /* 적 기믹 칩(2026-12-16 큐 양: 기믹이 있는지도 모르겠다): 금박 테 칩, 상태마다 모양이 다름(on 진하게 +N · wait 숨 쉬듯 · off 줄 그음 · idle 흐리게). 길게 누르면 한 줄 효과 */
   const gmOf = uid => (G.battle.gimmicks ? G.battle.gimmicks(uid) : []);
@@ -76,7 +78,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
   const standOrder = side => units(side).sort((a, b) => (b.leader ? 1 : 0) - (a.leader ? 1 : 0));
   const liveAllies = () => units("ally").filter(u => u.hp > 0);
   function setMsg(text, cls, ms) { const m = el.status.querySelector(".msg"); m.textContent = text || ""; m.className = "msg " + (cls || ""); clearTimeout(msgT); if (ms) msgT = setTimeout(() => setMsg(""), ms); }
-  function renderStatus() { const pl = G.battle.place ? G.battle.place() : null; el.status.querySelector(".scene").textContent = `${B().scene}막${B().night ? " · 밤" : ""}${pl && pl.open ? " · 핏빛 정원" : ""}`; el.status.querySelector(".guest").textContent = guest.concept;
+  function renderStatus() { const pl = G.battle.place ? G.battle.place() : null; el.status.querySelector(".scene").textContent = `${B().scene}막${B().night ? " · 밤" : ""}${pl && pl.open ? " · " + (PLACE_NAME[pl.kind] || pl.kind) : ""}`; el.status.querySelector(".guest").textContent = guest.concept;
     /* 연속 정답 콤보: 2부터 보이고, 주사위가 커지는 3부터 강조 */
     const c = G.battle.combo ? G.battle.combo() : 0, ce = el.status.querySelector(".combo"); ce.hidden = c < 2; ce.classList.toggle("hot", c >= 3); ce.textContent = c >= 3 ? `연속 ${c} · 주사위 +1` : `연속 ${c}`; }
 
@@ -592,7 +594,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
       if (window.__verdictHold && !ev.idle && ev.b) await new Promise(() => {});   /* 화면 확인용: 합 하나 뒤에서 멈춤(tools/shot.mjs verdict) */
       if (!skipAll) { dropEmo(fast); gmWatch(); }   /* 이 교환에서 생긴 감정 코인 → 빛 / 도주 같은 기믹이 켜졌으면 표시 */
       /* 기믹 발동: 출혈로 잃은 체력, 걸린 상태, 얻은 빛을 머리 위에 잠깐 */
-      (ev.fx || []).forEach((f, n) => { const side = (B().units.find(u => u.id === f.unit) || {}).side, txt = f.kind === "bleed" ? `출혈 -${f.hp}` : f.kind === "light" ? `빛 +${f.n}` : f.kind === "nextLight" ? `다음 막 빛 ${f.n > 0 ? "+" : "−"}${Math.abs(f.n)}` : f.kind === "draw" ? `책장 +${f.n}` : f.kind === "place" ? "핏빛 정원" : `${(ST()[f.status] || {}).name || f.status} ${f.n}`;
+      (ev.fx || []).forEach((f, n) => { const side = (B().units.find(u => u.id === f.unit) || {}).side, txt = f.kind === "bleed" ? `출혈 -${f.hp}` : f.kind === "light" ? `빛 +${f.n}` : f.kind === "nextLight" ? `다음 막 빛 ${f.n > 0 ? "+" : "−"}${Math.abs(f.n)}` : f.kind === "draw" ? `책장 +${f.n}` : f.kind === "place" ? (PLACE_NAME[f.place] || f.place) : f.kind === "boom" ? (f.n > 1 ? `폭주 ×${f.n}` : "폭주!") : `${(ST()[f.status] || {}).name || f.status} ${f.n}`;
         const cls = f.kind === "bleed" ? "hp" + (side === "ally" ? " ally" : "") : "fx" + ((ST()[f.status] || {}).bad ? " bad" : "");
         if (fast || skipAll) floatNum(f.unit, txt, cls); else setTimeout(() => alive && floatNum(f.unit, txt, cls), 140 * n); });
       { const op = (ev.fx || []).find(f => f.kind === "place"); if (op && stage.setPlace) { try { await stage.setPlace(op.place, { fast, skip: skipAll, from: op.unit }); } catch (e) { console.warn(e); } if (!alive) return; renderStatus(); } }

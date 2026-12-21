@@ -38,6 +38,8 @@ const MB={ allyDice:2, allySpeed:[2,5], leaderSpeed:[2,6], followerSpeed:[1,5], 
      흐트러짐 중 ×2(치명)·기프트/장서복 dmgPct·staggerPct·정답 흐트러짐 배율·오답 벌점 WRONG)만 곱한다. 체력·흐트러짐도 주사위 단위 */
   /* 오답 막 벌점(다대다 전용, COMBAT.pct 는 그대로): 그 막에 사서가 받는 체력/흐트러짐 피해 × hp / st */
   WRONG:{ hp:2.3, st:2 },
+  /* [경계] 「확률의 방」(2026-12-21, 폭주 아키타입, 상주형): 한 막에 사서 폭주가 need 번 이상 터지면 다음 막 손패로. 열리면 접대 끝까지 사서 주사위 전부 폭주 */
+  CHANCE:{ need:3 },
   /* 아공간 「핏빛 정원」(2026-12-20 큐 양, docs/design-space.md 연습 ⑱). 책장 fx {on:"use",place:"garden"} 로 연다(적 전원 출혈 중일 때, 접대당 한 번).
      열린 동안: 공격에 맞은 쪽(사서·적 모두, 교환당 한 번) 출혈 +hit, 출혈을 거는 책장에 맞으면 +hit 대신 +bleedHit.
      막 끝(출혈이 줄기 전) 산 적마다 출혈 toll 을 거둔다(정답 막엔 가장 모자란 적 한 명 면제). 한 명이라도 못 내면 닫히고, 거둔 출혈(꽃)이 적 전원에게 나눠 터진다.
@@ -292,6 +294,7 @@ function mbBoundReady(P){
   const pf=P&&P.fx&&P.fx.find(f=>f.place); if(!pf) return true;
   if(mb.place||(mb.placeUsed&&mb.placeUsed[P.id])) return false;
   if(pf.place==="garden"&&MB.GARDEN.openNeed&&!mbLive("enemy").every(e=>mbSt(e,"bleed")>0)) return false;
+  if(pf.place==="chance"&&(mb.boomLast||0)<MB.CHANCE.need) return false;   /* 지난 막 폭주 수 */
   return true;
 }
 function mbBoundDeal(u,X){
@@ -336,7 +339,7 @@ function mbGardenToll(){
 function mbPaceHold(u){ if(!MB.PACE.hold||!u||u.side!=="enemy"||!u.leader) return; const X=mb.x[u.id];
   if(X.cu.hp<=0&&mb.battle.scene<mb.pace.minScene){ X.cu.hp=1; mb.pace.held++; mb.log.push(`${u.name}이(가) 아직 버틴다.`); } }
 function mbStartScene(){
-  const B=mb.battle; B.scene++; mb.events=[]; mb.giftPings=[]; mb.giftSt={};
+  const B=mb.battle; B.scene++; mb.events=[]; mb.boomLast=mb.boomAct||0; mb.boomAct=0; mb.giftPings=[]; mb.giftSt={};
   { const g=mb.guest&&mb.guest.gimmick&&mb.guest.gimmick.night; B.night=!!g&&B.scene%(g.every||2)===0; }
 
   for(const u of B.units) u.expr="idle";
@@ -761,9 +764,11 @@ function mbResolveNext(R){
       pTaken:qc.correct?null:MB.WRONG,pHeld:held&&tu===ally?held.idx:null,gHeld:held&&tu===enemy?held.idx:null,
       pRangeFn:wrap(ally,pPage,enemy,d=>playerDieRange(d,qc.correct,qc.isKey,ally.emotion||0,AX.mods&&AX.mods.dieMin)),
       gRangeFn:wrap(enemy,gPage,ally,d=>guestDieRange(d,qc.correct,qc.isKey)),
-      pFlat:mbSt(ally,"frag")-mbSt(ally,"prot"), gFlat:mbSt(enemy,"frag")-mbSt(enemy,"prot")});
+      pFlat:mbSt(ally,"frag")-mbSt(ally,"prot"), gFlat:mbSt(enemy,"frag")-mbSt(enemy,"prot"),
+      pBoom:d=>!!d.boom||!!(mb.place&&mb.place.kind==="chance")});
     /* 기믹 발동: 출혈(굴린 공격 주사위 수만큼) → 책장 효과(fx). 결과는 res.fx=[{unit,kind:"bleed",hp}|{unit,kind:"give",status,n}|{unit,kind:"light",n}] */
     const fxOut=[];
+    { const nb=steps.filter(st=>st.pd&&st.pd.boom).length; if(nb){ mb.boomAct=(mb.boomAct||0)+nb; fxOut.push({unit:ally.id,kind:"boom",n:nb}); } }   /* 폭주 */
     for(const [u,key] of [[ally,"pd"],[enemy,"gd"]]){ const n=steps.filter(st=>st[key]&&isAttack(st[key].type)).length, cu=mb.x[u.id].cu; let lost=0;
       for(let k=0;k<n&&cu.hp>0;k++){ const e=(u.status||[]).find(x=>x.id==="bleed"&&!x.pending); if(!e||e.stacks<=0) break;
         const b=e.stacks; cu.hp=Math.max(0,cu.hp-b); lost+=b; e.stacks-=Math.ceil(b/3); }

@@ -686,6 +686,19 @@ ok(pg.calls<=45&&pg.tris<=30000,"정원: 그리기 호출 ≤45, 삼각형 ≤3�
 ok(pg.back===pg.base&&pg.place2===null,"setPlace(null): 원래 층 무대로",pg);
 ok(pg.openMs>1400&&pg.closeMs<pg.openMs-500&&pg.skipMs<pg.closeMs,"박자: 보통 0.72초×2(+세트 짓기), 빨리 감기 짧게, 건너뛰기는 세트 짓기만",pg);
 ok(pg.reset===null,"층을 새로 정하면 아공간 상태가 풀림",pg);
+/* ---------- 아공간 확률의 방(2026-12-21): 키트 세트, 떠 있는 주사위, 예산 ---------- */
+await goStage();
+const pc=await p.evaluate(async()=>{ const o={}, S=await __stageMod.createStage(document.getElementById("stage")); const {SETS,SET_KINDS,PLACE_KINDS}=await import("/js/stage/sets/index.js");
+  o.outside=!!SETS.chance&&!SET_KINDS.includes("chance")&&PLACE_KINDS.includes("chance");
+  S.setFloor(Game.data.floorStage("ai")); o.base=S.debug.kind;
+  await S.setPlace("chance",{fast:true}); o.kind=S.debug.kind; o.place=S.place();
+  S.renderer.info.autoReset=true; S.renderer.render(S.scene,S.camera); o.calls=S.renderer.info.render.calls; o.tris=S.renderer.info.render.triangles;
+  o.dice=0; S.scene.traverse(n=>{ if(n.name==="die") o.dice++; });
+  await S.setPlace(null,{skip:true}); o.back=S.debug.kind;
+  return o; });
+ok(pc.outside&&pc.kind==="chance"&&pc.place==="chance"&&pc.dice>=5,"확률의 방: 층 세트 밖, setPlace 로 바뀜, 떠 있는 주사위",pc);
+ok(pc.calls<=45&&pc.tris<=30000,"확률의 방: 그리기 호출 ≤45, 삼각형 ≤3만",{calls:pc.calls,tris:pc.tris});
+ok(pc.back===pc.base,"확률의 방 → 원래 층 무대로",pc);
 /* @@NEXT@@ */
 ok(errs.filter(e=>!/Error creating WebGL context/.test(e)).length===0,"오류 없음 (nogl 페이지의 WebGL 생성 실패 로그는 의도)",errs);
 console.log("fails",fails); await b.close(); server.close(); process.exit(fails?1:0);

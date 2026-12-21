@@ -536,4 +536,23 @@ ok(errs.length===0,"no errors",errs);
   ok(k.cap.join()==="1,1"&&k.tag,"[경계] 책장은 2장 얻었어도 1장으로(보유·덱 상한 1)",k.cap);
   ok(!k.deck&&k.hand===1&&k.n===5&&k.boundIn&&k.boundIn.includes("blood-garden"),"[경계] 책장은 덱에서 뽑지 않고 1막에 손패로 따로 들어옴(시작 손패 4 + 1)",k);
   ok(!k.discard&&k.gone,"쓴 [경계] 책장은 버린 더미로 가지 않음",k); }
+/* ---------- 폭주 + [경계] 확률의 방(2026-12-21, 상주형) ---------- */
+{ const c=await p.evaluate(()=>{ const G=__studyGame, E=G.engine, A=G.battleApi, s=G.save, o={};
+    const mk=()=>E.mkUnit(99,99,E.FLAT_RESIST), rs=(boom)=>E.resolveScene({P:mk(),G:mk(),pDice:[{type:"타격",min:1,max:3}],gDice:[{type:"방어",min:1,max:2}],correct:false,rng:()=>0.99,
+      pRangeFn:d=>[d.min,d.max],gRangeFn:d=>[d.min,d.max],pBoom:boom?()=>true:null});
+    const a=rs(true)[0], n=rs(false)[0]; o.boom=[a.pd.roll,a.pd.boom||0,n.pd.roll,n.pd.boom||0];
+    s.unlockedPageIds=[...new Set([...(s.unlockedPageIds||[]),"chance-room","random-init"])]; s.pageCounts={...(s.pageCounts||{}),"chance-room":1,"random-init":2};
+    const d=s.decks.find(x=>x.id===s.librarians.kyu.deckId); d.pageIds=d.pageIds.filter(x=>x!=="chance-room"&&x!=="blood-garden"); d.pageIds.push("chance-room");
+    A.create("beccaria",{rng:()=>0.5}); const m=A.mb, X=A.internals().a1, u=m.battle.units.find(x=>x.id==="a1");
+    o.notYet=X.handIds.includes("chance-room"); o.inBound=X.boundIds.includes("chance-room");
+    A.answer(true); A.resolveOnly(); for(const x of m.battle.units.filter(x=>x.side==="ally")){ const I=A.internals()[x.id]; I.cu.hp=x.hp=x.maxHp=9999; }
+    if(!m.outcome){ m.boomAct=A.MB.CHANCE.need; A.nextScene(); o.dealt=X.handIds.includes("chance-room");
+      A.answer(true); u.light=9; const en=m.battle.units.filter(x=>x.side==="enemy"&&x.hp>0);
+      for(const x of m.battle.units.filter(x=>x.side==="ally")) x.dice.forEach((dd,i)=>{ if(dd.card) A.unassign(x.id,i); });
+      A.assign("a1",0,"chance-room",{unit:en[0].id,die:en[0].dice.length?0:null}); A.resolveOnly(); o.open=m.place&&m.place.kind;
+      if(!m.outcome){ A.nextScene(); A.answer(false); A.resolveOnly(); o.stay=m.place&&m.place.kind; } o.api=Game.battle.place(); }
+    return o; });
+  ok(c.boom[0]>3&&c.boom[1]>0&&c.boom[2]===3&&!c.boom[3],"폭주: 최댓값이면 한 번 더 굴려 더함(폭주 없으면 그대로)",c.boom);
+  ok(!c.notYet&&c.inBound&&c.dealt,"확률의 방: 처음엔 손패에 없고, 한 막 폭주 need 번 뒤 다음 막 손패로",c);
+  ok(c.open==="chance"&&(c.stay===undefined||c.stay==="chance"),"확률의 방: 쓰면 열리고 닫히지 않음(상주형)",c); }
 console.log("fails",fails); await b.close(); server.close(); process.exit(fails?1:0);

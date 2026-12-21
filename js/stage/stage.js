@@ -996,10 +996,13 @@ export async function createStage(canvas) {
       g.position.set(0.42, 0.02, -0.3); g.scale.setScalar(0.0001); f.F.obj.add(g); roses.set(id, { g, k: 0, target: 1, wilt: false, pulse: 0 }); }
   }
   /* 여는 사서 발밑에서 핏물 원판이 번져 나가며 어두워짐 → 세트 바뀜 → 밝아짐 */
-  function bloodWave(pos, ms, inward) {
-    const m = new THREE.MeshBasicMaterial({ color: 0x8a0a1c, transparent: true, opacity: 0, toneMapped: false, depthWrite: false }), d = new THREE.Mesh(new THREE.CircleGeometry(1, 40), m);
+  /* 아공간마다 여는 물결 색·세트 강조색 */
+  const PLACE_LOOK = { garden: { wave: 0x8a0a1c, light: 0xff2a3a, accent: "#c4283a" }, chance: { wave: 0x2a3cb0, light: 0x6f8cff, accent: "#6f8cff" } };
+  function bloodWave(pos, ms, inward, look) {
+    look = look || PLACE_LOOK.garden;
+    const m = new THREE.MeshBasicMaterial({ color: look.wave, transparent: true, opacity: 0, toneMapped: false, depthWrite: false }), d = new THREE.Mesh(new THREE.CircleGeometry(1, 40), m);
     d.rotation.x = -Math.PI / 2; d.position.set(pos.x, 0.03, pos.z);
-    const L = borrowLight(0xff2a3a, 9, new THREE.Vector3(pos.x, 1.2, pos.z + 0.4));
+    const L = borrowLight(look.light, 9, new THREE.Vector3(pos.x, 1.2, pos.z + 0.4));
     fx.add(d, ms, k => { const e = inward ? 1 - k : k, s = 0.2 + 15 * e * e * (3 - 2 * e); d.scale.setScalar(s); m.opacity = Math.min(1, k * 4) * (inward ? 0.85 : 0.85 * (1 - Math.max(0, k - 0.7) / 0.3)); if (L) L.intensity = Math.sin(Math.PI * k) * 5; },
       () => { d.geometry.dispose(); m.dispose(); L && L.release(); });
   }
@@ -1008,11 +1011,13 @@ export async function createStage(canvas) {
     const ms = o.skip ? 0 : o.fast ? 240 : 720, from = o.from && figures.get(o.from), at = from ? from.F.obj.position : new THREE.Vector3(0, 0, 0);
     debug.placeSwitches = (debug.placeSwitches || 0) + 1;
     if (!kind) for (const r of roses.values()) { r.target = 0; r.wilt = true; }
-    if (ms) { bloodWave(at, ms * 1.6, !kind); dim.target = 0.9; await wait(ms); }
+    const look = PLACE_LOOK[kind || placeKind] || PLACE_LOOK.garden;
+    if (ms) { bloodWave(at, ms * 1.6, !kind, look); dim.target = 0.9; await wait(ms); }
     placeKind = kind; debug.place = kind;
-    setFloor(kind ? { kind, accent: "#c4283a", props: [] } : (floorCfg || {}), true);
+    setFloor(kind ? { kind, accent: look.accent, props: [] } : (floorCfg || {}), true);
     if (!kind) clearRoses();
-    dim.target = 0; if (kind === "garden") { if (from) { const F = from.F; if (F.act) F.act("Spellcast_Long", { once: true }); } bloomRoses(); }
+    dim.target = 0; if (kind && from) { const F = from.F; if (F.act) F.act("Spellcast_Long", { once: true }); }
+    if (kind === "garden") bloomRoses();
     if (ms) await wait(ms);
   }
   /* 핏빛 정원 통행세: pay = 바친 적 id, fail = 못 바친 적 id, burst = [{unit,hp}] 터진 꽃 */
