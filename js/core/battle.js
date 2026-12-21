@@ -192,8 +192,8 @@ function enemyStats(guest,e,idx,ctx){
 const ENEMY_BODY={};
 for(const [b,ks] of Object.entries({
   human:["beccaria-author","beccaria-no-revenge","tc-scale-knight","bentham-preacher","bentham-warden","legality-gatekeeper","legality-whim-judge","deterrence-brakeman","limits-article-ten","meta-scribe","defamation-advocate","defamation-accuser","insult-curser","insult-megaphone","business-value-force","business-value-shop","credit-bid-colluder","business-means-impostor","residence-intrusion-guest","property-theft-hand","theft-intent-night","aggravated-theft-intruder","robbery-fist","quasi-robbery-cornered","theft-boss-tyrant","robbery-boss-hand","business-dispute-banner","business-dispute-stoppage","business-boss-crown","business-boss-twin"],
-  machine:["tc-fine-collector","bentham-accountant","deterrence-tracker","limits-dim-lobe","pomodoro-clockwork","pomodoro-intruder","recall-echo","spaced-sentinel","meta-mirror","credit-bid-server","business-means-caller","residence-intrusion-knob","business-dispute-gate","business-boss-gate","what-is-ai-learner","what-is-ai-rulebook","what-is-ai-narrow"],
-  puppet:["beccaria-rack-ghost","tc-harshness","deterrence-same-price","limits-shadow","recall-reread","spaced-cram-night","defamation-rumormonger","insult-crowd","business-value-broker","credit-bid-rumor","business-means-checkpoint","residence-intrusion-lodger","property-theft-courier","property-theft-kin","theft-intent-keeper","theft-intent-nominee","aggravated-theft-lookout","aggravated-theft-habit","robbery-snatcher","robbery-hostage","quasi-robbery-killer","quasi-robbery-chance","theft-boss-stag","theft-boss-gang"]})) for(const k of ks) ENEMY_BODY[k]=b;
+  machine:["tc-fine-collector","bentham-accountant","deterrence-tracker","limits-dim-lobe","pomodoro-clockwork","pomodoro-intruder","recall-echo","spaced-sentinel","meta-mirror","credit-bid-server","business-means-caller","residence-intrusion-knob","business-dispute-gate","business-boss-gate","what-is-ai-learner","ml-vs-dl-deep","ml-vs-dl-assistant","what-is-ai-rulebook","what-is-ai-narrow"],
+  puppet:["ml-vs-dl-doll","beccaria-rack-ghost","tc-harshness","deterrence-same-price","limits-shadow","recall-reread","spaced-cram-night","defamation-rumormonger","insult-crowd","business-value-broker","credit-bid-rumor","business-means-checkpoint","residence-intrusion-lodger","property-theft-courier","property-theft-kin","theft-intent-keeper","theft-intent-nominee","aggravated-theft-lookout","aggravated-theft-habit","robbery-snatcher","robbery-hostage","quasi-robbery-killer","quasi-robbery-chance","theft-boss-stag","theft-boss-gang"]})) for(const k of ks) ENEMY_BODY[k]=b;
 const MB_ARCH_FORM={fixer:"basic",knight:"basic",beast:"basic",scholar:"knowledge",mage:"knowledge",puppet:"ritual"};
 const MB_BODIES=["human","machine","puppet"], MB_FLOOR_BODY={crime:"human","criminal-law":"human",cognition:"machine",memory:"puppet",ai:"machine"};
 function mbHash(str){ let h=0; for(const ch of String(str)) h=(h*31+ch.charCodeAt(0))>>>0; return h; }
@@ -491,7 +491,7 @@ function mbAnswer(correct){
   if(correct) for(const u of mbLive("ally")) mbCoin(u,MB.EMO.quiz,true);
   mb.log.push(correct?`${B.scene}막 문제 정답 — 이번 막 내 주사위가 커지고 손님 주사위가 작아진다`:`${B.scene}막 문제 오답 — 해설 · ${guest.explanation}`);
   B.phase="assign";
-  mbConfuse(correct);
+  mbConfuse(correct); mbHunger(correct);
   if(mbNightAdd({side:"enemy"})) mb.log.push(`${B.scene}막은 밤 — 손님 주사위가 커진다.`);
   if(mbLive("enemy").some(u=>mbJointAdd(u))) mb.log.push(`${B.scene}막 — 같은 사서를 노린 공범들이 합동한다.`);
   { const f=mbLive("enemy").find(u=>mbFleeAdd(u)); if(f) mb.log.push(`${B.scene}막 — ${f.name}이(가) 붙잡히지 않으려 폭행한다(준강도).`); }
@@ -550,6 +550,21 @@ function mbFleeAdd(u){
   if(!g||!B||!u||u.side!=="enemy"||u.key!==g.key||!(u.hp>0)) return 0;
   const at=g.at||0.5; return mbGmAdd(u.hp<=u.maxHp*at,u.hp<=u.maxHp*at/2,g.add||1,false);
 }
+/* 데이터 굶주림(docs/gimmicks.md 8절, 2026-12-21 머신러닝 vs 딥러닝): guest.gimmick.hunger={key:적 key, per, max}.
+   딥러닝은 데이터가 아주 많이 필요하다 — 오답이 나올 때마다 그 적이 데이터를 먹고 주사위 최솟값·최댓값 +per 씩 쌓인다(최대 max, 접대 끝까지 남음).
+   그 적이 낸 문제를 맞히면 한 겹 덜어 낸다. 파훼: 정답(특히 그 적의 문제) · 그 적을 먼저 쓰러뜨림 · 흐트러뜨려 주사위를 멈춤 */
+function mbHunger(correct){
+  const g=mb&&mb.guest&&mb.guest.gimmick&&mb.guest.gimmick.hunger, B=mb&&mb.battle; if(!g||!B) return;
+  const lead=mbLive("enemy").find(u=>u.key===g.key); if(!lead) return;
+  const from=mbUnit(B.question.fromUnit), n0=mb.hunger||0;
+  if(!correct) mb.hunger=Math.min(g.max||2,n0+1); else if(from&&from.key===g.key) mb.hunger=Math.max(0,n0-1);
+  if(mb.hunger!==n0) mb.log.push(correct?`${lead.name}이(가) 먹은 데이터 한 겹을 덜어 냈다.`:`${lead.name}이(가) 틀린 답을 데이터로 삼킨다.`);
+}
+function mbHungerAdd(u){
+  const g=mb&&mb.guest&&mb.guest.gimmick&&mb.guest.gimmick.hunger;
+  if(!g||!u||u.side!=="enemy"||u.key!==g.key||!(u.hp>0)) return 0;
+  return (mb.hunger||0)*(g.per||1);
+}
 /* 적 기믹 표시(2026-12-16 큐 양: "적 기믹이 있는지도 모르겠다"): 그 적에게 걸린 손님 기믹과 지금 상태. 화면이 체력바 칩·주사위 표시로 그린다.
    state: on = 지금 발동(주사위 +add, 헷갈림은 이번 막 회복함) · wait = 조건이 섰고 이 막 답을 기다림(오답이면 on) · off = 이 막 정답으로 풀림 · idle = 조건 안 섬 */
 function mbGimmicks(uid){
@@ -562,6 +577,7 @@ function mbGimmicks(uid){
   if(g.night){ const a=g.night.add||1, ev=g.night.every||2, deep=!!B.night&&B.scene%(ev*2)===0; out.push({id:"night",name:"밤",add:up(a),state:st(!!B.night,!!B.night,deep),text:`${ev}막마다 밤 · 밤에 오답이면 주사위 +${a}`+(t>=2?` · ${ev*2}막마다 깊은 밤엔 정답이어도`:"")+(t>=3?` · 오답이면 +${a+1}`:"")}); }
   if(g.joint){ const a=g.joint.add||1, n=mbJointPal(u); out.push({id:"joint",name:"합동",add:up(a),state:st(n>=1,n>=1,n>=2),text:`둘 이상이 같은 사서를 노리면 주사위 +${a}`+tail(a,"셋 이상일 때만")}); }
   if(g.flee&&u.key===g.flee.key){ const a=g.flee.add||1, at=g.flee.at||0.5, c=u.hp<=u.maxHp*at; out.push({id:"flee",name:"도주",add:up(a),state:st(c,c,u.hp<=u.maxHp*at/2),text:`체력 ${Math.round(at*100)}% 이하면 주사위 +${a}`+tail(a,`${Math.round(at*50)}% 이하일 때만`)}); }
+  if(g.hunger&&u.key===g.hunger.key){ const per=g.hunger.per||1, mx=g.hunger.max||2, n=mb.hunger||0; out.push({id:"hunger",name:"데이터 굶주림",add:n*per,state:n>0?"on":"idle",text:`오답마다 주사위 +${per} 쌓임(최대 +${mx*per}) · 이 적이 낸 문제를 맞히면 −${per}`}); }
   if(g.confuse&&Array.isArray(g.confuse.pair)&&g.confuse.pair.includes(u.key)){
     const from=mbUnit(q.fromUnit), c=!!(from&&g.confuse.pair.includes(from.key)), healed=!!(q.heal&&q.heal.unit===u.id), h=Math.round((g.confuse.heal||0.15)*100);
     out.push({id:"confuse",name:"헷갈림",add:0,state:healed?"on":st(c,false,false),text:`짝이 낸 문제를 틀리면 다른 쪽이 체력 ${h}% 회복`+(t>=2?" · 정답이어도 체력 절반 이하면 회복":"")+(t>=3?` · 오답이면 ${Math.round(h*1.5)}%`:"")}); }
@@ -692,7 +708,7 @@ function mbCardInfo(cid,uid,die){
     return {id:P.id,name:P.name,cost:P.cost||0,emotionReq:pageEmotionReq(P),usable:us.usable,reason:us.reason,dice,text:P.text||"",side:"ally",emotion:pageEmotionReq(P),unit:u?u.id:null,counter:!!P.counter,gimmick:!!(P.fx||P.power||P.counter)};
   }
   if(!mb) return null;
-  const eu=uid?mbUnit(uid):(String(cid).includes("@")?mbUnit(String(cid).split("@")[0]):null), na=mbNightAdd({side:"enemy"})+mbJointAdd(eu)+mbFleeAdd(eu);
+  const eu=uid?mbUnit(uid):(String(cid).includes("@")?mbUnit(String(cid).split("@")[0]):null), na=mbNightAdd({side:"enemy"})+mbJointAdd(eu)+mbFleeAdd(eu)+mbHungerAdd(eu);
   const edice=ds=>(ds||[]).map(d=>{ const r=guestDieRange(d,true,qs.isKey), w=guestDieRange(d,false,qs.isKey), c0=qs.answered?(qs.correct?r:w):[d.min,d.max], cur=[c0[0]+na,c0[1]+na];
     return {type:MB_TYPE_EN[d.type]||d.type,min:cur[0],max:cur[1],baseMin:d.min,baseMax:d.max,rightMin:r[0],rightMax:r[1],wrongMin:w[0],wrongMax:w[1],ko:d.type}; });
   const C=mb.cards[cid];
@@ -756,7 +772,7 @@ function mbResolveNext(R){
     /* 굴림 범위 + 기믹: 힘·허약(공격 주사위), 조건부 위력(power), 마비(이번 막 남은 수만큼 최솟값) */
     const wrap=(u,page,foe,base)=>d=>{ let [lo,hi]=base(d); const X=mb.x[u.id];
       if(u.side==="ally"){ const cb=mbComboBonus(); lo+=cb; hi+=cb; }   /* 연속 정답 콤보 */
-      { const na=mbNightAdd(u)+mbJointAdd(u)+mbFleeAdd(u); if(na){ lo+=na; hi+=na; } }   /* 밤 막 오답 · 합동 · 체포 면탈 */
+      { const na=mbNightAdd(u)+mbJointAdd(u)+mbFleeAdd(u)+mbHungerAdd(u); if(na){ lo+=na; hi+=na; } }   /* 밤 막 오답 · 합동 · 체포 면탈 · 데이터 굶주림 */
       if(isAttack(d.type)){ const k=mbSt(u,"str")-mbSt(u,"feeble"); if(k){ lo=Math.max(1,lo+k); hi=Math.max(lo,hi+k); } }
       if(page&&page.power&&mbPowerOn(page.power,u,foe)){ lo+=page.power.add||0; hi+=page.power.add||0; }
       if(u.side==="ally"&&X.passive){ const k=mbPassiveAdd(u,X.passive,page,foe,d); if(k){ lo+=k; hi+=k; } }   /* 장서복 효과 (2026-12-09) */

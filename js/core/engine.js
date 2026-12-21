@@ -220,7 +220,12 @@ const GUEST_COMBAT={
     pages:[{name:"패턴을 잡는 눈",dice:[{type:"관통",min:3,max:6}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."},
       {name:"적힌 대로의 응답",dice:[{type:"방어",min:3,max:6},{type:"타격",min:2,max:5}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."},
       {name:"한 수만 두는 팔",dice:[{type:"타격",min:2,max:5},{type:"회피",min:3,max:5}],fx:[{on:"use",give:"bind",n:1}],text:"[사용 시] 다음 막 속박 1."}],
-    big:{name:"그럴듯한 오답",dice:[{type:"관통",min:6,max:10},{type:"타격",min:3,max:6}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."}}
+    big:{name:"그럴듯한 오답",dice:[{type:"관통",min:6,max:10},{type:"타격",min:3,max:6}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."}},
+  "ml-vs-dl":{names:["겹겹이 쌓인 신경망","단서를 받아 적는 조수","세 겹 인형"],bigName:"블랙박스",atk:"타격",alt:"관통",
+    pages:[{name:"선에서 귀까지",dice:[{type:"관통",min:2,max:5},{type:"타격",min:2,max:4}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."},
+      {name:"받아 적은 단서",dice:[{type:"방어",min:3,max:6}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."},
+      {name:"한 겹 더 연 인형",dice:[{type:"타격",min:2,max:5},{type:"회피",min:3,max:5}],fx:[{on:"use",give:"bind",n:1}],text:"[사용 시] 다음 막 속박 1."}],
+    big:{name:"블랙박스",dice:[{type:"타격",min:6,max:10},{type:"관통",min:3,max:6}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."}}
 };
 const GUEST_SCALE=[0,1,1.2,1.45];
 function guestCombat(g){
@@ -420,6 +425,10 @@ const KEY_QUESTIONS={
     {id:"what-is-ai-k0",type:"mc",hard:true,prompt:"AI에 대한 설명으로 옳은 것은?",
       options:["바둑 AI처럼 한 분야에서 사람보다 잘하면 강한 AI다","규칙 기반 방식은 예시를 많이 보여 줄수록 스스로 규칙을 찾는다","요즘 AI는 대부분 예시에서 스스로 배우며, 지금 쓰는 AI는 전부 약한 AI다","지금 AI는 통계적 패턴을 쓰기 때문에 틀리는 일이 없다"],correctIndex:2},
     {id:"what-is-ai-k1",type:"short",hard:true,prompt:"AI의 3요소: 교재 = 데이터, 공부 방법 = 알고리즘, 체력 = (    )",answer:"컴퓨팅",accept:["GPU","컴퓨팅(GPU)","컴퓨팅 파워","컴퓨팅파워"]}
+  ],
+  "ml-vs-dl":[
+    {id:"ml-vs-dl-k0",type:"mc",hard:true,prompt:"머신러닝과 딥러닝에 대한 설명으로 옳은 것은?",options:["딥러닝의 '딥'은 생각이 깊다는 뜻이다","딥러닝은 데이터가 아주 많이 필요하고 계산이 무거워 GPU가 필요하다","전통 머신러닝은 사진·소리·글에서 특히 강하다","머신러닝은 AI에 들어가지 않는 별개의 기술이다"],correctIndex:1},
+    {id:"ml-vs-dl-k1",type:"short",hard:true,prompt:"머신러닝은 데이터로 배우고, 딥러닝은 (    ) 찾기까지 스스로 한다.",answer:"단서",accept:["특징","특징(feature)","feature","단서(특징)"]}
   ]
 };
 function keyQsOf(g){

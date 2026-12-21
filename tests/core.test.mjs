@@ -160,6 +160,14 @@ const gmk=await p.evaluate(()=>{ const G=Game, o={}; const run=correct=>{ G.batt
     if(B.phase==="question") G.battle.answer(correct); const x=G.battle.gimmicks(e.id).find(x=>x.id==="flee"); return {wait,after:x&&x.state,add:x&&x.add,ally:G.battle.gimmicks(B.units.find(u=>u.side==="ally").id).length}; };
   o.wrong=run(false); o.right=run(true); G.battle.leave(); G.battle.begin("pomodoro"); o.none=G.battle.gimmicks(G.battle.state.units.find(u=>u.side==="enemy").id).length; G.battle.leave(); return o; });
 ok(gmk.wrong.wait==="wait"&&gmk.wrong.after==="on"&&gmk.wrong.add===1&&gmk.right.after==="off"&&gmk.wrong.ally===0&&gmk.none===0,"적 기믹 상태: 도주 wait → 오답 on +1 / 정답 off, 사서·기믹 없는 손님은 빈 목록",gmk);
+/* 데이터 굶주림(2026-12-21 머신러닝 vs 딥러닝): 오답마다 딥러닝 적 +1 쌓임(최대 2), 그 적의 문제를 맞히면 −1 */
+const hgr=await p.evaluate(()=>{ const G=Game, A=__studyGame.battleApi, o={}; G.battle.leave(); G.battle.begin("ml-vs-dl"); const B=G.battle.state, e=B.units.find(u=>u.side==="enemy"&&u.key==="ml-vs-dl-deep");
+  const hg=()=>{ const x=G.battle.gimmicks(e.id).find(x=>x.id==="hunger"); return x?x.state+":"+x.add:"none"; };
+  o.start=hg(); if(B.phase==="question") G.battle.answer(false); o.wrong1=hg();
+  B.phase="question"; G.battle.answer(false); B.phase="question"; G.battle.answer(false); o.cap=hg();
+  B.phase="question"; B.question.answered=false; B.question.fromUnit=e.id; G.battle.answer(true); o.fixed=hg();
+  o.other=G.battle.gimmicks(B.units.find(u=>u.side==="enemy"&&u.key!=="ml-vs-dl-deep").id).length; G.battle.leave(); return o; });
+ok(JSON.stringify(hgr)==='{"start":"idle:0","wrong1":"on:1","cap":"on:2","fixed":"on:1","other":0}',"데이터 굶주림: 오답 +1 · 최대 2 · 그 적 문제 정답 −1 · 다른 적엔 없음",hgr);
 /* 기믹 단계(2026-12-19 큐 양): weakness 1 정답 풀림 · 2 정답이어도 좁아진 조건(도주 25% 이하)에선 켜짐 · 3 오답이면 +1 더 */
 const gtr=await p.evaluate(()=>{ const G=Game, GU=G.data.GUEST_BY["quasi-robbery"], w0=GU.weakness;
   const run=(w,frac,correct)=>{ GU.weakness=w; G.battle.leave(); G.battle.begin("quasi-robbery"); const B=G.battle.state, e=B.units.find(u=>u.side==="enemy"&&u.key==="quasi-robbery-cornered");
