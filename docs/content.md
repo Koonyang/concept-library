@@ -262,7 +262,7 @@ enemies:[
 규칙:
 
 - 우두머리(`leader:true`)를 배열 첫 칸에 둡니다. 한 명만 우두머리입니다.
-- 손님당 적은 **최대 3명**. 지금 엔진 기본 상한은 `MB.ENEMY_MAX`(3)입니다. 넘기면 `mbEnemyCap()`이 우두머리는 남기고 앞에서부터 자르며, 잘린 적의 문제는 남은 적에게 넘깁니다.
+- 손님당 적은 **최대 3명**(3명 고정은 아님: 적 하나에 `solo:n` 을 주면 n명 몫의 체력·흐트러짐·속도 주사위를 한 몸에 몰아 받는 홀로 선 적, 2026-12-21). 지금 엔진 기본 상한은 `MB.ENEMY_MAX`(3)입니다. 넘기면 `mbEnemyCap()`이 우두머리는 남기고 앞에서부터 자르며, 잘린 적의 문제는 남은 적에게 넘깁니다.
 - 3명을 넘기는 것은 기믹뿐이고, 큐 양이 그 손님에 기믹을 고른 뒤에만 만듭니다. 지금은 `guest.enemyMax`(1–5) 또는 `guest.manyEnemies===true`(상한 `MB.maxEnemies`=5)로만 예외가 열립니다. 계획된 `gimmick.extraUnits` / `unit.parentId`는 UI가 분신 칩으로 그릴 준비만 되어 있고, 엔진에는 아직 없습니다([docs/ui.md](ui.md), [docs/battle.md](battle.md)).
 - 적 한 명 = 노트 소주제 하나(`topic`). 그 적이 맡은 문항이 `q`입니다.
 - 적 체력은 그 적이 맡은 문제 수(`e.q.length`)에 비례합니다. 공식은 전투 엔진 몫이니 [docs/battle.md](battle.md)를 보세요.

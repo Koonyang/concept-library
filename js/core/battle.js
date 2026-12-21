@@ -26,7 +26,7 @@ const MB={ allyDice:2, allySpeed:[2,5], leaderSpeed:[2,6], followerSpeed:[1,5], 
        leaderSt:1.1, followerSt:0.7, minHp:6, minSt:4 },
   /* 적 속도 주사위 수: 우두머리 leaderDice[weakness], 졸개 followerDice (최대 3). 사서 수와 무관 */
   /* 값은 시뮬레이션(npm run sim)으로 맞춤. 결과표는 docs/battle.md */
-  DICE:{ leaderDice:{1:2,2:2,3:3}, followerDice:1,
+  DICE:{ leaderDice:{1:2,2:2,3:3}, followerDice:1, soloMax:5,
     /* 적 책장 주사위 크기: 1:1 은 GUEST_SCALE[weakness] (1·1.2·1.45). 다대다는 scale[weakness] */
     scale:{1:1,2:1,3:1.15}, bigScale:0.9 },
   /* 판 길이 보정 (문제 수 Q 기준, 한 막 = 문제 1개). 기본 둘 다 끔 — hold / drain 을 따로 켤 수 있다.
@@ -125,8 +125,10 @@ function mbFloorIdx(guest){ const i=FLOORS.findIndex(f=>f.id===guest.floorId); r
 /* 적 한 명의 몫 = 그 적이 맡은 문제 수(e.q, 최소 1) */
 function mbEnemyQ(e){ return Math.max(1,((e&&e.q)||[]).length); }
 function mbEnemyList(guest){ return guest.enemies&&guest.enemies.length?guest.enemies:[{leader:true,q:(guest.questions||[]).map(q=>q.id)}]; }
-function mbEnemyHp(guest,e,lead){ const H=MB.HP, w=guest.weakness||1;
-  return Math.max(H.minHp,Math.round((H.unitHp+H.perQ*mbEnemyQ(e))*(lead?H.leaderHp:1)*(H.weakHp[w]||1)*(1+H.floorStep*mbFloorIdx(guest))*(guest.enemyHpMul||1))); }
+/* 홀로 선 적(2026-12-21 큐 양): e.solo = n → 적 n명 몫의 체력·흐트러짐·속도 주사위를 한 몸에 몰아 받는다 */
+const mbSoloN=e=>Math.max(1,Math.min(MB.maxEnemies,(e&&e.solo)|0));
+function mbEnemyHp(guest,e,lead){ const H=MB.HP, w=guest.weakness||1, n=mbSoloN(e);
+  return Math.max(H.minHp,Math.round((H.unitHp*n+H.perQ*mbEnemyQ(e))*((lead?H.leaderHp:1)+n-1)/n*(H.weakHp[w]||1)*(1+H.floorStep*mbFloorIdx(guest))*(guest.enemyHpMul||1))); }
 /* 적 무리 전체 체력(시뮬·테스트용): 상한 전 손님 데이터 기준 */
 function mbEnemyHpTotal(guest){ const L=mbEnemyList(guest); return L.reduce((t,e,i)=>t+mbEnemyHp(guest,e,!!e.leader||(i===0&&!L.some(x=>x.leader))),0); }
 function mbEnemyCtx(guest,nParty,ordered){ return {nParty:nParty||1}; }
@@ -166,7 +168,7 @@ function mbAllyStats(mods,guest,nParty,libId){
 function enemyStats(guest,e,idx,ctx){
   const kit=guestCombat(guest), w=guest.weakness||1, lead=!!e.leader||(idx===0&&!(guest.enemies||[]).some(x=>x.leader));
   ctx=ctx||mbEnemyCtx(guest,1);
-  const H=MB.HP, hp=mbEnemyHp(guest,e,lead), st=Math.max(H.minSt,Math.round(hp*(lead?H.leaderSt:H.followerSt)));
+  const H=MB.HP, n=mbSoloN(e), hp=mbEnemyHp(guest,e,lead), stR=n>1?((lead?H.leaderHp*H.leaderSt:H.followerSt)+(n-1)*H.followerSt)/((lead?H.leaderHp:1)+n-1):(lead?H.leaderSt:H.followerSt), st=Math.max(H.minSt,Math.round(hp*stR));
   const rs=(MB.DICE.scale[w]||1)/(GUEST_SCALE[w]||1), sc=d=>Math.abs(rs-1)<1e-9?d:{type:d.type,min:Math.max(1,Math.round(d.min*rs)),max:Math.max(2,Math.round(d.max*rs))};
   kit.pages=kit.pages.map(p=>({name:p.name,dice:p.dice.map(sc)})); if(kit.big){ const bs=MB.DICE.bigScale||1; kit.big={...kit.big,dice:kit.big.dice.map(sc).map(d=>bs===1?d:{type:d.type,min:Math.max(1,Math.round(d.min*bs)),max:Math.max(2,Math.round(d.max*bs))})}; }
   const sh=d=>{ const lo=Math.max(1,d.min+MB.followerDie); return {type:d.type,min:lo,max:Math.max(lo,d.max+MB.followerDie)}; };
@@ -174,8 +176,9 @@ function enemyStats(guest,e,idx,ctx){
     ? {leader:true,maxHp:hp,maxStagger:st,speedDice:MB.DICE.leaderDice[w]||2,speed:MB.leaderSpeed.slice(),resist:kit.resist,pages:kit.pages,big:kit.big,bigEvery:kit.bigEvery}
     : {leader:false,maxHp:hp,maxStagger:st,speedDice:MB.DICE.followerDice||1,speed:MB.followerSpeed.slice(),resist:kit.resist,
        pages:kit.pages.map(p=>({name:p.name,dice:p.dice.map(sh)})),big:null,bigEvery:0};
+  if(n>1) base.speedDice+=(n-1)*(MB.DICE.followerDice||1);
   const o=Object.assign(base,ENEMY_STATS[e.key]||{});
-  o.speedDice=Math.max(1,Math.min(3,o.speedDice|0));
+  o.speedDice=Math.max(1,Math.min(n>1?MB.DICE.soloMax:3,o.speedDice|0));
   return o;
 }
 /* 적 외형 분류 (UI 가 몸·표정 그림을 고를 때). guest.enemies[i].body/form 이 있으면 그대로.
@@ -188,7 +191,7 @@ function enemyStats(guest,e,idx,ctx){
          7) 그래도 없으면 공격 ≥ 0.75 → basic, 아니면 knowledge */
 const ENEMY_BODY={};
 for(const [b,ks] of Object.entries({
-  human:["beccaria-author","beccaria-no-revenge","tc-scale-knight","bentham-preacher","bentham-warden","legality-gatekeeper","legality-whim-judge","deterrence-brakeman","limits-article-ten","meta-scribe","defamation-advocate","defamation-accuser","insult-curser","insult-megaphone","business-value-force","business-value-shop","credit-bid-colluder","business-means-impostor","residence-intrusion-guest","property-theft-hand","theft-intent-night","aggravated-theft-intruder","robbery-fist","quasi-robbery-cornered","theft-boss-tyrant","business-dispute-banner","business-dispute-stoppage","business-boss-crown","business-boss-twin"],
+  human:["beccaria-author","beccaria-no-revenge","tc-scale-knight","bentham-preacher","bentham-warden","legality-gatekeeper","legality-whim-judge","deterrence-brakeman","limits-article-ten","meta-scribe","defamation-advocate","defamation-accuser","insult-curser","insult-megaphone","business-value-force","business-value-shop","credit-bid-colluder","business-means-impostor","residence-intrusion-guest","property-theft-hand","theft-intent-night","aggravated-theft-intruder","robbery-fist","quasi-robbery-cornered","theft-boss-tyrant","robbery-boss-hand","business-dispute-banner","business-dispute-stoppage","business-boss-crown","business-boss-twin"],
   machine:["tc-fine-collector","bentham-accountant","deterrence-tracker","limits-dim-lobe","pomodoro-clockwork","pomodoro-intruder","recall-echo","spaced-sentinel","meta-mirror","credit-bid-server","business-means-caller","residence-intrusion-knob","business-dispute-gate","business-boss-gate","what-is-ai-learner","what-is-ai-rulebook","what-is-ai-narrow"],
   puppet:["beccaria-rack-ghost","tc-harshness","deterrence-same-price","limits-shadow","recall-reread","spaced-cram-night","defamation-rumormonger","insult-crowd","business-value-broker","credit-bid-rumor","business-means-checkpoint","residence-intrusion-lodger","property-theft-courier","property-theft-kin","theft-intent-keeper","theft-intent-nominee","aggravated-theft-lookout","aggravated-theft-habit","robbery-snatcher","robbery-hostage","quasi-robbery-killer","quasi-robbery-chance","theft-boss-stag","theft-boss-gang"]})) for(const k of ks) ENEMY_BODY[k]=b;
 const MB_ARCH_FORM={fixer:"basic",knight:"basic",beast:"basic",scholar:"knowledge",mage:"knowledge",puppet:"ritual"};

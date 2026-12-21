@@ -205,6 +205,11 @@ const GUEST_COMBAT={
       {name:"면탈을 꾀한 살의",dice:[{type:"참격",min:2,max:5},{type:"방어",min:3,max:5}],fx:[{on:"win",give:"str",n:1,to:"self"}],text:"[합 승리] 다음 막 힘 1."},
       {name:"강도의 기회",dice:[{type:"관통",min:2,max:5},{type:"회피",min:3,max:5}],fx:[{on:"use",give:"bind",n:1}],text:"[사용 시] 다음 막 속박 1."}],
     big:{name:"체포 면탈",dice:[{type:"타격",min:7,max:11},{type:"참격",min:3,max:6}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."}},
+  "robbery-boss":{names:["반항을 꺾는 붉은 손","흉기를 든 밤손님","면탈 끝의 해골"],bigName:"피로 치른 강취",atk:"타격",alt:"참격",
+    pages:[{name:"억누르는 손아귀",dice:[{type:"타격",min:2,max:5}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."},
+      {name:"밤의 칼날",dice:[{type:"참격",min:2,max:5},{type:"회피",min:3,max:5}],fx:[{on:"hit",give:"bleed",n:1}],text:"[적중] 출혈 1."},
+      {name:"면탈의 일격",dice:[{type:"방어",min:3,max:6},{type:"타격",min:2,max:5}],fx:[{on:"win",give:"str",n:1,to:"self"}],text:"[합 승리] 다음 막 힘 1."}],
+    big:{name:"피로 치른 강취",dice:[{type:"타격",min:7,max:11},{type:"참격",min:3,max:6}],fx:[{on:"hit",give:"bleed",n:2}],text:"[적중] 출혈 2."}},
   "theft-boss":{names:["점유를 삼키는 폭군","모래시계를 인 사슴","밤을 나눠 든 무리"],bigName:"절도죄의 대장부",atk:"관통",alt:"참격",
     pages:[{name:"남의 지배를 쥔 이빨",dice:[{type:"관통",min:2,max:5}],fx:[{on:"hit",give:"bind",n:1}],text:"[적중] 다음 막 속박 1."},
       {name:"거꾸로 흐르는 모래",dice:[{type:"방어",min:3,max:6},{type:"관통",min:2,max:5}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."},
@@ -401,6 +406,10 @@ const KEY_QUESTIONS={
     {id:"quasi-robbery-k0",type:"mc",hard:true,prompt:"준강도에서 기수·미수를 판정하는 시점과 흉기 소지를 판정하는 시점을 바르게 짝지은 것은?",
       options:["기수 — 절도할 때 / 흉기 — 폭행할 때","기수 — 폭행할 때 / 흉기 — 절도할 때","기수 — 절도할 때 / 흉기 — 절도할 때","기수 — 폭행할 때 / 흉기 — 폭행할 때"],correctIndex:0},
     {id:"quasi-robbery-k1",type:"short",hard:true,prompt:"준강도의 주체는 적어도 (    )의 실행에 착수한 이후여야 한다.",answer:"절도",accept:["절도죄"]}
+  ],
+  "robbery-boss":[
+    {id:"robbery-boss-k0",type:"mc",hard:true,prompt:"죄책을 바르게 이은 것은?",options:["강간을 마친 뒤 재물을 빼앗음 — 강도강간죄","절도에 착수한 뒤 체포를 면하려 폭행함 — 준강도죄","술값을 면하려 도주하며 주인을 다치게 함 — 준강도상해죄","공범 1인의 살인을 다른 공범은 예견할 수만 있었음 — 강도살인죄"],correctIndex:1},
+    {id:"robbery-boss-k1",type:"short",hard:true,prompt:"강도 공범 중 1인이 살인했고 다른 공범과 살의의 공모까지 있었다면, 다른 공범도 (    )죄다.",answer:"강도살인",accept:["강도 살인","강도살인죄"]}
   ],
   "theft-boss":[
     {id:"theft-boss-k0",type:"mc",hard:true,prompt:"절도죄가 성립하는 것끼리 묶은 것은? ① 당구장에 떨어진 남의 금반지를 가져감 ② 배달 기사가 배달 중인 음식을 빼돌림 ③ 남의 신용카드를 쓰고 제자리에 둠 ④ 수탁받은 화물의 포장을 풀고 일부를 빼냄",

@@ -157,7 +157,7 @@ const bal=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi, C=G.engine.
   const H=A.MB.HP; out.noOld=A.MB.SCALE===undefined&&A.MB.SCALE_ENEMY===undefined&&A.enemyScale===undefined; out.pace={hold:A.MB.PACE.hold,drain:A.MB.PACE.drain};
   for(const g of G.data.WEAK_POINTS){ A.create(g.id); const B=A.mb.battle, en=B.units.filter(u=>u.side==="enemy"), al=B.units.filter(u=>u.side==="ally"), Q=A.questionCount(g.id), S=1;
     const X=A.internals(), qn=u=>Math.max(1,(X[u.id].e.q||[]).length), fi=Math.max(0,G.data.FLOORS.findIndex(f=>f.id===g.floorId));
-    for(const u of en){ const exp=Math.max(H.minHp,Math.round((H.unitHp+H.perQ*qn(u))*(u.leader?H.leaderHp:1)*(H.weakHp[g.weakness]||1)*(1+H.floorStep*fi)*(g.enemyHpMul||1)));
+    for(const u of en){ const sn=Math.max(1,X[u.id].e.solo|0), exp=Math.max(H.minHp,Math.round((H.unitHp*sn+H.perQ*qn(u))*((u.leader?H.leaderHp:1)+sn-1)/sn*(H.weakHp[g.weakness]||1)*(1+H.floorStep*fi)*(g.enemyHpMul||1)));
       if(u.maxHp!==exp) out.bad.push(g.id+":"+u.key+" hp "+u.maxHp+"≠"+exp+" (q "+qn(u)+")"); }
     if(!A.mb.droppedEnemies.length&&Math.abs(en.reduce((t,u)=>t+u.maxHp,0)-A.enemyHpTotal(g.id))>en.length) out.bad.push(g.id+":total");
     if(g.id==="defamation-truth") out.dt=en.map(u=>({key:u.key,q:qn(u),hp:u.maxHp,st:u.maxStagger,leader:u.leader}));
@@ -263,7 +263,7 @@ const bal=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi, C=G.engine.
   if(party0.length) G.libs.setParty(s,party0);
   return out; });
 ok(bal.c11.hp===100&&bal.c11.ps===26&&bal.c11.psMax===26&&bal.c11.noLv&&JSON.stringify(bal.c11.gh)==='{"1":28,"2":44,"3":64}'&&JSON.stringify(bal.c11.gs)==='{"1":12,"2":16,"3":22}',"1:1 COMBAT: librarian HP 100 / stagger 26 fixed (no level terms), guest values untouched",bal.c11);
-ok(bal.hasHP&&bal.bad.length===0,"multi enemy HP = (unitHp + perQ × own questions) × leader × weakness × floor (× guest.enemyHpMul), ally HP = allyStats (outfit), pace Q/minScene",{bad:bal.bad,dt:bal.dt});
+ok(bal.hasHP&&bal.bad.length===0,"multi enemy HP = (unitHp×n + perQ × own questions) × (leader+n−1)/n × weakness × floor (× guest.enemyHpMul), ally HP = allyStats (outfit), pace Q/minScene",{bad:bal.bad,dt:bal.dt});
 ok(bal.lv.unitIgnoresLevel&&bal.lv.long===bal.lv.h7,"librarian multi HP/stagger fixed by outfit (no level, no question-count scaling)",bal.lv);
 ok(bal.party[0]===bal.party[1],"enemies are the same whatever the party size (HP, stagger, speed dice, pages) — Ruina alignment 2026-12-09",bal.party);
 ok(bal.hold.card&&bal.hold.hp===1&&bal.hold.outcome!=="win"&&bal.hold.held>=1&&bal.hold.scene<bal.hold.min,"pace ①: leader holds at 1 HP before minScene",bal.hold);
@@ -567,4 +567,12 @@ ok(errs.length===0,"no errors",errs);
     return o; });
   ok(k.excl&&k.passive&&k.passive.boomMin===1&&k.passive.boomLight===1,"표본 추출의 장서복: 수치·전용 책장 신뢰 구간 짝",k);
   ok(k.boom>=1&&k.light>=1&&k.ev.filter(x=>x==="nextLight").length===1,"폭주가 터지면 다음 막 빛 +1(여러 번 터져도 막마다 한 번)",k); }
+{ /* 홀로 선 적(2026-12-21): solo:3 → 적 셋 몫의 체력·속도 주사위를 한 몸에, 보스 책에서 전설 [경계] 핏빛 정원 */
+  const k=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi, g=G.data.WEAK_POINTS.find(x=>x.id==="robbery-boss"), e=g.enemies[0];
+    const S=A.enemyStats(g,e,0), g2={...g,enemies:[{...e,solo:0}]}, S1=A.enemyStats(g2,g2.enemies[0],0);
+    const P=G.engine.PAGE_BY["blood-garden"], pool=G.acq.BOOK_POOLS;
+    return {n:g.enemies.length,dice:S.speedDice,dice1:S1.speedDice,hp:S.maxHp,hp1:S1.maxHp,st:S.maxStagger,
+      L:P.rarity==="L"&&P.boundary===true, inBoss:pool["robbery-boss"].some(x=>x.id==="blood-garden"), inPart:pool["quasi-robbery"].some(x=>x.id==="blood-garden")}; });
+  ok(k.n===1&&k.dice===k.dice1+2&&k.dice<=5&&k.hp>k.hp1*1.8&&k.st<k.hp,"홀로 선 적: 적 셋 몫의 주사위·체력을 한 몸에",k);
+  ok(k.L&&k.inBoss&&!k.inPart,"핏빛 정원은 전설, 강도죄 보스 책에서만",k); }
 console.log("fails",fails); await b.close(); server.close(); process.exit(fails?1:0);

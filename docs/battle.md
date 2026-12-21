@@ -54,7 +54,7 @@
 - 사서 = 장서복 능력치 `KEY_PAGES[].stats {hp, st, speed, dice}`(없으면 `MB.KEY_BASE` 60 / 25 / 2~5 / 2) + 기프트·장서복 효과 hp. 층이 뒤일수록 체력 65→70→75, 속도 2~5→2~6→3~6. 감정 `MB.emoDieAt`(4) 이상이면 속도 주사위 +1(최대 `allyDiceMax` 4). `keyStats`, `libKeyStats`, `mbAllyStats`.
 - 적 하나: `hp = max(minHp, round((unitHp 28 + perQ 1 × 그 적이 맡은 문제 수) × (우두머리 leaderHp 1.2) × weakHp[w] {1:1,2:1,3:0.95} × (1 + floorStep 0.05 × 층 순서) × guest.enemyHpMul))`. 흐트러짐 = `max(minSt, round(hp × leaderSt 1.1 | followerSt 0.7))`. `mbEnemyHp`.
   `enemyHpMul` 은 기믹이 무거운 손님만: property-theft 0.85(헷갈림 쌍), theft-intent 0.72(밤 막). (옛 0.5~0.65 는 사서 체력 상한 qMax 때문이었음 — 없앰)
-- 적 주사위: 손님 키트 값 × `MB.DICE.scale[w] {1:1, 2:1, 3:1.15} / GUEST_SCALE[w]`, 큰 공격 ×bigScale 0.9. 주사위 수: 우두머리 `leaderDice[w]` {1:2, 2:2, 3:3}, 졸개 `followerDice` 1.
+- 적 주사위: 손님 키트 값 × `MB.DICE.scale[w] {1:1, 2:1, 3:1.15} / GUEST_SCALE[w]`, 큰 공격 ×bigScale 0.9. 주사위 수: 우두머리 `leaderDice[w]` {1:2, 2:2, 3:3}, 졸개 `followerDice` 1. 홀로 선 적(`e.solo=n`, 12-21)은 체력 `(unitHp×n + perQ×문제)×(leaderHp+n−1)/n`, 흐트러짐 비율은 우두머리·졸개 가중평균, 주사위 우두머리 + (n−1)×졸개(최대 `soloMax` 5).
 - 장서복 효과(passive, 최신 5벌): `KEY_PAGES[].passive` — selfBleed·bleedPlus(밤과 낮), heavyDraw(타인 점유), guardAdd·guardWinStr(주거의 평온), focusAdd(쟁의 현장), exclusiveAdd·page·loseStr(위계와 위력). 주사위 범위는 `mbPassiveAdd`, 나머지는 `mbStartScene`(자기 출혈)·`mbResolveBegin`(책장 뽑기)·`mbResolveNext`(출혈 +·힘).
 
 ### 기믹 책장·상태 (2026-11-23)
