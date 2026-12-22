@@ -168,6 +168,23 @@ const hgr=await p.evaluate(()=>{ const G=Game, A=__studyGame.battleApi, o={}; G.
   B.phase="question"; B.question.answered=false; B.question.fromUnit=e.id; G.battle.answer(true); o.fixed=hg();
   o.other=G.battle.gimmicks(B.units.find(u=>u.side==="enemy"&&u.key!=="ml-vs-dl-deep").id).length; G.battle.leave(); return o; });
 ok(JSON.stringify(hgr)==='{"start":"idle:0","wrong1":"on:1","cap":"on:2","fixed":"on:1","other":0}',"데이터 굶주림: 오답 +1 · 최대 2 · 그 적 문제 정답 −1 · 다른 적엔 없음",hgr);
+/* 통째로 외우기(2026-12-22 데이터와 학습): 지난 막에 맞선 책장으로 또 노리면 +2, 새 책장이면 없음, 정답이면 풀림 */
+const mem=await p.evaluate(()=>{ const G=Game, o={}; G.battle.leave(); G.battle.begin("data-learning"); const B=G.battle.state, find=k=>B.units.find(u=>u.side==="enemy"&&u.key==="data-learning-"+k), e=find("swallower"), a=B.units.find(u=>u.side==="ally");
+  const gm=u=>{ const x=G.battle.gimmicks(u.id).find(x=>x.id==="memo"); return x?x.state+":"+x.add:"none"; };
+  const hand=__studyGame.battleApi.hand(a.id), c1=hand[0], c2=hand.find(c=>c!==c1);
+  const go=(card,ok)=>{ B.phase="question"; B.question.answered=false; G.battle.answer(ok); a.dice[0].card=card; a.dice[0].target={unit:e.id,die:0}; return gm(e); };
+  o.first=go(c1,false); B.units.filter(u=>u.side==="enemy").forEach(u=>{ u.dice=[]; }); a.dice[0].target.die=null; G.battle.resolve();
+  o.scene=B.scene; o.again=go(c1,false); o.fresh=go(c2,false); o.right=go(c1,true); o.other=gm(find("labeler")); G.battle.leave(); return o; });
+ok(mem.first==="idle:2"&&mem.scene===2&&mem.again==="on:2"&&mem.fresh==="idle:2"&&mem.right==="off:2"&&mem.other==="none","통째로 외우기: 같은 책장 on +2 · 새 책장 idle · 정답 off · 다른 적엔 없음",mem);
+/* 간식(2026-12-22 지도·비지도·강화학습): 그 막 첫 합을 개가 이기면 다음 막 +2(정답이면 풀림), 사서가 이기면 개는 그대로 */
+const trt=await p.evaluate(()=>{ const G=Game, o={dog:0,lib:0,bad:[]}; for(let n=0;n<12&&(o.dog<1||o.lib<1);n++){ G.battle.leave(); G.battle.begin("learning-types"); const B=G.battle.state, e=B.units.find(u=>u.side==="enemy"&&u.key==="learning-types-shiba"), a=B.units.find(u=>u.side==="ally");
+    for(let t=0;t<4&&!G.battle.outcome&&e.hp>0&&a.hp>0;t++){ if(B.phase==="question") G.battle.answer(false); const c=__studyGame.battleApi.hand(a.id)[0]; if(!c||!a.dice[0]) break;
+      a.dice[0].card=c; a.dice[0].target={unit:e.id,die:0}; if(e.dice[0]) e.dice[0].target={unit:a.id,die:0};
+      const R=G.battle.stepBegin(); let ev, first=null; while((ev=G.battle.stepNext(R))) if(!first&&ev.enemy===e.id&&ev.kind==="clash"&&(ev.win==="ally"||ev.win==="enemy")) first=ev; G.battle.stepEnd(R);
+      if(!first||G.battle.outcome||!(e.hp>0)) continue; const x=G.battle.gimmicks(e.id).find(x=>x.id==="treat"), want=first.win==="enemy"?"wait":"idle"; if(x.state!==want) o.bad.push([first.win,x.state]); o[first.win==="enemy"?"dog":"lib"]++;
+      if(first.win==="ally"&&!first.fx.some(f=>f.kind==="nextLight"&&f.unit===first.ally)&&a.hp>0) o.bad.push("light"); } }
+  G.battle.leave(); return o; });
+ok(trt.dog>0&&trt.lib>0&&!trt.bad.length,"간식: 첫 합 승자에게 — 개는 다음 막 주사위, 사서는 다음 막 빛",trt);
 /* 기믹 단계(2026-12-19 큐 양): weakness 1 정답 풀림 · 2 정답이어도 좁아진 조건(도주 25% 이하)에선 켜짐 · 3 오답이면 +1 더 */
 const gtr=await p.evaluate(()=>{ const G=Game, GU=G.data.GUEST_BY["quasi-robbery"], w0=GU.weakness;
   const run=(w,frac,correct)=>{ GU.weakness=w; G.battle.leave(); G.battle.begin("quasi-robbery"); const B=G.battle.state, e=B.units.find(u=>u.side==="enemy"&&u.key==="quasi-robbery-cornered");

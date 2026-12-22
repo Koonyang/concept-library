@@ -197,20 +197,21 @@ const bal=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi, C=G.engine.
     U("e1").dice.forEach(d=>{ d.speed=99; }); U("a1").dice[0].speed=9; A.assign("a1",0,"turn-page",{unit:"e1",die:null});   /* 적 주사위가 더 빨라 몸에 일방 공격(느린 적 주사위가 있으면 끌어와 합이 됨) */
     const ev=A.resolveOnly(), mine=ev.find(e=>e.by&&e.by.unit==="a1"&&e.by.die===0), st=mine&&mine.steps[0];
     out.plain={kind:mine&&mine.kind,roll:st&&st.pd&&st.pd.roll,hp:st&&st.dmg&&st.dmg.hp,unit:st&&st.dmg&&st.dmg.unit,maxHp:U("e1").maxHp}; }
-  { const E=G.engine, T=E.TIER, rngX=(a=>()=>{a=(a*16807)%2147483647; return a/2147483647;})(4242), bad=[]; let n=0, plainN=0, plainEq=0;
+  { const E=G.engine, T=E.TIER, rngX=(a=>()=>{a=(a*16807)%2147483647; return a/2147483647;})(4242), bad=[]; let n=0, flatN=0, plainN=0, plainEq=0;
     const score=cid=>{ const P=A.cardOf(cid); return P&&P.dice?P.dice.reduce((t,d)=>t+((d.min+d.max)/2),0):0; };
     for(const g of G.data.WEAK_POINTS) for(let i=0;i<3;i++){ A.create(g.id,{rng:rngX}); const m=A.mb; let k=0;
       while(!m.outcome&&k<30){ k++; const correct=rngX()<0.6; A.answer(correct); const Bt=m.battle, en=Bt.units.filter(u=>u.side==="enemy"&&u.hp>0);
         for(const u of Bt.units.filter(u=>u.side==="ally"&&u.hp>0)) u.dice.forEach((d,j)=>{ const h=A.hand(u.id).filter(c=>A.usable(u.id,c).usable).sort((x,y)=>score(y)-score(x)); const e=en[j%Math.max(1,en.length)]; if(h.length&&e) A.assign(u.id,j,h[0],{unit:e.id,die:e.dice.length?0:null}); });
         const dmgPct=Object.fromEntries(Bt.units.filter(u=>u.side==="ally").map(u=>[u.id,(m.x[u.id].mods&&m.x[u.id].mods.dmgPct)||0]));
+        const stOf=(u,id)=>(u.status||[]).filter(x=>x.id===id&&!x.pending).reduce((t,x)=>t+x.stacks,0), flatOf=Object.fromEntries(Bt.units.map(u=>[u.id,stOf(u,"frag")-stOf(u,"prot")]));   /* 무방비(+)·보호(−): 맞는 쪽, 막 시작에 켜진 것만 */
         for(const e of A.resolveOnly()||[]) for(const s2 of e.steps||[]) for(const x of s2.events){ if(x.kind!=="hit") continue;
           const toEnemy=x.target==="G", atk=toEnemy?s2.pd:s2.gd, def=toEnemy?s2.gd:s2.pd; if(!atk) continue;
           const v=def&&def.type==="방어"?atk.roll-def.roll:atk.roll;   /* 방어에 막히면 차이만큼 */
-          const mul=toEnemy?(1+dmgPct[e.ally]):(correct?1:A.MB.WRONG.hp), exp=v>0&&T[x.tagHp]>0?Math.max(1,Math.floor(v*T[x.tagHp]*mul)):0;
-          n++; if(x.hp!==exp) bad.push({g:g.id,toEnemy,v,tag:x.tagHp,mul,hp:x.hp,exp});
-          if(x.tagHp==="보통"&&mul===1){ plainN++; if(x.hp===v) plainEq++; } }
-        if(!m.outcome) A.nextScene(); } }
-    out.rule={n,bad:bad.slice(0,5),nBad:bad.length,plainN,plainEq}; }
+          const mul=toEnemy?(1+dmgPct[e.ally]):(correct?1:A.MB.WRONG.hp), flat=flatOf[toEnemy?e.enemy:e.ally]||0, exp=v>0&&T[x.tagHp]>0?Math.max(0,Math.max(1,Math.floor(v*T[x.tagHp]*mul))+flat):0;
+          n++; if(flat) flatN++; if(x.hp!==exp) bad.push({g:g.id,toEnemy,v,flat,tag:x.tagHp,mul,hp:x.hp,exp});
+          if(x.tagHp==="보통"&&mul===1&&!flat){ plainN++; if(x.hp===v) plainEq++; } }
+        if(!m.outcome){ if(i===2) for(const u of m.battle.units) Game.battle.give(u.id,k%2?"frag":"prot",1);   /* 셋째 판은 무방비·보호를 번갈아 걸어 더하기·빼기도 본다 */ A.nextScene(); } } }
+    out.rule={n,flatN,bad:bad.slice(0,5),nBad:bad.length,plainN,plainEq}; }
   const mul=a=>function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
   /* 문제 순서: 처음 Q 막은 모든 문제를 한 번씩(죽은 적 문제는 산 적이 대신), 그다음 틀린 문제부터 */
   { const g=G.data.WEAK_POINTS.find(x=>x.id==="defamation-truth")||g14; A.create(g.id,{rng:mul(99)}); const m=A.mb, B=m.battle, X=A.internals();
@@ -273,7 +274,7 @@ const D=bal.dmg, near=(a,b)=>Math.abs(a-b)<=Math.max(2,b*0.08);
 ok(bal.noOld&&D.r1.gHp>0&&D.r1.pHp>0&&D.r1.evHp===D.r1.pHp+D.r1.gHp,"no hidden damage multiplier (MB.SCALE_ENEMY / enemyScale gone); event hp = applied hp",{noOld:bal.noOld,D});
 ok(D.rW.gHp===D.r1.gHp&&D.rW.pHp>D.r1.pHp&&D.rW.pSt>D.r1.pSt,"MB.WRONG raises damage taken by librarians only (hp & stagger)",D);
 ok(bal.plain.kind==="one-sided"&&bal.plain.unit==="e1"&&bal.plain.roll>0&&bal.plain.hp===bal.plain.roll,"no modifiers (보통 resist, dmgPct 0, enemy not staggered): enemy takes exactly the die value (dmg.hp === roll)",bal.plain);
-ok(bal.rule.n>200&&bal.rule.nBad===0&&bal.rule.plainN>50&&bal.rule.plainEq===bal.rule.plainN,"every hit in real multi battles = floor(die value × TIER × named modifiers only) (dmgPct for librarians, WRONG for wrong scenes)",bal.rule);
+ok(bal.rule.n>200&&bal.rule.flatN>50&&bal.rule.nBad===0&&bal.rule.plainN>50&&bal.rule.plainEq===bal.rule.plainN,"every hit in real multi battles = floor(die value × TIER × named modifiers only) (dmgPct for librarians, WRONG for wrong scenes)",bal.rule);
 const QO=bal.qorder;
 ok(QO.Q===QO.pool&&QO.uniq===QO.Q,"first Q scenes ask every question exactly once (no repeats)",QO);
 ok(QO.deadQs.length>0&&QO.deadQs.every(q=>QO.first.includes(q))&&QO.deadAskedBy.every(u=>u!==QO.dead),"a downed enemy's questions are still asked, by a living enemy",QO);

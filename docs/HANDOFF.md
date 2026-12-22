@@ -16,7 +16,7 @@
 > 규칙 이름(`FLOORS`, `WEAK_POINTS`, `mbCreate` …)은 `js/core/`에 그대로 있다. 옛 화면 함수는 `legacy/`에만 있다.
 
 `index.html` 안의 주요 묶음(이름으로 검색할 것):
-- 데이터: `FLOORS`(층 5개: crime, memory, cognition, criminal-law, ai — 2026-12-19 인공지능의 층), `WEAK_POINTS`(손님 27명, 문제 `questions`),
+- 데이터: `FLOORS`(층 5개: crime, memory, cognition, criminal-law, ai — 2026-12-19 인공지능의 층), `WEAK_POINTS`(손님 29명, 문제 `questions`),
   `KEY_QUESTIONS`(핵심 문제), `COMBAT_PAGES`(책장 33장), `KEY_PAGES`(핵심 책장 = 장서복 7개), `EGO_GIFTS`(33개), `COSMETIC_ITEMS`.
 - 수치: `COMBAT`(1:1 수치, 주사위 비율 `COMBAT.pct`, 흐트러짐 배율 `correctStagger`/`keyCorrectStagger`), `MB`(다대다, `MB.ENEMY_MAX=3`, `MB.HP`, `MB.WRONG`; 2026-11-19부터 `SCALE_ENEMY` 없음),
   `ENEMY_STATS`, `DECK_MIN=6`/`DECK_MAX=20`, `DECK_MAX_COPIES=2`, `HAND_MAX=8`, `PARTY_MAX=3`, `LIB_UNLOCK_AT=[0,5,10]`.
@@ -85,7 +85,7 @@
 들어간 손님 기록(자세한 건 `docs/content.md`): 보스 `business-boss`(업무방해죄 3파트 책 → 전설 책장 2·장서복 1, 2026-12-02) /
 `property-theft`(문제 30, `enemyHpMul:0.55`, 헷갈림 쌍 기믹, 12-06) / `theft-intent`(문제 33, `enemyHpMul:0.5`, 밤 막 기믹, 12-09) /
 `aggravated-theft`(문제 17, 합동 기믹, 12-11) / `robbery`(문제 15, 적 책장 깔기→거두기, 12-11) / 보스 `theft-boss`(절도죄 3파트 → 전설 책장 1, 합동, 12-11) / `quasi-robbery`(준강도·강도살인치사·강도강간·상습강도, 문제 17, 체포 면탈 기믹, 12-16) / 보스 `robbery-boss`(강도죄 2파트, 문제 20, 홀로 선 적 solo:3, 전설 [경계] 핏빛 정원, 12-21).
-인공지능의 층: `what-is-ai`(1강, 문제 14, 헷갈림 쌍, 12-19) / `ml-vs-dl`(2강 머신러닝 vs 딥러닝, 문제 15, 데이터 굶주림, 12-21).
+인공지능의 층: `what-is-ai`(1강, 문제 14, 헷갈림 쌍, 12-19) / `ml-vs-dl`(2강 머신러닝 vs 딥러닝, 문제 15, 데이터 굶주림, 12-21) / `data-learning`(3강 데이터와 학습, 문제 16, 통째로 외우기, 12-22) / `learning-types`(4강 지도·비지도·강화학습, 문제 16, 간식, 12-22).
 
 ## 7. 작업 방식 팁
 - 큐 양은 결과를 라이브 사이트에서 휴대폰 가로로 확인한다. 배포 후 "무엇을 새로고침해서 무엇을 보면 되는지" 짧게 알려 준다.

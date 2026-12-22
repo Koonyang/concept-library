@@ -225,7 +225,17 @@ const GUEST_COMBAT={
     pages:[{name:"선에서 귀까지",dice:[{type:"관통",min:2,max:5},{type:"타격",min:2,max:4}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."},
       {name:"받아 적은 단서",dice:[{type:"방어",min:3,max:6}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."},
       {name:"한 겹 더 연 인형",dice:[{type:"타격",min:2,max:5},{type:"회피",min:3,max:5}],fx:[{on:"use",give:"bind",n:1}],text:"[사용 시] 다음 막 속박 1."}],
-    big:{name:"블랙박스",dice:[{type:"타격",min:6,max:10},{type:"관통",min:3,max:6}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."}}
+    big:{name:"블랙박스",dice:[{type:"타격",min:6,max:10},{type:"관통",min:3,max:6}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."}},
+  "data-learning":{names:["문제집을 삼킨 개구리","정답표를 붙이는 집게","다이얼을 맞추는 연습생"],bigName:"통째로 외운 답",atk:"타격",alt:"관통",
+    pages:[{name:"본 적 있는 문제",dice:[{type:"타격",min:2,max:5},{type:"회피",min:3,max:5}],fx:[{on:"win",give:"haste",n:1,to:"self"}],text:"[합 승리] 다음 막 신속 1."},
+      {name:"딱 붙은 정답표",dice:[{type:"관통",min:3,max:6}],fx:[{on:"hit",give:"bind",n:1}],text:"[적중] 다음 막 속박 1."},
+      {name:"빗나간 만큼 한 칸",dice:[{type:"타격",min:2,max:5},{type:"방어",min:3,max:5}],fx:[{on:"lose",give:"str",n:1,to:"self"}],text:"[합 패배] 다음 막 힘 1."}],
+    big:{name:"통째로 외운 답",dice:[{type:"타격",min:6,max:10},{type:"참격",min:3,max:6}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."}},
+  "learning-types":{names:["정답지를 쥔 선생","단추를 삼킨 덩어리","간식을 기다리는 개"],bigName:"빨간 펜의 총채점",atk:"참격",alt:"타격",
+    pages:[{name:"틀린 곳에 긋는 줄",dice:[{type:"참격",min:3,max:6}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."},
+      {name:"비슷한 것끼리",dice:[{type:"방어",min:3,max:6},{type:"타격",min:2,max:4}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."},
+      {name:"한 번 더 해 보기",dice:[{type:"타격",min:2,max:5},{type:"관통",min:2,max:4}],text:""}],
+    big:{name:"빨간 펜의 총채점",dice:[{type:"참격",min:6,max:10},{type:"관통",min:3,max:6}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."}}
 };
 const GUEST_SCALE=[0,1,1.2,1.45];
 function guestCombat(g){
@@ -429,6 +439,14 @@ const KEY_QUESTIONS={
   "ml-vs-dl":[
     {id:"ml-vs-dl-k0",type:"mc",hard:true,prompt:"머신러닝과 딥러닝에 대한 설명으로 옳은 것은?",options:["딥러닝의 '딥'은 생각이 깊다는 뜻이다","딥러닝은 데이터가 아주 많이 필요하고 계산이 무거워 GPU가 필요하다","전통 머신러닝은 사진·소리·글에서 특히 강하다","머신러닝은 AI에 들어가지 않는 별개의 기술이다"],correctIndex:1},
     {id:"ml-vs-dl-k1",type:"short",hard:true,prompt:"머신러닝은 데이터로 배우고, 딥러닝은 (    ) 찾기까지 스스로 한다.",answer:"단서",accept:["특징","특징(feature)","feature","단서(특징)"]}
+  ],
+  "data-learning":[
+    {id:"data-learning-k0",type:"mc",hard:true,prompt:"데이터와 학습에 대한 설명으로 옳은 것은?",options:["훈련 데이터에서 만점이면 새 문제에서도 만점이라고 봐도 된다","검증 데이터는 학습이 다 끝난 뒤 딱 한 번 보는 최종 시험이다","파라미터는 데이터에 붙은 정답표를 말한다","정답과 비교해 틀린 만큼 파라미터를 조정하기를 되풀이한 결과물이 모델이다"],correctIndex:3},
+    {id:"data-learning-k1",type:"short",hard:true,prompt:"훈련 데이터는 문제집, 검증 데이터는 모의고사, 학습 중에 절대 보여 주지 않는 최종 수능은 (    ) 데이터다.",answer:"시험",accept:["test","테스트","시험 데이터","테스트 데이터","시험(test)"]}
+  ],
+  "learning-types":[
+    {id:"learning-types-k0",type:"mc",hard:true,prompt:"세 가지 학습이 받는 것을 바르게 짝지은 것은?",options:["지도 = 문제만 / 비지도 = 문제 + 정답 / 강화 = 행동 + 보상","지도 = 문제 + 정답 / 비지도 = 문제만 / 강화 = 행동 + 보상","지도 = 행동 + 보상 / 비지도 = 문제만 / 강화 = 문제 + 정답","지도 = 문제 + 정답 / 비지도 = 행동 + 보상 / 강화 = 문제만"],correctIndex:1},
+    {id:"learning-types-k1",type:"short",hard:true,prompt:"요즘 거대 언어 모델의 핵심으로, 정답을 데이터 자체에서 만들어 내는 방식은 (    )학습이다.",answer:"자기지도",accept:["자기지도학습","자기 지도 학습","self-supervised","self-supervised learning"]}
   ]
 };
 function keyQsOf(g){

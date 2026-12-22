@@ -743,6 +743,75 @@ const WEAK_POINTS = [
       { key:"ml-vs-dl-assistant", name:"단서를 받아 적는 조수", topic:"머신러닝: 데이터로 배우기와 특징", model:"robot_flyer", q:["ml-vs-dl-q2","ml-vs-dl-q3","ml-vs-dl-q4","ml-vs-dl-q5"] },
       { key:"ml-vs-dl-doll", name:"세 겹 인형", topic:"AI ⊃ 머신러닝 ⊃ 딥러닝과 도구 고르기", model:"puppet_knight", q:["ml-vs-dl-q0","ml-vs-dl-q1","ml-vs-dl-q9","ml-vs-dl-q10","ml-vs-dl-q11"] }
     ]
+  },
+  {
+    id:"data-learning", floorId:"ai", concept:"데이터와 학습", subject:"AI 학개론", weakness:1, archetype:"beast", palette:"verdant", accessory:"watch", book:19,
+    sourceNote:"AI 학개론 · 3강 데이터와 학습 (12/21)",
+    enemyHpMul:0.75,   /* 쉬움(1) 손님인데 문제가 16개라 적 체력을 낮춤 */
+    explanation:"데이터는 AI의 교과서로, 사진·글·숫자·소리가 모두 데이터이며 엉망인 데이터를 넣으면 결과도 엉망입니다(Garbage In, Garbage Out). 문제에 해당하는 것이 입력(input), 데이터에 붙은 정답표가 레이블(label)입니다. 학습(training)은 풀고 → 정답과 비교하고 → 틀린 만큼 조정하기를 수만 번 되풀이하는 일이고, 이때 조정되는 다이얼이 파라미터, 학습이 끝난 결과물이 모델입니다. 데이터는 훈련(문제집)·검증(모의고사)·시험(최종 수능)으로 나누며, 답을 외운 것이 아닌 진짜 실력을 처음 보는 문제로 재야 하므로 시험 데이터는 학습 중에 절대 보여 주지 않습니다. 흰 고양이만 배운 AI가 검은 고양이를 못 알아보듯, 데이터는 양만큼 질과 다양성도 중요합니다.",
+    gimmick:{ memo:{ key:"data-learning-swallower", add:2 } },   /* 통째로 외우기(2026-12-22): 지난 막에 맞선 책장으로 또 노리면 주사위 +2, 처음 보는 책장엔 없음 */
+    questions:[
+      { id:"data-learning-q0", type:"mc", prompt:"사진·글·숫자·소리처럼 AI가 공부할 때 쓰는 자료를 뭐라고 하나?", options:["데이터","파라미터","모델","레이블"], correctIndex:0 },
+      { id:"data-learning-q1", type:"ox", prompt:"'Garbage In, Garbage Out'은 엉망인 데이터로 공부하면 결과도 엉망이라는 뜻이다.", options:["O","X"], correctIndex:0,
+        alt:[ { prompt:"'Garbage In, Garbage Out'은 데이터가 엉망이어도 결과는 잘 나온다는 뜻이다.", correctIndex:1 } ] },
+      { id:"data-learning-q2", type:"short", prompt:"고양이 사진에 붙은 '고양이'처럼, 데이터에 붙은 정답표를 (    )이라 한다.", answer:"레이블", accept:["label","라벨","레이블(label)","정답","target","타깃","타겟"] },
+      { id:"data-learning-q3", type:"mc", prompt:"고양이 사진과 '고양이'라는 정답이 짝으로 있다. 이때 사진은 무엇에 해당하나?", options:["레이블","입력(input)","모델","파라미터"], correctIndex:1,
+        alt:[ { prompt:"고양이 사진과 '고양이'라는 정답이 짝으로 있다. 이때 '고양이'라는 정답은 무엇에 해당하나?", correctIndex:0 } ] },
+      { id:"data-learning-q4", type:"mc", prompt:"AI의 학습(training)이 되풀이하는 과정은?", options:["정답을 먼저 외운다 → 문제를 지운다 → 끝낸다","사람이 규칙을 적는다 → 그대로 따른다 → 끝낸다","문제를 푼다 → 정답과 비교한다 → 틀린 만큼 조정한다","시험을 본다 → 데이터를 버린다 → 새로 시작한다"], correctIndex:2 },
+      { id:"data-learning-q5", type:"short", prompt:"학습하면서 조금씩 맞춰 가는, 라디오의 볼륨 다이얼 같은 값을 (    )라고 한다.", answer:"파라미터", accept:["parameter","파라미터(parameter)","파라메터","매개변수"] },
+      { id:"data-learning-q6", type:"ox", prompt:"학습할 때 파라미터는 사람이 하나하나 손으로 맞춰 준다.", options:["O","X"], correctIndex:1,
+        alt:[ { prompt:"학습할 때 파라미터는 AI가 틀린 만큼 스스로 조정한다.", correctIndex:0 } ] },
+      { id:"data-learning-q7", type:"mc", prompt:"학습이 끝난 결과물, 곧 '학습 끝난 AI 본체'를 뭐라고 하나?", options:["데이터","레이블","입력","모델"], correctIndex:3 },
+      { id:"data-learning-q8", type:"mc", prompt:"공부 중간에 보는 모의고사처럼 공부법을 점검하는 데이터는?", options:["훈련 데이터","검증 데이터","시험 데이터","레이블"], correctIndex:1,
+        alt:[ { prompt:"공부용 문제집에 해당하는 데이터는?", correctIndex:0 } ] },
+      { id:"data-learning-q9", type:"ox", prompt:"시험 데이터를 학습 중에 보여 주면 진짜 실력을 더 정확하게 잴 수 있다.", options:["O","X"], correctIndex:1,
+        alt:[ { prompt:"시험 데이터를 학습 중에 보여 주면 진짜 실력을 잴 수 없다.", correctIndex:0 } ] },
+      { id:"data-learning-q10", type:"mc", prompt:"데이터를 훈련·검증·시험으로 나누는 까닭은?", options:["처음 보는 문제로 진짜 실력을 재려고","데이터의 양을 늘리려고","레이블을 붙이지 않으려고","학습을 한 번 만에 끝내려고"], correctIndex:0 },
+      { id:"data-learning-q11", type:"ox", prompt:"흰 고양이 사진만 1만 장 배운 AI는 검은 고양이도 잘 알아본다.", options:["O","X"], correctIndex:1,
+        alt:[ { prompt:"흰 고양이 사진만 1만 장 배운 AI는 검은 고양이를 못 알아볼 수 있다.", correctIndex:0 } ] },
+      { id:"data-learning-q12", type:"mc", prompt:"흰 고양이만 배운 AI가 검은 고양이를 못 알아보는 것은 데이터의 어떤 문제 때문인가?", options:["양이 너무 많아서","정답이 붙어 있어서","다양성이 부족해서","시험 데이터를 감춰서"], correctIndex:2 },
+      { id:"data-learning-q13", type:"ox", prompt:"데이터는 양만큼 질과 다양성도 중요하다.", options:["O","X"], correctIndex:0 }
+    ],
+    enemies:[
+      { key:"data-learning-swallower", name:"문제집을 삼킨 개구리", topic:"훈련·검증·시험 데이터 나누기", leader:true, model:"frog", q:["data-learning-q8","data-learning-q9","data-learning-q10","data-learning-k0","data-learning-k1"] },
+      { key:"data-learning-labeler", name:"정답표를 붙이는 집게", topic:"데이터·레이블과 데이터의 질", model:"crab", q:["data-learning-q0","data-learning-q1","data-learning-q2","data-learning-q3","data-learning-q11","data-learning-q12","data-learning-q13"] },
+      { key:"data-learning-thrower", name:"다이얼을 맞추는 연습생", topic:"학습·파라미터·모델", model:"robot_gunner", q:["data-learning-q4","data-learning-q5","data-learning-q6","data-learning-q7"] }
+    ]
+  },
+  {
+    id:"learning-types", floorId:"ai", concept:"지도·비지도·강화학습", subject:"AI 학개론", weakness:1, archetype:"fixer", palette:"amber", accessory:"orb", book:33,
+    sourceNote:"AI 학개론 · 4강 지도 / 비지도 / 강화학습 (12/22)",
+    enemyHpMul:0.75,   /* 쉬움(1) 손님인데 문제가 16개라 적 체력을 낮춤 */
+    explanation:"지도학습은 정답(레이블)이 붙은 데이터로 풀고 채점하고 고치며 배우는 방식으로, 종류를 맞히는 분류(스팸/정상)와 숫자를 맞히는 회귀(기온·집값)로 나뉩니다. 비지도학습은 정답 없이 스스로 패턴을 찾는 방식으로, 비슷한 것끼리 묶는 군집화가 대표 예입니다. 정답 붙이는 사람 손이 안 들지만 묶은 결과의 의미는 사람이 해석해야 합니다. 강화학습은 정답 대신 보상으로 배우는 방식으로, 행동하는 AI 본인이 에이전트, 움직이는 세상이 환경, 행동의 결과로 받는 점수가 보상입니다(바둑 AI·게임 AI·로봇 걷기). 정답이 일부만 있으면 준지도학습, 정답을 데이터 자체에서 만들어 내면 자기지도학습이고, 요즘 거대 언어 모델은 자기지도학습이 핵심입니다.",
+    gimmick:{ treat:{ key:"learning-types-shiba", add:2, light:1 } },   /* 간식(2026-12-22): 이 적과의 그 막 첫 합을 이긴 쪽이 보상을 받는다 — 사서면 다음 막 빛 +1, 적이면 다음 막 주사위 +2 */
+    questions:[
+      { id:"learning-types-q0", type:"mc", prompt:"풀고, 채점하고, 틀린 곳을 고치는 '정답지 있는 문제집' 같은 학습은?", options:["비지도학습","지도학습","강화학습","군집화"], correctIndex:1 },
+      { id:"learning-types-q1", type:"ox", prompt:"내일 기온이나 집값처럼 숫자를 맞히는 일은 분류다.", options:["O","X"], correctIndex:1,
+        alt:[ { prompt:"내일 기온이나 집값처럼 숫자를 맞히는 일은 회귀다.", correctIndex:0 } ] },
+      { id:"learning-types-q2", type:"mc", prompt:"메일이 스팸인지 정상인지 맞히는 일은 무엇인가?", options:["회귀","군집화","분류","보상"], correctIndex:2,
+        alt:[ { prompt:"내일 서울 최고기온이 몇 도인지 맞히는 일은 무엇인가?", correctIndex:0 } ] },
+      { id:"learning-types-q3", type:"ox", prompt:"지도학습에 쓰는 데이터에는 레이블(정답)이 붙어 있다.", options:["O","X"], correctIndex:0,
+        alt:[ { prompt:"비지도학습에 쓰는 데이터에는 레이블(정답)이 붙어 있다.", correctIndex:1 } ] },
+      { id:"learning-types-q4", type:"short", prompt:"지도학습은 크게 둘로 나뉜다. 종류를 맞히면 분류, 숫자를 맞히면 (    )다.", answer:"회귀", accept:["regression","회귀(regression)"] },
+      { id:"learning-types-q5", type:"mc", prompt:"뒤섞인 단추를 누가 시키지 않아도 색·크기별로 나누는 것에 빗댄 학습은?", options:["지도학습","강화학습","회귀","비지도학습"], correctIndex:3 },
+      { id:"learning-types-q6", type:"short", prompt:"구매 기록만 보고 취향이 비슷한 손님끼리 묶는 것처럼, 비슷한 것끼리 묶는 비지도학습의 대표 예는 (    )다.", answer:"군집화", accept:["clustering","클러스터링","군집화(clustering)","군집"] },
+      { id:"learning-types-q7", type:"ox", prompt:"비지도학습은 묶은 결과가 무슨 의미인지까지 스스로 알려 준다.", options:["O","X"], correctIndex:1,
+        alt:[ { prompt:"비지도학습으로 묶은 결과가 무슨 의미인지는 사람이 해석해야 한다.", correctIndex:0 } ] },
+      { id:"learning-types-q8", type:"mc", prompt:"비지도학습의 장점은?", options:["정답 붙이는 사람 손이 안 든다","묶은 결과의 의미가 저절로 나온다","행동마다 보상을 받는다","숫자를 정확히 맞힌다"], correctIndex:0 },
+      { id:"learning-types-q9", type:"ox", prompt:"강화학습은 정답 대신 보상으로 배운다.", options:["O","X"], correctIndex:0,
+        alt:[ { prompt:"강화학습은 행동마다 붙은 정답표를 보고 배운다.", correctIndex:1 } ] },
+      { id:"learning-types-q10", type:"mc", prompt:"바둑 AI가 이기면 +1, 지면 −1 점수를 받으며 실력을 키운다. 어떤 학습인가?", options:["지도학습","비지도학습","강화학습","준지도학습"], correctIndex:2 },
+      { id:"learning-types-q11", type:"short", prompt:"강화학습에서 행동하는 AI 본인을 (    )라고 한다.", answer:"에이전트", accept:["agent","에이전트(agent)"] },
+      { id:"learning-types-q12", type:"mc", prompt:"강화학습에서 게임판처럼 에이전트가 움직이는 세상을 뭐라고 하나?", options:["보상","환경","레이블","군집"], correctIndex:1,
+        alt:[ { prompt:"강화학습에서 행동의 결과로 받는 점수를 뭐라고 하나?", correctIndex:0 } ] },
+      { id:"learning-types-q13", type:"ox", prompt:"요즘 거대 언어 모델은 정답을 데이터 자체에서 만들어 내는 자기지도학습이 핵심이다.", options:["O","X"], correctIndex:0,
+        alt:[ { prompt:"정답 붙은 데이터가 적을 때 일부만 정답을 주는 방식을 자기지도학습이라 한다.", correctIndex:1 } ] }
+    ],
+    enemies:[
+      { key:"learning-types-teacher", name:"정답지를 쥔 선생", topic:"지도학습: 분류와 회귀", leader:true, q:["learning-types-q0","learning-types-q1","learning-types-q2","learning-types-q3","learning-types-q4","learning-types-k0","learning-types-k1"] },
+      { key:"learning-types-buttons", name:"단추를 삼킨 덩어리", topic:"비지도학습: 군집화와 섞어 쓰기", model:"slime_spiky", q:["learning-types-q5","learning-types-q6","learning-types-q7","learning-types-q8","learning-types-q13"] },
+      { key:"learning-types-shiba", name:"간식을 기다리는 개", topic:"강화학습: 에이전트·환경·보상", model:"shiba", q:["learning-types-q9","learning-types-q10","learning-types-q11","learning-types-q12"] }
+    ]
   }
 ];
 
@@ -913,7 +982,19 @@ const EGO_GIFTS = [
   { id:"square-meter-note", guestId:"ml-vs-dl", name:"평수와 층수의 쪽지", slot:"손", art:"page",
     text:"어떤 단서를 볼지, 사람이 골라 적어 준 쪽지.", eff:{ on:"key", do:"draw", k:1 } },
   { id:"deep-layer-pin", guestId:"ml-vs-dl", name:"깊은 층의 핀", slot:"목", art:"pin",
-    text:"깊다는 건 생각이 아니라 층이 많다는 뜻이다.", eff:{ on:"break", do:"emo", k:1 } }
+    text:"깊다는 건 생각이 아니라 층이 많다는 뜻이다.", eff:{ on:"break", do:"emo", k:1 } },
+  { id:"answer-sticker", guestId:"data-learning", name:"정답표 스티커", slot:"가슴", art:"badge",
+    text:"사진마다 하나씩. 떼면 문제가 되고, 붙이면 공부가 된다.", eff:{ on:"hit", do:"draw", k:1 } },
+  { id:"free-throw-band", guestId:"data-learning", name:"자유투의 손목띠", slot:"손", art:"ribbon",
+    text:"던지고, 견주고, 고친다. 빗나간 만큼만.", eff:{ on:"lose", do:"str", k:1 } },
+  { id:"sealed-exam", guestId:"data-learning", name:"덮어 둔 시험지", slot:"등", art:"seal",
+    text:"처음 보는 문제여야 한다. 그래서 아직 덮여 있다.", eff:{ on:"correct", do:"calm", k:1 } },
+  { id:"red-pen-cap", guestId:"learning-types", name:"빨간 펜의 뚜껑", slot:"머리", art:"stamp",
+    text:"정답이 있을 때에만 열리는 뚜껑.", eff:{ on:"key", do:"str", k:1 } },
+  { id:"unnamed-button", guestId:"learning-types", name:"이름 없는 단추", slot:"가슴", art:"clasp",
+    text:"비슷한 것끼리 모였다. 무엇인지는 사람이 붙일 이름이다.", eff:{ on:"combo", n:2, do:"draw", k:1 } },
+  { id:"good-dog-bell", guestId:"learning-types", name:"잘했다는 방울", slot:"목", art:"charm",
+    text:"한 번 울리면 다음에도 앉는다.", eff:{ on:"win", do:"emo", k:1 } }
 ];
 const EGO_BY = Object.fromEntries(EGO_GIFTS.map(g=>[g.id,g]));
 
@@ -1148,7 +1229,13 @@ const COMBAT_PAGES = [
     fx:[{on:"win",nextLight:1}],flavor:"한 번의 답은 믿지 않는다. 여러 번 뽑아 본 폭 안에서만 버틴다."},
   {id:"feature-pick",name:"특징 고르기",cost:1,emotion:0,dice:[{type:"방어",min:4,max:7}],fx:[{on:"win",give:"frag",n:1}],text:"[합 승리] 상대에게 다음 막 무방비 1.",rarity:"R",floorId:"ai",subject:"AI 학개론",sourceGuest:"ml-vs-dl",flavor:"평수, 층수, 역까지 거리. 볼 것을 골라 주면 그것만 본다."},
   {id:"many-layers",name:"겹겹의 층",cost:3,emotion:2,dice:[{type:"타격",min:2,max:4},{type:"관통",min:2,max:5},{type:"참격",min:2,max:4}],text:"",rarity:"SR",floorId:"ai",subject:"AI 학개론",sourceGuest:"ml-vs-dl",flavor:"선, 모양, 귀, 그리고 고양이. 깊다는 건 층이 많다는 뜻."},
-  {id:"right-tool",name:"일에 맞는 도구",cost:1,emotion:0,dice:[{type:"참격",min:3,max:5}],fx:[{on:"win",nextLight:1}],text:"[합 승리] 다음 막 빛 +1.",rarity:"R",floorId:"ai",subject:"AI 학개론",sourceGuest:"ml-vs-dl",flavor:"엑셀 표에는 가벼운 쪽이 낫기도 하다."}
+  {id:"right-tool",name:"일에 맞는 도구",cost:1,emotion:0,dice:[{type:"참격",min:3,max:5}],fx:[{on:"win",nextLight:1}],text:"[합 승리] 다음 막 빛 +1.",rarity:"R",floorId:"ai",subject:"AI 학개론",sourceGuest:"ml-vs-dl",flavor:"엑셀 표에는 가벼운 쪽이 낫기도 하다."},
+  {id:"stick-label",name:"레이블 붙이기",cost:1,emotion:0,dice:[{type:"관통",min:3,max:5}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1.",rarity:"R",floorId:"ai",subject:"AI 학개론",sourceGuest:"data-learning",flavor:"문제 옆에 정답을 붙인다. 이제 채점할 수 있다."},
+  {id:"unseen-exam",name:"처음 보는 문제",cost:1,emotion:0,dice:[{type:"회피",min:3,max:6}],fx:[{on:"win",draw:1}],text:"[합 승리] 다음 막 책장 +1.",rarity:"R",floorId:"ai",subject:"AI 학개론",sourceGuest:"data-learning",flavor:"외운 답은 여기서 쓸모가 없다."},
+  {id:"ten-thousand-throws",name:"수만 번의 자유투",cost:2,emotion:2,dice:[{type:"타격",min:3,max:5},{type:"타격",min:3,max:5}],fx:[{on:"lose",give:"str",n:1,to:"self"}],text:"[합 패배] 다음 막 힘 1.",rarity:"SR",floorId:"ai",subject:"AI 학개론",sourceGuest:"data-learning",flavor:"빗나간 만큼 다이얼을 돌린다. 그리고 다시 던진다."},
+  {id:"answer-key",name:"정답지 채점",cost:1,emotion:0,dice:[{type:"참격",min:3,max:5}],fx:[{on:"win",give:"feeble",n:1}],text:"[합 승리] 다음 막 허약 1.",rarity:"R",floorId:"ai",subject:"AI 학개론",sourceGuest:"learning-types",flavor:"정답이 붙어 있으면 어디가 틀렸는지 바로 보인다."},
+  {id:"button-drawer",name:"단추 서랍",cost:2,emotion:1,dice:[{type:"타격",min:2,max:4},{type:"관통",min:2,max:4}],fx:[{on:"use",give:"bind",n:1}],text:"[사용 시] 다음 막 속박 1.",rarity:"R",floorId:"ai",subject:"AI 학개론",sourceGuest:"learning-types",flavor:"색끼리, 크기끼리. 시킨 사람은 없다."},
+  {id:"one-more-treat",name:"잘했어, 한 번 더",cost:2,emotion:2,dice:[{type:"타격",min:3,max:5},{type:"회피",min:2,max:4}],fx:[{on:"win",nextLight:1}],text:"[합 승리] 다음 막 빛 +1.",rarity:"SR",floorId:"ai",subject:"AI 학개론",sourceGuest:"learning-types",flavor:"점수가 오른 행동은 다시 하게 된다."}
 ];
 
 /* look: 3D 복장(선택, docs/ui.md 9절). 사서는 자작 꼬마(2026-12-03) — 얼굴·머리카락은 사서마다 그대로, 장서복이 옷·모자·손 물건을 정한다.
@@ -1175,7 +1262,9 @@ const KEY_PAGES = [
   {id:"custody-coat",name:"신병 확보의 장서복",text:"붙잡은 뒤의 폭행이 무엇이 되는지 가려낸다. 매 턴 빛 회복 +1.",perk:"recover",stats:{hp:75,st:30,speed:[3,6]},coat:17,look:{hat:"Watch",hand:"sword",top:"Knight",cloth:"#7a2a3a",body:"#3a2228",hide:["cape"],props:[{name:"cage",bone:"back",scale:0.42,pos:[0.28,0.42,-0.22]}]}},
   {id:"learner-coat",name:"스스로 배우는 장서복",text:"규칙 대신 예시에서 무늬를 찾아낸다. 체력 +10.",perk:"hp10",stats:{hp:75,st:30,speed:[3,6]},coat:18,look:{hat:"Top",hand:"wand",top:"Mage",cloth:"#3a6a7a",body:"#24343c",hide:["cape"],props:[{name:"gear",bone:"back",scale:0.42,pos:[0.28,0.42,-0.22]}]}},
   {id:"sampling-coat",name:"표본 추출의 장서복",text:"같은 물음을 몇 번이고 다시 던진다. 폭주 주사위 최솟값 +1. 폭주가 터지면 다음 막 빛 +1(막마다 한 번).",perk:"none",stats:{hp:72,st:30,speed:[3,6]},passive:{boomMin:1,boomLight:1},coat:19,exclusivePage:"confidence-interval",look:{hat:"Top",hand:"wand",top:"Mage",cloth:"#3a4a9a",body:"#1c2250",hide:["cape"],props:[{name:"orb",bone:"back",scale:0.42,pos:[0.28,0.42,-0.22]}]}},
-  {id:"feature-coat",name:"단서를 고르는 장서복",text:"볼 단서를 골라 주면 그것만 본다. 접대 시작 빛 +1.",perk:"light",stats:{hp:70,st:30,speed:[3,6]},coat:20,look:{hat:"Cap",hand:"wand",top:"Mage",cloth:"#6a4a8a",body:"#2a1e38",hide:["cape"],props:[{name:"quill",bone:"back",scale:0.42,pos:[0.28,0.42,-0.22]}]}}
+  {id:"feature-coat",name:"단서를 고르는 장서복",text:"볼 단서를 골라 주면 그것만 본다. 접대 시작 빛 +1.",perk:"light",stats:{hp:70,st:30,speed:[3,6]},coat:20,look:{hat:"Cap",hand:"wand",top:"Mage",cloth:"#6a4a8a",body:"#2a1e38",hide:["cape"],props:[{name:"quill",bone:"back",scale:0.42,pos:[0.28,0.42,-0.22]}]}},
+  {id:"unseen-coat",name:"시험지를 덮은 장서복",text:"답을 먼저 들추지 않는다. 매 턴 빛 회복 +1.",perk:"recover",stats:{hp:68,st:30,speed:[3,6]},coat:21,look:{hat:"Watch",hand:"book",top:"Rogue",cloth:"#4a7a4e",body:"#24382a",hide:["cape"],props:[{name:"scroll",bone:"back",scale:0.42,pos:[0.28,0.42,-0.22]}]}},
+  {id:"reward-coat",name:"보상을 아는 장서복",text:"잘한 일을 몸이 먼저 기억한다. 감정 단계 1로 시작.",perk:"emotion",stats:{hp:72,st:30,speed:[3,6]},coat:22,look:{hat:"Cap",hand:"staff",top:"Barbarian",cloth:"#c08a3a",body:"#5a3e20",hide:["cape"],props:[{name:"orb",bone:"back",scale:0.42,pos:[0.28,0.42,-0.22]}]}}
 ];
 
 /* 책 소각 풀 — 모든 비기본 책장/핵심 책장은 최소 한 손님의 책에서 나온다 (acqAudit가 검사) */
@@ -1206,7 +1295,9 @@ const BOOK_POOLS = {
   "robbery-boss":[{k:"page",id:"blood-garden",w:4},{k:"page",id:"night-entry-robbery",w:10},{k:"page",id:"armed-night",w:10},{k:"page",id:"foreseeable-death",w:8}],
   "theft-boss":[{k:"page",id:"lifted-at-night",w:4},{k:"page",id:"others-possession",w:10},{k:"page",id:"attempt-and-completion",w:10},{k:"page",id:"habitual-weight",w:8}],
   "what-is-ai":[{k:"page",id:"written-rule",w:10},{k:"page",id:"ten-thousand-cats",w:10},{k:"page",id:"one-board-move",w:6},{k:"page",id:"random-init",w:6},{k:"page",id:"stochastic-step",w:6},{k:"page",id:"chance-room",w:3},{k:"key",id:"learner-coat",w:4},{k:"key",id:"sampling-coat",w:3},{k:"page",id:"confidence-interval",w:5}],
-  "ml-vs-dl":[{k:"page",id:"feature-pick",w:10},{k:"page",id:"right-tool",w:10},{k:"page",id:"many-layers",w:6},{k:"key",id:"feature-coat",w:4}]
+  "ml-vs-dl":[{k:"page",id:"feature-pick",w:10},{k:"page",id:"right-tool",w:10},{k:"page",id:"many-layers",w:6},{k:"key",id:"feature-coat",w:4}],
+  "data-learning":[{k:"page",id:"stick-label",w:10},{k:"page",id:"unseen-exam",w:10},{k:"page",id:"ten-thousand-throws",w:6},{k:"key",id:"unseen-coat",w:4}],
+  "learning-types":[{k:"page",id:"answer-key",w:10},{k:"page",id:"button-drawer",w:10},{k:"page",id:"one-more-treat",w:6},{k:"key",id:"reward-coat",w:4}]
 };
 const BOOK_RULES = { recallOne:0.65, firstClear:1, pityGuarantee:2, newMul:3, dupMul:0.5, burnDraws:1 };
 const DECK_MAX_COPIES = 2;
