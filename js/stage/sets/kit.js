@@ -85,7 +85,9 @@ export function makeKit(T, accent, o = {}) {
   const palette = [...T.books, accent.getHex()].map(c => new THREE.Color(c));
   const shelfCol = new THREE.Color(T.shelf), trimCol = shelfCol.clone().multiplyScalar(1.35);
   const K = {
-    T, accent, R, P, G, W, S, M, C, books, palette, env: o.env || null, kkList: [],
+    T, accent, R, P, G, W, S, M, C, books, palette, env: o.env || null, kkList: [], subs: [], bare: !!o.bare,
+    /* 따로 켜고 끄는 구역: 묶음 g 에 자기 kit 를 하나 더 준다(finish 가 같이 마무리) */
+    sub(g) { const k = makeKit(T, accent, { env: o.env, seed: 4241, bare: true }); K.subs.push({ K: k, g }); return k; },
     /* KayKit 소품 자리: K.kk("D:barrel_large", x, z, { h, ry, y, s }) — kaykit.js 참고 */
     kk(name, x, z, q = {}) { K.kkList.push({ ...q, name, x, z }); return K; },
     /* 재질 하나: K.mat("W") — 따로 움직이는 묶음에 쓰려면 */
@@ -179,8 +181,9 @@ export function finish(K, g) {
   for (const k of ["P", "W", "S", "M", "C"]) if (!K[k].empty()) { const m = K[k].mesh(standardMat(k, K.env), "set" + k, MATS[k].uv); if (k === "P") m.name = "setSolid"; m.receiveShadow = true; g.add(m); }   /* 그림자는 받기만(드리우기는 캐릭터·소품만 — 세트 전체를 그림자 패스로 또 그리면 느림) */
   if (!K.G.empty()) g.add(K.G.mesh(glowMat(), "setGlow"));
   if (K.books.length) { const b = bookMesh(K.books, K.env); b.receiveShadow = true; g.add(b); }
-  footlights(g, K.T, K.shape || "oct"); spotPool(g, K.T);
+  if (!K.bare) { footlights(g, K.T, K.shape || "oct"); spotPool(g, K.T); }   /* bare: 덧붙인 구역(중앙 홀 앞쪽) — 단·조명은 본 세트에 이미 있음 */
   K.kkReady = K.kkList.length ? attachKK(g, K.kkList, K.env) : Promise.resolve();
+  if (K.subs.length) { for (const s of K.subs) finish(s.K, s.g); K.kkReady = Promise.all([K.kkReady, ...K.subs.map(s => s.K.kkReady)]); }
 }
 /* 책: 앞(+z)=책등(아틀라스 4칸 중 하나, 금박 띠), 위·아래=종이 단면(물들지 않음), 옆=가죽 */
 function bookMesh(books, env) {

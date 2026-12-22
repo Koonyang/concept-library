@@ -35,6 +35,60 @@ function glowTex() {
   x.fillStyle = gr; x.fillRect(0, 0, 64, 64); glowT = new THREE.CanvasTexture(c); glowT.colorSpace = THREE.SRGBColorSpace; return glowT;
 }
 
+/* 앞쪽 홀 반 바퀴: 뒤쪽 책장 호를 이어 둥근 방을 닫는다. 화로 맞은편은 서고 정문, 양옆은 밤하늘 창, 사이는 책장과 쉼터.
+   각도 a 는 책장 호와 같음(0 = 화로 쪽, π = 정문), 가운데 (0, RZ), 반지름 RR */
+const RZ = 1.4, RR = 10.4;
+function buildFront(g, K) {
+  const { P, G, W, M, R } = K, box = new THREE.BoxGeometry(1, 1, 1);
+  const at = (a, r = RR) => [Math.sin(a) * r, -Math.cos(a) * r + RZ];
+  /* 둥근 벽(안쪽 면만) + 허리 몰딩 */
+  const inside = (r, h, y, color, from, to) => { const geo = new THREE.CylinderGeometry(r, r, h, 40, 1, true, from, to - from), ix = geo.index.array, n = geo.attributes.normal;
+    for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; } for (let i = 0; i < n.count; i++) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i));
+    P.add(geo, color, [0, y, RZ]); geo.dispose(); };
+  const A0 = 0.95; inside(11.0, 9.8, 4.6, STONE, -Math.PI + A0, Math.PI - A0); inside(10.9, 0.3, 6.1, STONE_L, -Math.PI + A0, Math.PI - A0);
+  const shelfO = { h: 5.0, frame: 0x1e1830, trim: 0x372e52 };
+  for (const s of [-1, 1]) {
+    K.shelfArc(RR, RZ, [1.12, 1.86, 2.06, 2.26, 2.46, 2.66].map(a => a * s), shelfO);
+    for (const a of [1.27, 1.71, 2.82]) { const [x, z] = at(a * s, 10.3); K.column(x, z, 6.0, 0.26, STONE_L); }
+    /* 밤하늘 창 */
+    const a = 1.49 * s, [wx, wz] = at(a, 10.65), ry = -a, m = new THREE.Matrix4().makeRotationY(ry).setPosition(wx, 0, wz);
+    const L = (parts, geo, c, p, q = [1, 1, 1], r = [0, 0, 0]) => parts.addM(geo, c, m.clone().multiply(new THREE.Matrix4().compose(new THREE.Vector3(...p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), new THREE.Vector3(...q))));
+    K.arch(wx, wz, 2.5, 3.9, 0.3, STONE_L, ry);
+    const pane = new THREE.PlaneGeometry(2.5, 3.1), top = new THREE.CircleGeometry(1.25, 24, 0, Math.PI), star = new THREE.OctahedronGeometry(1, 0), moon = new THREE.CircleGeometry(0.34, 24);
+    L(G, pane, 0x232c66, [0, 2.35, 0.02]); L(G, top, 0x1a2052, [0, 3.9, 0.02]);
+    for (let i = 0; i < 26; i++) { const k = 0.012 + R() * 0.022; L(G, star, R() < 0.7 ? 0xcdd6ff : 0xffdcae, [(R() - 0.5) * 2.2, 1.1 + R() * 3.3, 0.05], [k, k, k]); }
+    if (s > 0) { L(G, moon, 0xf2ecff, [0.45, 3.75, 0.045]); L(G, moon, 0x1c235a, [0.6, 3.85, 0.05], [0.86, 0.86, 1]); }
+    L(M, box, BRASS, [0, 3.0, 0.1], [0.06, 4.4, 0.06]); for (const y of [1.6, 2.7, 3.9]) L(M, box, BRASS, [0, y, 0.1], [2.5, 0.05, 0.06]);
+    L(P, box, STONE_L, [0, 0.72, 0.1], [3.1, 0.18, 0.7]); L(P, box, STONE, [0, 0.32, 0.05], [2.8, 0.66, 0.5]);
+    for (const q of [pane, top, star, moon]) q.dispose();
+  }
+  /* 정문: 돌 아치 + 두 짝 나무문(놋쇠 띠·고리) + 문 위 서고 표식(둥근 서고와 빛) */
+  const gz = RZ + 10.45; K.arch(0, gz, 3.8, 3.2, 0.5, 0x857ba8, Math.PI);
+  for (const s of [-1, 1]) {
+    W.box(0x7a4a32, s * 0.96, 1.5, gz, 1.84, 3.4, 0.18);
+    for (const x of [0.5, 0.96, 1.42]) W.box(0xa0643f, s * x, 1.5, gz - 0.1, 0.38, 3.2, 0.06);
+    for (const y of [0.4, 1.55, 2.7]) M.box(BRASS, s * 0.96, y, gz - 0.15, 1.8, 0.12, 0.05);
+    const knob = new THREE.TorusGeometry(0.16, 0.03, 5, 16); M.add(knob, 0xe0bc74, [s * 0.26, 1.35, gz - 0.2]); knob.dispose();
+    const lamp = new THREE.OctahedronGeometry(0.17, 0); M.box(BRASS, s * 2.62, 2.75, gz - 0.45, 0.08, 0.08, 0.6); G.add(lamp, 0xffc27a, [s * 2.62, 2.45, gz - 0.7], [0, 0, 0], [1, 1.5, 1]); lamp.dispose();
+    M.box(BRASS, s * 2.62, 2.72, gz - 0.7, 0.3, 0.05, 0.3);
+  }
+  const tym = new THREE.CircleGeometry(1.9, 28, 0, Math.PI); P.add(tym, 0x2a2348, [0, 3.2, gz - 0.02], [0, Math.PI, 0]); tym.dispose();
+  const disc = new THREE.CircleGeometry(0.3, 20), halo = new THREE.TorusGeometry(0.44, 0.025, 3, 28); G.add(disc, 0xffd89a, [0, 3.85, gz - 0.1], [0, Math.PI, 0]); G.add(halo, 0xc99a56, [0, 3.85, gz - 0.1]); disc.dispose(); halo.dispose();
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, r = i % 2 ? 0.62 : 0.68; G.box(0xc99a56, Math.sin(a) * r, 3.85 + Math.cos(a) * r, gz - 0.1, 0.03, i % 2 ? 0.12 : 0.24, 0.02, [0, 0, -a]); }
+  G.box(0xffb469, 0, 1.5, gz - 0.12, 0.035, 3.2, 0.02);   /* 문틈으로 새는 빛 */
+  /* 등불 둘레의 따뜻한 빛(진짜 빛은 늘리지 않는다 — 셰이더를 다시 만들어 멈칫함) */
+  const gm = new THREE.SpriteMaterial({ map: glowTex(), color: 0xff9a4a, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false });
+  for (const [x, y, z, k] of [[-2.62, 2.45, gz - 0.75, 3.4], [2.62, 2.45, gz - 0.75, 3.4], [0, 3.85, gz - 0.95, 2.9], [-3.2, 1.35, 9.2, 1.8], [3.2, 1.35, 9.2, 1.8], [6.7, 1.5, 4.4, 2.2], [-4.9, 1.2, 4.0, 1.5]]) { const q = new THREE.Sprite(gm); q.position.set(x, y, z); q.scale.setScalar(k); g.add(q); }
+  /* 문에서 단까지 깔린 융단 */
+  P.box(0x4a2a58, 0, -0.2, 9.4, 2.4, 0.04, 3.9); for (const s of [-1, 1]) M.box(BRASS, s * 1.1, -0.175, 9.4, 0.06, 0.02, 3.9);
+  /* 쉼터: 왼쪽 공부 자리, 오른쪽 읽는 자리, 문 옆 등불 */
+  K.kk("F:rug_oval_A", -5.2, 4.3, { h: 0.03, ry: 0.7 }).kk("F:table_medium", -5.2, 4.3, { h: 0.75, ry: 0.7 }).kk("F:book_set", -5.4, 4.5, { h: 0.32, y: 0.75, ry: 1.1 }).kk("D:candle_triple", -4.9, 4.0, { h: 0.36, y: 0.75 })
+   .kk("F:chair_A_wood", -6.0, 5.3, { h: 1.0, ry: 2.4 }).kk("F:chair_A_wood", -4.3, 3.4, { h: 1.0, ry: -0.7 })
+   .kk("F:rug_oval_A", 5.2, 4.3, { h: 0.03, ry: -0.7 }).kk("F:armchair_pillows", 5.7, 5.1, { h: 1.0, ry: -2.4 }).kk("F:table_low", 4.5, 3.7, { h: 0.42, ry: -0.7 }).kk("F:book_single", 4.5, 3.7, { h: 0.09, y: 0.42, ry: 0.4 }).kk("F:lamp_standing", 6.7, 4.4, { h: 1.7 })
+   .kk("H:post_lantern", -3.5, 9.4, { h: 2.3, y: -0.22, ry: -0.6 }).kk("H:post_lantern", 3.5, 9.4, { h: 2.3, y: -0.22, ry: 0.6 });
+  box.dispose();
+}
+
 export function build(g, K) {
   const { P, G, R } = K;
   K.dais("round"); K.rings(0x3a3454, [3.2, 6.4], 0.05);
@@ -114,8 +168,11 @@ export function build(g, K) {
     spot("talkA", "talk", 2.3, -1.1, look(2.3, -1.1, 3.4, -1.8)), spot("talkB", "talk", 3.4, -1.8, look(3.4, -1.8, 2.3, -1.1)),
     spot("desk", "desk", -4.95, -4.85, look(-4.95, -4.85, -5.4, -5.4)), spot("cabinet", "desk", 5.65, -5.75, look(5.65, -5.75, 6.2, -6.4)),
   ];
+  /* 앞쪽 홀(첫 화면을 돌려 볼 때만 보임, 2026-12-22) */
+  const front = new THREE.Group(); front.name = "hallFront"; front.visible = false; g.add(front); buildFront(front, K.sub(front));
   let heat = 0;
   return {
+    view: { pivotZ: -2.2, room: { z: RZ, r: 9.0 }, backZ: -7.9, back: { y: 4.45, look: [0, 1.35, 3] }, front },
     propSlots: [[-3.2, -6.4], [3.2, -6.4], [-6.4, -1.8], [6.4, -1.8], [-6.0, 0.8], [6.0, 0.8]],
     spots, avoid: { x: FX, z: FZ, r: 2.3 },
     furnace: { mouth: [FX, 1.6, FZ], surge(v) { heat = Math.max(0, Math.min(1, v)); }, get heat() { return heat; } },

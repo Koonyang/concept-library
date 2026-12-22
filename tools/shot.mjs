@@ -29,6 +29,7 @@
      faces                               다섯 모델 얼굴 가까이(정면·비스듬히·옆), 실제 게임과 같은 입 메우기 적용
      garden                              아공간 핏빛 정원: 첫 사서가 정원 책장을 내고 한 막을 치른 뒤(무대 정원·적 발밑 장미·상태판)
      set:<kind> · sets                   무대 세트 하나(전투 3:3, UI 숨김) / 세트 8종 전부. kind: court archive clock observatory crypt greenhouse workshop scriptorium
+     orbit[:도[:높이[:줌]]]              첫 화면을 돌려 본 모습(기본 180도)
      life[:초]                           첫 화면 중앙 홀 일상(장서복 전부 해금 → 사서 4명), 초(기본 2) 뒤
      burnk:<k>                           화로 정화 컷신을 20초로 늘려 진행도 k(0~1)에서 찍음
      burn[:ms]                           도서관 책 탭에서 1권 소각 → ms(기본 1500) 뒤 중앙 홀 화로 정화 컷신 한 순간
@@ -157,6 +158,10 @@ async function run(scene, w, h) {
     } else if (scene === "peek") {   /* 층 카드를 길게 눌러 쪽지가 뜬 모습 */
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 }); await p.evaluate(() => window.__app.nav.floors()); await p.waitForTimeout(1200);
       const bb = await (await p.$(".floor-card")).boundingBox(); await p.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.mouse.down(); await p.waitForTimeout(700);
+    } else if (scene.startsWith("orbit")) {   /* orbit[:도[:높이[:줌]]] 첫 화면을 돌려 본 모습(기본 180도 = 화로 뒤에서 정문 쪽) */
+      const [, deg = 180, el = 0, zoom = 1] = scene.split(":").map((v, i) => i ? Number(v) : v);
+      await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 }); await p.evaluate(() => window.__app.stage.debug.kkReady);
+      await p.evaluate(([d, el, zoom]) => { const o = window.__app.stage.orbitNow; Object.assign(o.target, { az: d * Math.PI / 180, el, zoom }); Object.assign(o.state, o.target); }, [deg, el, zoom]); await p.waitForTimeout(1500);
     } else if (["home", "floors", "library", "moon"].includes(scene)) {
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
       if (scene !== "home") await p.evaluate(s => window.__app.nav[s](), scene);

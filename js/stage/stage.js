@@ -5,6 +5,7 @@
      S.resize()             캔버스 크기에 맞춤(창 크기 변화는 자동)
      S.play(ev, opts)       교환 연출 → Promise (Task 5)
      S.showLibrarian(libId) 유닛 없이 그 사서 한 명만 가운데에 세움(장착 장서복 복장 반영) → Promise
+     S.orbit(on)            첫 화면 돌려 보기 켜기/끄기(js/stage/orbit.js). 세트가 view 를 줄 때만(중앙 홀)
      S.cheer()              서 있는 사서가 Cheer 한 번 → Promise
      S.giftGlint(unitId)    기프트 발동: 그 사서 몸에 희미한 빛 알갱이가 1.1초 떠올랐다 사라짐(겹치면 하나) → true/false
      S.mergeBooks({covers:[url…], boss:url, fast}) 보스 책 합쳐짐: 하위 책 셋이 펼쳐지고 낱장이 소용돌이쳐 한 권의 보스 책이 됨(3.6초, fast 1.1초) → Promise
@@ -26,6 +27,7 @@ import { loadCharacters, loadMonsters, makeFigure } from "./characters.js";
 import { lookOf, MAGIC_MODELS } from "./looks.js";
 import { SPECIAL_MOVES, libMove, LIB_CLIP } from "./moves.js";
 import { createLife } from "./life.js";
+import { createOrbit } from "./orbit.js";
 import { CUSTOM_FX, registerFx, TIERS, tierRank, burst, flash, ring, fragments, dropBook, burnBook as burnBookFx, furnaceBurn, bonkBook, BONK_HIT_AT, typeFx, loadHitFx, warmHitFx, preloadCover, giftMotes, legendFx, LEGEND_GOLD, mergeBooks as mergeBooksFx, MERGE_MS } from "./fx.js";
 import { createEmoLights } from "./emolight.js";
 import { LEGEND_RIGS, SEAL_BEAT_MS, loadLegendModels, sealRig, nightRig } from "./legend.js";
@@ -72,7 +74,7 @@ const ATTACK_ANIM = { 참격: "1H_Melee_Attack_Slice_Diagonal", 관통: "1H_Mele
 
 function nullStage() {
   const done = () => Promise.resolve();
-  return { ok: false, setFloor() {}, resize() {}, setPlace: done, placeToll: done, place: () => null, setUnits: done, sceneEnd: done, showLibrarian: done, showLife: done, cheer: done, play: done, burnBook: done, mergeBooks: done, wrongBonk: done, emoDrop: () => 0, emoAbsorb: done, finishNow() {}, syncUnits() {}, syncEmotion() {}, setStaggered() {}, setCharging() {}, chargingIds: () => [], unitPoint: () => null, setArrows() {}, flashUnit: () => false, giftGlint: () => false, figure: () => null, timeScale: () => 1,
+  return { ok: false, setFloor() {}, resize() {}, orbit() {}, setPlace: done, placeToll: done, place: () => null, setUnits: done, sceneEnd: done, showLibrarian: done, showLife: done, cheer: done, play: done, burnBook: done, mergeBooks: done, wrongBonk: done, emoDrop: () => 0, emoAbsorb: done, finishNow() {}, syncUnits() {}, syncEmotion() {}, setStaggered() {}, setCharging() {}, chargingIds: () => [], unitPoint: () => null, setArrows() {}, flashUnit: () => false, giftGlint: () => false, figure: () => null, timeScale: () => 1,
     ring: () => null, onFrame() {}, dispose() {}, debug: { mood: null, props: [], frames: 0 } };
 }
 
@@ -174,7 +176,7 @@ export async function createStage(canvas) {
     L.userData.free = false; L.color.set(color); L.distance = distance; L.intensity = 0; L.position.copy(pos);
     return { get intensity() { return L.intensity; }, set intensity(v) { L.intensity = v; }, release() { L.intensity = 0; L.userData.free = true; } };
   }
-  const camShake = { amp: 0 };
+  const camShake = { amp: 0 }, orbit = createOrbit(canvas);
   const camBase = { pos: CAM.pos.clone(), look: CAM.look.clone() };   /* 화면 비율에 따라 resize 가 정한다 */
   const FOCUS0 = { dz: 3.4, dy: -0.7, ly: 0.15 };   /* 당길 때 카메라가 앞으로·아래로 가는 거리, 바라보는 높이 */
   const focus = { k: 0, target: 0, x: 0, z: 0, ...FOCUS0 }, dim = { k: 0, target: 0 }, time = { scale: 1 };
@@ -202,7 +204,7 @@ export async function createStage(canvas) {
     const K = makeKit(T, accent, { env: makeEnv(renderer, T) }), built = SET.build(set, K) || {}; finishSet(K, set); debug.kkReady = K.kkReady; debug.kk = K.kkList.length;
     setUpdate = typeof built.update === "function" ? built.update : null;
     furnace = built.furnace || null; debug.furnace = furnace ? furnace.mouth.slice() : null;
-    lifeSpots = Array.isArray(built.spots) && built.spots.length ? built.spots : null; lifeAvoid = built.avoid || null;
+    lifeSpots = Array.isArray(built.spots) && built.spots.length ? built.spots : null; lifeAvoid = built.avoid || null; orbit.setView(built.view);
     T.lights.forEach(([x, y, z, c, inten, dist], i) => { const L = setLights[i]; L.position.set(x, y, z); L.color.set(c); L.distance = dist; L.intensity = inten;
       flicker.push({ L, base: inten, i, still: !T.flicker }); });
     /* 소품 */
@@ -239,6 +241,7 @@ export async function createStage(canvas) {
   }
   function placeCamera(now) {
     const fk = focus.k, P = camBase.pos, L = camBase.look;
+    if (fk < 1e-3 && orbit.place(cam, camBase, Math.sin(now / 4200) * sway)) { cam.updateMatrixWorld(); return; }
     cam.position.set(P.x + Math.sin(now / 4200) * sway * (1 - fk) + focus.x * 0.55 * fk + (Math.random() - 0.5) * camShake.amp,
       P.y + focus.dy * fk + (Math.random() - 0.5) * camShake.amp, P.z - focus.dz * fk);
     cam.lookAt(L.x + (focus.x - L.x) * fk, L.y + focus.ly * fk, focus.z * fk);
@@ -365,7 +368,7 @@ export async function createStage(canvas) {
     for (const { L, base, i, still } of flicker) L.intensity = (still ? base : base + Math.sin(now / 170 + i * 2) * 0.12 + Math.sin(now / 53 + i) * 0.05) * lit * (i === 0 ? fh : 1);
     if (setUpdate) setUpdate(now, dt);
     if (dust) { dust.rotation.y = Math.sin(now / 20000) * 0.15;   /* 크게 돌면 뒤쪽 입자가 카메라 앞으로 온다 */ dust.position.y = Math.sin(now / 3000) * 0.1; }
-    camShake.amp *= 0.86;
+    camShake.amp *= 0.86; orbit.update(dt);
     placeCamera(now); buildArrows();
     renderOut(); debug.frames++;
     if (!document.hidden && !debug.contextLost) raf = requestAnimationFrame(frame);
@@ -1032,12 +1035,12 @@ export async function createStage(canvas) {
 
   const S = {
     ok: true, three: THREE, scene, camera: cam, renderer, debug, camShake, tickers,
-    setFloor, resize, setPlace, placeToll, place: () => placeKind,
+    setFloor, resize, orbit: orbit.enable, orbitNow: orbit, setPlace, placeToll, place: () => placeKind,
     timeScale: () => time.scale,
     setUnits, syncEmotion, showLibrarian, showLife, lifeNow: () => ({ life, spots: lifeSpots }), cheer, unitPoint, setArrows, flashUnit, giftGlint, ring: ringInfo, figure: id => (figures.get(id) || {}).F || null, figures,
     play, finishNow, sceneEnd, emoDrop, emoAbsorb, burnBook, mergeBooks, wrongBonk, setStaggered, setCharging, chargingIds, syncUnits, fx,
     onFrame(f) { tickers.add(f); return () => tickers.delete(f); },
-    dispose() { cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener("visibilitychange", wake); if (world) disposeTree(world); renderer.dispose(); },
+    dispose() { cancelAnimationFrame(raf); ro.disconnect(); orbit.dispose(); document.removeEventListener("visibilitychange", wake); if (world) disposeTree(world); renderer.dispose(); },
   };
   return S;
 }

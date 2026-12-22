@@ -104,7 +104,7 @@ function leaveSub() { if (sub) { sub.unmount(); sub = null; } }
 function showFloor(id) { if (shownFloor === id) return; shownFloor = id; stage.setFloor(G.data.floorStage(id)); }
 /* 도서관 중앙 홀(2026-12-09): 첫 화면·도서관 화면 무대. 화로가 있어 소각이 화로 정화 컷신이 된다 */
 function showHall() { if (shownFloor === "@hall") return; shownFloor = "@hall"; stage.setFloor({ kind: "hall", accent: "#b9a6ff", props: [] }); }
-function leaveBattle() { leaveSub(); closePause(); battleGid = null; if (battle) { battle.unmount(); battle = null; } G.battle.leave(); }
+function leaveBattle() { stage.orbit(false); leaveSub(); closePause(); battleGid = null; if (battle) { battle.unmount(); battle = null; } G.battle.leave(); }
 /* 접대 중 뒤로가기(2026-12-12 큐 양): 화면을 떠나지 않고 계속하기·재도전·나가기를 고른다.
    접대에 들어갈 때 기록 한 칸을 쌓아 두고, 뒤로가기(popstate)가 오면 그 칸을 다시 쌓으며 고르기 칸을 연다. 고르기 칸에서 또 뒤로가기 = 계속하기 */
 let battleGid = null, pauseEl = null;
@@ -127,7 +127,7 @@ addEventListener("popstate", () => { if (!battleGid) return; if (pauseOn()) clos
 document.addEventListener("keydown", e => { if (e.key !== "Escape" || !battleGid) return; if (pauseOn()) closePause(); else openPause(); });
 const nav = {
   /* 첫 화면: 무대에 지금 사서 한 명만, 층 카드 없음(메뉴 → 접대) */
-  home() { leaveBattle(); renderHome(root); chrome("home"); playBgm("lobby"); showHall();
+  home() { leaveBattle(); renderHome(root); chrome("home"); playBgm("lobby"); showHall(); stage.orbit(true);   /* 밀어서 홀을 돌려 보기(2026-12-22) */
     /* 첫 화면: 가진 사서 전원이 중앙 홀에서 지낸다(2026-12-10). 지금 고른 사서가 맨 앞 */
     const act = G.save.activeLibrarianId || "kyu", ids = [act, ...G.libs.list().map(x => x.id).filter(id => id !== act)];
     if (stage.showLife) stage.showLife(ids).catch(() => {}); else if (stage.showLibrarian) stage.showLibrarian(act).catch(() => {});

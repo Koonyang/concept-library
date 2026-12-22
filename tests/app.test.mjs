@@ -14,8 +14,21 @@ const p=await (await b.newContext({viewport:{width:844,height:390}})).newPage();
 await p.goto(BASE); await p.evaluate(()=>localStorage.clear()); await p.goto(BASE);
 await p.waitForSelector('#ui[data-screen="home"]',{timeout:20000});
 ok((await p.$$(".floor-card")).length===0&&!!(await p.$("#nav-bm")),"첫 화면엔 층 카드 없음(무대·제목·메뉴만)");
+/* 첫 화면 돌려 보기(2026-12-22) */
+const orb=()=>p.evaluate(()=>{ const S=window.__app.stage,o=S.orbitNow,c=S.camera.position,f=S.scene.getObjectByName("hallFront"); return {az:o.state.az,el:o.state.el,zoom:o.state.zoom,on:o.on,front:!!(f&&f.visible),x:c.x,y:c.y,z:c.z}; });
+const drag=async(dx,dy)=>{ await p.mouse.move(420,200); await p.mouse.down(); for(let i=1;i<=8;i++){ await p.mouse.move(420+dx*i/8,200+dy*i/8); await p.waitForTimeout(20); } await p.waitForTimeout(150); await p.mouse.up(); };
+const o0=await orb(); ok(o0.on&&o0.az===0&&!o0.front&&Math.abs(o0.z-8.2)<0.01,"첫 화면: 처음엔 원래 정면 카메라, 앞쪽 홀은 숨김",o0);
+await drag(-300,40); await p.waitForTimeout(900); const o1=await orb();
+ok(o1.az>1&&o1.az<2.2&&o1.el>0.05&&o1.front&&o1.x>4,"왼쪽으로 밀면 카메라가 홀을 돌고 앞쪽 홀이 보임",o1);
+await p.mouse.wheel(0,-400); await p.waitForTimeout(700); const o2=await orb(); ok(o2.zoom<0.8,"휠로 다가감",o2);
+ok(await p.evaluate(()=>{ const S=window.__app.stage,o=S.orbitNow,b={pos:S.camera.position.clone().set(0,2.7,8.2),look:S.camera.position.clone().set(0,1.05,0)},c=S.camera.clone(),s={...o.state}; let good=true;
+  for(let d=5;d<360;d+=5) for(const el of [-0.14,0,0.5]) for(const zoom of [0.5,1]){ Object.assign(o.state,{az:d*Math.PI/180,el,zoom}); o.place(c,b); const q=c.position; if(Math.hypot(q.x,q.z-1.4)>9.3||q.z<-8.1||q.y<0.7) good=false; }
+  Object.assign(o.state,s); return good; }),"어느 각도·높이·줌에서도 카메라가 벽을 뚫지 않음");
+await p.mouse.dblclick(420,200); await p.waitForTimeout(1500); const o3=await orb(); ok(o3.az===0&&o3.zoom===1&&!o3.front,"두 번 톡톡 = 정면으로",o3);
+await drag(-200,0);
 await p.click("#nav-bm"); await p.waitForSelector("#nav-drawer.open"); await p.click('.nav-item[data-go="floors"]');
 await p.waitForSelector('#ui[data-screen="floors"]');
+{ await drag(-200,0); await p.waitForTimeout(900); const q=await orb(); ok(!q.on&&q.az===0&&!q.front,"다른 화면에선 정면으로 돌아오고 밀어도 안 돌아감",q); }
 const nFloors=await p.$$eval(".floor-card",e=>e.length);
 ok(nFloors===5,"층 카드 5개",{nFloors});
 await p.click('.floor-card[data-floor="memory"]');
