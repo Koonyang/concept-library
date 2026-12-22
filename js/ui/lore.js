@@ -10,6 +10,18 @@ export function loreOn() {
   return q === "1" || !navigator.webdriver;
 }
 
+/* 본편: ?story=<장 번호> 그 장만 보기(저장 안 함), ?story=on 자동 테스트에서도 규칙대로 (0 = 서장) */
+const storyQ = () => new URLSearchParams(location.search).get("story");
+export const storyLabel = c => `${c.n === 0 ? "서장" : c.n >= 7 ? "종장" : c.n + "장"} · ${c.title}`;
+let storyBusy = false, storyPeeked = false;
+export async function playStory(root) {
+  const S = window.Game.story, q = storyQ(), peek = q != null && /^\d+$/.test(q);
+  if (!S || storyBusy || (peek && storyPeeked) || (navigator.webdriver && !peek && q !== "on")) return;
+  const c = peek ? S.chapter(+q) : S.next(); if (!c) return;
+  storyBusy = true; storyPeeked = peek;
+  try { await playLore(root, c.paras, { eyebrow: storyLabel(c) }); if (!peek) S.seen(c.n); } finally { storyBusy = false; }
+}
+
 export const LORE_LABEL = { escape: "탈출", rise: n => `${n}차 발현`, seal: n => (n >= 3 ? "3차 각인 · 정착" : `${n}차 각인`), memory: "갇히기 전의 기억" };
 
 export function playLore(root, paras, { eyebrow = "", cover = "" } = {}) {

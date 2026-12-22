@@ -155,6 +155,18 @@ ok(errs.length===0,"오류 없음",errs);
     [...document.querySelectorAll(".set-panel button")].find(b=>b.dataset.k==="tx").click(); await new Promise(r=>setTimeout(r,100));
     return {note,n,leak:!!document.getElementById("tx-out")}; });
   ok(/2판/.test(r.note)&&r.n===2&&!r.leak,"플레이 기록: 판 수 표시, 복사 칸에 기록 JSON, 저장 옮기기 칸엔 안 남음",r); }
+/* 2026-12-22 본편: 첫 화면에서 한 장, 끝까지 봐야 본 것으로 저장, 도서관 [기록] 탭은 본 장이 있을 때만 */
+{ const keep=await p.evaluate(()=>{ const k=JSON.stringify(Game.save.story||null); Game.save.story={seen:[],starsAt:0,finaleWon:false}; Game.persist(); return k; });
+  const go=async q=>{ await p.goto(BASE+q); await p.waitForFunction(()=>window.__app,null,{timeout:30000}); };
+  const st=()=>p.evaluate(()=>({lore:!!document.getElementById("lore"),seen:Game.save.story.seen.join(),tab:!!document.querySelector('.lib-tab[data-tab="story"]')}));
+  await go(""); await p.evaluate(()=>window.__app.nav.library()); const a=await st(); ok(!a.lore&&a.seen===""&&!a.tab,"자동 테스트에선 본편을 안 틀고, 본 장이 없으면 [기록] 탭도 없음",a);
+  await go("?story=1"); await p.waitForSelector("#lore .lore-text"); await p.keyboard.press("Escape"); await p.waitForTimeout(300); const b1=await st(); ok(!b1.lore&&b1.seen==="","?story=번호 는 보기만 하고 저장 안 함",b1);
+  await go("?story=on"); await p.waitForSelector("#lore .lore-text"); const mid=await st(); await p.keyboard.press("Escape"); await p.waitForTimeout(300); const c=await st();
+  ok(mid.seen===""&&!c.lore&&c.seen==="0","첫 화면에서 서장을 틀고 끝나야 본 것으로 저장",{mid,c});
+  await p.evaluate(()=>window.__app.nav.library("story")); const d=await p.evaluate(()=>({items:document.querySelectorAll(".story-item").length,ps:document.querySelectorAll(".story-text p").length,want:STORY[0].paras.length,fit:(e=>e.scrollWidth<=e.clientWidth+1)(document.querySelector(".story-text"))}));
+  ok(d.items===1&&d.ps===d.want&&d.fit,"[기록] 탭에서 본 장을 다시 읽음",d);
+  await p.evaluate(k=>{ Game.save.story=JSON.parse(k)||undefined; Game.persist(); localStorage.removeItem("concept-library-libtab"); },keep); await go(""); }
+
 /* 2026-12-09 손님 이야기: 자동 테스트에선 안 틀고(?lore=1 이면 틂), 탭 = 다음 문단, 길게 누르기 = 건너뛰기 → 전투. 손님 정보에 기록, 표지 각인 */
 { await p.goto(BASE); await p.waitForFunction(()=>window.__app,null,{timeout:30000});
   await p.evaluate(()=>{ Game.save.loreSeen={}; Game.persist(); window.__app.nav.battle("beccaria"); });

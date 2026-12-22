@@ -25,6 +25,7 @@
      playlog                             설정 → 플레이 기록 칸(기록 2판을 넣고 [기록 복사하기]를 누른 뒤)
      guests                              손님 고르기(숙달 별·다시 찾아옴 칩, 표지 각인 눈금·정착·흐림)
      lore · lore-seal · lore-book        손님 이야기(--guest): 첫 접대 시작 화면 / 결과 앞 1차 각인 / 손님 정보의 기록(★3, 전부 열림)
+     story · story-book                  본편: 첫 화면에서 서장 첫 문단 / 도서관 [기록] 탭(전부 본 상태)
      faces                               다섯 모델 얼굴 가까이(정면·비스듬히·옆), 실제 게임과 같은 입 메우기 적용
      garden                              아공간 핏빛 정원: 첫 사서가 정원 책장을 내고 한 막을 치른 뒤(무대 정원·적 발밑 장미·상태판)
      set:<kind> · sets                   무대 세트 하나(전투 3:3, UI 숨김) / 세트 8종 전부. kind: court archive clock observatory crypt greenhouse workshop scriptorium
@@ -110,6 +111,10 @@ async function run(scene, w, h) {
       else { await p.evaluate(g => { const s = Game.save, now = Date.now(); s.conqueredIds = [g]; s.mastery = { [g]: { stars: 3, at: now, due: now + 864e5 * 30 } }; s.loreSeen = { [g]: 3 };
           window.__app.nav.floor(Game.data.GUEST_BY[g].floorId); }, GUEST); await p.waitForTimeout(600); await p.click(`.guest-card[data-guest="${GUEST}"]`);
         await p.evaluate(() => { const sc = document.querySelector(".gd-scroll"); const lb = document.querySelector(".lore-book"); if (sc && lb) sc.scrollTop = lb.offsetTop - sc.offsetTop - 4; }); await p.waitForTimeout(600); }
+    } else if (scene === "story" || scene === "story-book") {
+      await p.goto(BASE + "index.html" + (scene === "story" ? "?story=0" : "")); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
+      if (scene === "story-book") await p.evaluate(() => { Game.save.story = { seen: STORY.map(c => c.n), starsAt: 0 }; window.__app.nav.library("story"); });
+      await p.waitForTimeout(1200);
     } else if (scene === "deck" || scene === "deck-drawer") {
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
       await p.evaluate(() => { const s = Game.save, D = Game.data, all = Object.values(D.PAGE_BY); for (const p of all) s.pageCounts[p.id] = 2;

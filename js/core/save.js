@@ -103,9 +103,11 @@ function defaultSave(){
     librarians:{[LIB_DEFAULT_ID]:mkLibrarian(LIB_DEFAULT_ID,"큐 양")}, activeLibrarianId:LIB_DEFAULT_ID, libV:2, party:[LIB_DEFAULT_ID],
     recallStats:{}, mastery:{}, bossMerged:{}, loreSeen:{}, missed:{},
     moon:null, moonChunk:0, moonShards:[],
-    playLog:[]
+    playLog:[], story:cleanStory()
   };
 }
+/* 본편 진행(2026-12-22): 없거나 깨진 값은 처음부터 */
+function cleanStory(x){ const o=x&&typeof x==="object"?x:{}; return {seen:Array.isArray(o.seen)?o.seen.filter(Number.isInteger):[],starsAt:Math.max(0,o.starsAt|0),finaleWon:!!o.finaleWon}; }
 function loadSave(){
   try{
     const r=JSON.parse(localStorage.getItem(SAVE_KEY));
@@ -119,6 +121,7 @@ function loadSave(){
       ["level","xp","exp","maxHp"].forEach(k=>{ delete s[k]; }); s.saveV=2;
       if(!r.libV||!r.librarians) migrateLibrarians(s,r);
       sanitizeLibrarians(s);
+      s.story=cleanStory(r.story);
       s.recallStats=r.recallStats&&typeof r.recallStats==="object"?r.recallStats:{};
       s.bossMerged=r.bossMerged&&typeof r.bossMerged==="object"&&!Array.isArray(r.bossMerged)?r.bossMerged:{};   /* 보스 합쳐짐 연출을 이미 본 보스 id */
       s.sfxMuted = r.sfxMuted!=null ? !!r.sfxMuted : !!r.muted;

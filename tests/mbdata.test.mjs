@@ -452,6 +452,28 @@ ok(errs.length===0,"no errors",errs);
   ok(r.due3===true&&r.m3b.stars===3&&r.m3b.dueNow===false,"★3 뒤엔 7일마다 찾아오고, 이기면 다음으로",r);
   ok(r.legacy.stars===1&&r.legacy.dueNow===true,"예전 저장의 정복 손님은 ★1·다시 찾아옴",r.legacy);
   ok(r.rate.due>r.rate.notDue,"다시 찾아온 손님은 기프트 확률↑",r.rate); }
+/* 2026-12-22 본편: 날짜·숙달 별로 한 장씩, 4월 1일부터 별 조건 없음. 본문은 출력하지 않는다(스포일러) */
+{ const r=await p.evaluate(()=>{ const s=__studyGame.save, T=Game.story, W=Game.data.WEAK_POINTS, o={}, keep={m:s.mastery,c:s.conqueredIds,st:s.story};
+    const stars=n=>{ s.conqueredIds=[]; s.mastery={}; W.forEach(g=>{ const k=Math.min(3,n); n-=k; if(k) s.mastery[g.id]={stars:k,at:1,due:9e15}; }); };
+    const nx=d=>{ const c=T.next(d); return c?c.n:null; }, max=W.length*3;
+    o.bad=STORY.filter((c,i)=>c.n!==i||!c.title||![1,2,3].includes(c.narrator)||!/^\d{4}-\d\d-\d\d$/.test(c.from)||(i&&c.from<=STORY[i-1].from)||!c.paras.length||c.paras.some(x=>x.length>160||x.length<10||/["]|시험|\d월/.test(x))).map(c=>c.n);
+    s.story=undefined; stars(0); o.before=nx("2026-12-21"); o.pro=nx("2026-12-22"); o.book0=T.book().length;
+    stars(4); T.seen(0); o.at=s.story.starsAt; o.early=nx("2027-01-04"); o.few=nx("2027-01-05"); stars(6); o.few2=nx("2027-01-05"); stars(7); o.one=nx("2027-01-05");
+    T.seen(0); o.dup=s.story.seen.length; stars(0); o.april=nx("2027-04-01"); o.march=nx("2027-03-31");
+    stars(max-1); s.story={seen:[0],starsAt:max-1}; o.almost0=nx("2027-01-05"); stars(max); o.almost1=nx("2027-01-05");
+    s.story={seen:[0],starsAt:max}; o.full=nx("2027-01-05");
+    s.story={seen:STORY.map(c=>c.n),starsAt:0}; o.end=nx("2027-05-01"); o.bookAll=T.book().length===STORY.length;
+    s.story={seen:"x",starsAt:"y"}; o.broken=nx("2026-12-22");
+    const K=__studyGame.acq.SAVE_KEY, old=localStorage.getItem(K); localStorage.setItem(K,JSON.stringify({...JSON.parse(JSON.stringify(s)),story:{seen:[0,"a",1],starsAt:5,finaleWon:1}})); o.load=__studyGame.acq.loadSave().story;
+    if(old) localStorage.setItem(K,old); else localStorage.removeItem(K);
+    s.mastery=keep.m; s.conqueredIds=keep.c; s.story=keep.st; return o; });
+  ok(r.bad.length===0,"본편 장마다 번호·제목·서술 사서·날짜 순서·문단 길이",r.bad);
+  ok(r.before===null&&r.pro===0&&r.book0===0,"서장은 첫날부터 별 없이",r);
+  ok(r.at===4&&r.early===null&&r.few===null&&r.few2===null&&r.one===1&&r.dup===1,"다음 장: 날짜가 되고 새 별 3개가 모여야",r);
+  ok(r.april===1&&r.march===null,"4월 1일부터는 별이 없어도 열림",r);
+  ok(r.almost0===null&&r.almost1===1&&r.full===1,"남은 별이 모자라면 남은 만큼만 요구",r);
+  ok(r.end===null&&r.bookAll&&r.broken===0,"다 봤으면 없음, 깨진 저장은 처음부터",r);
+  ok(JSON.stringify(r.load)===JSON.stringify({seen:[0,1],starsAt:5,finaleWon:true}),"본편 저장 불러오기",r.load); }
 /* 2026-12-09 손님 이야기: 모든 손님에 3회차, 회차 = 숙달 별, 발현은 회차마다 한 번, 기억은 ★3 */
 { const r=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi, o={}; const DAY=864e5; let now=Date.UTC(2026,11,1); A.setNow(()=>now);
     const L=typeof GUEST_LORE!=="undefined"?GUEST_LORE:{}, nz=a=>Array.isArray(a)&&a.length>0&&a.every(x=>typeof x==="string"&&x.length>10&&x.length<=160);

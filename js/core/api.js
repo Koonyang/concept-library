@@ -187,6 +187,20 @@ function loreBook(gid){
   return out;
 }
 
+/* ---------- 본편(2026-12-22): assets/data/story.js 의 STORY. 앞 장을 봤고, 열리는 날(from, 서울 오전 6시 기준)이 됐고, 앞 장을 본 뒤 숙달 별이 stars 만큼 늘면 다음 장.
+   STORY_FREE 부터는 별 조건이 없다. 남은 별이 모자라면 남은 만큼만 요구한다. save.story={seen:[장 번호],starsAt:앞 장을 본 때의 별 합,finaleWon} ---------- */
+const STORY_FREE="2027-04-01";
+const storyList=()=>typeof STORY!=="undefined"&&Array.isArray(STORY)?STORY:[];
+const starTotal=()=>WEAK_POINTS.reduce((t,g)=>t+masteryOf(g.id).stars,0);
+function storyNext(day){
+  const S=cleanStory(save.story), c=storyList().find(x=>!S.seen.includes(x.n)); if(!c) return null;
+  day=day||todaySeoul(); if(day<c.from) return null;
+  const need=day>=STORY_FREE||!c.stars?0:Math.min(S.starsAt+c.stars,WEAK_POINTS.length*3);
+  return starTotal()>=need?c:null;
+}
+function storySeen(n){ const S=cleanStory(save.story); if(S.seen.includes(n)) return; save.story={...S,seen:[...S.seen,n],starsAt:starTotal()}; persist(); }
+function storyBook(){ const S=cleanStory(save.story); return storyList().filter(c=>S.seen.includes(c.n)); }
+
 /* ---------- 바깥으로 여는 이름 ---------- */
 const Game={
   get save(){ return save; },
@@ -194,6 +208,7 @@ const Game={
     floorStage,FLOOR_KINDS,FLOOR_KIND_NAME,DECK_MIN,DECK_MAX,DECK_MAX_COPIES,HAND_MAX,PARTY_MAX,TIER,TIER_ORDER,ATK_TYPES,BOOK_COVER_N,bookCoverIndex,bookCoverSrc},
   mastery:gid=>masteryOf(gid),
   lore:{intro:loreIntro,seal:loreSeal,book:loreBook,has:gid=>!!loreOf(gid)},
+  story:{next:storyNext,seen:storySeen,book:storyBook,chapter:n=>storyList().find(c=>c.n===n)||null},   /* 본편 */
   guestInfo,
   boss:{shown:gid=>bossShown(save,gid),pending:gid=>bossPending(save,gid),markMerged:gid=>{ save.bossMerged={...(save.bossMerged||{}),[gid]:true}; persist(); },open:gid=>bossOpen(save,gid),of:gid=>bossOf(gid),parts:gid=>bossParts(GUEST_BY[gid]).map(id=>({id,concept:(GUEST_BY[id]||{}).concept,maxed:bookMaxed(save,id)}))},   /* {stars 0~3, due, dueNow} 손님 숙달 별·다시 찾아옴 */
   battle:{

@@ -9,6 +9,7 @@ import { mountNav } from "./nav.js";
 import { renderLibrary } from "./library.js";
 import { renderMoon } from "./moon.js";
 import { bindPeek } from "./peek.js";
+import { playStory } from "./lore.js";
 
 const G = window.Game, root = document.getElementById("ui");
 bindPeek(root);   /* 길게 눌러 쪽지(덜 중요한 글) */
@@ -129,7 +130,8 @@ const nav = {
   home() { leaveBattle(); renderHome(root); chrome("home"); playBgm("lobby"); showHall();
     /* 첫 화면: 가진 사서 전원이 중앙 홀에서 지낸다(2026-12-10). 지금 고른 사서가 맨 앞 */
     const act = G.save.activeLibrarianId || "kyu", ids = [act, ...G.libs.list().map(x => x.id).filter(id => id !== act)];
-    if (stage.showLife) stage.showLife(ids).catch(() => {}); else if (stage.showLibrarian) stage.showLibrarian(act).catch(() => {}); },
+    if (stage.showLife) stage.showLife(ids).catch(() => {}); else if (stage.showLibrarian) stage.showLibrarian(act).catch(() => {});
+    playStory(root); },   /* 본편: 열린 장이 있으면 한 장 */
   floors() { leaveBattle(); stage.setUnits([], null); renderFloors(root, nav); chrome("floors"); playBgm("lobby"); if (floorId) showFloor(floorId); },
   preview(id) { showFloor(id); },
   floor(id) { floorId = id; try { localStorage.setItem("concept-library-floor", id); } catch (e) {} sfx.tap(); showFloor(id); renderGuests(root, id, nav, undefined, stage); chrome("floors"); },
@@ -146,6 +148,8 @@ const nav = {
 let saved = null; try { saved = localStorage.getItem("concept-library-floor"); } catch (e) {}
 floorId = G.data.FLOORS.some(f => f.id === saved) ? saved : G.data.FLOORS[0].id;
 nav.home();
+/* 앱을 켜 둔 채 며칠 지나도: 첫 화면으로 돌아왔을 때 새로 열린 장을 본다 */
+document.addEventListener("visibilitychange", () => { if (!document.hidden && root.dataset.screen === "home") playStory(root); });
 document.addEventListener("pointerdown", () => playBgm(), { once: true });
 window.__app = { stage, nav, bgmOf: gid => BGM[bgmOf(G.data.GUEST_BY[gid])] };
 

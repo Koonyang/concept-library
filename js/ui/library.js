@@ -1,11 +1,12 @@
 /* 도서관: 책 · 덱 · 사서 · 기프트 (하위 탭). renderLibrary(root, stage, nav, tab)
    규칙은 Game.books / deck / libs, 무대에는 지금 사서 한 명(stage.showLibrarian, 3D 담당). 장착·덱을 바꿔도 목록 스크롤은 그대로 둔다. */
 import { sfx } from "./sfx.js";
-import { coverWrap } from "./lore.js";
+import { coverWrap, storyLabel } from "./lore.js";
 
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const G = () => window.Game, SG = () => window.__studyGame;
-const TABS = [["books", "책"], ["deck", "덱"], ["libs", "사서"], ["gifts", "기프트"]];
+const TABS = [["books", "책"], ["deck", "덱"], ["libs", "사서"], ["gifts", "기프트"], ["story", "기록"]];
+const tabsNow = () => TABS.filter(t => t[0] !== "story" || G().story.book().length);   /* 본편 기록은 본 장이 있을 때만 */
 const TAB_KEY = "concept-library-libtab";
 const TYPES = ["참격", "관통", "타격", "방어", "회피"], RARITIES = ["N", "R", "SR", "SSR", "L"];   /* L = 전설(노랑, 보스 책) */
 /* 덱 필터: 서랍마다 여러 개 고름(빈 칸 = 전부). 서랍 안은 "또는", 서랍끼리는 "그리고" */
@@ -22,20 +23,20 @@ let slideFrom = null;
 export function renderLibrary(root, stage, nav, tab, pick) {
   if (pick) bookSel = pick;
   if (!tab) { try { tab = localStorage.getItem(TAB_KEY); } catch (e) {} }
-  if (!TABS.some(t => t[0] === tab)) tab = "books";
+  if (!tabsNow().some(t => t[0] === tab)) tab = "books";
   try { localStorage.setItem(TAB_KEY, tab); } catch (e) {}
   root.dataset.screen = "library"; root.style.removeProperty("--accent");
   if (tab === "deck") newShown = new Set(G().deck.newIds());
   const hasNew = G().deck.newIds().length > 0;
   root.innerHTML = `<header class="lobby-head"><div><h1>도서관</h1></div></header>
-    <div class="lib-tabs" role="tablist"><span class="lib-pill" aria-hidden="true"></span>${TABS.map(([k, l]) => `<button type="button" role="tab" class="lib-tab${k === tab ? " on" : ""}${k === "deck" && hasNew ? " has-new" : ""}" data-tab="${k}" aria-selected="${k === tab}">${l}</button>`).join("")}</div>
+    <div class="lib-tabs" role="tablist"><span class="lib-pill" aria-hidden="true"></span>${tabsNow().map(([k, l]) => `<button type="button" role="tab" class="lib-tab${k === tab ? " on" : ""}${k === "deck" && hasNew ? " has-new" : ""}" data-tab="${k}" aria-selected="${k === tab}">${l}</button>`).join("")}</div>
     <section class="lib-pane" data-tab="${tab}"></section>`;
   root.querySelector(".lib-tabs").addEventListener("click", e => { const b = e.target.closest(".lib-tab"); if (b && b.dataset.tab !== tab) { slideFrom = tab; sfx.drawer(); nav.library(b.dataset.tab, undefined, { quiet: true }); } });
   slideTabs(root, tab, slideFrom); slideFrom = null;
   const pane = root.querySelector(".lib-pane");
   const libId = () => G().save.activeLibrarianId || "kyu";
   if (stage.showLibrarian) stage.showLibrarian(libId()).catch(() => {});
-  ({ books: paneBooks, deck: paneDeck, libs: paneLibs, gifts: paneGifts })[tab](pane, { stage, nav, root, libId });
+  ({ books: paneBooks, deck: paneDeck, libs: paneLibs, gifts: paneGifts, story: paneStory })[tab](pane, { stage, nav, root, libId });
 }
 
 /* 알약을 지금 탭 밑으로(from 이 있으면 그 탭 자리에서 미끄러져 옴), 내용은 탭 순서 방향에서 밀려 들어옴 */
@@ -56,6 +57,15 @@ function keepScroll(pane, fn) {
   const pos = [...pane.querySelectorAll("[data-scroll]")].map(e => [e.dataset.scroll, e.scrollTop, e.scrollLeft]);
   fn();
   for (const [k, t, l] of pos) { const e = pane.querySelector(`[data-scroll="${k}"]`); if (e) { e.scrollTop = t; e.scrollLeft = l; } }
+}
+
+/* ---------- 기록: 본편 다시 읽기(2026-12-22). 처음엔 마지막에 본 장 ---------- */
+let storySel = null;
+function paneStory(pane) {
+  const L = G().story.book(), c = L.find(x => x.n === storySel) || L[L.length - 1];
+  pane.innerHTML = `<div class="books-wrap"><div class="book-list" data-scroll="story">${L.map(x => `<button type="button" class="book-item story-item${x === c ? " sel" : ""}" data-n="${x.n}"><span class="nm">${esc(storyLabel(x))}</span></button>`).join("")}</div>
+    <div class="book-detail story-text">${c.paras.map(p => `<p>${esc(p)}</p>`).join("")}</div></div>`;
+  pane.querySelector(".book-list").addEventListener("click", e => { const b = e.target.closest(".story-item"); if (!b) return; storySel = +b.dataset.n; sfx.tap(); keepScroll(pane, () => paneStory(pane)); });
 }
 
 /* ---------- 책 ---------- */
