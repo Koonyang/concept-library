@@ -27,8 +27,11 @@ for (const n of names) {
   const peakOf = (af) => parseFloat((spawnSync("ffmpeg", ["-hide_banner", "-i", raw, ...(af ? ["-af", af + ",volumedetect"] : ["-af", "volumedetect"]), "-f", "null", "-"])
     .stderr.toString().match(/max_volume: (-?[\d.]+) dB/) || [])[1] || "0");
   const peak = peakOf("");
-  const trim = `silenceremove=start_periods=1:start_threshold=${(peak - 40).toFixed(0)}dB:detection=peak,areverse,silenceremove=start_periods=1:start_threshold=${(peak - 55).toFixed(0)}dB:detection=peak,afade=t=in:d=0.05,areverse,afade=t=in:d=0.004${p.lowpass ? `,lowpass=f=${p.lowpass},lowpass=f=${p.lowpass}` : ""}${p.highpass ? `,highpass=f=${p.highpass},highpass=f=${p.highpass}` : ""}${p.start ? `,atrim=start=${p.start},asetpts=PTS-STARTPTS,afade=t=in:d=0.004` : ""}`;
-  const gain = (p.peak ?? -3) - peak;
+  const long = `silenceremove=start_periods=1:start_threshold=${(peak - 40).toFixed(0)}dB:detection=peak,areverse,silenceremove=start_periods=1:start_threshold=${(peak - 55).toFixed(0)}dB:detection=peak,afade=t=in:d=0.05,areverse,afade=t=in:d=0.004${p.lowpass ? `,lowpass=f=${p.lowpass},lowpass=f=${p.lowpass}` : ""}${p.highpass ? `,highpass=f=${p.highpass},highpass=f=${p.highpass}` : ""}${p.start ? `,atrim=start=${p.start},asetpts=PTS-STARTPTS,afade=t=in:d=0.004` : ""}`;
+  // cut·tail 을 쓰는 짧은 소리(타격음): 원본의 한 번 두드린 곳만 떼어 높낮이 → 고음·저음 깎기 → 부드럽게 사라짐. 크기는 깎은 뒤에 잰다
+  const short = p.tail && `atrim=start=${p.cut || 0},asetpts=PTS-STARTPTS,aresample=44100,asetrate=${Math.round(44100 * (p.pitch || 1))},aresample=44100,lowpass=f=${p.lowpass},lowpass=f=${p.lowpass},highpass=f=${p.highpass},atrim=end=${p.tail},afade=t=in:d=0.003,afade=t=out:st=${(p.tail * 0.3).toFixed(3)}:d=${(p.tail * 0.7).toFixed(3)}`;
+  const trim = short || long;
+  const gain = (p.peak ?? -3) - (short ? peakOf(short) : peak);
   execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", raw, "-af", `${trim},volume=${gain.toFixed(1)}dB`,
     "-ac", "1", "-ar", "44100", "-b:a", "96k", join(out, `${n}.mp3`)]);
   console.log("만듦:", n, `(+${gain.toFixed(1)}dB)`);

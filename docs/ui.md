@@ -168,7 +168,7 @@ assets/models/characters/  KayKit Adventurers 5종 + anims.glb (tools/assets/bui
 ## 7-5c. 타격감 (2026-12-23, `stage.js` `playDefault`·`hitlag`·`knockOf`·`kickCam`)
 - 순서: 공격 이펙트 출발(`fx.js HIT_LEAD` ms 먼저) → 맞는 순간 피격 자세(`HIT_POSE_S`)로 꺾고 멈춤(`HITLAG_*`) + 소리·숫자 + 화면 반동(`KICK_*`) → 풀리며 밀려남(`KNOCK_*`). 세기 = 피해 ÷ (최대 체력 × `HEAVY_HIT`), 0~1.
 - 새 공격 이펙트의 닿는 시점을 바꾸면 `HIT_LEAD` 도 맞춘다. 확인 `node tools/shot.mjs hit:참격` (가짜 시계로 12 순간), 값은 `debug.hitClock·knock·kick`.
-- 소리 `sfx.hit(종류, 세기, 큰 한 방)`: `hit-slash·pierce·blunt-1·2`, `hit-heavy`.
+- 소리 `sfx.hit(종류, 세기, 큰 한 방)`: `hit-slash·pierce·blunt-1·2`, `hit-heavy`. 목각인형을 치는 나무 소리(만드는 요령은 `tools/sfx/prompts.json` 의 `_note`).
 
 ## 7-6. 전용 책장 모션 (2026-12-03, `js/stage/moves.js`)
 - `SPECIAL_MOVES[pageId] = (F, ctx) => Promise` — 그 책장으로 막을 때 `Block_Hit` 대신. `ctx = {speed, tween, flash}`, 건너뛰기·빨리 감기에도 끝나면 몸 방향·크기 원래대로. `debug.special`(n·flash·live).

@@ -1,5 +1,5 @@
 {
-  "_note": "ElevenLabs 효과음 프롬프트. node tools/sfx/generate.mjs [이름...] 로 다시 만든다. 결과는 assets/audio/sfx/<이름>.mp3 / lowpass·highpass(Hz): 고음·저음(마이크 파열음)을 깎는다 / peak(dB): 최고 크기(기본 -3) / start(초): 다듬은 뒤 앞을 더 잘라 때리는 순간이 바로 오게",
+  "_note": "ElevenLabs 효과음 프롬프트. node tools/sfx/generate.mjs [이름...] 로 다시 만든다. 결과는 assets/audio/sfx/<이름>.mp3 / lowpass·highpass(Hz): 고음·저음(마이크 파열음)을 깎는다 / peak(dB): 최고 크기(기본 -3) / start(초): 다듬은 뒤 앞을 더 잘라 때리는 순간이 바로 오게 / cut(초): 원본에서 이 때부터 쓴다(여러 번 두드린 원본에서 한 번만) / tail(초): 이 길이까지 부드럽게 사라지게(cut 과 함께 쓴다) / pitch(배): 1보다 작으면 낮게. 타격음(hit-*)은 목각인형을 톡톡 치는 소리: 칼·부서짐·갑옷 낱말은 잡음이 되고, 음 하나만 울리는 후보는 게임기 뿅 소리가 되니 고르지 않는다",
   "tap-1": {
     "seconds": 0.5,
     "text": "a single quick soft paper rustle, flicking the corner of one book page, very short, dry, close microphone, no music",
@@ -36,34 +36,73 @@
   },
   "hit-slash-1": {
     "seconds": 0.5,
-    "text": "one fast sharp blade slicing cleanly through a thick stack of paper and leather, immediate crisp cutting impact, tight punchy body, very short, dry, close, no whoosh before, no ringing, no music",
-    "start": 0.075
+    "text": "one gentle tap of a thin wooden stick on a small hollow wooden puppet arm, light mellow woody 'tock', soft attack, short, dry, no music",
+    "cut": 0.036,
+    "tail": 0.13,
+    "pitch": 0.8,
+    "lowpass": 2200,
+    "highpass": 100,
+    "peak": -6
   },
   "hit-slash-2": {
     "seconds": 0.5,
-    "text": "single sword cut impact into thick cloth and leather, instant sharp tearing slash with a solid thud underneath, very short, dry, no reverb, no music"
+    "text": "one gentle tap of a thin wooden stick on a small hollow wooden puppet arm, light mellow woody 'tock', soft attack, short, dry, no music",
+    "cut": 0.04,
+    "tail": 0.13,
+    "pitch": 0.75,
+    "lowpass": 2200,
+    "highpass": 100,
+    "peak": -6
   },
   "hit-pierce-1": {
     "seconds": 0.5,
-    "text": "loud close-up knife stab into a thick wooden board, one hard sharp thock, instant attack, short, dry, no music"
+    "text": "a fingertip lightly tapping a small hollow wooden toy once, tiny soft round 'tok', warm, cute, very short, dry, no music",
+    "cut": 0.268,
+    "tail": 0.08,
+    "pitch": 1,
+    "lowpass": 2400,
+    "highpass": 100,
+    "peak": -5
   },
   "hit-pierce-2": {
     "seconds": 0.5,
-    "text": "single arrow striking deep into dense wood and leather, instant hard pointed impact, very short, dry, no vibration tail, no music",
-    "start": 0.095
+    "text": "one soft knock on a hollow wooden doll body, warm rounded woody tone like a low temple block played softly, short, dry, no music",
+    "cut": 0.218,
+    "tail": 0.08,
+    "pitch": 0.95,
+    "lowpass": 2400,
+    "highpass": 100,
+    "peak": -5
   },
   "hit-blunt-1": {
     "seconds": 0.5,
-    "text": "one hard wooden club cracking into thick leather armor, instant loud mid-range crack and punchy thump, very short, dry, no reverb, no music"
+    "text": "a small hollow wooden puppet gently knocked once with a soft felt mallet, warm round mellow 'tok', cute toy-like, dry, close, no music",
+    "cut": 0.059,
+    "tail": 0.16,
+    "pitch": 0.8,
+    "lowpass": 1500,
+    "highpass": 100,
+    "peak": -3
   },
   "hit-blunt-2": {
     "seconds": 0.5,
-    "text": "one thick club smashing a wooden crate, instant hard crack with splintering wood and solid thump, very short, dry, no reverb, no music"
+    "text": "a small hollow wooden puppet gently knocked once with a soft felt mallet, warm round mellow 'tok', cute toy-like, dry, close, no music",
+    "cut": 0.062,
+    "tail": 0.16,
+    "pitch": 0.65,
+    "lowpass": 1500,
+    "highpass": 100,
+    "peak": -3
   },
   "hit-heavy": {
-    "seconds": 0.7,
-    "text": "one massive heavy slam, a huge wooden door hit by a battering ram, deep weighty mid-low thump with wood body, instant attack, short decay, dry, no music",
-    "lowpass": 1400
+    "seconds": 0.5,
+    "text": "a small hollow wooden puppet gently knocked once with a soft felt mallet, warm round mellow 'tok', cute toy-like, dry, close, no music",
+    "cut": 0.098,
+    "tail": 0.26,
+    "pitch": 0.9,
+    "lowpass": 1100,
+    "highpass": 70,
+    "peak": -3
   },
   "stagger": {
     "seconds": 1.2,
