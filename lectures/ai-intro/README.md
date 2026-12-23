@@ -8,3 +8,4 @@
 | 02 | 2026-12-20 | [머신러닝 vs 딥러닝](02-ml-vs-dl.md) |
 | 03 | 2026-12-21 | [데이터와 학습](03-data-and-learning.md) |
 | 04 | 2026-12-22 | [지도 / 비지도 / 강화학습](04-learning-types.md) |
+| 05 | 2026-12-23 | [신경망 기초](05-neural-network-basics.md) |
