@@ -499,6 +499,46 @@ const lm2=await p.evaluate(async()=>{ Game.battle.leave(); Game.battle.begin("be
   const b=S.figure(a).body; return {kinds:S.debug.libMoves||[],rest:+(b.position.length()+Math.abs(b.rotation.y)).toFixed(3),enemyBody:!!S.figure(e).body}; });
 ok(JSON.stringify(lm2.kinds)==='["참격","관통","타격","방어","회피"]'&&!lm2.enemyBody,"교환에서 사서만 단계마다 종류별 동작",lm2);
 ok(lm2.rest===0,"교환이 끝나면 사서 몸 제자리",lm2);
+/* ---------- 사서 전투 동작 다양화(2026-12-23): 종류마다 여러 동작, 이어서 같은 동작 없음, 닿는 순간 맞춤, 마무리는 큰 동작, 지면 튕김 ---------- */
+await goStage();
+const mvs=await p.evaluate(async()=>{ const o={bad:[]}; try{
+  const M=await import("/js/stage/moves.js"), C=await import("/js/stage/characters.js"), L=await import("/js/stage/looks.js"); await C.loadCharacters();
+  const F=C.makeFigure(L.lookOf({side:"ally",libId:"kyu"},null,null)), b=F.body, rest=()=>b.position.length()+Math.abs(b.rotation.x)+Math.abs(b.rotation.y)+Math.abs(b.rotation.z)+Math.abs(b.scale.y-1);
+  o.n=Object.fromEntries(Object.entries(M.LIB_MOVES).map(([k,l])=>[k,l.length])); o.sync=[]; const act0=F.act;
+  for(const [key,list] of Object.entries(M.LIB_MOVES)){ const kind=key.replace("_magic",""), result=kind==="방어"?"block":kind==="회피"?"evade":"win", sigs=new Set();
+    for(const m of list){ const names=m.clip?[m.clip]:[m.clipL,m.clipR]; if(!names.every(n=>F.clipLen(n)>m.at)) o.bad.push(["clip",m.id]);
+      for(const [lead,speed] of [[250,1],[480,1],[130,2.2]]) for(const res of [result,"lose","draw"]){ let T=0, begin=null, peak=[0,0,0]; F.act=(n,x)=>{ begin={t:T,...x}; };
+        await M.libMove(F,kind,{move:m,lead,speed,result:res,side:1,tween:async(ms,fn)=>{ const t0=T; for(let i=1;i<=20;i++){ T=t0+ms*i/20; fn(i/20); [b.position.x,b.position.y,b.position.z].forEach((v,j)=>{ if(Math.abs(v)>Math.abs(peak[j])) peak[j]=v; }); } }});
+        if(rest()>1e-6) o.bad.push(["rest",m.id,res]); if(peak.some(v=>Math.abs(v)>1.3)) o.bad.push(["far",m.id,peak]);
+        if(res===result){ if(speed===1&&lead===480) sigs.add([m.clip||m.clipL,...m.wind,...m.hit].join()); const hitAt=begin?(begin.at||0)+(lead-begin.t)/1000*begin.speed:null; if(!begin||Math.abs(hitAt-m.at)>0.06) o.sync.push([m.id,lead,hitAt,m.at]); }
+        else if(res==="lose"&&/참격|관통|타격/.test(kind)&&peak[2]>0.45) o.bad.push(["recoil",m.id,peak]); } }
+    if(sigs.size!==list.length) o.bad.push(["same",key]); }
+  F.act=act0;
+  /* 고르기 */
+  let seed=7; const rng=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  const seq=(kind,q,n=60)=>{ const G={}; return Array.from({length:n},()=>M.pickMove(G,kind,{rng,...q}).id); };
+  o.repeat=[]; o.cover={}; for(const [k,hand] of [["참격","slash"],["관통","pierce"],["관통","magic"],["타격","blunt"],["방어","slash"],["회피","slash"]]){ const q=seq(k,{hand,libId:"kyu"}); q.forEach((x,i)=>{ if(i&&x===q[i-1]) o.repeat.push([k,x]); }); o.cover[k+hand]=new Set(q).size; }
+  o.big=seq("타격",{hand:"slash",big:true},8).every(id=>M.LIB_MOVES.타격.find(m=>m.id===id).big); o.noBig=seq("타격",{hand:"slash"}).every(id=>!M.LIB_MOVES.타격.find(m=>m.id===id).big);
+  o.magic=seq("관통",{hand:"magic"}).every(id=>id.startsWith("cast")); o.hands=!seq("참격",{hand:"magic"}).includes("slash-wide");
+  o.fav=new Set(["kyu","lib2","lib3","lib4","lib5"].map(id=>["참격","타격","관통","방어","회피"].map(k=>seq(k,{hand:"slash",libId:id},1)[0]).join())).size;
+  }catch(e){ o.err=String(e&&e.stack||e); } return o; });
+ok(!mvs.err&&mvs.n&&mvs.n.참격>=7&&mvs.n.관통>=6&&mvs.n.관통_magic>=6&&mvs.n.타격>=7&&mvs.n.방어>=4&&mvs.n.회피>=5,"종류마다 동작 여러 개",mvs.err||mvs.n);
+ok(mvs.bad&&!mvs.bad.length,"모든 동작: 클립 있음·서로 다름·끝나면 제자리·너무 멀리 안 감·지면 덜 나아감",mvs.bad);
+ok(mvs.sync&&!mvs.sync.length,"클립의 닿는 순간이 맞는 순간과 같음(±0.06초)",mvs.sync);
+ok(mvs.repeat&&!mvs.repeat.length,"같은 동작이 이어지지 않음",mvs.repeat);
+ok(mvs.cover&&mvs.cover.참격slash===5&&mvs.cover.관통pierce===4&&mvs.cover.관통magic===4&&mvs.cover.타격blunt===5&&mvs.cover.방어slash===4&&mvs.cover.회피slash===5,"보통 동작이 골고루 다 나옴",mvs.cover);
+ok(mvs.big&&mvs.noBig&&mvs.magic&&mvs.hands,"마무리는 큰 동작만·보통은 큰 동작 없음·마법 손은 쏘기·무기 갈래 지킴",mvs);
+ok(mvs.fav>=4,"사서마다 먼저 꺼내는 동작이 다름",mvs.fav);
+const mvr=await p.evaluate(async()=>{ Game.battle.leave(); Game.battle.begin("beccaria"); const U=Game.battle.state.units, a=U.find(u=>u.side==="ally").id, e=U.find(u=>u.side==="enemy").id, o={};
+  const M=await import("/js/stage/moves.js"), S=await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await S.setUnits(U, Game.data.GUEST_BY.beccaria);
+  const hit=t=>({aDie:{type:t},bDie:{type:"참격"},winner:"a",aResult:"win",bResult:"lose",dmg:{unit:e,hp:1,stagger:1}}), lost={aDie:{type:"참격"},bDie:{type:"참격"},winner:"b",aResult:"lose",bResult:"win",dmg:{unit:a,hp:1,stagger:1}}, big=id=>Object.values(M.LIB_MOVES).flat().find(m=>m.id===id).big===true;
+  const run=async(steps,x={},opt={fast:true})=>{ const n=(S.debug.libMoveIds||[]).length; await S.play({kind:"clash",a:{unit:a},b:{unit:e},target:e,steps,...x},opt); return S.debug.libMoveIds.slice(n).map(big); };
+  o.two=await run([hit("참격"),hit("참격")]); o.one=await run([hit("타격")]); o.lost=await run([hit("참격"),lost]); o.kill=await run([hit("타격")],{result:{dead:[e]}});
+  const b=S.figure(a).body, z=()=>+(b.position.length()+Math.abs(b.rotation.x)+Math.abs(b.rotation.y)+Math.abs(b.scale.y-1)).toFixed(3); o.rest=z();
+  const e2=U.filter(u=>u.side==="enemy")[1].id, pr=S.play({kind:"clash",a:{unit:a},b:{unit:e2},target:e2,steps:[{...hit("타격"),dmg:{unit:e2,hp:1,stagger:1}},{...hit("참격"),dmg:{unit:e2,hp:1,stagger:1}}]},{}); const t0=performance.now(); let moved=0; while(performance.now()-t0<3000){ await new Promise(r=>setTimeout(r,15)); moved=Math.max(moved,z()); if(moved>0.2) break; }
+  o.moved=moved>0.2; S.finishNow(); await pr; await new Promise(r=>setTimeout(r,60)); o.skip=z(); return o; });
+ok(JSON.stringify([mvr.two,mvr.one,mvr.lost,mvr.kill])==="[[false,true],[false],[false,false],[true]]","큰 동작: 여러 주사위의 마지막 이김·쓰러뜨릴 때만",mvr);
+ok(mvr.rest===0&&mvr.moved&&mvr.skip===0,"교환 뒤·건너뛰기 뒤 사서 몸 제자리",mvr);
 /* ---------- 전용 책장 모션(2026-12-03): 등 뒤의 거울 = 뒤돌아 웅크려 등의 거울로 막기, 끝나면 원래 방향 ---------- */
 await goStage();
 const mv=await p.evaluate(async()=>{ const s=__studyGame.save; s.pageCounts=Object.assign(s.pageCounts||{},Object.fromEntries(__studyGame.data.COMBAT_PAGES.filter(x=>!x.starter&&!x.exclusiveKey&&x.rarity==="R").slice(0,4).map(x=>[x.id,2])));   /* 장서복 10벌 = 책장도 더 가짐(사서 셋 덱 6장 이상) */ s.unlockedKeyIds=Game.data.KEY_PAGES.map(k=>k.id); __studyGame.libs.sync(s); __studyGame.libs.equipKey(s,"kyu","deception-coat");

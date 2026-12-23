@@ -24,8 +24,8 @@ import { loadGarden, gardenRose } from "./sets/garden.js";
 import { makeEnv } from "./sets/textures.js";
 import { buildProp } from "./props.js";
 import { loadCharacters, loadMonsters, makeFigure } from "./characters.js";
-import { lookOf, MAGIC_MODELS } from "./looks.js";
-import { SPECIAL_MOVES, libMove, LIB_CLIP } from "./moves.js";
+import { lookOf, MAGIC_MODELS, HAND_ATTACK } from "./looks.js";
+import { SPECIAL_MOVES, libMove, pickMove } from "./moves.js";
 import { createLife } from "./life.js";
 import { createOrbit } from "./orbit.js";
 import { CUSTOM_FX, registerFx, TIERS, tierRank, burst, flash, ring, fragments, dropBook, burnBook as burnBookFx, furnaceBurn, bonkBook, BONK_HIT_AT, typeFx, loadHitFx, warmHitFx, preloadCover, giftMotes, legendFx, LEGEND_GOLD, mergeBooks as mergeBooksFx, MERGE_MS } from "./fx.js";
@@ -587,18 +587,22 @@ export async function createStage(canvas) {
     const pr = SPECIAL_MOVES[card](f.F, ctx).catch(e => console.warn(e)).finally(() => { sp.live = false; });
     tok.moves = (tok.moves || []).concat(pr); return pr;
   }
-  /* 사서 기본 전투 몸동작(moves.js libMove): 그 단계 주사위 종류마다 클립 + 몸 움직임이 다르다. 사서가 아니거나 주사위가 없으면 false(손님은 attackClip 그대로)
-     lead = 그 단계 맞는 순간까지 남은 ms. 전용 책장 모션(막기)이 나올 단계는 건드리지 않는다 */
-  function libStep(tok, f, which, st, lead, card, fast) {
+  /* 사서 전투 몸동작(moves.js libMove): 그 단계 주사위 종류의 동작 여러 개 중 하나(pickMove). 사서가 아니거나 주사위가 없으면 false(손님은 attackClip 그대로)
+     lead = 그 단계 맞는 순간까지 남은 ms. o = {big: 마무리 한 방, slow: 앞 단계 슬로우 초}. 전용 책장 모션(막기)이 나올 단계는 건드리지 않는다 */
+  function libStep(tok, f, which, st, lead, card, fast, o = {}) {
     if (!f || f.dead || !f.F.body || !st) return false;
-    const kind = dieType(st, which); if (!/^(참격|관통|타격|방어|회피)$/.test(kind || "")) return false;
+    const kind = dieType(st, which); if (!LIB_KIND.test(kind || "")) return false;
     const res = st[which + "Result"]; if (res === "block" && SPECIAL_MOVES[card]) return true;
-    const side = Math.sign(Math.sin(f.F.obj.rotation.y)) || 1, sp = fast ? 2.2 : 1.3;
-    const clip = kind === "관통" && f.look && f.look.magic ? LIB_CLIP.관통_magic : kind === "회피" ? null : LIB_CLIP[kind];
-    if (kind === "회피" && res === "evade") sleep(tok, lead - 150 / (fast ? 2 : 1)).then(() => { if (!tok.abort && !f.dead) f.F.act(side > 0 ? LIB_CLIP.회피L : LIB_CLIP.회피R, { once: true, speed: fast ? 1.6 : 1, fadeMs: 40 }); });
-    (debug.libMoves = debug.libMoves || []).push(kind);
-    const pr = libMove(f.F, kind, { tween: (ms, fn) => tween(tok, ms, fn), lead, speed: fast ? 2.2 : 1, clip, clipSpeed: sp, result: res, side }).catch(e => console.warn(e));
+    const side = Math.sign(Math.sin(f.F.obj.rotation.y)) || 1, look = f.look || {};
+    const move = pickMove(f.F, kind, { hand: HAND_ATTACK[look.hand] || "slash", libId: look.libId, big: !!o.big && res !== "lose" && res !== "draw" }); f.libMove = move;
+    (debug.libMoves = debug.libMoves || []).push(kind); (debug.libMoveIds = debug.libMoveIds || []).push(move.id);
+    const pr = libMove(f.F, kind, { tween: (ms, fn) => tween(tok, ms, fn), lead, speed: fast ? 2.2 : 1, move, result: res, side, slow: o.slow }).catch(e => console.warn(e));
     tok.moves = (tok.moves || []).concat(pr); return true;
+  }
+  /* 마무리 한 방: 주사위 둘 이상인 교환의 마지막 단계에서 이김, 또는 그 단계로 상대가 쓰러짐 → 큰 동작 */
+  function bigStep(ev, i, which) {
+    const L = ev.steps || [], st = L[i]; if (!st || i !== L.length - 1 || !st.dmg || st[which + "Result"] === "lose") return false;
+    return st.dmg.unit !== (ev[which] && ev[which].unit) && (L.length > 1 || ((ev.result && ev.result.dead) || []).includes(st.dmg.unit));
   }
   /* 건너뛰기로 끊긴 교환 정리: 자리는 그대로 둔다(막이 끝날 때 sceneEnd 가 되돌림) */
   function settle(tok) {
@@ -666,7 +670,7 @@ export async function createStage(canvas) {
     for (const [w, r] of [["a", st.aResult], ["b", st.bResult]]) { if (r === "block") shot("방어", side(w), other(side(w))); else if (r === "evade") shot("회피", side(w), other(side(w))); }
   }
   /* 합에서 다가가는 쪽: 공격 주사위 쪽, 같은 갈래(공격끼리·수비끼리)면 무작위 */
-  const OFFENSE = /^(참격|관통|타격)$/;
+  const OFFENSE = /^(참격|관통|타격)$/, LIB_KIND = /^(참격|관통|타격|방어|회피)$/;
   function clashMover(ev, A, D, st) {
     if (ev.kind !== "clash" || D !== figures.get(ev.b && ev.b.unit)) return A;
     const oa = OFFENSE.test(dieType(st, "a") || ""), ob = OFFENSE.test(dieType(st, "b") || "");
@@ -697,17 +701,21 @@ export async function createStage(canvas) {
     for (const f of figures.values()) if (!f.dead && f !== A && f !== B && f !== T && away(f)) { movers.push([f, f.F.obj.position.clone(), f.home.clone(), true]); }
     const mid = anchor.F.obj.position.clone().lerp(to, 0.5);
     movers.forEach(([f, , dst]) => { f.F.act("Running_A", { fadeMs: 80 }); faceTo(f, dst); });
+    if (movers.some(m => m[0] === mover)) faceTo(anchor, to);   /* 기다리는 쪽은 다가오는 상대를 본다 */
+    /* 사서는 달려가는 끝자락부터 첫 동작을 시작한다(2026-12-23): 준비 → 휘두름이 맞는 순간 전에 보이게. 교환 길이는 그대로 */
+    const st0 = steps[0] || {}, cardA = ev.a && ev.a.card, cardB = ev.b && ev.b.card, begun = new Set(), pre = Math.min(hitMs, fast ? 130 : 250);
+    const open1 = (f, w, card) => { if (f && !tok.abort && !begun.has(f) && libStep(tok, f, w, st0, left(hitMs), card, fast, { big: bigStep(ev, 0, w) })) begun.add(f); };
+    sleep(tok, left(hitMs - pre)).then(() => { open1(A, "a", cardA); if (ev.kind === "clash") open1(B, "b", cardB); });
     /* 카메라는 이번 합 자리로 옮겨 간다(센 책장일수록 더 가까이). 막 안에서는 다음 합 자리로 이어서 옮긴다 */
     focus.x = mid.x; focus.z = mid.z; focus.target = rank >= 2 && !fast ? 0.75 : 0.3;
     if (rank >= 2 && !fast) dim.target = rank >= 4 ? 0.8 : rank >= 3 ? 0.7 : 0.4; else if (rank >= 3) dim.target = 0.5;
     await tween(tok, left(runMs), k => { const e = ease(k); movers.forEach(([f, from, to]) => f.F.obj.position.lerpVectors(from, to, e)); });
-    movers.forEach(([f, , , home]) => { f.F.act("Idle", { fadeMs: 60 }); if (home) f.F.obj.rotation.y = f.homeRy; });
+    movers.forEach(([f, , , home]) => { if (!begun.has(f)) f.F.act("Idle", { fadeMs: 60 }); if (home) f.F.obj.rotation.y = f.homeRy; });
     faceTo(A, (A === anchor ? mover : anchor).F.obj.position); if (D !== A) faceTo(D, A.F.obj.position);
     /* 공격 동작 */
-    const st0 = steps[0] || {};
-    const cardA = ev.a && ev.a.card, cardB = ev.b && ev.b.card;
-    if (!libStep(tok, A, "a", st0, left(hitMs), cardA, fast)) A.F.act(attackClip(A, dieType(st0, "a")), { once: true, speed: fast ? 2.2 : 1.3, fadeMs: 60 });
-    if (ev.kind === "clash" && B && !libStep(tok, B, "b", st0, left(hitMs), cardB, fast)) B.F.act(attackClip(B, dieType(st0, "b")), { once: true, speed: fast ? 2.2 : 1.3, fadeMs: 60 });
+    open1(A, "a", cardA); if (ev.kind === "clash") open1(B, "b", cardB);
+    if (!begun.has(A)) A.F.act(attackClip(A, dieType(st0, "a")), { once: true, speed: fast ? 2.2 : 1.3, fadeMs: 60 });
+    if (ev.kind === "clash" && B && !begun.has(B)) B.F.act(attackClip(B, dieType(st0, "b")), { once: true, speed: fast ? 2.2 : 1.3, fadeMs: 60 });
     await sleep(tok, left(hitMs));
     /* 맞는 순간들: 40%~80% 사이에 단계마다 */
     const hitSpan = steps.length > 1 ? (rigMaker && !fast ? SEAL_BEAT_MS : (dur * 0.4) / (steps.length - 1)) : 0, hp = mid.clone().setY(1.35), deadNow = (ev.result && ev.result.dead) || [];
@@ -742,7 +750,7 @@ export async function createStage(canvas) {
       const who = id => figures.get(id);
       if (st.dmg && who(st.dmg.unit) && !(ev.result && ev.result.dead || []).includes(st.dmg.unit)) who(st.dmg.unit).F.act(i % 2 ? "Hit_B" : "Hit_A", { once: true, speed: fast ? 2 : 1.2, fadeMs: 50 });
       if (st.aResult === "block" || st.bResult === "block") { const d = st.aResult === "block" ? A : B, card = d === A ? ev.a && ev.a.card : ev.b && ev.b.card;
-        if (d && SPECIAL_MOVES[card] && !d.dead) specialMove(tok, d, card, fast); else d && d.F.act("Block_Hit", { once: true, fadeMs: 50 }); }
+        if (d && SPECIAL_MOVES[card] && !d.dead) specialMove(tok, d, card, fast); else if (d && !(d.F.body && d.libMove && d.libMove.keep)) d.F.act("Block_Hit", { once: true, fadeMs: 50 }); }
       if (st.aResult === "evade" || st.bResult === "evade") { const d = st.aResult === "evade" ? A : B; if (d && !d.F.body) d.F.act("Dodge_Backward", { once: true, fadeMs: 50 }); }   /* 사서는 libStep 이 옆으로 피함 */
       typeFxStep(st, A, B, T);
       /* 최후의 일격: 전투를 끝내는 교환(o.final)에서 쓰러질 적에게 들어가는 마지막 한 방 */
@@ -751,7 +759,7 @@ export async function createStage(canvas) {
       if (st.dmg && o.onHit) { try { o.onHit(i); } catch (e) { console.warn(e); } }
       if (i < steps.length - 1) {   /* 다음 단계: 사서는 그 주사위 종류 동작을 미리 시작(맞는 순간에 맞춰) */
         const nx = steps[i + 1] || {}, lead = left(hitMs + hitSpan * (i + 1));
-        if (!tok.abort) { libStep(tok, A, "a", nx, lead, cardA, fast); if (ev.kind === "clash") libStep(tok, B, "b", nx, lead, cardB, fast); }
+        if (!tok.abort) { const so = w => ({ big: bigStep(ev, i + 1, w), slow: fast || rig ? 0 : 0.11 }); libStep(tok, A, "a", nx, lead, cardA, fast, so("a")); if (ev.kind === "clash") libStep(tok, B, "b", nx, lead, cardB, fast, so("b")); }
         await sleep(tok, lead);
       }
     }

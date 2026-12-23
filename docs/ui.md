@@ -163,12 +163,14 @@ assets/models/characters/  KayKit Adventurers 5종 + anims.glb (tools/assets/bui
 - `SPECIAL_MOVES[pageId] = (F, ctx) => Promise` — 그 책장으로 막을 때 `Block_Hit` 대신. `ctx = {speed, tween, flash}`, 건너뛰기·빨리 감기에도 끝나면 몸 방향·크기 원래대로. `debug.special`(n·flash·live).
 - `mirror-turn`(등 뒤의 거울, 위계와 위력 장서복 전용): 적에게 등을 돌려 웅크림 → 등의 거울 번쩍 → 정면으로.
 
-## 7-7. 사서 기본 전투 몸동작 (2026-12-04, `js/stage/moves.js` `libMove`)
-- 사서(꼬마)는 합의 **단계마다 그 주사위 종류**로 다른 동작: 클립(`LIB_CLIP`) + 몸 전체 움직임(`F.body`, holder→body→뼈대 사이에 낀 그룹, 사서만).
-  참격 = 뒤로 비틀었다 휘두름(`1H_Melee_Attack_Slice_Horizontal`) · 관통 = 웅크렸다 앞으로 돌진(`1H_Melee_Attack_Stab`, 마법 손 물건이면 `Spellcast_Shoot`) ·
-  타격 = 뛰어올라 내려찍기(`1H_Melee_Attack_Chop`) · 막기 = 웅크려 버팀(`Blocking`) → 막으면 `Block_Hit` + 뒤로 밀림 · 회피 = 준비 → 피하면 무대 안쪽으로 옆걸음(`Dodge_Left/Right`). 막기·회피 주사위인데 못 막/못 피하면 준비 자세만.
-- 맞는 순간에 맞춰 시작(`lead`): 첫 단계는 달려간 직후, 다음 단계는 앞 단계가 맞은 직후. 끝나면(건너뛰기 포함) body 는 0. 손님(적)은 예전대로 `attackClip`.
-- 전용 책장 모션이 나올 막기 단계는 libMove 를 하지 않는다. `debug.libMoves`(종류 목록). 화면 확인 `node tools/shot.mjs libmove:<종류>`, 클립 하나는 `pose:<클립>@0.4`.
+## 7-7. 사서 전투 몸동작 (2026-12-04, 다양화 2026-12-23, `js/stage/moves.js`)
+- 사서(꼬마)는 합의 **단계마다 그 주사위 종류**의 동작을 한다: KayKit 클립 + 몸 전체 움직임(`F.body`, holder→body→뼈대 사이에 낀 그룹, 사서만). 손님(적)은 예전대로 `attackClip`.
+- `LIB_MOVES[종류]` = 동작 목록(참격 7 · 관통 6 · 마법 손의 관통 6 · 타격 7 · 막기 4 · 회피 5). **동작 추가 = 한 줄**(클립, 닿는 순간 `at`, 준비 `wind`·닿는 `hit` 자세, 회전 `turn`·공중제비 `flip`). 새 클립은 `tools/assets/build-characters.mjs` `ANIMS` 와 `tests/assets.test.mjs` 에도.
+- `pickMove`: 사서·종류마다 주머니를 섞어 하나씩 — 같은 동작이 이어지지 않고, 새 주머니의 첫 동작은 그 사서의 버릇(id 로 정해짐). 무기 갈래(`hands`)에 안 맞는 동작은 뺀다.
+- `big` 동작(회전베기·공중제비 내려찍기 등)은 마무리에만: 주사위 여러 개의 마지막 단계에서 맞히거나 그 단계로 상대를 쓰러뜨릴 때(`stage.js bigStep`).
+- 공격이 합에서 지거나 비기면 휘두르다 튕긴다(`RECOIL`). 막기·회피 주사위인데 못 막/못 피하면 준비 자세만.
+- 박자: 첫 동작은 달려가는 끝자락(맞기 0.25초 전)부터 시작하고, 클립은 닿는 순간(`at`)이 맞는 순간에 오도록 중간부터 틀거나 느리게 튼다. 교환 길이는 그대로. 끝나면(건너뛰기 포함) body 는 0.
+- 전용 책장 모션이 나올 막기 단계는 하지 않는다. `debug.libMoves`(종류)·`debug.libMoveIds`(동작 id). 화면 확인 `node tools/shot.mjs moves:<종류>[:lose|draw]`(동작 전부 한 장), 클립 하나는 `pose:<클립>@0.4`.
 
 ## 8. 남은 일
 - 덱 프리셋은 하나만 쓴다(여러 개는 큐 양에게 물어볼 것).

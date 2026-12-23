@@ -2,7 +2,7 @@
    await loadCharacters()      한 번만 받는다. 실패해도 reject 하지 않는다(자리표시로 감)
    const F = makeFigure(look)  look = lookOf(unit, guest)
      F.obj                     THREE.Object3D (바닥 y=0, +Z 앞)
-     F.act(name, {once, fadeMs, speed}) → Promise (once 면 클립이 끝날 때, 아니면 바로)
+     F.act(name, {once, fadeMs, speed, at}) → Promise (once 면 클립이 끝날 때, 아니면 바로)
      F.current, F.placeholder, F.height(머리까지 높이), F.update(dt), F.hand(side) 손 뼈
    사서(look.chibi)는 자작 꼬마 Chibi.glb(몸 하나 + 머리카락·옷·모자·망토 메시를 골라 보임), 툰 재질 + 외곽선, KayKit 동작을 뼈 길이에 맞춰 옮겨 씀.
      F.parts = { hand: 손 물건, mirror?: 등 거울 소품 } — 전용 모션(moves.js)이 씀 */
@@ -171,7 +171,8 @@ function animated(obj, holder, height, handL, handR, clipSet) {
       const clip = THREE.AnimationClip.findByName(clipSet, name);
       if (!clip) return Promise.resolve();
       const a = actions[name] || (actions[name] = mixer.clipAction(clip));
-      a.reset(); a.setEffectiveTimeScale(o.speed || 1); a.setEffectiveWeight(1);
+      a.reset(); if (o.at) a.time = Math.min(o.at, clip.duration);   /* at: 클립 중간(초)부터 */
+      a.setEffectiveTimeScale(o.speed || 1); a.setEffectiveWeight(1);
       a.setLoop(o.once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); a.clampWhenFinished = !!o.once;
       if (cur && cur !== a) a.crossFadeFrom(cur, (o.fadeMs ?? 120) / 1000, false);
       a.play(); cur = a; F.current = name;
