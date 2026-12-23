@@ -458,6 +458,8 @@ function sweepMat(core, edge, o = {}) {
 /* 무대 warmFx 가 부른다: 모델 유무와 상관없이 fxSweep 셰이더를 미리 만든다 */
 export function warmHitFx(fx) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.1), sweepMat(0xffffff, 0xffffff)); fx.add(m, 1, () => {}, () => {}); }
 export const hitFxReady = () => !!(HIT && HIT.SlashArc);
+/* 공격 이펙트가 출발해 몸에 닿기까지 ms: 무대가 맞는 순간보다 이만큼 먼저 띄운다(2026-12-23 타격감: 닿는 순간 = 소리·숫자·멈춤) */
+export const HIT_LEAD = { 참격: 90, 관통: 95, 타격: 30 };
 export const HIT_MS = { 참격: 560, 관통: 580, 타격: 600, 방어: 720, 회피: 640 };
 const cl = x => x < 0 ? 0 : x > 1 ? 1 : x, seg = (k, a, b) => cl((k - a) / (b - a));
 const eOut = x => 1 - (1 - x) * (1 - x) * (1 - x), eIn = x => x * x, eBack = x => 1 + 2.7 * Math.pow(x - 1, 3) + 1.7 * Math.pow(x - 1, 2);

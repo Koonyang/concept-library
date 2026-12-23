@@ -22,6 +22,7 @@
      pose:<클립>[@0.45]                  사서(kyu)가 그 동작(anims.glb 클립)의 그 순간(0~1)에 멈춘 모습, 옆에서(--yaw 로 돌림)
      libmove:<참격|관통|타격|방어|회피>    전투 3:3 에서 첫 사서가 첫 적 앞에서 그 종류 기본 몸동작의 때리는 순간에 멈춘 모습(가로만)
      fx:<참격|관통|타격|방어|회피>         그 종류 로우폴리 타격 이펙트를 첫 적 몸에 멈춰 세운 모습(가로만)
+     hit:<참격|관통|타격>[:비율[:foe]]    실제 한 방을 가짜 시계로 돌려 맞는 순간 앞뒤 12 순간 한 장(비율 = 최대 체력 대비 피해, 기본 0.25)
      finisher                            최후의 일격 충격파가 퍼지는 순간(가로만)
      legend:<ms>[:fail] · legend          전설 「세 갈래의 봉인」 장치를 첫 적에 걸고 ms 시점에 멈춘 모습(가로만). legend = 9 순간 전부
      glint:<ms> · glint                 기프트 발동 빛(사서 몸 둘레 희미한 알갱이)을 ms 시점에 멈춘 모습. glint = 4 순간
@@ -64,7 +65,7 @@ await new Promise(r => server.listen(0, "127.0.0.1", r)); const BASE = "http://1
 const browser = await launchBrowser(chromium, { args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist", "--enable-unsafe-swiftshader"] });
 const errs = [], saved = [];
 const SIZES = { land: [844, 390], port: [390, 844] };
-const sizesFor = s => (/^(faces|outfit:|pose:|libmove:|moves:|fx:|legend|finisher|glint)/.test(s) || SIZE === "land") ? [SIZES.land] : SIZE === "port" ? [SIZES.port] : [SIZES.land, SIZES.port];
+const sizesFor = s => (/^(faces|outfit:|pose:|libmove:|moves:|fx:|hit:|legend|finisher|glint)/.test(s) || SIZE === "land") ? [SIZES.land] : SIZE === "port" ? [SIZES.port] : [SIZES.land, SIZES.port];
 
 /* monsters 장면: 적 차례대로 이 모델(우두머리가 첫 적) — 겹침 검사 --monsters 와 같음 */
 const MONSTER_MODELS = ["dragon", "slime_pink", "puppet_mage", "robot_large"];
@@ -337,6 +338,17 @@ async function run(scene, w, h) {
         window.__to = T => { for (; el <= T; el += 16) { for (const q of plan) if (!q.done && q[0] <= el) { q.done = true; q[1](); } for (const en of [...live]) { en.el += 16; const k = Math.min(1, en.el / en.ms); en.step(k, 0.016, en.el); if (k >= 1) fake.kill(en); } } }; }, id);
       for (const t of times) { await p.evaluate(t => window.__to(t), t); await p.waitForTimeout(220); cells.push([t, (await p.screenshot({ clip: { x: 430, y: 60, width: 330, height: 260 } })).toString("base64")]); }
       await p.setContent(`<body style="margin:0;background:#111;display:grid;grid-template-columns:repeat(4,1fr);gap:2px;font:11px sans-serif;color:#fff">${cells.map(([t, b]) => `<div style="position:relative"><img style="width:100%;display:block" src="data:image/png;base64,${b}"><span style="position:absolute;left:4px;top:3px">${t}ms</span></div>`).join("")}`); await p.setViewportSize({ width: 1240, height: 740 }); await p.waitForTimeout(150);
+    } else if (scene.startsWith("hit:")) {   /* hit:<참격|관통|타격>[:피해 비율[:foe]] 실제 교환(play)을 가짜 시계로 돌려 맞는 순간(400ms) 앞뒤 12 순간을 한 장으로. 비율 기본 0.25(큰 한 방), foe = 적이 사서를 때림 */
+      const [, kind, pow = "0.25", foe] = scene.split(":"), times = [280, 320, 360, 390, 410, 440, 480, 520, 550, 590, 650, 720], cells = [];
+      await p.goto(BASE + "tests/stage.html"); await p.waitForFunction(() => window.__stageMod);
+      await p.evaluate(async () => { Game.battle.leave(); Game.battle.begin("beccaria"); const U = Game.battle.state.units, S = window.__S = await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await S.setUnits(U, Game.data.GUEST_BY.beccaria); await (await import("/js/stage/fx.js")).loadHitFx(); });
+      await p.waitForTimeout(800); await p.clock.install(); await p.clock.pauseAt(Date.now() + 3600e3);
+      await p.evaluate(([kind, pow, foe]) => { const U = Game.battle.state.units, e = U.find(u => u.side === "enemy"), a = U.find(u => u.side === "ally"), [A, T] = foe ? [e, a] : [a, e]; window.__t0 = performance.now(); U.forEach(u => { if (u !== e && u !== a) __S.figure(u.id).obj.visible = false; });
+        __S.play({ kind: "one", a: { unit: A.id }, target: T.id, win: A.side, steps: [{ aDie: { type: kind }, winner: "a", dmg: { unit: T.id, hp: Math.ceil(T.maxHp * pow), stagger: 1 } }] }); window.__T = T.id; }, [kind, +pow, foe]);
+      let el = 0; for (const t of times) { while (el < t) { const d = Math.min(16, t - el); await p.clock.runFor(d); el += d; } const x = await p.evaluate(() => +__S.figure(window.__T).obj.position.x.toFixed(3));
+        cells.push([`${t}ms  x ${x}`, (await p.screenshot({ clip: { x: foe ? 60 : 364, y: 60, width: 420, height: 270 } })).toString("base64")]); }
+      console.log(scene, JSON.stringify(await p.evaluate(() => ({ clock: __S.debug.hitClock.map(h => ({ kind: h.kind, fx: Math.round(h.fx - __t0), hit: Math.round(h.hit - __t0) })), hitlag: __S.debug.hitlag, knock: __S.debug.knock, kick: __S.debug.kick }))));
+      await p.clock.resume(); await p.setContent(`<body style="margin:0;background:#111;display:grid;grid-template-columns:repeat(4,1fr);gap:2px;font:11px sans-serif;color:#fff">${cells.map(([t, b]) => `<div style="position:relative"><img style="width:100%;display:block" src="data:image/png;base64,${b}"><span style="position:absolute;left:4px;top:3px">${t}</span></div>`).join("")}`); await p.setViewportSize({ width: 1240, height: 604 }); await p.waitForTimeout(150);
     } else if (scene.startsWith("legend:")) {   /* legend:<ms>[:fail] 전설 「세 갈래의 봉인」 장치를 첫 적에 걸고 시계를 ms 까지 돌려 멈춘 모습(봉인 0·620·1240ms, 바로 잠금). fail = 두 번째 봉인 짐 */
       const [, t, fail] = scene.split(":");
       await p.goto(BASE + "tests/stage.html"); await p.waitForFunction(() => window.__stageMod);

@@ -474,6 +474,22 @@ ok(JSON.stringify(tf.one)==='["참격","관통","타격"]',"맞을 때 공격 �
 ok(JSON.stringify(tf.two)==='["방어","회피"]',"막기·흘리기 이펙트, 비김엔 없음",tf);
 ok(tf.live===0,"이펙트가 끝나면 남지 않음",tf.live);
 ok(tf.from===tf.a&&tf.from2===tf.a&&tf.model,"공격 이펙트는 공격자(사서) 기준으로 시작(2026-12-18)",tf);
+/* ---------- 타격감(2026-12-23): 이펙트가 먼저 출발해 닿는 순간 맞음, 피해만큼 밀려남, 사이가 벌어져도 화면 안, 건너뛰면 끝자리로 ---------- */
+await goStage();
+const im=await p.evaluate(async()=>{ Game.battle.leave(); Game.battle.begin("beccaria"); const U=Game.battle.state.units, a=U.find(u=>u.side==="ally").id, e=U.find(u=>u.side==="enemy"), o={};
+  const S=await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await S.setUnits(U, Game.data.GUEST_BY.beccaria); await new Promise(r=>setTimeout(r,500));
+  const E=S.figure(e.id), x=()=>E.obj.position.x, ev=(...L)=>({kind:"one",a:{unit:a},target:e.id,win:"ally",steps:L.map(k=>({aDie:{type:"참격"},winner:"a",dmg:{unit:e.id,hp:Math.ceil(e.maxHp*k),stagger:1}}))});
+  const settle=()=>new Promise(r=>setTimeout(r,900)); let x0=x();
+  await S.play(ev(0.02)); await settle(); o.light=x()-x0; 
+  x0=x(); await S.play(ev(0.3)); await settle(); o.heavy=x()-x0; o.kick=S.debug.kick;
+  for(let i=0;i<4;i++) await S.play(ev(0.3,0.3,0.3),{fast:true}); await settle(); o.far=x();
+  await S.sceneEnd({fast:true}); o.back=x();
+  const pr=S.play(ev(0.3)); let hit=false; for(let i=0;i<800&&!hit;i++){ await new Promise(r=>setTimeout(r,10)); hit=S.debug.hitClock.at(-1).hit&&S.debug.knock.n>=15; } S.finishNow(); await pr; const x1=x(); await settle(); o.skip=Math.abs(x()-x1); o.n=S.debug.knock.n; o.order=S.debug.hitClock.every(c=>c.fx<=c.hit); o.lead=(await import("/js/stage/fx.js")).HIT_LEAD; return o; });
+ok(im.order&&im.lead.참격>=60&&im.lead.관통>=60&&im.lead.타격>0,"공격 이펙트가 맞는 순간보다 먼저 출발(정확한 간격은 shot.mjs hit: 의 가짜 시계로 봄)",im);
+ok(im.light>0.05&&im.heavy>im.light*2,"피해가 클수록 멀리 밀려남",im);
+ok(im.kick>0.1,"맞은 방향으로 화면 반동",im.kick);
+ok(im.far<=im.back+0.65,"계속 맞아도 제자리에서 너무 멀어지지 않음",im);
+ok(im.skip<0.001,"건너뛰면 밀려남도 바로 끝",im);
 /* ---------- 사서 기본 전투 몸동작(2026-12-04): 참격·관통·타격·막기·회피가 각각 다름 ---------- */
 await goStage();
 const lm=await p.evaluate(async()=>{ const o={}; try{

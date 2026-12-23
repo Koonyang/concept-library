@@ -1,5 +1,5 @@
 {
-  "_note": "ElevenLabs 효과음 프롬프트. node tools/sfx/generate.mjs [이름...] 로 다시 만든다. 결과는 assets/audio/sfx/<이름>.mp3 / lowpass·highpass(Hz): 고음·저음(마이크 파열음)을 깎는다 / peak(dB): 최고 크기(기본 -3)",
+  "_note": "ElevenLabs 효과음 프롬프트. node tools/sfx/generate.mjs [이름...] 로 다시 만든다. 결과는 assets/audio/sfx/<이름>.mp3 / lowpass·highpass(Hz): 고음·저음(마이크 파열음)을 깎는다 / peak(dB): 최고 크기(기본 -3) / start(초): 다듬은 뒤 앞을 더 잘라 때리는 순간이 바로 오게",
   "tap-1": {
     "seconds": 0.5,
     "text": "a single quick soft paper rustle, flicking the corner of one book page, very short, dry, close microphone, no music",
@@ -33,6 +33,37 @@
   "hit": {
     "seconds": 0.6,
     "text": "a thick hardcover book striking a wooden table hard, punchy hollow wooden thump, short, no music"
+  },
+  "hit-slash-1": {
+    "seconds": 0.5,
+    "text": "one fast sharp blade slicing cleanly through a thick stack of paper and leather, immediate crisp cutting impact, tight punchy body, very short, dry, close, no whoosh before, no ringing, no music",
+    "start": 0.075
+  },
+  "hit-slash-2": {
+    "seconds": 0.5,
+    "text": "single sword cut impact into thick cloth and leather, instant sharp tearing slash with a solid thud underneath, very short, dry, no reverb, no music"
+  },
+  "hit-pierce-1": {
+    "seconds": 0.5,
+    "text": "loud close-up knife stab into a thick wooden board, one hard sharp thock, instant attack, short, dry, no music"
+  },
+  "hit-pierce-2": {
+    "seconds": 0.5,
+    "text": "single arrow striking deep into dense wood and leather, instant hard pointed impact, very short, dry, no vibration tail, no music",
+    "start": 0.095
+  },
+  "hit-blunt-1": {
+    "seconds": 0.5,
+    "text": "one hard wooden club cracking into thick leather armor, instant loud mid-range crack and punchy thump, very short, dry, no reverb, no music"
+  },
+  "hit-blunt-2": {
+    "seconds": 0.5,
+    "text": "one thick club smashing a wooden crate, instant hard crack with splintering wood and solid thump, very short, dry, no reverb, no music"
+  },
+  "hit-heavy": {
+    "seconds": 0.7,
+    "text": "one massive heavy slam, a huge wooden door hit by a battering ram, deep weighty mid-low thump with wood body, instant attack, short decay, dry, no music",
+    "lowpass": 1400
   },
   "stagger": {
     "seconds": 1.2,

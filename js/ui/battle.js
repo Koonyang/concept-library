@@ -6,6 +6,7 @@
    대상이 있는 내 주사위 탭 = 대상만 해제, 대상 없이 책장만 끼운 주사위 탭 = 책장 해제. 책장을 끼우고 대상이 없는 주사위가 있으면 [개막] 안 됨. 책장 없는 주사위는 개막하면 사라짐
    연출 중: 화면 탭 = 남은 교환 빨리 감기, 450ms 이상 누르기 = 막 끝까지 건너뛰기 */
 import { sfx } from "./sfx.js";
+const HEAVY_HIT = 0.25;   /* 한 방이 최대 체력의 이만큼이면 묵직한 소리를 겹친다(js/stage/stage.js HEAVY_HIT 와 같게) */
 import { RAR } from "./pageinfo.js";
 import { playLore, loreOn, LORE_LABEL } from "./lore.js";
 
@@ -592,7 +593,8 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
       if (!ev.idle) { sfx.clash(); showClash(ev, fast); }
       if (!ev.idle) try { await stage.play(ev, { fast: fast || skipAll, final: G.battle.outcome === "win", onStep: i => revealClash(i), onCue: n => sfx[n] && sfx[n](), onHit: i => {
         const s = ev.steps[i]; if (!s || !s.dmg) return; const side = (B().units.find(u => u.id === s.dmg.unit) || {}).side;
-        sfx.hit(); if (s.dmg.hp) floatNum(s.dmg.unit, "-" + s.dmg.hp, "hp" + (side === "ally" ? " ally" : "")); if (s.dmg.stagger) floatNum(s.dmg.unit, "-" + s.dmg.stagger, "st");
+        const hu = B().units.find(u => u.id === s.dmg.unit), hd = s[(s.winner === "b" ? "b" : "a") + "Die"], hr = hu && hu.maxHp ? (s.dmg.hp || 0) / hu.maxHp : 0;
+        sfx.hit(hd && hd.type, Math.min(1, hr / HEAVY_HIT), hr >= HEAVY_HIT); if (s.dmg.hp) floatNum(s.dmg.unit, "-" + s.dmg.hp, "hp" + (side === "ally" ? " ally" : "")); if (s.dmg.stagger) floatNum(s.dmg.unit, "-" + s.dmg.stagger, "st");
         barSnap = null; renderBars(); } });
       } catch (e) { console.warn("[battle] 연출 오류 — 건너뛰고 계속", e); }
       if (!ev.idle) revealClash(); barSnap = null; renderBars();

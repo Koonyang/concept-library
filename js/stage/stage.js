@@ -28,7 +28,7 @@ import { lookOf, MAGIC_MODELS, HAND_ATTACK } from "./looks.js";
 import { SPECIAL_MOVES, libMove, pickMove } from "./moves.js";
 import { createLife } from "./life.js";
 import { createOrbit } from "./orbit.js";
-import { CUSTOM_FX, registerFx, TIERS, tierRank, burst, flash, ring, fragments, dropBook, burnBook as burnBookFx, furnaceBurn, bonkBook, BONK_HIT_AT, typeFx, loadHitFx, warmHitFx, preloadCover, giftMotes, legendFx, LEGEND_GOLD, mergeBooks as mergeBooksFx, MERGE_MS } from "./fx.js";
+import { CUSTOM_FX, registerFx, TIERS, tierRank, burst, flash, ring, fragments, dropBook, burnBook as burnBookFx, furnaceBurn, bonkBook, BONK_HIT_AT, typeFx, HIT_LEAD, loadHitFx, warmHitFx, preloadCover, giftMotes, legendFx, LEGEND_GOLD, mergeBooks as mergeBooksFx, MERGE_MS } from "./fx.js";
 import { createEmoLights } from "./emolight.js";
 import { LEGEND_RIGS, SEAL_BEAT_MS, loadLegendModels, sealRig, nightRig } from "./legend.js";
 import { PAGE_RIGS, afterimage } from "./compose.js";
@@ -63,7 +63,10 @@ export const CLASH_MS = 1000, STEP_MS = 200, MAX_MS = 1600, FAST_MS = 350, HIT_A
 export const SLOW_MS = 150, SLOW_SCALE = 0.25;   /* 맞는 순간 슬로우(실제 ms, 배율) */
 /* 히트렉(2026-12-09 큐 양: 타격감): 맞는 순간 캐릭터 동작을 실제 HITLAG_MS 동안 멈추고 맞은 쪽만 잘게 떨린다(빨리 감기는 짧게).
    한 방이 최대 체력의 HEAVY_HIT 이상이면 더 길게 멈추고 화면(카메라)을 HEAVY_SHAKE 만큼 흔든다 */
-export const HITLAG_MS = 70, HITLAG_HEAVY_MS = 120, HITLAG_FAST_MS = 30, HEAVY_HIT = 0.25, HEAVY_SHAKE = 0.32;
+export const HITLAG_MS = 60, HITLAG_HEAVY_MS = 120, HITLAG_FAST_MS = 30, HEAVY_HIT = 0.25, HEAVY_SHAKE = 0.16;
+/* 밀려남·카메라 반동(2026-12-23 큐 양: 타격감): 한 방의 세기(피해/최대 체력, HEAVY_HIT 이면 1)에 비례. 멈춤이 풀리는 순간 빠르게 튕겨 나가 천천히 선다 */
+export const KNOCK_MIN = 0.1, KNOCK_MAX = 0.42, KNOCK_MS = 190, KNOCK_FAST_MS = 90, KNOCK_ROOM = 0.6, KICK_MIN = 0.05, KICK_MAX = 0.17, KICK_MS = 80;
+const HIT_POSE_S = 0.1;   /* 멈추기 전에 피격 동작을 이만큼 미리 돌려 맞은 자세로 멈춘다 */
 /* 도서관 책 소각 연출 시간(ms) */
 export const BURN_MS = 1400, BURN_FAST_MS = 400;
 export const BURN_HALL_MS = 3400, BURN_HALL_FAST_MS = 600;   /* 중앙 홀 화로 정화 컷신(2026-12-09) */
@@ -167,7 +170,7 @@ export async function createStage(canvas) {
   const rim = new THREE.DirectionalLight(0xffffff, 0); rim.position.set(4, 3, -5); scene.add(rim);
   let world = null, flicker = [], dust = null, setUpdate = null, furnace = null, lifeSpots = null, lifeAvoid = null, life = null;   /* lifeSpots: 일상 자리(중앙 홀), life: 돌고 있는 일상(life.js) */   /* furnace: 세트가 돌려준 화로 {mouth, surge, heat}(중앙 홀만) */
   const tickers = new Set();          /* (dt, now) => void — 캐릭터·연출이 매 프레임 쓰는 것 */
-  const debug = { special: { n: 0, flash: 0, live: false, ry0: 0 }, kind: null, mood: null, setUpdates: 0, props: [], frames: 0, lastTier: null, bookDrops: 0, lastPlayMs: 0, pixelRatio, slow: { n: 0, minScale: 1 }, hitlag: { n: 0, maxMs: 0 }, heavyHits: 0 };
+  const debug = { special: { n: 0, flash: 0, live: false, ry0: 0 }, kind: null, mood: null, setUpdates: 0, props: [], frames: 0, lastTier: null, bookDrops: 0, lastPlayMs: 0, pixelRatio, slow: { n: 0, minScale: 1 }, hitlag: { n: 0, maxMs: 0 }, knock: { n: 0, max: 0, last: 0 }, kick: 0, hitClock: [], heavyHits: 0 };
   /* 연출용 빛 묶음: 늘 장면에 있고 꺼져 있다가 fx.light 로 빌려 쓴다 */
   const fxLights = Array.from({ length: FX_LIGHTS }, () => { const L = new THREE.PointLight(0xffffff, 0, 6, 2); L.userData.free = true; scene.add(L); return L; });
   const setLights = Array.from({ length: SET_LIGHTS }, () => { const L = new THREE.PointLight(0xffffff, 0, 10, 2); L.name = "setLight"; scene.add(L); return L; });
@@ -177,7 +180,7 @@ export async function createStage(canvas) {
     L.userData.free = false; L.color.set(color); L.distance = distance; L.intensity = 0; L.position.copy(pos);
     return { get intensity() { return L.intensity; }, set intensity(v) { L.intensity = v; }, release() { L.intensity = 0; L.userData.free = true; } };
   }
-  const camShake = { amp: 0 }, orbit = createOrbit(canvas);
+  const camShake = { amp: 0 }, camKick = { x: 0, z: 0, t0: 0, hold: 0 }, orbit = createOrbit(canvas);
   const camBase = { pos: CAM.pos.clone(), look: CAM.look.clone() };   /* 화면 비율에 따라 resize 가 정한다 */
   const FOCUS0 = { dz: 3.4, dy: -0.7, ly: 0.15 };   /* 당길 때 카메라가 앞으로·아래로 가는 거리, 바라보는 높이 */
   const focus = { k: 0, target: 0, x: 0, z: 0, ...FOCUS0 }, dim = { k: 0, target: 0 }, time = { scale: 1 };
@@ -240,12 +243,15 @@ export async function createStage(canvas) {
     cam.updateProjectionMatrix(); placeCamera(performance.now());
     if (typeof placeLibrarian === "function") placeLibrarian();
   }
+  /* 맞은 방향으로 화면이 한 번 툭 밀렸다 돌아온다(카메라는 반대로). hold = 히트렉 동안 밀린 채로 */
+  function kickCam(dx, dz, amp, hold) { camKick.x = -dx * amp; camKick.z = -dz * amp; camKick.t0 = performance.now(); camKick.hold = hold; debug.kick = Math.max(debug.kick, amp); }
   function placeCamera(now) {
+    const kt = performance.now() - camKick.t0, kk = kt > 900 ? 0 : kt < 25 ? kt / 25 : Math.exp(-Math.max(0, kt - Math.max(25, camKick.hold)) / KICK_MS), kx = camKick.x * kk, kz = camKick.z * kk * 0.5;
     const fk = focus.k, P = camBase.pos, L = camBase.look;
     if (fk < 1e-3 && orbit.place(cam, camBase, Math.sin(now / 4200) * sway)) { cam.updateMatrixWorld(); return; }
-    cam.position.set(P.x + Math.sin(now / 4200) * sway * (1 - fk) + focus.x * 0.55 * fk + (Math.random() - 0.5) * camShake.amp,
-      P.y + focus.dy * fk + (Math.random() - 0.5) * camShake.amp, P.z - focus.dz * fk);
-    cam.lookAt(L.x + (focus.x - L.x) * fk, L.y + focus.ly * fk, focus.z * fk);
+    cam.position.set(P.x + Math.sin(now / 4200) * sway * (1 - fk) + focus.x * 0.55 * fk + kx + (Math.random() - 0.5) * camShake.amp,
+      P.y + focus.dy * fk + (Math.random() - 0.5) * camShake.amp, P.z - focus.dz * fk + kz);
+    cam.lookAt(L.x + (focus.x - L.x) * fk + kx, L.y + focus.ly * fk, focus.z * fk + kz);
     cam.updateMatrixWorld();
   }
   resize();
@@ -489,16 +495,29 @@ export async function createStage(canvas) {
     life = createLife({ figs, spots: lifeSpots, avoid: lifeAvoid, ...(o.first ? { first: o.first } : {}) }); debug.life = life.info; debug.lifeN = figs.length;
   }
   tickers.add(dt => { if (life) life.update(dt * time.scale); });
-  /* 히트렉: freezeUntil 까지 캐릭터 동작 0배(슬로우 배율 time.scale 과 따로 둔다), 맞은 쪽은 제자리에서 좌우로 떨림 */
+  /* 히트렉: freezeUntil 까지 캐릭터 동작 0배(슬로우 배율 time.scale 과 따로 둔다), 맞은 쪽은 제자리에서 좌우로 떨리다가
+     멈춤이 풀리는 순간 때린 방향으로 밀려난다(knock = {x, z} 옮길 만큼, ms). 새 한 방이 오면 지금 자리에서 이어진다. endJolts = 전부 끝자리로 */
   let freezeUntil = 0; const jolts = new Map();
   const animScale = () => performance.now() < freezeUntil ? 0 : time.scale;
-  function hitlag(f, ms, dir) {
+  function hitlag(f, ms, dir, knock) {
     if (!f || ms <= 0) return; freezeUntil = Math.max(freezeUntil, performance.now() + ms); debug.hitlag.n++; debug.hitlag.maxMs = Math.max(debug.hitlag.maxMs, ms);
-    const o = f.F.obj, prev = jolts.get(f); if (prev) prev.end();
-    const base = o.position.x, t0 = performance.now(), amp = ms >= HITLAG_HEAVY_MS ? 0.06 : 0.035;
-    const tick = () => { const k = (performance.now() - t0) / ms; if (k >= 1) return j.end(); o.position.x = base + Math.sign(dir || 1) * amp * (1 - k) * (Math.floor(k * 8) % 2 ? -0.6 : 1); };
-    const j = { end: () => { if (!tickers.has(tick)) return; tickers.delete(tick); o.position.x = base; jolts.delete(f); } };
+    const prev = jolts.get(f); if (prev) prev.stop();
+    const o = f.F.obj, x0 = o.position.x, z0 = o.position.z, kx = knock ? knock.x : 0, kz = knock ? knock.z : 0, kms = knock ? knock.ms : 0;
+    const t0 = performance.now(), amp = ms >= HITLAG_HEAVY_MS ? 0.06 : 0.035; let bx = x0;
+    const off = () => { tickers.delete(tick); if (jolts.get(f) === j) jolts.delete(f); };
+    const tick = () => { const t = performance.now() - t0, k = t / ms;
+      if (k < 1) { o.position.x = x0 + Math.sign(dir || 1) * amp * (1 - k) * (Math.floor(k * 8) % 2 ? -0.6 : 1); return; }
+      const q = kms ? Math.min(1, (t - ms) / kms) : 1, e = 1 - Math.pow(1 - q, 4); bx = x0 + kx * e; o.position.x = bx; o.position.z = z0 + kz * e; if (q >= 1) off(); };
+    const j = { stop: () => { o.position.x = bx; off(); }, end: () => { o.position.x = x0 + kx; o.position.z = z0 + kz; off(); } };
     tickers.add(tick); jolts.set(f, j);
+  }
+  const endJolts = () => { for (const j of [...jolts.values()]) j.end(); };
+  /* 한 방의 밀려남: 때린 쪽 → 맞은 쪽 방향, 세기 pow(0~1). 제자리보다 KNOCK_ROOM 넘게 바깥으로는 안 나간다(여러 번 맞아도 화면 안) */
+  function knockOf(f, from, pow, fast) {
+    const p = f.F.obj.position, d = new THREE.Vector3(p.x - from.x, 0, p.z - from.z); if (d.lengthSq() < 1e-4) d.set(Math.sign(f.home.x) || 1, 0, 0); d.normalize();
+    const amt = (KNOCK_MIN + (KNOCK_MAX - KNOCK_MIN) * pow) * (fast ? 0.7 : 1), lim = Math.max(Math.abs(f.home.x) + KNOCK_ROOM, Math.abs(p.x)), x = THREE.MathUtils.clamp(p.x + d.x * amt, -lim, lim) - p.x;
+    debug.knock.n++; debug.knock.last = amt; debug.knock.max = Math.max(debug.knock.max, amt);
+    return { x, z: d.z * amt, dx: d.x, dz: d.z, ms: fast ? KNOCK_FAST_MS : KNOCK_MS };
   }
   /* 서 있는 사서가 Cheer 한 번 하고 Idle 로. 그새 사서가 치워져도 3초 안에 끝난다 */
   function cheer() {
@@ -682,7 +701,9 @@ export async function createStage(canvas) {
     } catch (e) { debug.warmErr = String(e && e.stack || e); /* WebGL 없음 등 — 그냥 넘어감 */ }
   }
   const bodyPos = f => { const o = f.F.obj; return o.position.clone().add(new THREE.Vector3(0, f.F.height * o.scale.y * 0.55, 0.3)); };
-  function typeFxStep(st, A, B, T) {
+  /* 이 단계에서 피해를 준 공격 종류(없으면 null). part "strike" = 공격 이펙트(맞는 순간보다 HIT_LEAD 먼저), "guard" = 방어·회피(맞는 순간) */
+  const strikeType = st => { const t = st && st.dmg ? dieType(st, st.winner === "b" ? "b" : "a") : null; return /^(참격|관통|타격)$/.test(t || "") ? t : null; };
+  function typeFxStep(st, A, B, T, part) {
     const side = w => w === "a" ? A : w === "b" ? B : null, other = f => f === A ? (B || T) : A;
     const shot = (kind, f, from) => { if (!f || f.dead) return; const dir = from ? Math.sign(f.F.obj.position.x - from.F.obj.position.x) || 1 : 1;
       if (typeFx(fx, kind, bodyPos(f), dir, () => debug.typeFxLive--)) { debug.typeFx.push(kind); debug.typeFxLive++; } };
@@ -690,7 +711,7 @@ export async function createStage(canvas) {
     const strike = (kind, hitF, atk) => { if (!hitF) return; if (!atk || atk === hitF) return shot(kind, hitF, null);
       const to = bodyPos(hitF), dir = Math.sign(to.x - atk.F.obj.position.x) || 1;
       if (typeFx(fx, kind, bodyPos(atk), dir, () => debug.typeFxLive--, to)) { debug.typeFx.push(kind); debug.typeFxLive++; debug.typeFxFrom = atk.unit ? atk.unit.id : null; } };
-    if (st.dmg) { const w = st.winner === "b" ? "b" : "a", t = dieType(st, w), hitF = figures.get(st.dmg.unit); if (/^(참격|관통|타격)$/.test(t || "")) strike(t, hitF, side(w)); }
+    if (part === "strike") { const t = strikeType(st); if (t) { const w = st.winner === "b" ? "b" : "a"; strike(t, figures.get(st.dmg.unit), side(w)); } return; }
     for (const [w, r] of [["a", st.aResult], ["b", st.bResult]]) { if (r === "block") shot("방어", side(w), other(side(w))); else if (r === "evade") shot("회피", side(w), other(side(w))); }
   }
   /* 합에서 다가가는 쪽: 공격 주사위 쪽, 같은 갈래(공격끼리·수비끼리)면 무작위 */
@@ -701,6 +722,7 @@ export async function createStage(canvas) {
     const who = oa === ob ? (Math.random() < 0.5 ? A : D) : oa ? A : D; debug.clashMover = who === A ? "a" : "b"; return who;
   }
   async function playDefault(tok, ev, o) {
+    endJolts();
     const A = figures.get(ev.a.unit), B = ev.b ? figures.get(ev.b.unit) : null, T = figures.get(ev.target) || B;
     if (!A || !T) return;
     const steps = ev.steps || [], tier = tok.tier, rank = tierRank(tier), fast = tok.fast;
@@ -741,7 +763,12 @@ export async function createStage(canvas) {
     open1(A, "a", cardA); if (ev.kind === "clash") open1(B, "b", cardB);
     if (!begun.has(A)) A.F.act(attackClip(A, dieType(st0, "a")), { once: true, speed: fast ? 2.2 : 1.3, fadeMs: 60 });
     if (ev.kind === "clash" && B && !begun.has(B)) B.F.act(attackClip(B, dieType(st0, "b")), { once: true, speed: fast ? 2.2 : 1.3, fadeMs: 60 });
-    await sleep(tok, left(hitMs));
+    /* 공격 이펙트를 먼저 띄우고(HIT_LEAD) 몸에 닿는 순간까지 기다린다. 달려가는 중엔 띄우지 않는다 */
+    const approach = async (i, at, from) => { const st = steps[i] || {}, t = strikeType(st);
+      if (t) { await sleep(tok, left(Math.max(from, at - HIT_LEAD[t]))); if (tok.abort) return; if (debug.hitClock.length > 40) debug.hitClock.shift(); debug.hitClock.push({ kind: t, fx: performance.now() }); typeFxStep(st, A, B, T, "strike"); }
+      await sleep(tok, left(at)); };
+    await approach(0, hitMs, runMs);
+    let knocked = null;
     /* 맞는 순간들: 40%~80% 사이에 단계마다 */
     const hitSpan = steps.length > 1 ? (rigMaker && !fast ? SEAL_BEAT_MS : (dur * 0.4) / (steps.length - 1)) : 0, hp = mid.clone().setY(1.35), deadNow = (ev.result && ev.result.dead) || [];
     const spark = new THREE.Color(rank >= 4 ? LEGEND_GOLD : (debug.spark || 0xffd28a)).getHex();
@@ -766,20 +793,26 @@ export async function createStage(canvas) {
       /* 히트렉 + 큰 피해(최대 체력의 HEAVY_HIT 이상)면 화면 흔들림 */
       const hitF = st.dmg && figures.get(st.dmg.unit), heavy = !!(hitF && hitF.unit && hitF.unit.maxHp && st.dmg.hp >= hitF.unit.maxHp * HEAVY_HIT);
       if (heavy) debug.heavyHits++;
-      camShake.amp = Math.max(camShake.amp, heavy ? (fast ? HEAVY_SHAKE * 0.5 : HEAVY_SHAKE) : fast ? 0.04 : (rank >= 2 ? 0.12 : 0.07));
-      if (hitF && !tok.abort) hitlag(hitF, fast ? HITLAG_FAST_MS : heavy ? HITLAG_HEAVY_MS : HITLAG_MS, hitF.F.obj.position.x - mid.x);
+      camShake.amp = Math.max(camShake.amp, heavy ? (fast ? HEAVY_SHAKE * 0.5 : HEAVY_SHAKE) : fast ? 0.02 : (rank >= 2 ? 0.05 : 0.03));
+      if (hitF && !tok.abort) {
+        /* 맞은 자세로 먼저 꺾고 → 그 자세로 멈춤 → 풀리며 밀려남. 세기는 최대 체력 대비 피해 */
+        const pow = hitF.unit && hitF.unit.maxHp ? Math.min(1, (st.dmg.hp || 0) / (hitF.unit.maxHp * HEAVY_HIT)) : 0, atk = hitF === A ? (B || T) : A;
+        hitF.F.act(i % 2 ? "Hit_B" : "Hit_A", { once: true, speed: fast ? 2 : 1.2, fadeMs: 50 }); hitF.F.update(HIT_POSE_S);
+        const lag = fast ? HITLAG_FAST_MS : HITLAG_MS + (HITLAG_HEAVY_MS - HITLAG_MS) * pow, kn = knockOf(hitF, atk && atk !== hitF ? atk.F.obj.position : mid, pow, fast);
+        hitlag(hitF, lag, kn.dx, kn); knocked = hitF;
+        kickCam(kn.dx, kn.dz, (KICK_MIN + (KICK_MAX - KICK_MIN) * pow) * (fast ? 0.5 : 1), lag);
+        const hc = debug.hitClock[debug.hitClock.length - 1]; if (hc && !hc.hit) hc.hit = performance.now();
+      }
       if (!fast && !rig) {   /* 찰나의 슬로우(전설 장치는 빼고 — 상대만 멈추고 사서 동작은 제 속도): 실제 SLOW_MS 동안 SLOW_SCALE 배, 그다음 SSR 은 0.4배 300ms 더 */
         time.scale = SLOW_SCALE; debug.slow.n++; debug.slow.minScale = Math.min(debug.slow.minScale, SLOW_SCALE);
         setTimeout(() => { if (performance.now() < slowHoldUntil) return; time.scale = rank >= 4 ? 0.25 : rank >= 3 ? 0.4 : 1; setTimeout(() => { if (performance.now() >= slowHoldUntil) time.scale = 1; }, 300); }, SLOW_MS);
       }
       if (o.onStep) { try { o.onStep(i); } catch (e) { console.warn(e); } }
       /* 반응 */
-      const who = id => figures.get(id);
-      if (st.dmg && who(st.dmg.unit) && !(ev.result && ev.result.dead || []).includes(st.dmg.unit)) who(st.dmg.unit).F.act(i % 2 ? "Hit_B" : "Hit_A", { once: true, speed: fast ? 2 : 1.2, fadeMs: 50 });
       if (st.aResult === "block" || st.bResult === "block") { const d = st.aResult === "block" ? A : B, card = d === A ? ev.a && ev.a.card : ev.b && ev.b.card;
         if (d && SPECIAL_MOVES[card] && !d.dead) specialMove(tok, d, card, fast); else if (d && !(d.F.body && d.libMove && d.libMove.keep)) d.F.act("Block_Hit", { once: true, fadeMs: 50 }); }
       if (st.aResult === "evade" || st.bResult === "evade") { const d = st.aResult === "evade" ? A : B; if (d && !d.F.body) d.F.act("Dodge_Backward", { once: true, fadeMs: 50 }); }   /* 사서는 libStep 이 옆으로 피함 */
-      typeFxStep(st, A, B, T);
+      typeFxStep(st, A, B, T, "guard");
       /* 최후의 일격: 전투를 끝내는 교환(o.final)에서 쓰러질 적에게 들어가는 마지막 한 방 */
       if (o.final && st.dmg && deadNow.includes(st.dmg.unit) && !steps.slice(i + 1).some(x => x && x.dmg && x.dmg.unit === st.dmg.unit) && figures.get(st.dmg.unit)) {
         const f = figures.get(st.dmg.unit), q = f.F.obj; finisher(q.position.clone().add(new THREE.Vector3(0, f.F.height * q.scale.y * 0.55, 0)), fast); }
@@ -787,7 +820,7 @@ export async function createStage(canvas) {
       if (i < steps.length - 1) {   /* 다음 단계: 사서는 그 주사위 종류 동작을 미리 시작(맞는 순간에 맞춰) */
         const nx = steps[i + 1] || {}, lead = left(hitMs + hitSpan * (i + 1));
         if (!tok.abort) { const so = w => ({ big: bigStep(ev, i + 1, w), slow: fast || rig ? 0 : 0.11 }); libStep(tok, A, "a", nx, lead, cardA, fast, so("a")); if (ev.kind === "clash") libStep(tok, B, "b", nx, lead, cardB, fast, so("b")); }
-        await sleep(tok, lead);
+        await approach(i + 1, hitMs + hitSpan * (i + 1), 0);
       }
     }
     /* 전설 장치: 마지막 단계 뒤 잠금. 책장 쓴 쪽은 손을 들어 잠그는 동작, 잠김이 보일 때까지 기다린다(빨리 감기는 안 기다림) */
@@ -797,10 +830,13 @@ export async function createStage(canvas) {
         await sleep(tok, lockMs); }
       late = performance.now() - t1; }
     if (rig && tok.abort) { rig.end(); if (opp) opp.frozenUntil = 0; }
-    /* 진 쪽 밀려남 */
+    if (tok.abort) endJolts();
+    /* 진 쪽 밀려남: 맞아서 이미 밀려난 쪽은 시간만 채운다 */
     const loser = ev.win === "ally" ? (A.side === "enemy" ? A : B) : ev.win === "enemy" ? (A.side === "ally" ? A : B) : (ev.kind !== "clash" ? T : null);
-    if (loser && !loser.dead) { const from = loser.F.obj.position.clone(), to = from.clone().add(new THREE.Vector3(Math.sign(loser.home.x) * 0.3, 0, 0));
-      await tween(tok, left(hitMs + hitSpan * Math.max(0, steps.length - 1) + dur * 0.12 + late), k => loser.F.obj.position.lerpVectors(from, to, ease(k))); }
+    const pushAt = hitMs + hitSpan * Math.max(0, steps.length - 1) + dur * 0.12 + late;
+    if (loser && !loser.dead && loser === knocked) await sleep(tok, left(pushAt));
+    else if (loser && !loser.dead) { const from = loser.F.obj.position.clone(), to = from.clone().add(new THREE.Vector3(Math.sign(loser.home.x) * 0.3, 0, 0));
+      await tween(tok, left(pushAt), k => loser.F.obj.position.lerpVectors(from, to, 1 - Math.pow(1 - k, 3))); }
     dim.target = 0;
     /* 쓰러짐 → 조각 → 책 */
     const dead = (ev.result && ev.result.dead) || [];
@@ -894,7 +930,7 @@ export async function createStage(canvas) {
   async function sceneEnd(o = {}) {
     if (sceneTok) { sceneTok.abort = true; for (const w of [...sceneTok.waits]) w(); }
     const tok = sceneTok = { abort: false, waits: new Set() };
-    focus.target = 0; dim.target = 0; time.scale = 1;
+    focus.target = 0; dim.target = 0; time.scale = 1; endJolts();
     const back = [...figures.values()].filter(f => !f.dead && (away(f) || Math.abs(f.F.obj.rotation.y - f.homeRy) > 0.01));
     const froms = back.map(f => f.F.obj.position.clone());
     back.forEach(f => { if (away(f)) { f.F.act("Running_A", { fadeMs: 80 }); faceTo(f, f.home); } });
@@ -902,7 +938,7 @@ export async function createStage(canvas) {
     finally { back.forEach(f => { f.F.obj.position.copy(f.home); f.F.obj.rotation.y = f.homeRy; if (!f.dead && f.F.current !== "Cheer") f.F.act("Idle", { fadeMs: 120 }); });
       if (sceneTok === tok) sceneTok = null; }
   }
-  function finishNow() { for (const tok of [current, burnTok, mergeTok, bonkTok]) { if (!tok) continue; tok.abort = true; for (const w of [...tok.waits]) w(); }
+  function finishNow() { for (const tok of [current, burnTok, mergeTok, bonkTok]) { if (!tok) continue; tok.abort = true; for (const w of [...tok.waits]) w(); endJolts(); }
     if (emo.busy()) emo.finish(); }   /* 감정 빛은 흡수 중일 때만 바로 넣는다(막 중간의 바닥 빛은 그대로) */
 
   /* ---------- 도서관 책 소각 ---------- */
