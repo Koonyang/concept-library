@@ -163,7 +163,7 @@ export async function libMove(F, kind, ctx) {
   if (P.at > leadS * cs) at = P.at - leadS * cs; else if (P.snap) wait = lead - P.at / cs * 1000; else cs = Math.max(0.6, P.at / leadS);
   let begun = !name || (P.snap && miss); const begin = () => { if (begun || !mine()) return; begun = true; F.act(name, { once: true, speed: cs, fadeMs: 60, at }); };
   if (wait <= 0) begin();
-  const windMs = Math.max(20, lead - strike * (P.flip > 0 && roll ? 0.92 : 0.6))   /* 앞 공중제비는 내려앉는 순간이 맞는 순간 */, curve = spin || roll ? outC : back;
+  const windMs = Math.max(20, lead - strike * (P.flip > 0 && roll ? 0.92 : 0.6))   /* 앞 공중제비는 내려앉는 순간이 맞는 순간 */, curve = roll ? ease : spin ? outC : back;
   try {
     await ctx.tween(windMs, k => { set(mix(from, P.wind, ease(k))); if (k * windMs >= wait) begin(); });   /* 준비 */
     await ctx.tween(strike, k => { begin(); const e = curve(k); set(mix(P.wind, hit, e), spin * e, roll * e, hopH * Math.sin(Math.PI * k)); });   /* 때림(맞는 순간쯤 끝) */

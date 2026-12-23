@@ -14,7 +14,7 @@
      aim                                 내 주사위 전부를 첫 적의 주사위 하나에 놓은 뒤(합 하나 + 나머지 일방 공격 화살표)
      outfit:<장서복 id>                  사서(kyu, --lib lib3 이면 그 사서)가 그 장서복을 입은 모습, tests/stage.html  예) outfit:archivist  (--yaw 2.6 이면 돌려서 등 쪽, --close 면 가까이서)
      monsters · monsters-assign          괴물 적 확인: 손님(--guest) 적에 model 을 넣고(우두머리 dragon, 나머지 slime_pink·puppet_mage·robot_large) battle·assign 과 같은 화면
-     moves:<참격|관통|관통_magic|타격|방어|회피>[:lose|draw]  사서 동작 전부를 한 장에(준비 → 닿는 순간 → 뒤따름)
+     moves:<참격|관통|관통_magic|타격|방어|회피>[:lose|draw|win[:동작 id]]  사서 동작 전부를 한 장에(준비 → 닿는 순간 → 뒤따름), id 를 주면 그 동작만 8순간
      pose:<클립>[@0.45]                  사서(kyu)가 그 동작(anims.glb 클립)의 그 순간(0~1)에 멈춘 모습, 옆에서(--yaw 로 돌림)
      libmove:<참격|관통|타격|방어|회피>    전투 3:3 에서 첫 사서가 첫 적 앞에서 그 종류 기본 몸동작의 때리는 순간에 멈춘 모습(가로만)
      fx:<참격|관통|타격|방어|회피>         그 종류 로우폴리 타격 이펙트를 첫 적 몸에 멈춰 세운 모습(가로만)
@@ -243,8 +243,8 @@ async function run(scene, w, h) {
         F.debugPose(clip, kind === "회피" ? 0.5 : 0.4); return true; }, kind);
       if (!ok) { errs.push(`${scene}: 사서 몸(body) 없음`); return; }
       await p.waitForTimeout(800);
-    } else if (scene.startsWith("moves:")) {   /* moves:<참격|관통|관통_magic|타격|방어|회피>[:결과] 그 종류 동작 전부를 한 장에: 동작마다 준비 → 닿는 순간 → 뒤따름. 결과 lose·draw 면 튕김. --lib·--hand 는 없음(손 물건은 종류에 맞게) */
-      const [, key, res0] = scene.split(":"), kind = key.replace("_magic", ""), result = res0 || (kind === "방어" ? "block" : kind === "회피" ? "evade" : "win");
+    } else if (scene.startsWith("moves:")) {   /* moves:<참격|관통|관통_magic|타격|방어|회피>[:결과[:동작 id]] 그 종류 동작 전부를 한 장에: 동작마다 준비 → 닿는 순간 → 뒤따름. 결과 lose·draw 면 튕김. --lib·--hand 는 없음(손 물건은 종류에 맞게) */
+      const [, key, res0, only] = scene.split(":"), kind = key.replace("_magic", ""), result = res0 || (kind === "방어" ? "block" : kind === "회피" ? "evade" : "win");
       await p.goto(BASE + "tests/stage.html"); await p.waitForFunction(() => window.__stageMod);
       const ids = await p.evaluate(async ([key, hand]) => { const K = Game.data.KEY_PAGES[0]; K.look = { ...(K.look || {}), hand }; Game.battle.leave(); Game.battle.begin("beccaria"); const U = Game.battle.state.units, e = U.find(u => u.side === "enemy").id, a = U.find(u => u.side === "ally").id;
         const S = await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await S.setUnits(U, Game.data.GUEST_BY.beccaria);
@@ -254,13 +254,14 @@ async function run(scene, w, h) {
         const T = S.three, mid = F.obj.getWorldPosition(new T.Vector3()).lerp(E.obj.getWorldPosition(new T.Vector3()), 0.4);
         S.scene.onBeforeRender = (r, sc, cam) => { cam.position.set(mid.x, 1.5, mid.z + 6.2); cam.lookAt(mid.x, 0.95, mid.z); cam.updateMatrixWorld(); };
         const side = Math.sign(Math.sin(F.obj.rotation.y)) || 1;
-        window.__pose = (id, ph, kind, result) => { const mv = M.LIB_MOVES[key].find(m => m.id === id); let n = 0;
-          M.libMove(F, kind, { move: mv, lead: 300, result, side, tween: (ms, fn) => { n++; const hang = n > ph; fn(hang ? 1 : [0, 1, 0.6, 1][n]); if (n === 2 && ph === 2) fn(0.6); return n >= ph ? new Promise(() => {}) : Promise.resolve(); } });
+        window.__pose = (id, ph, kind, result, k = 0.6) => { const mv = M.LIB_MOVES[key].find(m => m.id === id); let n = 0;
+          M.libMove(F, kind, { move: mv, lead: 300, result, side, tween: (ms, fn) => { n++; const hang = n > ph; fn(hang ? 1 : [0, 1, k, 1][n]); return n >= ph ? new Promise(() => {}) : Promise.resolve(); } });
           return new Promise(r => setTimeout(() => { const nm = mv.clip || (side > 0 ? mv.clipL : mv.clipR), len = F.clipLen(nm); F.debugPose(nm, Math.max(0, Math.min(0.99, (mv.at + [0, -0.16, 0, 0.12][ph]) / len))); setTimeout(r, 90); }, 20)); };
         return M.LIB_MOVES[key].map(m => m.id); }, [key, key === "관통_magic" ? "wand" : "sword"]);
       if (!ids) { errs.push(`${scene}: 사서 몸(body) 없음`); return; }
-      const cells = []; for (const id of ids) for (const ph of [1, 2, 3]) { await p.evaluate(a => window.__pose(...a), [id, ph, kind, result]); cells.push([id, ph, (await p.screenshot({ clip: { x: 232, y: 40, width: 380, height: 310 }, type: "jpeg", quality: 85 })).toString("base64")]); }
-      await p.setViewportSize({ width: 1230, height: Math.ceil(ids.length / 2) * 180 });
+      const cells = []; if (only) for (const k of [0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1]) { await p.evaluate(a => window.__pose(...a), [only, 2, kind, result, k]); cells.push([only, 1, (await p.screenshot({ clip: { x: 232, y: 40, width: 380, height: 310 }, type: "jpeg", quality: 85 })).toString("base64")]); }   /* 동작 하나를 휘두르는 동안 8순간 */
+      else for (const id of ids) for (const ph of [1, 2, 3]) { await p.evaluate(a => window.__pose(...a), [id, ph, kind, result]); cells.push([id, ph, (await p.screenshot({ clip: { x: 232, y: 40, width: 380, height: 310 }, type: "jpeg", quality: 85 })).toString("base64")]); }
+      await p.setViewportSize({ width: 1230, height: Math.ceil(cells.length / 6) * 180 });
       await p.setContent(`<body style="margin:0;background:#111;color:#fff;font:13px sans-serif;display:grid;grid-template-columns:repeat(6,205px);grid-auto-rows:180px">` + cells.map(([id, ph, d]) => `<div><img width=203 height=164 src="data:image/jpeg;base64,${d}"><br>${ph === 1 ? id : ["", "", "닿는 순간", "뒤따름"][ph]}</div>`).join(""));
       await p.waitForTimeout(150);
     } else if (scene.startsWith("fx:")) {   /* fx:<참격|관통|타격|방어|회피>[:k] 그 종류 타격 이펙트(hit-fx.glb)를 첫 적 몸에 걸고 진행 k(0~1, 기본 0.25)에 멈춘 모습. swiftshader 는 느려서 실제 재생 순간을 못 잡으므로 고정 */

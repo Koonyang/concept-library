@@ -508,8 +508,9 @@ const mvs=await p.evaluate(async()=>{ const o={bad:[]}; try{
   for(const [key,list] of Object.entries(M.LIB_MOVES)){ const kind=key.replace("_magic",""), result=kind==="방어"?"block":kind==="회피"?"evade":"win", sigs=new Set();
     for(const m of list){ const names=m.clip?[m.clip]:[m.clipL,m.clipR]; if(!names.every(n=>F.clipLen(n)>m.at)) o.bad.push(["clip",m.id]);
       for(const [lead,speed] of [[250,1],[480,1],[130,2.2]]) for(const res of [result,"lose","draw"]){ let T=0, begin=null, peak=[0,0,0]; F.act=(n,x)=>{ begin={t:T,...x}; };
-        await M.libMove(F,kind,{move:m,lead,speed,result:res,side:1,tween:async(ms,fn)=>{ const t0=T; for(let i=1;i<=20;i++){ T=t0+ms*i/20; fn(i/20); [b.position.x,b.position.y,b.position.z].forEach((v,j)=>{ if(Math.abs(v)>Math.abs(peak[j])) peak[j]=v; }); } }});
-        if(rest()>1e-6) o.bad.push(["rest",m.id,res]); if(peak.some(v=>Math.abs(v)>1.3)) o.bad.push(["far",m.id,peak]);
+        await M.libMove(F,kind,{move:m,lead,speed,result:res,side:1,tween:async(ms,fn)=>{ const t0=T; for(let i=1;i<=20;i++){ T=t0+ms*i/20; fn(i/20); const c=b.position.clone().set(0,0.62,0).applyEuler(b.rotation).add(b.position); [c.x,c.y-0.62,c.z].forEach((v,j)=>   /* 몸 가운데 기준(공중제비는 발이 위로 감) */
+          { if(Math.abs(v)>Math.abs(peak[j])) peak[j]=v; }); } }});
+        if(rest()>1e-6) o.bad.push(["rest",m.id,res]); if(peak.some(v=>Math.abs(v)>0.9)) o.bad.push(["far",m.id,peak]);
         if(res===result){ if(speed===1&&lead===480) sigs.add([m.clip||m.clipL,...m.wind,...m.hit].join()); const hitAt=begin?(begin.at||0)+(lead-begin.t)/1000*begin.speed:null; if(!begin||Math.abs(hitAt-m.at)>0.06) o.sync.push([m.id,lead,hitAt,m.at]); }
         else if(res==="lose"&&/참격|관통|타격/.test(kind)&&peak[2]>0.45) o.bad.push(["recoil",m.id,peak]); } }
     if(sigs.size!==list.length) o.bad.push(["same",key]); }
