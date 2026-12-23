@@ -191,6 +191,11 @@ const cutr=await p.evaluate(()=>{ const G=Game, E=__studyGame.engine, o={}; G.ba
   const hit=(v,stag,cut)=>{ const g=E.mkUnit(100,100), a=E.mkUnit(100,100); g.stag=stag; E.resolveScene({P:a,G:g,pDice:[{type:"참격",min:v,max:v}],gDice:null,correct:false,isKey:false,rng:()=>0,pRangeFn:()=>[v,v],gCut:cut}); return [100-g.hp,100-g.st>0]; };
   o.low=hit(4,0,4); o.high=hit(5,0,4); o.stag=hit(4,1,4)[0]; o.off=hit(4,0,0)[0]; return o; });
 ok(JSON.stringify(cutr)==='{"wait":"wait","wrong":"on","right":"off","other":"none","low":[0,true],"high":[5,true],"stag":8,"off":4}',"약한 신호 자르기: 4 이하 체력 0·흐트러짐은 들어감 · 5는 그대로 · 흐트러짐/정답이면 통함",cutr);
+/* 적 기믹 쪽지 표(2026-12-24): 기믹 있는 손님 전부, 칸마다 글이 있고 undefined·NaN 없음, 답 전·오답·정답 모두 */
+const gmr=await p.evaluate(()=>{ const G=Game, o={bad:[],n:0,ids:new Set()}; for(const g of G.data.WEAK_POINTS.filter(g=>g.gimmick)){ let seen=0; for(const ans of [null,false,true]){ G.battle.leave(); G.battle.begin(g.id); const B=G.battle.state; if(!B&&g.boss){ seen=1; break; }   /* 잠긴 보스 */ if(ans!==null) G.battle.answer(ans);
+    for(const u of B.units.filter(u=>u.side==="enemy")) for(const x of G.battle.gimmicks(u.id)){ seen++; o.ids.add(x.id); const k=(x.rows||[]).map(r=>r[0]).join(); if(!/^조건,효과,정답이면(,오답이면)?,지금$/.test(k)||x.rows.some(r=>!r[1]||/undefined|NaN|null/.test(r[1]))) o.bad.push([g.id,x.id,x.rows]); } } o.n+=seen; if(!seen) o.bad.push([g.id,"없음"]); }
+  G.battle.leave(); o.ids=[...o.ids].sort().join(); return o; });
+ok(!gmr.bad.length&&gmr.ids==="confuse,cut,flee,hunger,joint,memo,night,treat","적 기믹마다 조건·효과·정답이면·지금 표",gmr);
 /* 기믹 단계(2026-12-19 큐 양): weakness 1 정답 풀림 · 2 정답이어도 좁아진 조건(도주 25% 이하)에선 켜짐 · 3 오답이면 +1 더 */
 const gtr=await p.evaluate(()=>{ const G=Game, GU=G.data.GUEST_BY["quasi-robbery"], w0=GU.weakness;
   const run=(w,frac,correct)=>{ GU.weakness=w; G.battle.leave(); G.battle.begin("quasi-robbery"); const B=G.battle.state, e=B.units.find(u=>u.side==="enemy"&&u.key==="quasi-robbery-cornered");

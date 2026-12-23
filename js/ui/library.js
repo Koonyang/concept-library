@@ -2,6 +2,7 @@
    규칙은 Game.books / deck / libs, 무대에는 지금 사서 한 명(stage.showLibrarian, 3D 담당). 장착·덱을 바꿔도 목록 스크롤은 그대로 둔다. */
 import { sfx } from "./sfx.js";
 import { coverWrap, storyLabel } from "./lore.js";
+import { entryDetail, rarOf, rarTag } from "./pageinfo.js";
 
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const G = () => window.Game, SG = () => window.__studyGame;
@@ -75,12 +76,11 @@ function paneBooks(pane, ctx) {
   if (!bookSel || !held.some(g => g.id === bookSel)) bookSel = held[0].id;
   const g = D.GUEST_BY[bookSel], n = B.shown(g.id), pool = B.pool(g.id);
   const nameOf = e => e.k === "page" ? (D.PAGE_BY[e.id] || {}).name : (D.KEY_BY[e.id] || {}).name;
-  const rarOf = e => ((e.k === "page" ? D.PAGE_BY[e.id] : D.KEY_BY[e.id]) || {}).rarity || "N";
   pane.innerHTML = `<div class="books-wrap">
     <div class="book-list" data-scroll="books">${held.map(x => `<button type="button" class="book-item${x.id === bookSel ? " sel" : ""}" data-guest="${x.id}">
       ${coverWrap(`<img src="${esc(D.bookCoverSrc(x))}" alt="" width="40" height="51">`, G().mastery(x.id))}<span class="nm">${esc(x.concept)}</span><span class="cnt num">${B.shown(x.id)}권</span></button>`).join("")}</div>
     <div class="book-detail"><div class="bd-head">${coverWrap(`<img src="${esc(D.bookCoverSrc(g))}" alt="" width="72" height="91">`, G().mastery(g.id))}<div><h2>${esc(g.concept)}</h2><p class="num">${n}권 보유</p></div></div>
-      <ul class="pool" data-scroll="pool">${pool.map(e => `<li class="${e.count >= e.cap ? "done" : ""}${rarOf(e) === "L" ? " legend" : ""}"><span class="k">${e.k === "page" ? "책장" : "장서복"}</span><span class="nm">${esc(nameOf(e))}</span>
+      <ul class="pool" data-scroll="pool">${pool.map(e => e.count < 1 ? `<li class="unk"><span class="nm">???</span></li>` : `<li class="${e.count >= e.cap ? "done" : ""}${rarOf(e) === "L" ? " legend" : ""}"><span class="k">${e.k === "page" ? "책장" : "장서복"}</span><span class="nm">${esc(nameOf(e))} ${rarTag(rarOf(e))}</span>
         <span class="num own">${e.count}/${e.cap}</span><span class="num rate">${e.count >= e.cap ? "다 모음" : Math.round(e.rate * 100) + "%"}</span></li>`).join("")}</ul>
       <div class="acts"><button type="button" id="btn-burn1"${n ? "" : " disabled"}>1권 소각</button><button type="button" id="btn-burnall" class="primary"${n > 1 ? "" : " disabled"}>전부 소각 (${n})</button></div></div></div>`;
   pane.querySelector(".book-list").addEventListener("click", e => { const b = e.target.closest(".book-item"); if (!b) return; bookSel = b.dataset.guest; sfx.tap(); keepScroll(pane, () => paneBooks(pane, ctx)); });
@@ -102,8 +102,8 @@ function paneBooks(pane, ctx) {
     burning = false;
     if (!ctx.root.isConnected || ctx.root.dataset.screen !== "library") return;
     const box = document.createElement("div"); box.id = "burn-result";
-    box.innerHTML = `<div class="rcard"><p class="eyebrow">「${esc(g.concept)}」 ${r.n}권 정화</p><ul>${r.cards.map(c => `<li class="burn-get${c.isNew ? " new" : ""}${(((c.k === "page" ? D.PAGE_BY[c.id] : D.KEY_BY[c.id]) || {}).rarity) === "L" ? " legend" : ""}">
-      <span class="k">${c.k === "page" ? "책장" : "장서복"}</span><b>${esc(c.name)}</b>${c.n > 1 ? `<span class="num">×${c.n}</span>` : ""}${c.isNew ? `<em>NEW</em>` : ""}</li>`).join("")}</ul>
+    box.innerHTML = `<div class="rcard"><p class="eyebrow">「${esc(g.concept)}」 ${r.n}권 정화</p><ul>${r.cards.map(c => `<li class="burn-get${c.isNew ? " new" : ""}${rarOf(c) === "L" ? " legend" : ""}">
+      <div class="hd"><span class="k">${c.k === "page" ? "책장" : "장서복"}</span><b>${esc(c.name)}</b>${rarTag(rarOf(c))}${c.n > 1 ? `<span class="num">×${c.n}</span>` : ""}${c.isNew ? `<em>NEW</em>` : ""}</div>${entryDetail(c)}</li>`).join("")}</ul>
       ${(r.merged || []).map(m => `<p class="merge-note">세 권의 책이 모두 찼어 · ${esc((D.FLOORS.find(f => f.id === (D.GUEST_BY[m.id] || {}).floorId) || {}).name || "층")}에 가면 책들이 합쳐져 「${esc(m.concept)}」 보스가 나타나</p>`).join("")}
       <button type="button" id="burn-ok" class="primary">확인</button></div>`;
     ctx.root.appendChild(box);

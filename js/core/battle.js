@@ -612,17 +612,32 @@ function mbGimmicks(uid){
   const q=B.question||{}, ans=!!q.answered, ok=ans&&!!q.correct, t=mbGmTier(), out=[];
   /* 단계 2↑: 정답이어도 좁아진 조건(nar)이 서면 켜짐. 단계 3: 오답이면 +1 더 */
   const st=(cond,live,nar)=>!cond?"idle":ok?(t>=2&&nar?"on":"off"):!ans?"wait":live?"on":"idle";
-  const up=a=>a+(t>=3&&ans&&!ok?1:0), tail=(a,narTxt)=>(t>=2?` · 정답이면 ${narTxt}`:" · 정답이면 풀림")+(t>=3?` · 오답이면 +${a+1}`:"");
-  if(g.night){ const a=g.night.add||1, ev=g.night.every||2, deep=!!B.night&&B.scene%(ev*2)===0; out.push({id:"night",name:"밤",add:up(a),state:st(!!B.night,!!B.night,deep),text:`${ev}막마다 밤 · 밤에 오답이면 주사위 +${a}`+(t>=2?` · ${ev*2}막마다 깊은 밤엔 정답이어도`:"")+(t>=3?` · 오답이면 +${a+1}`:"")}); }
-  if(g.joint){ const a=g.joint.add||1, n=mbJointPal(u); out.push({id:"joint",name:"합동",add:up(a),state:st(n>=1,n>=1,n>=2),text:`둘 이상이 같은 사서를 노리면 주사위 +${a}`+tail(a,"셋 이상일 때만")}); }
-  if(g.flee&&u.key===g.flee.key){ const a=g.flee.add||1, at=g.flee.at||0.5, c=u.hp<=u.maxHp*at; out.push({id:"flee",name:"도주",add:up(a),state:st(c,c,u.hp<=u.maxHp*at/2),text:`체력 ${Math.round(at*100)}% 이하면 주사위 +${a}`+tail(a,`${Math.round(at*50)}% 이하일 때만`)}); }
-  if(g.hunger&&u.key===g.hunger.key){ const per=g.hunger.per||1, mx=g.hunger.max||2, n=mb.hunger||0; out.push({id:"hunger",name:"데이터 굶주림",add:n*per,state:n>0?"on":"idle",text:`오답마다 주사위 +${per} 쌓임(최대 +${mx*per}) · 이 적이 낸 문제를 맞히면 −${per}`}); }
-  if(g.cut&&u.key===g.cut.key){ const n=g.cut.at||3; out.push({id:"cut",name:"약한 신호 자르기",add:0,state:st(true,true,false),text:`값 ${n} 이하로 들어온 공격은 체력 피해 0 · 흐트러지면 통함`+tail(n,"풀림")}); }
-  if(g.memo&&u.key===g.memo.key){ const a=g.memo.add||1, c=mbMemoHit(u); out.push({id:"memo",name:"통째로 외우기",add:up(a),state:st(c,c,false),text:`지난 막에 맞선 책장으로 또 노리면 주사위 +${a}`+tail(a,"풀림")}); }
-  if(g.treat&&u.key===g.treat.key){ const a=g.treat.add||1, c=mb.treatOn===B.scene; out.push({id:"treat",name:"간식",add:up(a),state:st(c,c,false),text:`막마다 첫 합을 이긴 쪽이 간식 · 사서는 다음 막 빛 +${g.treat.light||1}, 이 적은 다음 막 주사위 +${a}`+tail(a,"풀림")}); }
+  const up=a=>a+(t>=3&&ans&&!ok?1:0), josa=(w,a,b)=>w+((w.charCodeAt(w.length-1)-0xac00)%28?a:b);
+  /* 쪽지 표(2026-12-24 큐 양: 더 자세히): rows = [칸 이름, 글]. text = 한 줄 요약(읽기 도구용) */
+  const add=(id,name,n,state,cond,eff,right,wrong,now)=>out.push({id,name,add:n,state,text:cond+" · "+eff,
+    rows:[["조건",cond],["효과",eff],["정답이면",right],...(wrong?[["오답이면",wrong]]:[]),["지금",now]]});
+  const R=(nar,a)=>[t>=2?nar:"이번 막은 풀림",t>=3?`주사위 +${a+1}로 커짐`:""];
+  const DICE=a=>`주사위 최솟값·최댓값 +${a}`;
+  if(g.night){ const a=g.night.add||1, ev=g.night.every||2, deep=!!B.night&&B.scene%(ev*2)===0, next=B.scene+(ev-B.scene%ev);
+    add("night","밤",up(a),st(!!B.night,!!B.night,deep),`${ev}막마다 밤이 오고, 밤에 오답일 때`,`모든 적의 ${DICE(a)}`,...R(`${ev*2}막마다 오는 깊은 밤에만 발동`,a),B.night?(deep?"깊은 밤":"밤"):`낮 · 다음 밤은 ${next}막`); }
+  if(g.joint){ const a=g.joint.add||1, n=mbJointPal(u), tg=x=>new Set((x.dice||[]).map(d=>d&&d.target&&d.target.unit).filter(Boolean)), mine=tg(u);
+    const both=mbSide("ally").filter(x=>mine.has(x.id)).map(x=>({x,k:1+mbLive("enemy").filter(o=>o!==u&&mb.x[o.id].cu.stag===0&&tg(o).has(x.id)).length})).filter(o=>o.k>1);
+    add("joint","합동",up(a),st(n>=1,n>=1,n>=2),"적 둘 이상이 같은 사서를 노릴 때",`함께 노린 적들의 ${DICE(a)}`,...R("적 셋 이상이 같은 사서를 노릴 때만 발동",a),both.length?both.map(o=>`${o.x.name} ← 적 ${o.k}명`).join(" · "):"이 적과 같은 사서를 노리는 적 없음"); }
+  if(g.flee&&u.key===g.flee.key){ const a=g.flee.add||1, at=g.flee.at||0.5, c=u.hp<=u.maxHp*at;
+    add("flee","도주",up(a),st(c,c,u.hp<=u.maxHp*at/2),`이 적의 체력이 ${Math.floor(u.maxHp*at)} 이하일 때`,`이 적의 ${DICE(a)}`,...R(`체력 ${Math.floor(u.maxHp*at/2)} 이하일 때만 발동`,a),`체력 ${u.hp}/${u.maxHp}`); }
+  if(g.hunger&&u.key===g.hunger.key){ const per=g.hunger.per||1, mx=g.hunger.max||2, n=mb.hunger||0;
+    add("hunger","데이터 굶주림",n*per,n>0?"on":"idle",`오답을 낼 때마다 한 겹씩 쌓임(최대 ${mx}겹)`,`한 겹마다 이 적의 ${DICE(per)}`,"이 적이 낸 문제였다면 한 겹 줄어듦","",n?`${n}겹 · 주사위 +${n*per}`:"쌓인 것 없음"); }
+  if(g.cut&&u.key===g.cut.key){ const n=g.cut.at||3;
+    add("cut","약한 신호 자르기",0,st(true,true,false),`이 적에게 값 ${n} 이하로 들어온 공격(막히면 남은 값)`,"체력 피해 0 · 흐트러짐 피해는 그대로","이번 막은 풀림","",mb.x[u.id].cu.stag>0?"흐트러져서 모든 공격이 통함":ok?"모든 공격이 통함":`${n+1} 이상이거나 흐트러지면 통함`); }
+  if(g.memo&&u.key===g.memo.key){ const a=g.memo.add||1, c=mbMemoHit(u), known=((mb.memo||{})[B.scene-1]||[]).map(id=>(PAGE_BY[id]||{}).name).filter(Boolean);
+    add("memo","통째로 외우기",up(a),st(c,c,false),"지난 막에 이 적과 맞붙은 책장으로 또 노릴 때",`이 적의 ${DICE(a)}`,"이번 막은 풀림","",known.length?"외운 책장: "+known.join(", "):"외운 책장 없음"); }
+  if(g.treat&&u.key===g.treat.key){ const a=g.treat.add||1, c=mb.treatOn===B.scene;
+    add("treat","간식",up(a),st(c,c,false),"막마다 이 적과 승부가 난 첫 합",`사서가 이기면 다음 막 빛 +${g.treat.light||1} · 이 적이 이기면 다음 막 이 적의 ${DICE(a)}`,"이 적이 받은 주사위 보상은 이번 막 풀림","",c?"지난 막에 이 적이 간식을 받음":"이 적이 받은 간식 없음"); }
   if(g.confuse&&Array.isArray(g.confuse.pair)&&g.confuse.pair.includes(u.key)){
     const from=mbUnit(q.fromUnit), c=!!(from&&g.confuse.pair.includes(from.key)), healed=!!(q.heal&&q.heal.unit===u.id), h=Math.round((g.confuse.heal||0.15)*100);
-    out.push({id:"confuse",name:"헷갈림",add:0,state:healed?"on":st(c,false,false),text:`짝이 낸 문제를 틀리면 다른 쪽이 체력 ${h}% 회복`+(t>=2?" · 정답이어도 체력 절반 이하면 회복":"")+(t>=3?` · 오답이면 ${Math.round(h*1.5)}%`:"")}); }
+    const pal=B.units.find(x=>x.side==="enemy"&&x!==u&&g.confuse.pair.includes(x.key)), pn=pal?pal.name:"짝";
+    add("confuse","헷갈림",0,healed?"on":st(c,false,false),`${josa(pn,"과","와")} 짝 · 둘 중 하나가 낸 문제를 틀릴 때`,`문제를 내지 않은 쪽이 체력 ${h}% 회복`,t>=2?"회복할 쪽의 체력이 절반 이하면 그대로 회복":"회복 없음",t>=3?`체력 ${Math.round(h*1.5)}% 회복으로 커짐`:"",
+      healed?`체력 ${q.heal.hp} 회복함`:pal&&!(pal.hp>0)?"짝이 쓰러져 발동 안 함":c?`이번 문제는 ${josa(from.name,"이","가")} 냄`:"이번 문제는 짝이 아닌 적이 냄"); }
   return out;
 }
 /* 적 주사위 대상 다시 잇기: 원래 노린 대상으로 되돌린 뒤, 배치한 순서대로 "내 주사위가 더 빠르면 그 적 주사위를 나에게 끌어온다" */

@@ -118,6 +118,16 @@ ok(errs.length===0,"오류 없음",errs);
     const c=document.querySelector('.guest-card[data-guest="beccaria"]'), sub=c.querySelector(".sub").textContent, dots=c.querySelector(".got");
     return {sub, dots:dots?dots.textContent:"", n:Game.books.pool("beccaria").length, owned:Game.books.pool("beccaria").filter(e=>e.count>0).length}; });
   ok(!/약함/.test(r.sub)&&r.dots.length===r.n&&(r.dots.match(/●/g)||[]).length===r.owned&&r.owned>=1,"손님 카드: 얻을 수 있는 책장 수만큼 ●/○, 난이도 표기 없음",r); }
+/* 손님 정보의 보상: 얻은 것만 이름·등급, 나머지는 ???(2026-12-24). 정보 판은 비치지 않음 */
+{ const r=await p.evaluate(async()=>{ document.querySelector('.guest-card[data-guest="beccaria"]').click(); await new Promise(r=>setTimeout(r,200)); const D=Game.data, t=document.querySelector(".pool-tx").textContent, nm=e=>(e.k==="page"?D.PAGE_BY[e.id]:D.KEY_BY[e.id]).name, P=Game.books.pool("beccaria");
+    return {leak:P.filter(e=>e.count<1&&t.includes(nm(e))).map(nm),shown:P.filter(e=>e.count>0).every(e=>t.includes(nm(e))),unk:(t.match(/\?\?\?/g)||[]).length,want:P.filter(e=>e.count<1).length,bg:getComputedStyle(document.querySelector(".guest-detail")).backgroundColor}; });
+  ok(!r.leak.length&&r.shown&&r.unk===r.want&&/0\.9\d*\)$/.test(r.bg),"손님 정보 보상: 못 얻은 것은 ???",r); }
+/* 적 기믹 칩을 누르면 표 쪽지: 화면 안에 다 들어오고, 다른 곳을 누르면 닫힘(2026-12-24) */
+{ await p.evaluate(()=>window.__app.nav.battle("aggravated-theft")); await p.waitForSelector("#hud-bars .gm",{timeout:30000}); await p.waitForTimeout(600);
+  const bb=await (await p.$("#hud-bars .gm")).boundingBox(); await p.mouse.click(bb.x+bb.width/2,bb.y+bb.height/2); await p.waitForTimeout(2200);
+  const r=await p.evaluate(()=>{ const n=document.querySelector(".peek-note.rich"); if(!n) return null; const b=n.getBoundingClientRect(); return {dt:[...n.querySelectorAll("dt")].map(x=>x.textContent).join(),in:b.left>=0&&b.top>=0&&b.right<=innerWidth&&b.bottom<=innerHeight,over:n.scrollWidth>n.clientWidth+1}; });
+  ok(r&&/^조건,효과,정답이면,(오답이면,)?지금$/.test(r.dt)&&r.in&&!r.over,"기믹 칩을 누르면 조건·효과·정답이면·지금 쪽지",r);
+  await p.mouse.click(420,120); await p.waitForTimeout(300); ok(!(await p.$(".peek-note")),"다른 곳을 누르면 쪽지 닫힘"); }
 /* 2026-12-02 보스: 잠긴 동안엔 하위 손님 셋이 그대로 나오고 보스는 안 보인다 → 조건이 갖춰지면 책이 합쳐지는 연출 뒤 보스만 나타나고(하위 손님은 서랍으로) */
 { await p.goto(BASE); await p.waitForFunction(()=>window.__app,null,{timeout:30000});
   await p.evaluate(()=>window.__app.nav.floor("criminal-law")); await p.waitForSelector(".guest-grid");

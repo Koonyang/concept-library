@@ -37,15 +37,23 @@ await p.evaluate(()=>{ let z=7; Math.random=()=>{z|=0;z=z+0x6D2B79F5|0;let t=Mat
 const n0=await p.$eval('.book-item[data-guest="pomodoro"] .cnt',e=>e.textContent);
 const hall0=await p.evaluate(()=>window.__app&&window.__app.stage.debug.kind);
 ok(hall0==="hall","도서관 화면 무대 = 중앙 홀(화로)",hall0);
-await p.click('.book-item[data-guest="pomodoro"]'); await p.click("#btn-burn1");
+await p.click('.book-item[data-guest="pomodoro"]');
+/* 못 얻은 책장은 이름·등급·확률을 가리고, 얻은 것만 이름과 등급(2026-12-24 큐 양) */
+const poolView=()=>p.evaluate(()=>{ const D=Game.data, P=Game.books.pool("pomodoro"), nm=e=>(e.k==="page"?D.PAGE_BY[e.id]:D.KEY_BY[e.id]).name, li=[...document.querySelectorAll(".pool li")], tx=document.querySelector(".pool").textContent;
+  return {n:P.length,rows:li.length,own:P.filter(e=>e.count>0).length,leak:P.filter(e=>e.count<1&&tx.includes(nm(e))).map(nm),shown:P.filter(e=>e.count>0).every(e=>tx.includes(nm(e))),unk:li.filter(x=>x.textContent.trim()==="???").length,rar:document.querySelectorAll(".pool .rar").length}; });
+{ const v=await poolView(); ok(v.rows===v.n&&!v.leak.length&&v.shown&&v.unk===v.n-v.own&&v.rar===v.own,"책 탭: 못 얻은 책장은 ???",v); }
+await p.click("#btn-burn1");
 const burningCls=await p.evaluate(()=>document.getElementById("ui").classList.contains("burning"));
 await p.waitForSelector("#burn-result");
 ok(burningCls&&!(await p.evaluate(()=>document.getElementById("ui").classList.contains("burning"))),"소각 컷신 동안만 패널이 물러남(#ui.burning)");
 ok((await p.$eval("#burn-result .eyebrow",e=>e.textContent)).includes("정화"),"결과 카드: N권 정화");
 const gets=await p.$$eval("#burn-result .burn-get",e=>e.length);
 ok(gets>=1,"1권 소각 → 결과 카드에 얻은 것",{gets});
+{ const d=await p.evaluate(()=>{ const li=document.querySelector("#burn-result .burn-get"), nm=li.querySelector("b").textContent, D=Game.data, P=[...D.COMBAT_PAGES,...D.KEY_PAGES].find(x=>x.name===nm), t=li.textContent; return {nm,dice:!P.dice||P.dice.every(x=>t.includes(x.type+" "+x.min+"~"+x.max)),text:!P.text||t.includes(P.text),rar:!!li.querySelector(".rar"),fit:document.querySelector("#burn-ok").getBoundingClientRect().bottom<=innerHeight}; });
+  ok(d.dice&&d.text&&d.rar&&d.fit,"결과 카드에 등급·주사위·효과까지",d); }
 await p.click("#burn-ok"); const n1=await p.$eval('.book-item[data-guest="pomodoro"] .cnt',e=>e.textContent).catch(()=>"없음");
 ok(n0.includes("2")&&n1.includes("1"),"권 수 2 → 1",{n0,n1});
+{ const v=await poolView(); ok(v.own>=1&&!v.leak.length&&v.shown&&v.unk===v.n-v.own&&v.rar===v.own,"얻은 책장만 이름·등급이 드러남",v); }
 /* ---------- Task 3: 덱 탭 ---------- */
 await p.evaluate(()=>__studyGame.giveAllPages()); await lib("deck");
 const cnt=async()=>p.$eval("#deck-count",e=>+e.textContent.match(/\d+/)[0]);

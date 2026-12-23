@@ -6,6 +6,7 @@
    대상이 있는 내 주사위 탭 = 대상만 해제, 대상 없이 책장만 끼운 주사위 탭 = 책장 해제. 책장을 끼우고 대상이 없는 주사위가 있으면 [개막] 안 됨. 책장 없는 주사위는 개막하면 사라짐
    연출 중: 화면 탭 = 남은 교환 빨리 감기, 450ms 이상 누르기 = 막 끝까지 건너뛰기 */
 import { sfx } from "./sfx.js";
+import { RAR } from "./pageinfo.js";
 import { playLore, loreOn, LORE_LABEL } from "./lore.js";
 
 const HOLD_MS = 450;
@@ -69,10 +70,12 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
   }
   const PLACE_NAME = { garden: "핏빛 정원", chance: "확률의 방" };
   /* 상태 칩: 켜진 것은 진하게, 다음 막에 켜질 것(pending)은 흐리게 */
-  /* 적 기믹 칩(2026-12-16 큐 양: 기믹이 있는지도 모르겠다): 금박 테 칩, 상태마다 모양이 다름(on 진하게 +N · wait 숨 쉬듯 · off 줄 그음 · idle 흐리게). 길게 누르면 한 줄 효과 */
+  /* 적 기믹 칩(2026-12-16 큐 양: 기믹이 있는지도 모르겠다): 금박 테 칩, 상태마다 모양이 다름(on 진하게 +N · wait 숨 쉬듯 · off 줄 그음 · idle 흐리게). 누르면 쪽지: 조건·효과·정답이면·지금(2026-12-24) */
   const gmOf = uid => (G.battle.gimmicks ? G.battle.gimmicks(uid) : []);
   const gmAdd = uid => gmOf(uid).reduce((t, x) => t + (x.state === "on" ? x.add || 0 : 0), 0);
-  const gmChips = uid => gmOf(uid).map(x => `<i class="gm gm-${x.state}" data-gm="${x.id}" data-peek="${esc(x.name + " · " + x.text)}">${esc(x.name)}${x.state === "on" && x.add ? `<b class="num">+${x.add}</b>` : ""}</i>`).join("");
+  const GM_ST = { on: "발동 중", wait: "답 기다림", off: "풀림", idle: "조건 안 맞음" };
+  const gmNote = x => `<template class="peek-rich"><div class="gm-note"><p class="hd"><b>${esc(x.name)}</b><span class="s-${x.state}">${GM_ST[x.state] || ""}</span></p><dl>${(x.rows || []).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl></div></template>`;
+  const gmChips = uid => gmOf(uid).map(x => `<i class="gm gm-${x.state}" data-gm="${x.id}" data-peek="${esc(x.name + " · " + x.text)}" data-peek-tap>${gmNote(x)}${esc(x.name)}${x.state === "on" && x.add ? `<b class="num">+${x.add}</b>` : ""}</i>`).join("");
   const statusChips = uid => { const L = G.battle.status ? G.battle.status(uid) : [], gm = gmChips(uid); if (!L.length && !gm) return "";
     return `<span class="sts">${gm}${L.map(x => `<i class="st-${x.id}${x.bad ? " bad" : ""}${x.pending ? " next" : ""}" title="${esc((x.pending ? "다음 막 · " : "") + x.name + " " + x.stacks + " — " + (x.text || ""))}">${esc(x.name)}<b class="num">${x.stacks}</b></i>`).join("")}</span>`; };
   const standOrder = side => units(side).sort((a, b) => (b.leader ? 1 : 0) - (a.leader ? 1 : 0));
@@ -510,7 +513,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
   root.addEventListener("pointerup", e => endDrag(e, false), { signal: rootAC.signal }); root.addEventListener("pointercancel", e => endDrag(e, true), { signal: rootAC.signal });
 
   /* 책장 꾹 누르기(2026-12-02 큐 양): 누르고 있는 동안 이름·희귀도·주사위·부가효과 전문과 플레이버 텍스트를 보여 준다. 떼면 닫힘(고르지 않음) */
-  const detail = $("#card-detail"), RAR = { N: "일반", R: "희귀", SR: "특급", SSR: "최상급", L: "전설" };
+  const detail = $("#card-detail");
   let cardHold = 0, cardEat = false, cardStart = null;
   function showCardDetail(cid) {
     const uid = (sel && sel.unit) || (liveAllies()[0] || {}).id, c = G.battle.cardInfo(cid, uid) || {}, P = G.data.PAGE_BY[cid] || {};

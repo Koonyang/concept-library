@@ -1,5 +1,6 @@
 /* 평면 화면 3개(층 고르기·손님 고르기·결과). 각 함수는 root 를 채우고 이벤트를 붙인다. 규칙은 Game, 이동은 nav 콜백. */
 import { sfx } from "./sfx.js";
+import { entryOf, rarOf, rarTag } from "./pageinfo.js";
 import { playLore, loreOn, LORE_LABEL, coverWrap } from "./lore.js";
 /* 제목 로고(2026-12-17): 앱 아이콘과 같은 표식(둥근 서고 + 빛) + 금박 글자, "의"는 작게 */
 const LOGO = `<h1 class="logo" aria-label="개념의 서고"><img class="logo-mark" src="assets/icons/mark.svg" alt="" width="26" height="26"><span class="logo-word" aria-hidden="true">개념<span class="logo-p">의</span>서고</span></h1>`;
@@ -92,8 +93,9 @@ export function renderGuests(root, floorId, nav, openId, stage) {
   function drawDetail() {
     const g = guestById(view.id), I = G().guestInfo(view.id), m = masteryOf(g.id), isDone = done(g), isBoss = !!g.boss;
     const open = !isBoss || G().boss.open(g.id), pool = (() => { try { return G().books.pool(g.id) || []; } catch (e) { return []; } })();
-    const poolTx = pool.map(e => { const own = e.count >= e.cap, P = e.k === "page" ? D.PAGE_BY[e.id] : D.KEY_BY[e.id], leg = P && P.rarity === "L";
-      return `<span class="pl${own ? " own" : e.count > 0 ? " half" : ""}${leg ? " legend" : ""}">${own ? "●" : e.count > 0 ? "◐" : "○"} ${esc(P ? P.name : e.id)}</span>`; }).join("");
+    const poolTx = pool.map(e => { if (e.count < 1) return `<span class="pl unk">○ ???</span>`;   /* 아직 못 얻은 것은 이름·등급을 가린다(2026-12-24 큐 양) */
+      const own = e.count >= e.cap, P = entryOf(e), leg = rarOf(e) === "L";
+      return `<span class="pl${own ? " own" : " half"}${leg ? " legend" : ""}">${own ? "●" : "◐"} ${esc(P ? P.name : e.id)} ${rarTag(rarOf(e))}</span>`; }).join("");
     const parts = isBoss ? G().boss.parts(g.id) : [];
     root.innerHTML = `${head(view.from ? "보스로" : "손님 목록으로")}
       <div class="guest-detail${isBoss ? " boss" : ""}">

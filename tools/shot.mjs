@@ -8,6 +8,7 @@
      battle · assign · resolve           전투 3:3(문제 / 책장 하나 놓은 뒤 / 개막 뒤 합 중), tests/battle.html
      verdict                             합 판정: 내 주사위 전부 적 주사위와 합 → 이긴 쪽 가장자리 빛이 뜬 뒤 120ms(VERDICT_MS 로 바꿈)
      emo · emo-in                        감정 빛: 한 막을 다 치른 뒤 바닥에 빛이 깔린 모습 / 흡수가 시작되고 EMO_MS(기본 250)ms 뒤
+     gm-note · purified · gdetail               적 기믹 칩을 눌러 쪽지가 뜬 모습 / 정화 결과 카드(--guest)
      gm                                  적 기믹 칩: 준강도 손님(--guest 무시), 우두머리 체력 절반 아래 + 오답 → 도주 +1 칩·주사위 표시
      gimmick                             기믹: 모욕죄 손님(--guest 무시), 손패를 기믹 책장으로, 상태 칩(출혈·신속 등), 반격 책장 하나 놓음
      einfo                               적 주사위 하나를 누른 모습(정보창 + 그 주사위의 대상 선만 실선)
@@ -156,6 +157,16 @@ async function run(scene, w, h) {
     } else if (scene === "nav") {   /* 책갈피 서랍(목차)을 연 모습 */
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 }); await p.waitForTimeout(800);
       await p.click("#nav-bm"); await p.waitForTimeout(500);
+    } else if (scene === "gdetail") {   /* 손님 정보(--guest), 보상까지 내림. 풀 첫 책장만 얻은 상태 */
+      await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
+      await p.evaluate(g => { const e = Game.books.pool(g)[0], s = Game.save; s.pageCounts[e.id] = 1; s.unlockedPageIds.push(e.id); window.__app.nav.floor(Game.data.GUEST_BY[g].floorId); }, GUEST); await p.waitForTimeout(700);
+      await p.click(`.guest-card[data-guest="${GUEST}"]`); await p.evaluate(() => { document.querySelector(".pool-tx").scrollIntoView({ block: "center" }); }); await p.waitForTimeout(300);
+    } else if (scene === "purified") {   /* 정화 결과(--guest): 책장 하나 얻고 보스가 열린 줄까지 */
+      await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
+      await p.evaluate(g => { __studyGame.acq.addBooks(Game.save, g, 3); Game.persist(); const f = Game.books.burn;
+        Game.books.burn = (...a) => ({ ...f(...a), merged: [{ id: "theft-boss", concept: "절도죄의 대서고" }] }); window.__app.nav.library("books", g); }, GUEST); await p.waitForTimeout(700);
+      await p.click("#btn-burn1"); await p.waitForTimeout(600); await p.evaluate(() => window.__app.stage.finishNow()); await p.waitForSelector("#burn-result", { timeout: 60000 }); await p.waitForFunction(() => !document.querySelector("#ui.burning") && +getComputedStyle(document.getElementById("burn-result")).opacity === 1); await p.waitForTimeout(1500);
+      console.log("burn-result", await p.evaluate(() => { const b = document.getElementById("burn-result"), r = b.getBoundingClientRect(); return JSON.stringify({ r: [r.x, r.y, r.width, r.height], op: getComputedStyle(b).opacity, tx: b.textContent.length, ui: document.getElementById("ui").className }); }));
     } else if (scene === "peek") {   /* 층 카드를 길게 눌러 쪽지가 뜬 모습 */
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 }); await p.evaluate(() => window.__app.nav.floors()); await p.waitForTimeout(1200);
       const bb = await (await p.$(".floor-card")).boundingBox(); await p.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.mouse.down(); await p.waitForTimeout(700);
@@ -167,13 +178,15 @@ async function run(scene, w, h) {
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
       if (scene !== "home") await p.evaluate(s => window.__app.nav[s](), scene);
       await p.waitForTimeout(1500);
-    } else if (["battle", "assign", "aim", "einfo", "hold", "gimmick", "resolve", "verdict", "monsters", "monsters-assign", "big", "emo", "emo-in", "gm", "garden"].includes(scene)) {
+    } else if (["battle", "assign", "aim", "einfo", "hold", "gimmick", "resolve", "verdict", "monsters", "monsters-assign", "big", "emo", "emo-in", "gm", "gm-note", "garden"].includes(scene)) {
       await p.goto(BASE + "tests/battle.html?guest=" + (scene === "gimmick" ? "insult" : scene === "gm" ? "quasi-robbery" : GUEST)); await p.waitForFunction(() => window.__ready, null, { timeout: 30000 });
       await p.evaluate(party3);
       if (scene.startsWith("monsters")) await p.evaluate(([gid, ms]) => { ms.forEach((m, i) => { const e = Game.data.GUEST_BY[gid].enemies[i]; if (e) e.model = m; }); }, [GUEST, MONSTER_MODELS]);
       await p.evaluate(async () => { window.__battle.unmount(); Game.battle.leave(); window.__battle = await window.__mount(); });
       await p.waitForSelector("#question.on");
-      if (scene === "gm") {   /* 우두머리 체력을 절반 아래로 → 오답 */
+      if (scene === "gm-note") {   /* 적 기믹 칩을 눌러 표 쪽지가 뜬 모습(--guest) */
+        await p.evaluate(async () => (await import("/js/ui/peek.js")).bindPeek(document.getElementById("ui"))); await p.waitForTimeout(400); const bb = await (await p.$(".gm")).boundingBox(); await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.waitForTimeout(500);
+      } else if (scene === "gm") {   /* 우두머리 체력을 절반 아래로 → 오답 */
         await p.evaluate(() => { const e = Game.battle.state.units.find(u => u.side === "enemy" && u.leader); const X = __studyGame.battleApi.internals()[e.id]; X.cu.hp = e.hp = Math.floor(e.maxHp * 0.4); window.__battle.render(); });
         const ci = await p.evaluate(() => Game.battle.question().correctIndex);
         await p.evaluate(ci => { const b = [...document.querySelectorAll(".q-opt")].find(b => +b.dataset.i !== ci), f = document.getElementById("q-short");
