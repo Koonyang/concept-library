@@ -127,7 +127,7 @@ ok(errs.length===0,"오류 없음",errs);
   const bb=await (await p.$("#hud-bars .gm")).boundingBox(); await p.mouse.click(bb.x+bb.width/2,bb.y+bb.height/2); await p.waitForTimeout(2200);
   const r=await p.evaluate(()=>{ const n=document.querySelector(".peek-note.rich"); if(!n) return null; const b=n.getBoundingClientRect(); return {dt:[...n.querySelectorAll("dt")].map(x=>x.textContent).join(),in:b.left>=0&&b.top>=0&&b.right<=innerWidth&&b.bottom<=innerHeight,over:n.scrollWidth>n.clientWidth+1}; });
   ok(r&&/^조건,효과,정답이면,(오답이면,)?지금$/.test(r.dt)&&r.in&&!r.over,"기믹 칩을 누르면 조건·효과·정답이면·지금 쪽지",r);
-  await p.mouse.click(420,120); await p.waitForTimeout(300); ok(!(await p.$(".peek-note")),"다른 곳을 누르면 쪽지 닫힘"); }
+  const onStage=await p.evaluate(()=>!document.getElementById("ui").contains(document.elementFromPoint(420,120))); await p.mouse.click(420,120); const shut=await p.waitForFunction(()=>!document.querySelector(".peek-note"),null,{timeout:4000}).then(()=>true,()=>false); ok(shut&&onStage,"무대를 누르면 쪽지 닫힘",{shut,onStage}); }
 /* 2026-12-02 보스: 잠긴 동안엔 하위 손님 셋이 그대로 나오고 보스는 안 보인다 → 조건이 갖춰지면 책이 합쳐지는 연출 뒤 보스만 나타나고(하위 손님은 서랍으로) */
 { await p.goto(BASE); await p.waitForFunction(()=>window.__app,null,{timeout:30000});
   await p.evaluate(()=>window.__app.nav.floor("criminal-law")); await p.waitForSelector(".guest-grid");

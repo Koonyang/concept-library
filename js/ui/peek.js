@@ -38,4 +38,5 @@ export function bindPeek(root) {
   root.addEventListener("click", e => { if (swallow) { swallow = false; e.preventDefault(); e.stopPropagation(); } }, true);
   root.addEventListener("contextmenu", e => { if (e.target.closest("[data-peek], .has-peek")) e.preventDefault(); });
   addEventListener("scroll", hide, true);
+  document.addEventListener("pointerdown", e => { if (!root.contains(e.target)) hide(); }, true);   /* 무대(캔버스)는 #ui 밖이라 따로 */
 }
