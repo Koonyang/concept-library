@@ -53,6 +53,8 @@ const re=await p.evaluate(async()=>{ const a=await (await fetch("assets/models/c
   const h=await (await caches.open("lib-assets-v1")).match("assets/models/characters/Chibi.glb"); return {size:a.byteLength,stamp:h&&h.headers.get("x-sw-build")}; });
 const d={full:(hits[G]?.full||0)-(before.full||0),n304:(hits[G]?.n304||0)-(before.n304||0)};
 ok(re.size>1000&&re.stamp==="test-next-build"&&d.full===0&&d.n304===1,"새 build: 모델은 한 번만 물어보고(304) 다시 받지 않음, 저장한 것을 씀",{...re,...d});
+/* GitHub Pages 는 .nojekyll 이 없으면 _ 로 시작하는 파일(js/core/guests/_define.js)을 빼고 올려 게임이 안 켜진다(2026-12-24) */
+ok(existsSync(join(LIB_ROOT,".nojekyll")),".nojekyll 있음(_ 로 시작하는 파일도 배포됨)");
 ok(!errs.length,"페이지 오류 없음",errs.slice(0,5));
 
 await b.close(); server.close(); process.exit(fails?1:0);
