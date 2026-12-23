@@ -31,6 +31,7 @@ import { createOrbit } from "./orbit.js";
 import { CUSTOM_FX, registerFx, TIERS, tierRank, burst, flash, ring, fragments, dropBook, burnBook as burnBookFx, furnaceBurn, bonkBook, BONK_HIT_AT, typeFx, loadHitFx, warmHitFx, preloadCover, giftMotes, legendFx, LEGEND_GOLD, mergeBooks as mergeBooksFx, MERGE_MS } from "./fx.js";
 import { createEmoLights } from "./emolight.js";
 import { LEGEND_RIGS, SEAL_BEAT_MS, loadLegendModels, sealRig, nightRig } from "./legend.js";
+import { PAGE_RIGS, afterimage } from "./compose.js";
 export { registerFx };
 
 const PIXEL_RATIO_MAX = 1.5;
@@ -74,7 +75,7 @@ const ATTACK_ANIM = { 참격: "1H_Melee_Attack_Slice_Diagonal", 관통: "1H_Mele
 
 function nullStage() {
   const done = () => Promise.resolve();
-  return { ok: false, setFloor() {}, resize() {}, orbit() {}, setPlace: done, placeToll: done, place: () => null, setUnits: done, sceneEnd: done, showLibrarian: done, showLife: done, cheer: done, play: done, burnBook: done, mergeBooks: done, wrongBonk: done, emoDrop: () => 0, emoAbsorb: done, finishNow() {}, syncUnits() {}, syncEmotion() {}, setStaggered() {}, setCharging() {}, chargingIds: () => [], unitPoint: () => null, setArrows() {}, flashUnit: () => false, giftGlint: () => false, figure: () => null, timeScale: () => 1,
+  return { ok: false, setFloor() {}, resize() {}, orbit() {}, setPlace: done, placeToll: done, place: () => null, setUnits: done, addUnits: done, sceneEnd: done, showLibrarian: done, showLife: done, cheer: done, play: done, burnBook: done, mergeBooks: done, wrongBonk: done, emoDrop: () => 0, emoAbsorb: done, finishNow() {}, syncUnits() {}, syncEmotion() {}, setStaggered() {}, setCharging() {}, chargingIds: () => [], unitPoint: () => null, setArrows() {}, flashUnit: () => false, giftGlint: () => false, figure: () => null, timeScale: () => 1,
     ring: () => null, onFrame() {}, dispose() {}, debug: { mood: null, props: [], frames: 0 } };
 }
 
@@ -404,23 +405,46 @@ export async function createStage(canvas) {
       /* 우두머리를 가운데 줄(첫 자리)에 */
       const list = units.filter(u => u.side === side).sort((a, b) => (b.leader ? 1 : 0) - (a.leader ? 1 : 0));
       const slots = SLOTS[Math.min(3, list.length)] || SLOTS[3];
-      list.forEach((u, i) => {
-        const [ax, z] = slots[i] || [2.6 + i * 0.3, 0], x = side === "ally" ? -ax : ax;
-        const look = lookOf(u, guest), F = makeFigure(look);
-        F.obj.scale.setScalar(look.scale);                    /* 뒷줄을 따로 줄이지 않는다(원근으로 충분) */
-        F.obj.position.set(x * slotSpread, 0, z); F.obj.rotation.y = side === "ally" ? FACE : -FACE;
-        F.act("Idle"); unitsRoot.add(F.obj); inFront(F.obj);
-        const R = side === "ally" ? RING.ally : u.leader ? RING.leader : RING.enemy, ringM = sideRing(R);
-        ringM.add(ringNumber(u.emotion || 0, R, F.obj.rotation.y)); setEmotionRing(ringM, u);   /* 숫자·고리 = 감정 단계·다음 단계까지 찬 조각(2026-12-12, 전엔 선 순서) */
-        F.obj.add(ringM);
-        F.look = look; figures.set(u.id, { F, home: F.obj.position.clone(), homeRy: F.obj.rotation.y, slot: [x, z], side, unit: u, look, dead: u.hp <= 0, ring: ringM, ringR: R.r, ringOp: R.op, no: i + 1 });
-        if (u.hp <= 0) { F.obj.visible = false; ringM.visible = false; }
-        if (look.aura) attachAura(figures.get(u.id));
-      });
+      list.forEach((u, i) => stand(u, guest, slots[i] || [2.6 + i * 0.3, 0], i + 1));
     }
     preloadCover(coverUrl(), t => renderer.initTexture(t));   /* 이 전투 책 표지를 미리(셰이더 데우기는 빛 구성이 바뀌는 setFloor 에서) */
     loadHitFx();   /* 타격·방어·회피 이펙트 모델(hit-fx.glb 69KB) */
     if ((units || []).some(u => u.side === "ally")) loadLegendModels();   /* 전설 책장 장치 모델(봉인 36KB·밤 22KB): 사서가 있는 전투면 미리 */
+  }
+  /* 유닛 하나를 자리에 세운다(slot = 가운데에서의 거리·앞뒤, no = 바닥 번호) */
+  function stand(u, guest, slot, no) {
+    const side = u.side, [ax, z] = slot, x = side === "ally" ? -ax : ax;
+    const look = lookOf(u, guest), F = makeFigure(look);
+    F.obj.scale.setScalar(look.scale);                    /* 뒷줄을 따로 줄이지 않는다(원근으로 충분) */
+    F.obj.position.set(x * slotSpread, 0, z); F.obj.rotation.y = side === "ally" ? FACE : -FACE;
+    F.act("Idle"); unitsRoot.add(F.obj); inFront(F.obj);
+    const R = side === "ally" ? RING.ally : u.leader ? RING.leader : RING.enemy, ringM = sideRing(R);
+    ringM.add(ringNumber(u.emotion || 0, R, F.obj.rotation.y)); setEmotionRing(ringM, u);   /* 숫자·고리 = 감정 단계·다음 단계까지 찬 조각(2026-12-12, 전엔 선 순서) */
+    F.obj.add(ringM);
+    F.look = look; figures.set(u.id, { F, home: F.obj.position.clone(), homeRy: F.obj.rotation.y, slot: [x, z], side, unit: u, look, dead: u.hp <= 0, ring: ringM, ringR: R.r, ringOp: R.op, no });
+    if (u.hp <= 0) { F.obj.visible = false; ringM.visible = false; }
+    if (look.aura) attachAura(figures.get(u.id));
+    return figures.get(u.id);
+  }
+  /* 전투 도중 나타난 적(분신·소환, gimmick.js mbSpawn): 부모 몸에서 갈라져 나와 빈자리로 미끄러져 선다. 쓰러진 적이 비운 자리를 먼저, 없으면 EXTRA_SLOTS.
+     o.fast 빠르게 · o.skip 연출 없이. 문제·규칙은 모름 */
+  const EXTRA_SLOTS = [[4.75, 0.2], [0.95, -0.35], [5.4, -0.9]], SPAWN_MS = 620;
+  async function addUnits(units, o = {}) {
+    const list = (units || []).filter(u => u.hp > 0 && !figures.has(u.id)); if (!list.length) return 0;
+    const my = unitsSeq, mons = list.map(u => lookOf(u, guestNow).monster).filter(Boolean);
+    if (mons.length) { await Promise.race([loadMonsters(mons), new Promise(r => setTimeout(r, MON_WAIT_MS))]); if (my !== unitsSeq) return 0; }
+    const runs = list.map((u, n) => { const mine = [...figures.values()].filter(f => f.side === u.side && f.slot), used = new Set(mine.filter(f => !f.dead).map(f => f.slot.join())), all = [...mine.filter(f => f.dead).map(f => f.slot.map(Math.abs)), ...EXTRA_SLOTS];
+      const sign = u.side === "ally" ? -1 : 1, free = all.find(s => !used.has([sign * s[0], s[1]].join()) && !used.has([sign * s[0], -s[1]].join())) || EXTRA_SLOTS[n % 3];
+      const real = (mine.find(f => f.dead && Math.abs(f.slot[0]) === free[0] && Math.abs(f.slot[1]) === free[1]) || {}).slot, slot = real ? [Math.abs(real[0]), real[1]] : free;
+      const f = stand(u, guestNow, slot, mine.length + 1), p = figures.get(u.parentId), from = p ? p.F.obj.position.clone() : f.home.clone(), S = f.F.obj.scale.x, obj = f.F.obj;
+      debug.spawned = (debug.spawned || 0) + 1; if (o.skip) return null;
+      const pal = f.look.palette, col = new THREE.Color(pal.light).getHex(), k0 = SPAWN_MS / (o.fast ? 2.5 : 1), delay = n * (o.fast ? 40 : 130);
+      obj.position.copy(from); obj.scale.setScalar(S * 0.05); if (f.ring) f.ring.visible = false;
+      flash(fx, from.clone().setY(0.9), col, 1); burst(fx, from.clone().setY(0.9), col, 10, 1);
+      return new Promise(res => { const t0 = performance.now() + delay; const tick = () => { if (my !== unitsSeq || !figures.has(u.id)) { tickers.delete(tick); return res(); }
+        const k = Math.max(0, Math.min(1, (performance.now() - t0) / k0)), e = 1 - Math.pow(1 - k, 3); obj.position.lerpVectors(from, f.home, e); obj.position.y = Math.sin(Math.PI * k) * 0.55; obj.scale.setScalar(S * (0.05 + 0.95 * Math.min(1, e * 1.06)));
+        if (k >= 1) { obj.position.copy(f.home); obj.scale.setScalar(S); if (f.ring) f.ring.visible = true; tickers.delete(tick); ring(fx, f.home.clone().setY(0.05), col, 1.2); res(); } }; tickers.add(tick); }); });
+    await Promise.all(runs); return list.length;
   }
   /* 화면 비율이 바뀌면 전투 유닛 자리를 다시 잡는다(제자리에 서 있는 유닛만 옮김) */
   function placeUnits() {
@@ -684,7 +708,8 @@ export async function createStage(canvas) {
        빨리 감기는 그 합이 FAST_MS 가 되게 dur 를 줄인다 */
     /* 전설(L) 책장: 쓴 쪽 책장 id(그 책장 전용 연출을 고른다). 장치(LEGEND_RIGS)가 있는 책장은 단계 사이를 봉인 박자(SEAL_BEAT_MS)로 늘린다 */
     const legendCard = rank >= 4 ? [ev.a && ev.a.card, ev.b && ev.b.card].find(c => cardTier(c) === "L") : null;
-    const rigMaker = legendCard && LEGEND_RIGS[legendCard];
+    const rigCard = legendCard && LEGEND_RIGS[legendCard] ? legendCard : [ev.a && ev.a.card, ev.b && ev.b.card].find(c => c && PAGE_RIGS[c]);   /* 조립 연출(compose.js)은 등급과 상관없이 */
+    const rigMaker = rigCard && (LEGEND_RIGS[rigCard] || PAGE_RIGS[rigCard]);
     const span = (steps.length > 1 ? 0.8 : HIT_AT) + 0.32;
     const dur = fast ? FAST_MS / span : Math.min(MAX_MS, CLASH_MS + STEP_MS * Math.max(0, steps.length - 1));
     const runMs = dur * 0.3, hitMs = dur * HIT_AT;
@@ -722,10 +747,12 @@ export async function createStage(canvas) {
     const spark = new THREE.Color(rank >= 4 ? LEGEND_GOLD : (debug.spark || 0xffd28a)).getHex();
     /* 전설 장치: 책장 쓴 쪽의 상대에게 건다(legend.js). 단계마다 rig.seal, 끝에 rig.lock */
     let rig = null, holder = null, opp = null;
-    if (rigMaker) { const w = ev.a && ev.a.card === legendCard ? "a" : "b"; holder = w === "a" ? A : B; opp = w === "a" ? (ev.kind === "clash" && B ? B : T) : A;
+    if (rigMaker) { const w = ev.a && ev.a.card === rigCard ? "a" : "b"; holder = w === "a" ? A : B; opp = w === "a" ? (ev.kind === "clash" && B ? B : T) : A;
       if (opp && !opp.dead) { const o3 = opp.F.obj;
         rig = rigMaker(fx, { obj: o3, height: opp.F.height * o3.scale.y }, { clock: () => performance.now(), light: borrowLight, speed: fast ? 2.5 : 1,
           flash: (p, c, sz) => flash(fx, p, c, sz), burst: (p, c, n, sp) => burst(fx, p, c, n, sp), shake: a => { camShake.amp = Math.max(camShake.amp, fast ? a * 0.5 : a); },
+          sound: n => { if (o.onCue) try { o.onCue(n); } catch (e) { console.warn(e); } }, cam: k => { if (!fast) focus.target = THREE.MathUtils.clamp(k, 0, 1); },
+          ghost: (who, g) => { const f = who === "foe" ? opp : holder; if (f && !f.dead) { const d = f.F.obj.position.clone().sub((f === opp ? holder : opp).F.obj.position).setY(0); afterimage(fx, f.F.obj, { ...g, back: d.lengthSq() > 1e-4 ? d.normalize() : new THREE.Vector3(-1, 0, 0) }); debug.ghosts = (debug.ghosts || 0) + 1; } },
           freeze: ms => { opp.frozenUntil = Math.max(opp.frozenUntil || 0, performance.now() + ms); } });
         debug.legendRig = rig.info; } }
     for (let i = 0; i < Math.max(1, steps.length); i++) {
@@ -1046,7 +1073,7 @@ export async function createStage(canvas) {
     setFloor, resize, orbit: orbit.enable, orbitNow: orbit, setPlace, placeToll, place: () => placeKind,
     timeScale: () => time.scale,
     setUnits, syncEmotion, showLibrarian, showLife, lifeNow: () => ({ life, spots: lifeSpots }), cheer, unitPoint, setArrows, flashUnit, giftGlint, ring: ringInfo, figure: id => (figures.get(id) || {}).F || null, figures,
-    play, finishNow, sceneEnd, emoDrop, emoAbsorb, burnBook, mergeBooks, wrongBonk, setStaggered, setCharging, chargingIds, syncUnits, fx,
+    addUnits, play, finishNow, sceneEnd, emoDrop, emoAbsorb, burnBook, mergeBooks, wrongBonk, setStaggered, setCharging, chargingIds, syncUnits, fx,
     onFrame(f) { tickers.add(f); return () => tickers.delete(f); },
     dispose() { cancelAnimationFrame(raf); ro.disconnect(); orbit.dispose(); document.removeEventListener("visibilitychange", wake); if (world) disposeTree(world); renderer.dispose(); },
   };

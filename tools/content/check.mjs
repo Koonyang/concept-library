@@ -10,7 +10,7 @@ import { auditPages, report as pageReport } from "./page-power.mjs";
 const { run } = loadCore();
 /* 적 겉모습 model 목록(순수 데이터 ES 모듈). package.json 에 type 이 없어 경고가 나므로 data URL 로 읽는다 */
 const { isMonster } = await import("data:text/javascript;charset=utf-8," + encodeURIComponent(readFileSync(join(root, "js/stage/monsters.js"), "utf8")));
-const D = run(`({FLOORS,FLOOR_KINDS,WEAK_POINTS,KEY_QUESTIONS,COMBAT_PAGES,KEY_PAGES,BOOK_POOLS,EGO_GIFTS,EGO_GIFT_RULES,GUEST_COMBAT,ENEMY_BODY,MB,acqAudit,checkShort,keyQsOf})`);
+const D = run(`({FLOORS,FLOOR_KINDS,WEAK_POINTS,KEY_QUESTIONS,COMBAT_PAGES,KEY_PAGES,BOOK_POOLS,EGO_GIFTS,EGO_GIFT_RULES,GUEST_COMBAT,ENEMY_BODY,MB,acqAudit,checkShort,keyQsOf,gmRuleErrors})`);
 
 /* 허용 값 (js/stage/looks.js, js/stage/props.js 와 맞춘다) */
 const ARCH = ["knight", "scholar", "beast", "puppet", "fixer", "mage"];
@@ -56,6 +56,7 @@ for (const f of D.FLOORS) {
 /* 손님별 */
 for (const g of guests) {
   const W = `손님 ${g.id}`;
+  D.gmRuleErrors(g).forEach(m => bad(W, m));   /* 기믹 부품(gimmick.js) */
   for (const k of ["floorId", "concept", "subject", "weakness", "archetype", "palette", "accessory", "explanation"]) if (g[k] == null || g[k] === "") bad(W, `${k} 없음`);
   if (!D.FLOORS.some(f => f.id === g.floorId)) bad(W, `floorId "${g.floorId}" 층 없음`);
   if (![1, 2, 3].includes(g.weakness)) bad(W, `weakness ${g.weakness} (1|2|3)`);

@@ -16,8 +16,8 @@ const SimAI=(()=>{
   function rangeOf(u,page,foe,d,card){
     const X=mb.x[u.id], q=mbQState(); let lo,hi;
     if(u.side==="ally"){ [lo,hi]=playerDieRange(d,q.correct,q.isKey,u.emotion||0,X.mods&&X.mods.dieMin); const cb=mbComboBonus(); lo+=cb; hi+=cb; }
-    else { [lo,hi]=guestDieRange(d,q.correct,q.isKey); let na=mbNightAdd(u)+mbJointAdd(u)+mbFleeAdd(u)+mbHungerAdd(u)+mbTreatAdd(u);
-      const g=mb.guest.gimmick&&mb.guest.gimmick.memo; if(g&&u.key===g.key){ const known=(mb.memo||{})[mb.battle.scene-1]||[]; na+=mbMemoAdd(u)||(card&&known.includes(card)?mbGmAdd(true,false,g.add||1,false):0); }
+    else { [lo,hi]=guestDieRange(d,q.correct,q.isKey); let na=mbGmDice(u);
+      const g=mb.guest.gimmick&&mb.guest.gimmick.memo; if(g&&u.key===g.key){ const known=(mb.memo||{})[mb.battle.scene-1]||[]; if(!mbMemoAdd(u)&&card&&known.includes(card)) na+=mbGmAdd(true,false,g.add||1,false); }
       lo+=na; hi+=na; }
     if(isAttack(d.type)){ const k=mbSt(u,"str")-mbSt(u,"feeble"); if(k){ lo=Math.max(1,lo+k); hi=Math.max(lo,hi+k); } }
     if(page&&page.power&&mbPowerOn(page.power,u,foe)){ lo+=page.power.add||0; hi+=page.power.add||0; }

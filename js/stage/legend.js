@@ -54,7 +54,7 @@ function geos() {
 
 /* ---------- 재질 ---------- */
 /* 디졸브(나타남·사라짐): 물체 좌표 노이즈로 구멍이 번지고, 경계는 밝은 금빛으로 탄다. u.uD 0 = 다 보임, 1.05 = 다 사라짐 */
-function dissolvable(mat, u, freq) {
+export function dissolvable(mat, u, freq) {
   mat.onBeforeCompile = sh => {
     sh.uniforms.uD = u.uD; sh.uniforms.uEdge = u.uEdge;
     sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vSp;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvSp = position;");
@@ -79,7 +79,7 @@ function goldMats(u, freq, glow = 0.55) {   /* [금, 새긴 글자(어두운 금
   const dark = dissolvable(new THREE.MeshStandardMaterial({ color: 0x7a4c12, metalness: 0.5, roughness: 0.5, emissive: 0x3a2200, emissiveIntensity: 0.6, flatShading: true }), u, freq);
   return [gold, dark];
 }
-const glowMat = (color, op = 0) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, fog: false });
+export const glowMat = (color, op = 0) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, fog: false });
 function meshOf(geoList, mats) {   /* geoList = [지오메트리…](재질 수만큼) → 그룹 하나 */
   const g = new THREE.Group(); geoList.forEach((geo, i) => g.add(new THREE.Mesh(geo, mats[Math.min(i, mats.length - 1)]))); return g;
 }

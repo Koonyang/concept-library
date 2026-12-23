@@ -36,7 +36,7 @@
 | 퀴즈 | 정답/오답, 핵심 문제(`hard`), 연속 정답 콤보(`COMBO` 3↑ → 주사위 +1), 틀린 문제부터 다시 냄 | `mbAnswer`, `mbNextQid` |
 | 적 무리 | 우두머리/부하, 적마다 맡은 문제(`enemies[].q`), 큰 공격(`big`, 핵심 문제와 묶임) | `mbCreate` |
 | 훅 | `onSceneStart` `onAnswer` `onAssign` `onUnassign` `onClash` `onSceneEnd` | `MB_HOOKS` |
-| 예정(미구현) | 분신·소환 `gimmick.extraUnits` + `unit.parentId`, UI 칩만 준비 | `mbParentId` |
+| **기믹 부품** | 조건 15 × 효과 5(분신·소환 포함)를 데이터로 조립: `gimmick.rules`. 새 적 기믹은 여기서 되는지 먼저 본다(등급 ◎) | `js/core/gimmick.js` `GM_WHEN`·`GM_DO` |
 
 ## 2. 구현 등급
 
@@ -200,7 +200,7 @@
 | **호위** | Fire Emblem 왕좌 보스, Darkest Dungeon 앞줄 | 부하가 살아 있는 동안 우두머리가 받는 체력 피해 −2(보호 상태 상시) | 원칙과 예외(예외를 먼저 걷어내야 원칙에 닿음) | ○ (상시 `prot`) |
 | **유언** | HS 죽음의 메아리(Deathrattle), MTG 지속(Persist)·불사(Undying) | 쓰러질 때 남은 적에게 힘 2, 또는 출혈을 사서 전원에게 | 남는 효과(판결의 기판력 등) | ○ (`fx on:"die"`) |
 | **마지막 분노** | StS 그렘린 리더·센트리, 각종 "마지막 하나 남으면 광폭" | 무리 중 혼자 남으면 주사위 +2, 큰 공격 바로 사용 | 마지막까지 남는 함정 개념 | ○ |
-| **분열** | StS 슬라임 보스(체력 절반에서 둘로) | 체력 50% 아래로 내려가는 순간 남은 체력을 나눈 작은 적 둘로 갈라짐(`extraUnits`) | 개념이 하위 유형으로 갈라짐 | △ (분신 엔진 필요, ✕: 3명 초과 시) |
+| **분열** | StS 슬라임 보스(체력 절반에서 둘로) | 체력 50% 아래로 내려가는 순간 남은 체력을 나눈 작은 적 둘로 갈라짐(`extraUnits`) | 개념이 하위 유형으로 갈라짐 | ◎ (기믹 부품 `spawn`, 전엔 분신 엔진 필요, ✕: 3명 초과 시) |
 | **소환** | StS 렙토맨서(단검 소환), LoR 군단 | N막마다 부하 하나를 부름(최대 1~2) | 파생 개념이 계속 생김 | △/✕ |
 
 ### 4-B. 단계 — 판 도중에 바뀌는 적
@@ -395,7 +395,7 @@ Balatro 보스 블라인드·Marvel Snap 지역·LoR 층 효과처럼 "이 손�
    - 새 `fx.on`/`power.when`/상태는 `js/core/battle.js` 머리(`MB_STATUS`, `mbPowerOn`, `mbResolveNext`)에 넣고 `docs/battle.md` 2절 "기믹 책장·상태" 목록에 한 줄 추가.
    - 새 효과의 **세기 단가**를 `tools/content/page-power.mjs`에 먼저 정한다(발동 확률 × 효과 가치). 정하지 못하면 보수적으로 크게 잡고 보고에 적는다.
    - 책장 글자는 `[키워드] 효과` 한 줄. 상태판·무대 표시가 필요하면 `docs/ui.md` 7절 역할 나눔을 따른다.
-   - 적 무리 기믹은 손님 데이터에 `gimmick:{…}` 한 칸으로 넣는다(`docs/decisions.md` 2026-11-18의 `gimmick.extraUnits` 와 같은 자리).
+   - 적 무리 기믹은 손님 파일의 `gimmick:{ rules:[…] }` 로 조립한다(`js/core/gimmick.js` 머리말, 코드 없이). 부품으로 안 되는 것만 새로 짠다.
 7. **검사**: `npm run check:content <손님>`(세기) → `GUESTS=<손님> N=100 npm run sim`(같은 weakness 손님과 승률 비교. 기믹이 간이 AI에 안 잡히면 그렇다고 보고) → 화면을 건드렸으면 겹침 검사·스크린샷.
 8. **기록**: 8절 상태를 `구현`/`라이브`로 바꾸고, 새로 정한 규칙이 있으면 `docs/decisions.md`에 한 줄.
 

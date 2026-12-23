@@ -655,6 +655,24 @@ const gl=await p.evaluate(async()=>{ Game.battle.leave(); Game.battle.begin("bec
 ok(gl.r1&&!gl.r2&&gl.mid===1&&gl.n===1,"기프트 빛: 한 번, 겹쳐 불러도 하나",gl);
 ok(gl.after===0&&gl.bad===false,"기프트 빛: 약 1초 뒤 사라짐, 모르는 유닛은 무시",gl);
 ok(gl.newProgs.length===0,"기프트 빛 재질은 미리 데워짐",gl);
+/* ---------- 연출 조립 세트(compose.js, 2026-12-23): 표로 짠 본보기를 아무 책장에 걸어 실제 교환으로 ---------- */
+await goStage();
+const cp=await p.evaluate(async()=>{ Game.battle.leave(); Game.battle.begin("beccaria"); const U=Game.battle.state.units, a=U.find(u=>u.side==="ally").id, e=U.find(u=>u.side==="enemy").id;
+  const S=await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await S.setUnits(U, Game.data.GUEST_BY.beccaria); await new Promise(r=>setTimeout(r,300));
+  const CO=await import("/js/stage/compose.js"), {SAMPLE}=await import("/tests/fixtures/compose-sample.js"), id="turn-page"; CO.PAGE_RIGS[id]=CO.composeRig(SAMPLE);
+  const progs=()=>S.renderer.info.programs.map(p=>p.name+"|"+p.cacheKey.length), p0=progs(), cues=[], E=S.figures.get(e), kids=()=>S.scene.getObjectByName("compose-rig");
+  const ev={kind:"clash",a:{unit:a,card:id},b:{unit:e},target:e,win:"ally",steps:[{aDie:{type:"참격"},bDie:{type:"참격"},winner:"a",dmg:{unit:e,hp:2,stagger:1}},{aDie:{type:"방어"},bDie:{type:"관통"},winner:"b",dmg:{unit:a,hp:1,stagger:1}},{aDie:{type:"회피"},bDie:{type:"참격"},winner:"a",aResult:"evade"}],result:{dead:[],staggered:[]}};
+  const t0=performance.now(); await S.play(ev,{onCue:n=>cues.push(n)}); const ms=performance.now()-t0, info={...S.debug.legendRig}; await new Promise(r=>setTimeout(r,1500)); const later={done:S.debug.legendRig.done,left:!!kids()};
+  const t1=performance.now(); await S.play(ev,{fast:true}); const fastMs=performance.now()-t1;
+  const pr=S.play(ev); await new Promise(r=>setTimeout(r,500)); S.finishNow(); await pr; const skip={done:S.debug.legendRig.done,left:!!kids(),frozen:(E.frozenUntil||0)>performance.now()};
+  delete CO.PAGE_RIGS[id]; return {info,ms,fastMs,later,skip,cues,ghosts:S.debug.ghosts,newProgs:progs().filter(x=>!p0.includes(x)),errs:CO.composeErrors(SAMPLE),bad:CO.composeErrors({parts:{a:{shape:"none"}},beats:[[[0,"nope"],[0,"show",{part:"zz"}]]]}),
+    all:Object.entries(CO.PAGE_RIGS).flatMap(([k,m])=>CO.composeErrors(m.spec||{}).map(x=>k+": "+x)),pages:Object.keys(CO.PAGE_RIGS).filter(k=>!Game.data.COMBAT_PAGES.some(p=>p.id===k))}; });
+ok(cp.info.seals===3&&cp.info.ok===2&&cp.info.failed===1&&cp.info.locked&&cp.info.frozenMs>0,"조립 연출: 주사위마다 큐, 진 주사위 따로, 끝에 맺음",cp);
+ok(cp.cues.includes("book")&&cp.ghosts>0,"조립 연출: 소리·잔상 큐",cp);
+ok(cp.ms<6000*SLOW&&cp.fastMs<2000*SLOW,"조립 연출: 길이, 빨리 감기는 안 기다림",cp);
+ok(cp.later.done&&!cp.later.left&&cp.skip.done&&!cp.skip.left&&!cp.skip.frozen,"조립 연출: 끝나거나 건너뛰면 남는 것 없음",cp);
+ok(cp.newProgs.length===0,"조립 연출: 새 셰이더 없음",cp.newProgs);
+ok(!cp.errs.length&&cp.bad.length===3&&!cp.all.length&&!cp.pages.length,"조립 표 검사: 틀린 큐·부품·모양을 잡고, 등록된 표는 멀쩡",{bad:cp.bad,all:cp.all,pages:cp.pages});
 /* ---------- 전설 「세 갈래의 봉인」 장치(2026-12-10 큐 양: 주사위마다 같은 이펙트가 번쩍이고 끝나지 않게) ----------
    주사위 하나 = 봉인 띠 하나(이긴 주사위는 몸에 물려 상대 정지, 진 주사위는 부서짐) → 마지막에 자물쇠로 잠금 → 사라짐 */
 await goStage();

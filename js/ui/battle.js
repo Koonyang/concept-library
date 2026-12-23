@@ -78,7 +78,10 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
   const gmChips = uid => gmOf(uid).map(x => `<i class="gm gm-${x.state}" data-gm="${x.id}" data-peek="${esc(x.name + " · " + x.text)}" data-peek-tap>${gmNote(x)}${esc(x.name)}${x.state === "on" && x.add ? `<b class="num">+${x.add}</b>` : ""}</i>`).join("");
   const statusChips = uid => { const L = G.battle.status ? G.battle.status(uid) : [], gm = gmChips(uid); if (!L.length && !gm) return "";
     return `<span class="sts">${gm}${L.map(x => `<i class="st-${x.id}${x.bad ? " bad" : ""}${x.pending ? " next" : ""}" title="${esc((x.pending ? "다음 막 · " : "") + x.name + " " + x.stacks + " — " + (x.text || ""))}">${esc(x.name)}<b class="num">${x.stacks}</b></i>`).join("")}</span>`; };
-  const standOrder = side => units(side).sort((a, b) => (b.leader ? 1 : 0) - (a.leader ? 1 : 0));
+  /* 분신·소환된 적은 부모 줄 안에 작게(부모가 쓰러져도 남는 적은 제 줄로) */
+  const kidsOf = u => units("enemy").filter(x => x.parentId === u.id && x.hp > 0);
+  const isKid = u => !!u.parentId && (B().units.find(x => x.id === u.parentId) || {}).hp > 0;
+  const standOrder = side => units(side).filter(u => !u.parentId || (!isKid(u) && u.hp > 0)).sort((a, b) => (b.leader ? 1 : 0) - (a.leader ? 1 : 0));
   const liveAllies = () => units("ally").filter(u => u.hp > 0);
   function setMsg(text, cls, ms) { const m = el.status.querySelector(".msg"); m.textContent = text || ""; m.className = "msg " + (cls || ""); clearTimeout(msgT); if (ms) msgT = setTimeout(() => setMsg(""), ms); }
   function renderStatus() { const pl = G.battle.place ? G.battle.place() : null; el.status.querySelector(".scene").textContent = `${B().scene}막${B().night ? " · 밤" : ""}${pl && pl.open ? " · " + (PLACE_NAME[pl.kind] || pl.kind) : ""}`; el.status.querySelector(".guest").textContent = guest.concept;
@@ -93,7 +96,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
         const hot = sel && sel.unit === u.id ? " hot" : "";
         return `<div class="unit-bar ${side}${hp <= 0 ? " dead" : ""}${s.staggered ? " stag" : ""}${hot}" data-unit="${u.id}" role="button" aria-label="${esc(u.name)} 위치 보기">
           <span class="nm"><b class="no num">${i + 1}</b>${esc(u.name)}${u.leader ? " ★" : ""}</span><span class="v num">${hp}/${u.maxHp}</span>
-          <span class="bars"><span class="hp"><i style="transform:scaleX(${(hp / u.maxHp).toFixed(3)})"></i></span><span class="st"><i style="transform:scaleX(${(st / u.maxStagger).toFixed(3)})"></i></span></span>${hp > 0 ? statusChips(u.id) : ""}</div>`; }).join("");
+          <span class="bars"><span class="hp"><i style="transform:scaleX(${(hp / u.maxHp).toFixed(3)})"></i></span><span class="st"><i style="transform:scaleX(${(st / u.maxStagger).toFixed(3)})"></i></span></span>${hp > 0 ? statusChips(u.id) : ""}${side === "enemy" ? kidsOf(u).map(x => { const q = snap && snap[x.id] || x, h = Math.max(0, q.hp); return `<span class="kid${q.staggered ? " stag" : ""}" data-unit="${x.id}" aria-label="${esc(x.name)} 위치 보기"><b>${esc(x.name)}</b><span class="hp"><i style="transform:scaleX(${(h / x.maxHp).toFixed(3)})"></i></span><em class="num">${h}/${x.maxHp}</em></span>`; }).join("") : ""}</div>`; }).join("");
     }
   }
   /* 세로 화면: 상태판·학습 패널을 체력바 묶음 바로 아래에(상태 칩으로 막대가 길어져도 겹치지 않게). 가로는 CSS 그대로 */
@@ -465,7 +468,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
   let drag = null, eatClick = false;
   el.dice.addEventListener("click", onDieClick); el.stack.addEventListener("click", onDieClick);
   /* 체력바를 누르면 그 캐릭터 발밑 고리가 잠깐 반짝(누가 누군지, 2026-11-23) */
-  el.bars.addEventListener("click", e => { const b = e.target.closest(".unit-bar"); if (!b || b.classList.contains("dead")) return;
+  el.bars.addEventListener("click", e => { const b = e.target.closest(".kid, .unit-bar"); if (!b || b.classList.contains("dead")) return;
     if (stage.flashUnit && stage.flashUnit(b.dataset.unit)) { sfx.tap(); b.classList.remove("ping"); void b.offsetWidth; b.classList.add("ping"); } });
   function onDieClick(e) {
     if (eatClick) { eatClick = false; return; }
@@ -587,7 +590,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
       /* 흐트러진 적 상대 방어·회피만 남은 교환(ev.idle): 합 패널·무대 연출 없이 넘긴다. 책장 효과 표시(아래 fx)는 그대로 */
       for (const x of [ev.a, ev.b]) if (x && x.unit && x.unit[0] === "e" && isBig(x.card, x.unit) && stage.setCharging) stage.setCharging(x.unit, false);   /* 일격이 나간다 */
       if (!ev.idle) { sfx.clash(); showClash(ev, fast); }
-      if (!ev.idle) try { await stage.play(ev, { fast: fast || skipAll, final: G.battle.outcome === "win", onStep: i => revealClash(i), onHit: i => {
+      if (!ev.idle) try { await stage.play(ev, { fast: fast || skipAll, final: G.battle.outcome === "win", onStep: i => revealClash(i), onCue: n => sfx[n] && sfx[n](), onHit: i => {
         const s = ev.steps[i]; if (!s || !s.dmg) return; const side = (B().units.find(u => u.id === s.dmg.unit) || {}).side;
         sfx.hit(); if (s.dmg.hp) floatNum(s.dmg.unit, "-" + s.dmg.hp, "hp" + (side === "ally" ? " ally" : "")); if (s.dmg.stagger) floatNum(s.dmg.unit, "-" + s.dmg.stagger, "st");
         barSnap = null; renderBars(); } });
@@ -613,6 +616,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
     if (window.__emoHold) await new Promise(() => {});   /* 화면 확인용: 빛이 바닥에 깔린 채 멈춤(tools/shot.mjs emo) */
     /* 제자리로 걸어가는 동안 바닥의 감정 빛이 각자 발밑 고리로 빨려 든다(고리는 그때 차오름) */
     if (stage.sceneEnd) { try { await Promise.all([stage.sceneEnd({ fast: fast || skipAll }), stage.emoAbsorb ? stage.emoAbsorb({ fast, skip: skipAll }) : null]); } catch (e) { console.warn(e); } if (!alive) return; }
+    await gimmickEnd(); if (!alive) return;
     if (stage.syncUnits) stage.syncUnits(B().units);   /* 건너뛴 교환에서 쓰러진 적·흐트러짐까지 무대에 맞춤 */
     if (G.battle.outcome) {
       const result = G.battle.settle();
@@ -622,6 +626,14 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
       return;
     }
     busy = false; render();
+  }
+  /* 막 끝 기믹(gimmick.js 규칙): 회복·상태·빛은 머리 위에, 분신·소환은 부모에게서 갈라져 나온다 */
+  async function gimmickEnd() {
+    const L = G.battle.gmEvents ? G.battle.gmEvents() : []; if (!L.length) return;
+    const born = L.filter(f => f.kind === "spawn").map(f => B().units.find(u => u.id === f.unit)).filter(Boolean);
+    if (!skipAll) for (const f of L) { const side = (B().units.find(u => u.id === f.unit) || {}).side, good = side === "ally";
+      if (f.kind === "heal") floatNum(f.unit, "+" + f.n, "fx" + (good ? "" : " bad")); else if (f.kind === "nextLight") floatNum(f.unit, `다음 막 빛 ${f.n > 0 ? "+" : "−"}${Math.abs(f.n)}`, "fx bad"); else if (f.kind === "give") { const st = ST()[f.status] || {}; floatNum(f.unit, `${st.name || f.status} ${f.n}`, "fx" + (!!st.bad === good ? " bad" : "")); } }
+    if (born.length && stage.addUnits) { if (!skipAll) sfx.clash(); try { await stage.addUnits(born, { fast, skip: skipAll }); } catch (e) { console.warn(e); } }
   }
   /* 아공간 막 끝(핏빛 정원 통행세): 바친 수·면제·못 바침을 머리 위에, 닫히면 꽃이 터지고 원래 무대로 */
   async function placeEnd() {

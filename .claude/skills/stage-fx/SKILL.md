@@ -18,6 +18,7 @@ description: 무대(3D) 이펙트·연출을 새로 만들거나 고칠 때 따�
 6. **박자** — 단계 사이·마무리 시간이 연출을 읽을 만큼 길게. 빨리 감기(탭)는 기다리지 않고, 건너뛰기(길게 누르기)는 바로 치우고 정지 등도 푼다.
 
 ## 2. 만들기
+- **먼저 조립 세트로**: `js/stage/compose.js` 의 `PAGE_RIGS["책장 id"] = composeRig({parts, beats, lose, finish…})`. 나타남·움직임·부서짐·잔상·멈칫·흔들림·카메라·소리·바닥 고리를 시각표로 적으면 박자·빨리 감기·건너뛰기·정리·셰이더 데우기가 저절로 맞는다. 본보기 `tests/fixtures/compose-sample.js`, 확인 `node tools/shot.mjs compose:<책장 id>`. 부품으로 안 되는 표현만 `CUES` 에 한 줄 더하거나 `legend.js` 처럼 손으로 짠다.
 - 모델은 **Blender(`bpy` 모듈, python3)** 로 디테일 있게: 스크립트를 `tools/assets/blender/` 에, 결과 GLB 는 `assets/models/fx/`, meshopt 압축 `node tools/assets/pack.mjs <glb>`. package.json 에 `assets:…` 스크립트.
   Blender 미리보기는 Cycles CPU 로 렌더(이 환경엔 GPU 없음).
 - 예시 구현: `js/stage/legend.js`(교환 내내 이어지는 장치 `LEGEND_RIGS`, 디졸브 재질, 상대만 정지 `f.frozenUntil`, 실제 시계 `o.clock`), 모델 `tools/assets/blender/legend-seal.py`.

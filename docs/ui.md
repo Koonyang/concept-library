@@ -159,6 +159,11 @@ assets/models/characters/  KayKit Adventurers 5종 + anims.glb (tools/assets/bui
 - 보스 책 합쳐짐 연출(`stage.mergeBooks({covers, boss})`, fx.js `mergeBooks`, 3.6초): 하위 책 셋이 떠올라 표지가 열리고 → 낱장이 소용돌이치며 가운데로 → 번쩍 → 보스 책. 탭 = 건너뛰기(`#merge-skip`). `debug.merge.phase`(rise·open·swirl·flash·boss), `debug.merges`.
 - 접대 화면 보스 카드: `.guest-card.boss`(잠김 `.locked` = 점선·흑백 표지·"봉인"), 합쳐진 하위 손님 카드는 `.merged`.
 
+## 7-5b. 연출 조립 세트 (2026-12-23, `js/stage/compose.js`)
+- `PAGE_RIGS[책장 id] = composeRig(표)`: 부품(`SHAPES`·Blender `geo`) + 큐(`CUES`: show move hide shatter shards wave glow flash burst light shake hold ghost cam sound)를 주사위마다(`beats`)·진 주사위(`lose`)·맺음(`finish`)에 시각표로. 등급과 상관없이 그 책장이 든 교환에서 `LEGEND_RIGS` 와 같은 자리(playDefault)로 불린다. 지금 등록된 책장은 없음(만들어 두기만).
+- 소리 큐는 무대가 `play(ev,{onCue})` 로 UI 에 알리고 `sfx.js` 이름을 낸다. 잔상(`afterimage`)은 지금 자세를 굳힌 메시.
+- 전투 도중 나타나는 적: `stage.addUnits(units,{fast,skip})` — 부모(`parentId`) 몸에서 갈라져 빈자리로.
+
 ## 7-6. 전용 책장 모션 (2026-12-03, `js/stage/moves.js`)
 - `SPECIAL_MOVES[pageId] = (F, ctx) => Promise` — 그 책장으로 막을 때 `Block_Hit` 대신. `ctx = {speed, tween, flash}`, 건너뛰기·빨리 감기에도 끝나면 몸 방향·크기 원래대로. `debug.special`(n·flash·live).
 - `mirror-turn`(등 뒤의 거울, 위계와 위력 장서복 전용): 적에게 등을 돌려 웅크림 → 등의 거울 번쩍 → 정면으로.

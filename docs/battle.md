@@ -10,7 +10,7 @@
 | 주사위 변동은 퍼센트 | 정답: 사서 주사위 양 끝 × (1 + right 0.20, 핵심 문제 keyRight 0.30) + 감정 단계 × emotionPer 0.05, 손님 −guestRight 0.20. 오답: 사서 −wrong 0.20(핵심 −keyWrong 0.30), 핵심 문제 오답일 때만 손님 +guestKeyWrong 0.20. 반올림, 변동 최소 1, 하한 1 | `COMBAT.pct`, `pctEnd`, `pctRange`, `playerDieRange`, `guestDieRange` |
 | 정답 흐트러짐 배율 | 정답이면 사서→적 흐트러짐 피해 ×1.25(핵심 ×1.75). 적→사서는 ×1. 1:1·다대다 같음 | `COMBAT.correctStagger`, `COMBAT.keyCorrectStagger`, `resolveScene`(stMul) |
 | 적 최대 3명 | 기본 `MB.ENEMY_MAX`=3. `guest.enemyMax`(1~5) 또는 `guest.manyEnemies===true`(→`MB.maxEnemies` 5)만 예외. 넘치면 우두머리는 남기고 나머지를 앞에서부터. 빠진 적의 문제는 남은 적에게 | `mbEnemyCap`, `mbCreate` |
-| 기믹 추가 유닛(예정) | 분신·소환은 `gimmick.extraUnits`, 각 유닛 `parentId`(본체 id)로 연결. 상태판은 본체 줄에만 표기 | `mbParentId`, `mbGimmickExtras`, `mbIsExtraUnit`, `mbExtrasOf` |
+| 분신·소환 (2026-12-23) | 규칙 `do.spawn` 이 부모 `parentId` 로 연결된 적을 막 끝에 세운다. 살아 있는 적은 4명까지(`spec.max`), 접대마다 한 번, 문제는 안 내고, 부모가 쓰러지면 흩어짐(`stay` 면 남음). 상태판은 부모 줄 안 한 줄 | `js/core/gimmick.js` `mbSpawn`, `mbSpawnFall`, 무대 `addUnits` |
 | 문제 순서 | 처음엔 모든 문제를 한 번씩(살아 있는 적의 문제 먼저·그 안에서는 무작위(2026-12-02), 죽은 적의 문제는 산 적이 대신 냄) → 그다음 틀린 문제부터(틀린 순서) → 나머지 순환. 바로 앞 막과 같은 문제 반복 없음. 일반 객관식 보기는 매번 섞고 `alt`(바꿔 쓴 판)가 있으면 하나를 고름(`docs/content.md` 5절) | `mbNextQid`, `mbQOwner`, `mbPickQuestion`, `mbPrepQ`, `mbQVariant`, `mb.qs` |
 | 오답 막 벌점 | 다대다 전용. 오답 막에 사서가 받는 피해 체력 ×`MB.WRONG.hp`(2.3), 흐트러짐 ×`MB.WRONG.st`(2). `COMBAT.pct` 는 건드리지 않음 | `MB.WRONG`, `resolveScene`(pTaken) |
 | 기프트 조건부 효과 | (2026-12-12) 초반 18개는 수치(`perk`), 나머지 45개는 `eff`: 막마다 한 번, 답(correct·key·wrong·combo)·교환(win·lose·hit·hurt·break·kill)·막 시작(low)에 체력/흐트러짐 회복·다음 막 빛/책장·감정·상태 1. 사서 한 명은 한 막에 하나만. 선명(재방문 승리 7일 또는 3종 착용)이면 자기 쪽 효과 +1(상대 쪽 그대로), 그 세트는 setBonus 대신. 시뮬(N=60, 사서 3·정답률 30%): 없음 20 · 수치 8개 22 · 조건부 8개 31 · 모두 선명 36. 화면엔 사서 빛만(`giftPings`) | `giftEffects`, `giftVivid`, `mbGiftFire`, `EGO_GIFT_RULES.vividDays` |
@@ -67,6 +67,17 @@
 - `counter:true` — 반격(사서만). 대상을 두지 않고(`ready()` 통과, 끌기 안 됨) 막 시작에 "남은 회피" 자리에 놓여, 그 사서를 일방 공격하는 교환에만 맞선다(`ev.counter`).
 - 상태 `u.status=[{id,stacks,pending}]`(최대 10): 출혈 `bleed`(바로, 공격 주사위를 굴릴 때마다 그만큼 체력 −, 1/3 감소, 막 끝 1/3 감소) · 다음 막에 켜지는 것: 마비 `para`(주사위 n개 최솟값) · 힘 `str`/허약 `feeble`(공격 주사위 ±) · 보호 `prot`/무방비 `frag`(맞을 때 체력 피해 ±, `hitUnit` 의 `m.flat`) · 신속 `haste`/속박 `bind`(속도 주사위 ±, 최소 1).
 - 교환 이벤트에 `ev.fx=[{unit,kind:"bleed",hp}|{unit,kind:"give",status,n}|{unit,kind:"light",n}|{unit,kind:"nextLight",n}|{unit,kind:"draw",n}]`. API: `Game.battle.status(uid)`, `statusInfo`, `give(uid,id,n)`, `isCounter(uid,i)`, `cardInfo` 의 `counter`·`gimmick`.
+
+### 적 기믹 부품 (2026-12-23, `js/core/gimmick.js`)
+손님 파일의 `gimmick:{ rules:[{id, name, key?, when, do, answer?, once?}] }` 만 적으면 엔진·상태판 칩·쪽지 글·시뮬 AI·데이터 검사가 모두 따라온다(코드 없이). 형식·예시는 파일 머리말.
+- 조건 `GM_WHEN` 15가지(막 주기, 체력, 다른 적 수, 쓰러진 적, 노려진 주사위 수, 노려지지 않음, 주사위 종류, 가벼운 책장, 남긴 빛, 연속 정답·오답, 제 문제, 감정, 상태) × 효과 `GM_DO` 5가지(주사위 +n, 회복, 상태 주기, 다음 막 빛 빼앗기, 분신·소환).
+- 기본은 지금 기믹들과 같다: 맞히면 풀림, 난이도 2↑ 는 좁은 조건이면 안 풀림, 3 은 오답이면 +1. `answer:"any"|"wrong"` 으로 바꾼다. 주사위 말고는 막 끝에 발동(`Game.battle.gmEvents()`).
+- 새 종류는 표에 한 줄 → `tests/gimmick.test.mjs` 가 모든 조합을 돌린다. 손님별로 짠 옛 기믹(밤·합동·도주 등)은 그대로.
+
+### 복습 접대 (2026-12-23, `js/core/review.js`)
+가상 손님 `review`: 정화한 손님들의 문제 중 때가 된 것을 섞어 최대 12문제(손님마다 4문제까지), 적 셋은 문제 주인 손님의 적·약점·책장. 기록은 원래 손님 이름으로 쌓인다.
+- 문제별 기억 `save.qmem[문제 id]`: 맞히면 다음 간격(1·3·7·14·30·60일), 틀리면 처음으로. 없으면 플레이 기록에서 채운다. 하루 경계는 서울 6시.
+- 때가 된 문제가 6개 이상이면 층 화면에 카드. 그날 첫 승리만 책 1권(`save.reviewDay`).
 
 ### 아공간 (2026-12-20, `MB.GARDEN`)
 - 책장 fx `{on:"use", place:"garden"}`: 그 교환에서 「핏빛 정원」이 열림(`mb.place`). 하나만, 접대당 한 번(`mbUsable` reason `place`). 여는 조건 없음(`openNeed:0`), 연 막은 통행세 없음(`last.grace`).
@@ -249,7 +260,7 @@ HPO='{"unitHp":30,"perQ":1.2,"KEY_BASE":{"hp":65}}' node tools/sim/balance.mjs  
 OUTFITS=nightfall-coat,protection-coat,bid-coat node tools/sim/balance.mjs        # 사서 장서복 바꿔 보기
 node tools/sim/hp.mjs                    # 손님별 실제 체력·흐트러짐·주사위 수
 ```
-- AI는 단순(사서 주사위마다 쓸 수 있는 가장 센 카드, 그 주사위를 노린 적 주사위와 합 → 사서를 노린 적 주사위 → 체력 낮은 적). 사람·더 공격적인 AI 는 30% 승률이 더 높게 나온 적이 있다(약 0.47). 시드 고정.
+- AI(2026-12-23): 기본은 `tools/sim/ai.js` 의 **똑똑한 AI**(합 결과를 진짜 규칙으로 미리 굴려 보고 상태·빛·적 기믹까지 셈함). `AI=basic` 이 전에 쓰던 간이 AI(가장 센 카드 → 노린 적과 합 → 체력 낮은 적), `AI=both` 면 표 둘. **2026-12-23 전 수치는 모두 간이 AI**. `JOBS`(기본 4)로 나눠 돌고, 시드 고정이라 같은 코드면 같은 숫자.
 - `CFG` 의 첫 값은 기프트 수(0 없음 / 4 보통 / 8 많음+세트), 둘째는 사서 수.
 
 ## 8. 테스트
@@ -273,7 +284,7 @@ JOBS=2 node tests/run.mjs                # 동시 실행 수 (기본 4)
 4. `git push origin <브랜치>:main` → GitHub Pages(https://koonyang.github.io/concept-library/)에서 `curl -s "…/?cb=$(date +%s)" | grep library-` 로 마커 확인(1~2분)
 
 ## 10. 남은 일
-- `gimmick.extraUnits`(분신·소환) 실제 생성 로직: 상태판 표시(`mbExtrasOf` 등)만 있고 엔진에서 유닛을 만들지 않음. 연결은 `parentId`.
+- 기믹 부품(`gimmick.rules`)과 분신·소환은 만들어 두기만 함: 쓰는 손님은 아직 없다. 적이 4명이 되는 소환을 손님에 넣을 땐 큐 양에게 먼저 묻는다.
 - 손님별 막별 조건(기믹) 문서 `docs/gimmicks.md` 작성과 구현(`MB_HOOKS` 로 붙이는 형태 예정).
 - 1:1 은 레벨 제거 후 HP 100/26 고정 — 1:1 밸런스 재점검은 안 함.
 

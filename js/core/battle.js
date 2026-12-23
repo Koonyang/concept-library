@@ -332,7 +332,7 @@ function mbGardenToll(){
   P.last.burst=burst; P.last.closed=true;
   mb.placeClosed={...P,closedAt:B.scene}; if(mb.trace) mb.trace.placeActs=(mb.trace.placeActs||0)+(B.scene-P.at+1);
   mb.log.push(`${B.scene}막 — 출혈을 바치지 못해 핏빛 정원이 닫혔다. 꽃이 터진다(${d}씩).`);
-  mb.place=null;
+  mb.place=null; mbSpawnFall();
   if(!mbLive("enemy").length) mb.outcome="win";
 }
 /* 판 길이 보정 ①: minScene 막 전에는 우두머리가 체력 1에서 버틴다 */
@@ -477,7 +477,7 @@ function mbAnswer(correct){
   const B=mb&&mb.battle; if(!B||B.phase!=="question") return false;
   correct=!!correct; const rec=reception, guest=quizGuest(mb.guest,B.question.id);   /* 복습이면 이 문제의 원래 손님 앞으로 기록 */
   if(B.question.id!=null) qmemSee(B.question.id,correct);
-  B.question.answered=true; B.question.correct=correct; mb.combo=correct?(mb.combo||0)+1:0;   /* 연속 정답 콤보 */
+  B.question.answered=true; B.question.correct=correct; mb.combo=correct?(mb.combo||0)+1:0; mb.wrongRow=correct?0:(mb.wrongRow||0)+1;   /* 연속 정답 콤보 */
   if(mb.qs&&B.question.id!=null){ mb.qs.last[B.question.id]=correct; if(!correct) mb.qs.wrongAt[B.question.id]=mb.qs.n; }
   if(B.question.id!=null){ const qid=B.question.id, ms=((save.missed||{})[guest.id]||[]).filter(x=>x!==qid); if(!correct) ms.push(qid); save.missed={...(save.missed||{}),[guest.id]:ms}; }   /* 손님별 마지막으로 틀린 문제(다음 재방문 때 먼저) */
   if(mb.trace) mb.trace.ans.push([B.question.id,correct?1:0,mb.cur&&mb.cur.isKey?1:0,mb.cur&&mb.cur.q&&mb.cur.q.variant||0]);   /* 플레이 기록 */
@@ -636,6 +636,7 @@ function mbGimmicks(uid){
     const pal=B.units.find(x=>x.side==="enemy"&&x!==u&&g.confuse.pair.includes(x.key)), pn=pal?pal.name:"짝";
     add("confuse","헷갈림",0,healed?"on":st(c,false,false),`${josa(pn,"과","와")} 짝 · 둘 중 하나가 낸 문제를 틀릴 때`,`문제를 내지 않은 쪽이 체력 ${h}% 회복`,t>=2?"회복할 쪽의 체력이 절반 이하면 그대로 회복":"회복 없음",t>=3?`체력 ${Math.round(h*1.5)}% 회복으로 커짐`:"",
       healed?`체력 ${q.heal.hp} 회복함`:pal&&!(pal.hp>0)?"짝이 쓰러져 발동 안 함":c?`이번 문제는 ${josa(from.name,"이","가")} 냄`:"이번 문제는 짝이 아닌 적이 냄"); }
+  gmRuleChips(u,add);
   return out;
 }
 /* 적 주사위 대상 다시 잇기: 원래 노린 대상으로 되돌린 뒤, 배치한 순서대로 "내 주사위가 더 빠르면 그 적 주사위를 나에게 끌어온다" */
@@ -763,7 +764,7 @@ function mbCardInfo(cid,uid,die){
     return {id:P.id,name:P.name,cost:P.cost||0,emotionReq:pageEmotionReq(P),usable:us.usable,reason:us.reason,dice,text:P.text||"",side:"ally",emotion:pageEmotionReq(P),unit:u?u.id:null,counter:!!P.counter,gimmick:!!(P.fx||P.power||P.counter)};
   }
   if(!mb) return null;
-  const eu=uid?mbUnit(uid):(String(cid).includes("@")?mbUnit(String(cid).split("@")[0]):null), na=mbNightAdd({side:"enemy"})+mbJointAdd(eu)+mbFleeAdd(eu)+mbHungerAdd(eu)+mbMemoAdd(eu)+mbTreatAdd(eu);
+  const eu=uid?mbUnit(uid):(String(cid).includes("@")?mbUnit(String(cid).split("@")[0]):null), na=eu?mbGmDice(eu):mbNightAdd({side:"enemy"});
   const edice=ds=>(ds||[]).map(d=>{ const r=guestDieRange(d,true,qs.isKey), w=guestDieRange(d,false,qs.isKey), c0=qs.answered?(qs.correct?r:w):[d.min,d.max], cur=[c0[0]+na,c0[1]+na];
     return {type:MB_TYPE_EN[d.type]||d.type,min:cur[0],max:cur[1],baseMin:d.min,baseMax:d.max,rightMin:r[0],rightMax:r[1],wrongMin:w[0],wrongMax:w[1],ko:d.type}; });
   const C=mb.cards[cid];
@@ -827,7 +828,7 @@ function mbResolveNext(R){
     /* 굴림 범위 + 기믹: 힘·허약(공격 주사위), 조건부 위력(power), 마비(이번 막 남은 수만큼 최솟값) */
     const wrap=(u,page,foe,base)=>d=>{ let [lo,hi]=base(d); const X=mb.x[u.id];
       if(u.side==="ally"){ const cb=mbComboBonus(); lo+=cb; hi+=cb; }   /* 연속 정답 콤보 */
-      { const na=mbNightAdd(u)+mbJointAdd(u)+mbFleeAdd(u)+mbHungerAdd(u)+mbMemoAdd(u)+mbTreatAdd(u); if(na){ lo+=na; hi+=na; } }   /* 밤 막 오답 · 합동 · 체포 면탈 · 데이터 굶주림 · 통째로 외우기 · 간식 */
+      { const na=mbGmDice(u); if(na){ lo+=na; hi+=na; } }   /* 밤 막 오답 · 합동 · 체포 면탈 · 데이터 굶주림 · 통째로 외우기 · 간식 */
       if(isAttack(d.type)){ const k=mbSt(u,"str")-mbSt(u,"feeble"); if(k){ lo=Math.max(1,lo+k); hi=Math.max(lo,hi+k); } }
       if(page&&page.power&&mbPowerOn(page.power,u,foe)){ lo+=page.power.add||0; hi+=page.power.add||0; }
       if(u.side==="ally"&&X.passive){ const k=mbPassiveAdd(u,X.passive,page,foe,d); if(k){ lo+=k; hi+=k; } }   /* 장서복 효과 (2026-12-09) */
@@ -885,7 +886,7 @@ function mbResolveNext(R){
       if(hpTo("G")) fire("hit"); if(hpTo("P")) fire("hurt");
       if(!before[enemy.id].stag&&EX.cu.stag>0) fire("break");
       if(before[enemy.id].alive&&EX.cu.hp<=0) fire("kill"); }
-    mbSync(ally); mbSync(enemy);
+    mbSync(ally); mbSync(enemy); mbSpawnFall();
     const clash=!!(pDice&&gDice);
     const res={kind:clash?"clash":"one-sided",by:{unit:a.u.id,die:a.i},speed:a.d.speed,ally:ally.id,allyDie,enemy:enemy.id,enemyDie,
       allyCard:allyDie!=null?ally.dice[allyDie].card:null,enemyCard:enemyDie!=null?enemy.dice[enemyDie].card:null,
@@ -957,8 +958,9 @@ function mbResolveEnd(R){
   const B=mb.battle, events=R.events;
   for(const u of B.units) mb.x[u.id].heldEvade=[];   /* 남은 회피는 그 막에서만 */
   for(const u of mbSide("ally")){ const X=mb.x[u.id]; u.dice.forEach(d=>{ if(d.card){ if(!(PAGE_BY[d.card]&&PAGE_BY[d.card].boundary)) X.discardIds.push(d.card); if(d.card==="breathe") X.breathe++; } }); }
-  if(mb.place&&mb.place.kind==="garden"&&!mb.outcome) mbGardenToll();
+  if(mb.place&&mb.place.kind==="garden"&&!mb.outcome)mbGardenToll();
   for(const u of B.units) mbStatusEnd(u);
+  mbRulesEnd();   /* 기믹 부품(gimmick.js): 막 끝 효과·소환 */
   if(!mb.outcome) mbEmoLevel();   /* 감정 단계는 막 끝에 오른다(라오루식) */
   mb.events=events;
   if(!mb.outcome) mbPaceDrain(); else mb.pace.last=null;

@@ -2,6 +2,8 @@
    장면(여러 개 가능, 없으면 deploy):
      home · floors · library · moon     기본 화면(index.html). home = 첫 화면(무대·제목만), floors = 메뉴 → 접대
      libs · gifts                        사서 탭(이름 칸·장서복) / 기프트 탭(12개 보유·6개 착용)
+     compose[:id]      조립 연출(compose.js) 12 순간 한 장
+     spawn             분신·소환: 갈라지는 중 / 다 선 뒤
      review · review-battle · review-result   복습 접대: 층 화면 카드 / 첫 문제 / 결과
      nav · peek                          책갈피 서랍(목차)을 연 모습 / 층 카드를 길게 눌러 쪽지가 뜬 모습
      deck · deck-drawer                  도서관 덱 탭: 책장 전부 2장씩 보유, 덱 20장(같은 책장 ×2 포함), NEW 2장 / 종류 서랍 열고 참격·관통 고름
@@ -86,6 +88,10 @@ async function shoot(p, name, w, h) { const f = join(OUT, `${name.replace(/[:/]/
 async function run(scene, w, h) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: SCALE }), p = await ctx.newPage();
   await ctx.addInitScript(() => { window.__stageFullRes = true; });   /* 소프트웨어 렌더러여도 원래 해상도로 찍음(stage.js) */
+  if (process.env.VISUAL) await ctx.addInitScript(() => {   /* 화면 비교(tools/visual.mjs): 무작위·날짜 고정. 무대 쪽 무작위는 프레임 수에 따라 달라지므로 따로 센다 */
+    const gen = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, core = gen(7), stage = gen(99); let raf = false;
+    const RAF = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = fn => RAF(t => { raf = true; try { fn(t); } finally { raf = false; } }); Math.random = () => raf || /\/js\/stage\/|\/vendor\//.test(new Error().stack) ? stage() : core();
+    const D = Date, off = D.UTC(2026, 11, 23, 3) - D.now(); window.Date = class extends D { constructor(...a) { a.length ? super(...a) : super(D.now() + off); } static now() { return D.now() + off; } }; });
   p.on("pageerror", e => errs.push(`${scene} ${w}x${h}: ${e.message}`)); p.on("console", m => { if (m.type() === "error" && !/favicon|404/.test(m.text())) errs.push(`${scene} ${w}x${h}: ${m.text()}`); });
   try {
     if (scene === "transfer") {   /* 설정 → 저장 옮기기(코드를 내보낸 뒤 가져오기 확인 단계까지) */
@@ -158,6 +164,16 @@ async function run(scene, w, h) {
     } else if (scene === "nav") {   /* 책갈피 서랍(목차)을 연 모습 */
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 }); await p.waitForTimeout(800);
       await p.click("#nav-bm"); await p.waitForTimeout(500);
+    } else if (scene === "spawn") {   /* 분신·소환(gimmick.js): 갈라지는 중 → 다 선 뒤 */
+      await p.goto(BASE + "tests/battle.html?guest=beccaria"); await p.waitForFunction(() => window.__ready, null, { timeout: 30000 });
+      await p.evaluate(async () => { Game.data.GUEST_BY.beccaria.gimmick = { rules: [{ id: "split", name: "갈라짐", when: { every: 1 }, do: { spawn: { n: 2, hp: 0.3, name: "갈라진 조각" } }, answer: "any" }] };
+        window.__battle.unmount(); Game.battle.leave(); window.__battle = await window.__mount(); });
+      await p.waitForSelector("#question.on"); await p.waitForTimeout(1500);
+      await p.evaluate(() => { const u = mbLive("enemy")[2]; mb.x[u.id].cu.hp = 0; mbSync(u); window.__stage.syncUnits(Game.battle.state.units); });
+      await p.evaluate(() => { const i = Game.battle.question().correctIndex, o = document.querySelectorAll(".q-opt"); (document.querySelector(`.q-opt[data-i="${i}"]`) || o[0]).click(); }); await p.waitForTimeout(400);
+      await p.evaluate(() => { const S = window.__stage, add = S.addUnits; S.addUnits = (...a) => { window.__sp = 1; return add(...a); }; document.getElementById("btn-open").click(); });
+      await p.waitForFunction(() => window.__sp, null, { timeout: 40000 }); await p.waitForTimeout(300); await shoot(p, "spawn-a", w, h);
+      await p.waitForTimeout(1500);
     } else if (scene.startsWith("review")) {   /* 복습 접대: review 층 화면의 카드 · review-battle 첫 문제 · review-result 결과 */
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
       await p.evaluate(() => { Game.save.conqueredIds = ["beccaria", "robbery", "neural-network", "what-is-ai", "insult"]; Game.persist(); window.__app.nav.floors(); }); await p.waitForTimeout(1200);
@@ -306,6 +322,21 @@ async function run(scene, w, h) {
         FX.giftMotes(fake, () => F.obj.position, F.height * F.obj.scale.y);
         for (let el = 0; el <= T; el += 16) for (const en of live) { en.el += 16; en.step(Math.min(1, en.el / en.ms), 0.016, en.el); } }, t);
       await p.waitForTimeout(500);
+    } else if (scene === "compose" || scene.startsWith("compose:")) {   /* compose[:책장 id|:fail] 조립 연출(compose.js) 12 순간을 한 장으로. id 없으면 본보기(tests/fixtures/compose-sample.js) */
+      const id = scene.split(":")[1] || "", times = [120, 330, 480, 760, 920, 1080, 1400, 1640, 1900, 2060, 2250, 2700], cells = [];
+      await p.goto(BASE + "tests/stage.html"); await p.waitForFunction(() => window.__stageMod);
+      await p.evaluate(async id => { Game.battle.leave(); Game.battle.begin("beccaria"); const U = Game.battle.state.units, e = U.find(u => u.side === "enemy").id, a = U.find(u => u.side === "ally").id;
+        const S = await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await S.setUnits(U, Game.data.GUEST_BY.beccaria);
+        const FX = await import("/js/stage/fx.js"), CO = await import("/js/stage/compose.js"), { SAMPLE } = await import("/tests/fixtures/compose-sample.js"), F = S.figure(a), E = S.figure(e), ep = E.obj.position;
+        U.filter(u => u.id !== a && u.id !== e).forEach(u => { const G = S.figure(u.id); if (G) G.obj.visible = false; });
+        F.obj.position.set(ep.x + Math.sign(F.obj.position.x - ep.x) * 1.25, 0, ep.z); F.obj.rotation.y = Math.atan2(ep.x - F.obj.position.x, 0); E.obj.rotation.y = Math.atan2(F.obj.position.x - ep.x, 0);
+        const maker = CO.PAGE_RIGS[id] || CO.composeRig(SAMPLE), live = [], fake = { add: (obj, ms, step, done) => { S.scene.add(obj); const en = { obj, ms, step, done, el: 0 }; live.push(en); step(0, 0, 0); return en; }, kill: en => { const i = live.indexOf(en); if (i >= 0) { live.splice(i, 1); S.scene.remove(en.obj); } }, light: S.debug.fxApi.light };
+        let rig = null, el = 0; const n = maker.spec.beats.length, dirF = Math.sign(F.obj.position.x - ep.x), plan = [];
+        const o = { light: fake.light, flash: (q, c, z) => FX.flash(fake, q, c, z), burst: (q, c, m, sp) => FX.burst(fake, q, c, m, sp), ghost: (who, g) => CO.afterimage(fake, (who === "foe" ? E : F).obj, { ...g, back: ep.clone().set(who === "foe" ? -dirF : dirF, 0, 0) }) };
+        rig = maker(fake, { obj: E.obj, height: E.height * E.obj.scale.y }, o); for (let i = 0; i < n; i++) plan.push([i * 620, () => { rig.seal(i, !(id === "fail" && i === 0)); if (i === n - 1) rig.lock(); }]);
+        window.__to = T => { for (; el <= T; el += 16) { for (const q of plan) if (!q.done && q[0] <= el) { q.done = true; q[1](); } for (const en of [...live]) { en.el += 16; const k = Math.min(1, en.el / en.ms); en.step(k, 0.016, en.el); if (k >= 1) fake.kill(en); } } }; }, id);
+      for (const t of times) { await p.evaluate(t => window.__to(t), t); await p.waitForTimeout(220); cells.push([t, (await p.screenshot({ clip: { x: 430, y: 60, width: 330, height: 260 } })).toString("base64")]); }
+      await p.setContent(`<body style="margin:0;background:#111;display:grid;grid-template-columns:repeat(4,1fr);gap:2px;font:11px sans-serif;color:#fff">${cells.map(([t, b]) => `<div style="position:relative"><img style="width:100%;display:block" src="data:image/png;base64,${b}"><span style="position:absolute;left:4px;top:3px">${t}ms</span></div>`).join("")}`); await p.setViewportSize({ width: 1240, height: 740 }); await p.waitForTimeout(150);
     } else if (scene.startsWith("legend:")) {   /* legend:<ms>[:fail] 전설 「세 갈래의 봉인」 장치를 첫 적에 걸고 시계를 ms 까지 돌려 멈춘 모습(봉인 0·620·1240ms, 바로 잠금). fail = 두 번째 봉인 짐 */
       const [, t, fail] = scene.split(":");
       await p.goto(BASE + "tests/stage.html"); await p.waitForFunction(() => window.__stageMod);
@@ -358,6 +389,7 @@ async function run(scene, w, h) {
       }, [w, h]);
     } else { errs.push(`모르는 장면: ${scene}`); return; }
     await shoot(p, scene, w, h);
+    if (process.env.VISUAL) { await p.addStyleTag({ content: "canvas#stage{visibility:hidden!important}*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}html,body{background:#000!important}" }); await p.waitForTimeout(120); await shoot(p, scene + "-ui", w, h); }
   } catch (e) { errs.push(`${scene} ${w}x${h}: ${e.message.split("\n")[0]}`); }
   finally { await ctx.close(); }
 }
