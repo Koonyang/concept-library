@@ -13,6 +13,7 @@
      emo · emo-in                        감정 빛: 한 막을 다 치른 뒤 바닥에 빛이 깔린 모습 / 흡수가 시작되고 EMO_MS(기본 250)ms 뒤
      gm-note · purified · gdetail               적 기믹 칩을 눌러 쪽지가 뜬 모습 / 정화 결과 카드(--guest)
      gm                                  적 기믹 칩: 준강도 손님(--guest 무시), 우두머리 체력 절반 아래 + 오답 → 도주 +1 칩·주사위 표시
+     hand8                               손패 8장 + 연속 3 + 적 주사위 정보창(가장 붐비는 배치 화면)
      gimmick                             기믹: 모욕죄 손님(--guest 무시), 손패를 기믹 책장으로, 상태 칩(출혈·신속 등), 반격 책장 하나 놓음
      einfo                               적 주사위 하나를 누른 모습(정보창 + 그 주사위의 대상 선만 실선)
      aim                                 내 주사위 전부를 첫 적의 주사위 하나에 놓은 뒤(합 하나 + 나머지 일방 공격 화살표)
@@ -201,7 +202,7 @@ async function run(scene, w, h) {
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
       if (scene !== "home") await p.evaluate(s => window.__app.nav[s](), scene);
       await p.waitForTimeout(1500);
-    } else if (["battle", "assign", "aim", "einfo", "hold", "gimmick", "resolve", "verdict", "monsters", "monsters-assign", "big", "emo", "emo-in", "gm", "gm-note", "garden"].includes(scene)) {
+    } else if (["battle", "assign", "aim", "einfo", "hold", "gimmick", "resolve", "verdict", "monsters", "monsters-assign", "big", "emo", "emo-in", "gm", "gm-note", "garden", "hand8"].includes(scene)) {
       await p.goto(BASE + "tests/battle.html?guest=" + (scene === "gimmick" ? "insult" : scene === "gm" || (scene === "gm-note" && GUEST === "beccaria") ? "quasi-robbery" : GUEST)); await p.waitForFunction(() => window.__ready, null, { timeout: 30000 });
       await p.evaluate(party3);
       if (scene.startsWith("monsters")) await p.evaluate(([gid, ms]) => { ms.forEach((m, i) => { const e = Game.data.GUEST_BY[gid].enemies[i]; if (e) e.model = m; }); }, [GUEST, MONSTER_MODELS]);
@@ -218,7 +219,8 @@ async function run(scene, w, h) {
       } else if (scene !== "battle" && scene !== "monsters") {
         const ci = await p.evaluate(() => Game.battle.question().correctIndex);
         await p.evaluate(ci => { const b = document.querySelector(`.q-opt[data-i="${ci}"]`); if (b) b.click(); else Game.battle.answer(true); }, ci);
-        await p.waitForTimeout(600); if (scene === "gimmick") { await p.evaluate(() => { const A = __studyGame.battleApi, X = A.internals(), B = Game.battle.state;
+        await p.waitForTimeout(600); if (scene === "hand8") { await p.evaluate(() => { const X = __studyGame.battleApi.internals(); X.a1.handIds.splice(0, X.a1.handIds.length, "turn-page", "press-megaphone", "silence", "intent-to-defame", "focus-line", "singled-out", "cover-slam", "stamp-seal"); __studyGame.battleApi.mb.combo = 3; window.__battle.render(); }); await p.click('.speed-die[data-side="enemy"]'); await p.waitForTimeout(400); }
+        if (scene === "gimmick") { await p.evaluate(() => { const A = __studyGame.battleApi, X = A.internals(), B = Game.battle.state;
           X.a1.handIds.splice(0, X.a1.handIds.length, "complaint-only", "press-megaphone", "intent-to-defame", "singled-out", "social-norm-shield"); const a = B.units.find(u => u.id === "a1"); a.light = 6; a.maxLight = 6; a.emotion = 2;
           Game.battle.give("a1", "haste", 2); Game.battle.give("a1", "bleed", 3); const e = B.units.find(u => u.side === "enemy"); Game.battle.give(e.id, "bleed", 4); Game.battle.give(e.id, "para", 1);
           Game.battle.assign("a1", 0, "complaint-only", null); window.__battle.render(); }); await p.waitForTimeout(400); } else if (scene === "einfo") { await p.click('.speed-die[data-side="enemy"]'); await p.waitForTimeout(300); } else if (scene === "hold") { const bb = await (await p.$("#hand .card")).boundingBox(); await p.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.mouse.down(); await p.waitForTimeout(800); } else if (scene === "big") { await p.evaluate(() => { const mb = __studyGame.battleApi.mb, e = Game.battle.state.units.find(u => u.side === "enemy" && u.hp > 0 && u.dice.length); mb.cards[e.dice[0].card].big = true; window.__battle.render(); }); await p.waitForTimeout(1200); } else if (scene === "aim") { if (!await p.evaluate(aimAll)) errs.push(`aim ${w}x${h}: 합을 못 만듦`); } else await p.evaluate(fill, scene === "assign" ? 1 : 99); await p.evaluate(() => window.__battle.render && window.__battle.render());

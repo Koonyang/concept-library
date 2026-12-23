@@ -30,11 +30,12 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
   const guest = G.data.GUEST_BY[guestId], floor = G.data.floorStage(guest.floorId);
   root.dataset.screen = "battle"; root.style.setProperty("--accent", floor.accent);
   root.innerHTML = `
+    <div id="hud-scrim" aria-hidden="true"></div>
     <div id="hud-bars"><div class="side ally"></div><div class="side enemy"></div></div>
     <svg id="target-arrows" aria-hidden="true"></svg>
     <div id="dice-layer"></div>
     <div id="dice-stack" aria-label="이번 막 합 순서"></div>
-    <div id="status"><span class="scene num"></span><span class="guest"></span><span class="combo num" hidden></span><span class="msg"></span></div>
+    <div id="status"><span class="scene num"></span><span class="sub"><span class="place"></span><span class="combo num" hidden></span><span class="msg"></span></span></div>
     <div id="learn" role="note"></div>
     <div id="enemy-info" role="note" aria-live="polite"></div>
     <div id="card-detail" role="note" aria-live="polite"></div>
@@ -83,9 +84,12 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
   const kidsOf = u => units("enemy").filter(x => x.parentId === u.id && x.hp > 0);
   const isKid = u => !!u.parentId && (B().units.find(x => x.id === u.parentId) || {}).hp > 0;
   const standOrder = side => units(side).filter(u => !u.parentId || (!isKid(u) && u.hp > 0)).sort((a, b) => (b.leader ? 1 : 0) - (a.leader ? 1 : 0));
+  /* 위쪽 체력 띠는 무대에 선 순서대로 왼쪽 → 오른쪽(2026-12-23): 칸 바로 아래쪽에 그 캐릭터가 서 있다. 번호는 그대로 */
+  const homeX = u => { const f = stage.figures && stage.figures.get(u.id); return f && f.home ? f.home.x : 0; };
+  const noOf = u => { const P = isKid(u) ? units().find(x => x.id === u.parentId) : u; return standOrder(u.side).findIndex(x => x.id === P.id) + 1; };
   const liveAllies = () => units("ally").filter(u => u.hp > 0);
   function setMsg(text, cls, ms) { const m = el.status.querySelector(".msg"); m.textContent = text || ""; m.className = "msg " + (cls || ""); clearTimeout(msgT); if (ms) msgT = setTimeout(() => setMsg(""), ms); }
-  function renderStatus() { const pl = G.battle.place ? G.battle.place() : null; el.status.querySelector(".scene").textContent = `${B().scene}막${B().night ? " · 밤" : ""}${pl && pl.open ? " · " + (PLACE_NAME[pl.kind] || pl.kind) : ""}`; el.status.querySelector(".guest").textContent = guest.concept;
+  function renderStatus() { const pl = G.battle.place ? G.battle.place() : null; el.status.querySelector(".scene").textContent = `${B().scene}막`; el.status.querySelector(".place").textContent = [B().night ? "밤" : "", pl && pl.open ? PLACE_NAME[pl.kind] || pl.kind : ""].filter(Boolean).join(" · ");
     /* 연속 정답 콤보: 2부터 보이고, 주사위가 커지는 3부터 강조 */
     const c = G.battle.combo ? G.battle.combo() : 0, ce = el.status.querySelector(".combo"); ce.hidden = c < 2; ce.classList.toggle("hot", c >= 3); ce.textContent = c >= 3 ? `연속 ${c} · 주사위 +1` : `연속 ${c}`; }
 
@@ -93,29 +97,31 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
     for (const side of ["ally", "enemy"]) {
       const box = el.bars.querySelector(".side." + side);
       /* 무대에 선 순서(우두머리 먼저, stage.setUnits 와 같은 정렬). 번호는 발밑 고리 앞 바닥의 숫자와 같다 */
-      box.innerHTML = standOrder(side).map((u, i) => { const s = snap && snap[u.id] || u, hp = Math.max(0, s.hp), st = Math.max(0, s.stagger);
+      box.innerHTML = standOrder(side).map((u, i) => ({ u, i })).sort((a, b) => homeX(a.u) - homeX(b.u)).map(({ u, i }) => { const s = snap && snap[u.id] || u, hp = Math.max(0, s.hp), st = Math.max(0, s.stagger);
         const hot = sel && sel.unit === u.id ? " hot" : "";
         return `<div class="unit-bar ${side}${hp <= 0 ? " dead" : ""}${s.staggered ? " stag" : ""}${hot}" data-unit="${u.id}" role="button" aria-label="${esc(u.name)} 위치 보기">
-          <span class="nm"><b class="no num">${i + 1}</b>${esc(u.name)}${u.leader ? " ★" : ""}</span><span class="v num">${hp}/${u.maxHp}</span>
-          <span class="bars"><span class="hp"><i style="transform:scaleX(${(hp / u.maxHp).toFixed(3)})"></i></span><span class="st"><i style="transform:scaleX(${(st / u.maxStagger).toFixed(3)})"></i></span></span>${hp > 0 ? statusChips(u.id) : ""}${side === "enemy" ? kidsOf(u).map(x => { const q = snap && snap[x.id] || x, h = Math.max(0, q.hp); return `<span class="kid${q.staggered ? " stag" : ""}" data-unit="${x.id}" aria-label="${esc(x.name)} 위치 보기"><b>${esc(x.name)}</b><span class="hp"><i style="transform:scaleX(${(h / x.maxHp).toFixed(3)})"></i></span><em class="num">${h}/${x.maxHp}</em></span>`; }).join("") : ""}</div>`; }).join("");
+          <span class="nm${u.name.length > 9 ? " lg" : ""}" title="${esc(u.name)}"><b class="no num${u.leader ? " ld" : ""}">${i + 1}</b><span>${esc(u.name)}</span></span>
+          <span class="bars"><span class="hp"><i style="transform:scaleX(${(hp / u.maxHp).toFixed(3)})"></i><b class="v num">${hp}<small>/${u.maxHp}</small></b></span><span class="st"><i style="transform:scaleX(${(st / u.maxStagger).toFixed(3)})"></i></span></span>${hp > 0 ? statusChips(u.id) : ""}${side === "enemy" ? kidsOf(u).map(x => { const q = snap && snap[x.id] || x, h = Math.max(0, q.hp); return `<span class="kid${q.staggered ? " stag" : ""}" data-unit="${x.id}" aria-label="${esc(x.name)} 위치 보기"><b>${esc(x.name)}</b><span class="hp"><i style="transform:scaleX(${(h / x.maxHp).toFixed(3)})"></i></span><em class="num">${h}/${x.maxHp}</em></span>`; }).join("") : ""}</div>`; }).join("");
     }
   }
   /* 세로 화면: 상태판·학습 패널을 체력바 묶음 바로 아래에(상태 칩으로 막대가 길어져도 겹치지 않게). 가로는 CSS 그대로 */
   const tallMq = matchMedia("(max-aspect-ratio: 1/1)");
   function layoutTop() {
+    root.classList.toggle("has-sub", el.status.querySelector(".sub").offsetWidth > 0);   /* 막 아래 글자(연속·장소·안내)가 있으면 적 정보창이 한 줄 내려온다 */
     if (!tallMq.matches) { if (el.status.style.top) { el.status.style.top = ""; el.learn.style.top = ""; } return; }
     let b = 0; for (const sd of el.bars.querySelectorAll(".side")) b = Math.max(b, sd.getBoundingClientRect().bottom);
     const t = Math.round(b + 6) + "px"; if (el.status.style.top !== t) { el.status.style.top = t; el.learn.style.top = Math.round(b + 6 + (el.status.offsetHeight || 26) + 6) + "px"; }
   }
   const snapUnits = () => Object.fromEntries(B().units.map(u => [u.id, { hp: u.hp, stagger: u.stagger, staggered: u.staggered }]));
 
+  const HEX = `<svg class="hx" viewBox="0 0 30 26" aria-hidden="true"><path d="M8.6 2H21.4L28 13L21.4 24H8.6L2 13Z"/></svg>`;   /* 속도 주사위 = 육각. 색은 CSS(책장을 끼우면 속이 찬다) */
   const dieKey = (uid, i) => uid + ":" + i;
   const chipHtml = (u, d, i, extra) => {
     const cls = ["speed-die"]; if (u.side === "ally" && d.card) cls.push("set"); if (u.side === "ally" && d.card && G.battle.isCounter && G.battle.isCounter(u.id, i)) cls.push("counter"); if (sel && sel.unit === u.id && sel.die === i) cls.push("sel"); if (extra) cls.push(extra);
     if (u.side === "enemy" && selHasCard()) cls.push("can-target");
     if (u.side === "enemy" && isBig(d.card, u.id)) cls.push("big");
     const ga = u.side === "enemy" ? gmAdd(u.id) : 0; if (ga) cls.push("gm-on");   /* 기믹으로 주사위가 커진 적 */
-    return `<button type="button" class="${cls.join(" ")}" data-unit="${u.id}" data-die="${i}" data-side="${u.side}" data-k="${dieKey(u.id, i)}" aria-label="${esc(u.name)} 속도 ${d.speed}">${d.speed}${ga ? `<b class="gm-add num">+${ga}</b>` : ""}</button>`; };
+    return `<button type="button" class="${cls.join(" ")}" data-unit="${u.id}" data-die="${i}" data-side="${u.side}" data-k="${dieKey(u.id, i)}" aria-label="${esc(u.name)} 속도 ${d.speed}">${HEX}<span>${d.speed}</span>${ga ? `<b class="gm-add num">+${ga}</b>` : ""}</button>`; };
   const isBig = (cid, uid) => !!(cid && (G.battle.cardInfo(cid, uid) || {}).big);
   /* 큰 일격을 준비하는 적: 무대에 경고 연출(stage.setCharging). 배치 중엔 주사위에 맞추고, 개막 중엔 그 일격이 나갈 때 끔 */
   function syncCharge() {
@@ -125,7 +131,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
     for (const id of want) stage.setCharging(id, true);
   }
   const selHasCard = () => { if (!sel) return false; const u = B().units.find(x => x.id === sel.unit), d = u && u.dice[sel.die]; return !!(d && d.card); };
-  const short = n => { n = String(n || ""); return n.length > 5 ? n.slice(0, 5) + "…" : n; };
+  const noTag = u => `<b class="no num ${u.side}" title="${esc(u.name)}">${noOf(u)}</b>`;   /* 더미에는 잘린 이름 대신 체력 띠의 번호 */
   function renderDice() {
     const st = B(), phase = st.phase, before = chipRects(), rows = stackRows(), onFloor = new Set();
     rows.forEach(r => { onFloor.add(dieKey(r.a.unit, r.a.die)); if (r.b) onFloor.add(dieKey(r.b.unit, r.b.die)); });
@@ -149,8 +155,8 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
     el.stack.innerHTML = rows.map((r, n) => {
       const ua = U(r.a.unit), ub = r.b && U(r.b.unit), A = { u: ua, d: ua && ua.dice[r.a.die], i: r.a.die }, Bd = ub ? { u: ub, d: ub.dice[r.b.die], i: r.b.die } : null;
       const ally = A.u && A.u.side === "ally" ? A : Bd, enemy = A.u && A.u.side === "enemy" ? A : Bd, tgt = U(r.target);
-      const cell = (x, side) => x && x.d ? `<span class="nm">${esc(short(x.u.name))}</span>${chipHtml(x.u, x.d, x.i, "stacked")}`
-        : `<span class="to">${side === "ally" ? (tgt && tgt.side === "ally" ? "→ " + esc(short(tgt.name)) : "") : (tgt && tgt.side === "enemy" ? "→ " + esc(short(tgt.name)) : "")}</span>`;
+      const cell = (x, side) => x && x.d ? `${noTag(x.u)}${chipHtml(x.u, x.d, x.i, "stacked")}`
+        : `<span class="to">${side === "ally" ? (tgt && tgt.side === "ally" ? "→" + noTag(tgt) : "") : (tgt && tgt.side === "enemy" ? "→" + noTag(tgt) : "")}</span>`;
       return `<div class="st-row${Bd ? " clash" : ""}" data-k="${dieKey(r.a.unit, r.a.die)}"><span class="st-l">${cell(ally, "ally")}</span><b class="st-n num">${full ? (Bd ? `${n + 1}<small>합</small>` : n + 1) : "합"}</b><span class="st-r">${cell(enemy, "enemy")}</span></div>`;
     }).join("") + (more ? `<span class="st-more num">+${more}</span>` : "");
     el.stack.classList.toggle("on", rows.length > 0);
@@ -174,9 +180,9 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
     if (n.dataset.x != null && Math.abs(ox - x) <= 1 && Math.abs(oy - y) <= 1) return; n.dataset.x = x; n.dataset.y = y; n.style.left = x + "px"; n.style.top = y + "px"; }
   /* 막대 묶음 아래쪽 경계(주사위·화살표가 막대와 겹치지 않게) */
   function barsFloor(xL, xR) {
-    let y = 0; const tops = [...el.bars.querySelectorAll(".side"), el.status, el.learn.classList.contains("on") ? el.learn : null, el.info.classList.contains("on") ? el.info : null];
-    for (const s of tops) { if (!s) continue; const r = s.getBoundingClientRect(), m = s === el.info ? 80 : 0;   /* 정보창은 양옆 80px 까지: 화살표가 모서리를 스치지 않게 */
-      if (r.width && r.top < innerHeight * 0.5 && xR > r.left - m && xL < r.right + m) y = Math.max(y, r.bottom); }
+    let y = 0; const tops = [...el.bars.querySelectorAll(".side"), el.status, el.status.querySelector(".sub"), el.learn.classList.contains("on") ? el.learn : null, el.info.classList.contains("on") ? el.info : null];
+    for (const s of tops) { if (!s) continue; const r = s.getBoundingClientRect();
+      if (r.width && r.top < innerHeight * 0.5 && xR > r.left && xL < r.right) y = Math.max(y, r.bottom); }
     return y;
   }
   /* 머리 위에 두되: 화면 안으로, 위쪽 막대·상태판 아래로, 다른 유닛의 주사위 줄과 안 겹치게 */
@@ -244,14 +250,17 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
     if (!show) return;
     const uid = (sel && sel.unit) || (liveAllies()[0] || {}).id; if (!uid) return;
     const u = st.units.find(x => x.id === uid), L = G.battle.lightOf ? G.battle.lightOf(uid) : { light: u.light, maxLight: u.maxLight, emotion: u.emotion };
-    el.hand.querySelector(".info").innerHTML = `<span class="who">${esc(u.name)}</span><span class="lt" title="빛"><i class="light-orb"></i>${L.light}<small>/${L.maxLight}</small></span><span class="em">감정 <b>${L.emotion || 0}</b></span>`;
+    el.hand.querySelector(".info").innerHTML = `<span class="who">${esc(u.name)}</span><span class="lt num" title="빛"><i class="light-orb"></i>${L.light}<small>/${L.maxLight}</small></span><span class="pips" aria-hidden="true">${Array.from({ length: L.maxLight }, (_, k) => `<i class="light-orb${k < L.light ? "" : " off"}"></i>`).join("")}</span><span class="em">감정 <b class="num">${L.emotion || 0}</b></span>`;
     const selDie = sel && sel.unit === uid ? sel.die : null;   /* 고른 주사위에 이미 책장이 있으면 그 빛을 돌려받는 셈으로 */
-    el.hand.querySelector(".cards").innerHTML = G.battle.hand(uid).map((cid, k) => { const c = G.battle.cardInfo(cid, uid, selDie) || {}, P = G.data.PAGE_BY[cid] || {};
+    const cards = G.battle.hand(uid), box = el.hand.querySelector(".cards");
+    /* 부채꼴: 가운데에서 멀수록 살짝 기울고 내려간다. 장수가 많으면 겹치되 이름·비용·주사위는 보이게(--n 으로 간격 계산) */
+    box.style.setProperty("--n", cards.length);
+    box.innerHTML = cards.map((cid, k) => { const c = G.battle.cardInfo(cid, uid, selDie) || {}, P = G.data.PAGE_BY[cid] || {};
       const dice = (c.dice || []).map(d => { const ko = d.ko || TYPE_KO[d.type] || d.type; return `<span class="d t-${ko}">${typeIcon(ko)}<b>${d.min}–${d.max}</b></span>`; }).join("");
       const dis = c.usable === false ? " disabled" : "", s = selCard === cid ? " sel" : "";
       const tag = fxTag(P);
       const many = (c.dice || []).length >= 3;   /* 주사위 3개 이상: 글자를 줄임. 기믹은 가운데 빈자리에(2026-12-12), 주사위는 맨 아래 */
-      return `<button type="button" class="card r-${P.rarity || "N"}${dis}${s}${tag ? " gimmick" : ""}${many ? " many" : (c.dice || []).length === 1 ? " one" : ""}" data-card="${esc(cid)}" data-k="${k}" title="${esc(c.text)}"><span class="hd"><span class="cost">${c.cost}</span><span class="nm">${esc(c.name)}</span></span><span class="rule">${c.emotionReq ? `<span class="emo">감정 ${c.emotionReq}+</span>` : ""}</span><span class="mid">${tag ? `<em class="fx">${esc(tag)}</em>` : ""}</span><span class="dice">${dice}</span></button>`; }).join("");
+      return `<button type="button" class="card r-${P.rarity || "N"}${dis}${s}${tag ? " gimmick" : ""}${many ? " many" : (c.dice || []).length === 1 ? " one" : ""}" data-card="${esc(cid)}" data-k="${k}" style="--o:${k - (cards.length - 1) / 2}" title="${esc(c.text)}"><span class="hd"><span class="cost">${c.cost}</span><span class="nm">${esc(c.name)}</span></span><span class="rule">${c.emotionReq ? `<span class="emo">감정 ${c.emotionReq}+</span>` : ""}</span><span class="mid">${tag ? `<em class="fx">${esc(tag)}</em>` : (c.dice || []).length === 1 ? (ko => `<span class="t-${ko}">${typeIcon(ko)}</span>`)(c.dice[0].ko || TYPE_KO[c.dice[0].type] || c.dice[0].type) : ""}</span><span class="dice">${dice}</span></button>`; }).join("");
   }
 
   function renderQuestion() {
@@ -263,7 +272,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
     let body;
     if (q.type === "short") body = `<form><input id="q-short" autocomplete="off" enterkeyhint="done" placeholder="답을 적어 줘"><button id="q-submit" type="submit">확인</button></form>`;
     else body = `<div class="opts${q.type === "ox" ? " ox" : ""}">${(q.options || []).map((o, i) => `<button type="button" class="q-opt" data-i="${i}">${esc(o)}</button>`).join("")}</div>`;
-    el.q.innerHTML = `<div class="who">${from ? `<b>${esc(from.name)}</b>의 질문` : ""}${isKey ? `<span class="key">핵심 문제</span>` : ""}</div><div class="prompt">${esc(q.prompt)}</div>${body}`;
+    el.q.innerHTML = `<div class="who">${from ? `<b>${esc(from.name)}</b>의 질문` : ""}${isKey ? `<span class="key">핵심 문제</span>` : ""}<span class="topic">${esc(guest.concept)}</span></div><div class="prompt">${esc(q.prompt)}</div>${body}`;
     el.q.classList.add("on");
   }
 
@@ -569,7 +578,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
 
   function floatNum(uid, text, cls) {
     const p = pointOf(uid); if (!p) return; const n = document.createElement("div"); n.className = "float-num " + cls; n.textContent = text;
-    n.style.left = p.x + "px"; n.style.top = (p.y - 26) + "px"; root.appendChild(n); setTimeout(() => n.remove(), 950);
+    n.style.left = p.x + "px"; n.style.top = Math.max(p.y - 26, 104) + "px"; root.appendChild(n); setTimeout(() => n.remove(), 950);
   }
   async function runOpen() {
     if (busy || B().phase !== "assign") return;
