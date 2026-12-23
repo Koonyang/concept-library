@@ -98,7 +98,7 @@ async function run(scene, w, h) {
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
       await p.evaluate(async () => { document.getElementById("btn-set").click(); await new Promise(r => setTimeout(r, 100));
         [...document.querySelectorAll(".set-panel button")].find(b => b.dataset.k === "tx").click(); await new Promise(r => setTimeout(r, 100));
-        document.querySelector('[data-k="tx-copy"]').click(); await new Promise(r => setTimeout(r, 700));
+        document.querySelector('[data-k="tx-copy"]').click(); for (let i = 0; i < 60 && !document.getElementById("tx-out"); i++) await new Promise(r => setTimeout(r, 100)); await new Promise(r => setTimeout(r, 200));
         const out = document.getElementById("tx-out").value, ta = document.getElementById("tx-in"); ta.value = out; ta.dispatchEvent(new Event("input", { bubbles: true }));
         document.querySelector('[data-k="tx-import"]').click(); await new Promise(r => setTimeout(r, 500)); });
     } else if (scene === "playlog") {   /* 설정 → 플레이 기록(가짜 기록 2판 → 복사 누른 뒤) */
@@ -201,7 +201,7 @@ async function run(scene, w, h) {
       if (scene !== "home") await p.evaluate(s => window.__app.nav[s](), scene);
       await p.waitForTimeout(1500);
     } else if (["battle", "assign", "aim", "einfo", "hold", "gimmick", "resolve", "verdict", "monsters", "monsters-assign", "big", "emo", "emo-in", "gm", "gm-note", "garden"].includes(scene)) {
-      await p.goto(BASE + "tests/battle.html?guest=" + (scene === "gimmick" ? "insult" : scene === "gm" ? "quasi-robbery" : GUEST)); await p.waitForFunction(() => window.__ready, null, { timeout: 30000 });
+      await p.goto(BASE + "tests/battle.html?guest=" + (scene === "gimmick" ? "insult" : scene === "gm" || (scene === "gm-note" && GUEST === "beccaria") ? "quasi-robbery" : GUEST)); await p.waitForFunction(() => window.__ready, null, { timeout: 30000 });
       await p.evaluate(party3);
       if (scene.startsWith("monsters")) await p.evaluate(([gid, ms]) => { ms.forEach((m, i) => { const e = Game.data.GUEST_BY[gid].enemies[i]; if (e) e.model = m; }); }, [GUEST, MONSTER_MODELS]);
       await p.evaluate(async () => { window.__battle.unmount(); Game.battle.leave(); window.__battle = await window.__mount(); });

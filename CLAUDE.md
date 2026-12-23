@@ -8,7 +8,7 @@ Library of Ruina에서 영감을 받은 **공부용 웹 게임**이다. 사용�
 `js/core/`(규칙·데이터·엔진·저장, 전역 `Game`, 화면 없음) / `js/stage/`(three.js 무대, 규칙 모름) / `js/ui/`(DOM 화면, `Game`과 무대를 부름).
 화면·무대 설명은 `docs/ui.md`, 역할 나눔(전투·학습내용·3D 무대·UI)은 `docs/ui.md` 7절.
 - `js/core/guests/<id>.js` 손님 하나의 모든 것(문제·적·책장·장서복·기프트·소각 풀, 형식은 `_define.js`) / `data.js` 층·공용 책장·수치와 손님 파일 모으기 / `engine.js` 1:1 엔진·채점·책 표지 경로 / `save.js` 저장·책·덱 /
-  `battle.js` 다대다 엔진 / `moon.js` 달의 계시 규칙(`MoonCore`) / `api.js` `Game`·`__studyGame`. 일반 `<script>` 순서대로 싣는다(전역 공유).
+  `battle.js` 다대다 엔진 / `gimmick.js` 적 기믹 부품(조건×효과·분신) / `review.js` 문제 기억·복습 접대 / `moon.js` 달의 계시 규칙(`MoonCore`) / `api.js` `Game`·`__studyGame`. 일반 `<script>` 순서대로 싣는다(전역 공유).
 
 - 저장소: https://github.com/Koonyang/concept-library
 - 라이브: https://koonyang.github.io/concept-library/
@@ -35,7 +35,7 @@ python3 -m http.server 8000   # 저장소 루트에서. 그다음 http://localho
   (`battleApi`, `engine`, `data`, `gifts`, `libs`, `moon` …).
 
 ## 테스트
-- 작업 중 `node tests/run.mjs --changed`(바뀐 파일에 맞는 것만), 배포 전엔 전부(`npm test`, 약 5분 반). 화면 확인은 `node tools/shot.mjs <장면>` → `shots/shot/*.png` Read(일회용 Playwright 스크립트 금지).
+- 작업 중 `node tests/run.mjs --changed`(바뀐 파일에 맞는 것만), 배포 전엔 전부(`npm test`, 약 5분 반). 배포 전 화면은 `npm run visual`(기준 사진과 달라진 화면만), 작업 중 화면 확인은 `node tools/shot.mjs <장면>` → `shots/shot/*.png` Read(일회용 Playwright 스크립트 금지).
 - 겹침 검사 `tests/overlap-check.mjs`: 전투 UI끼리 겹침 0건이어야 배포. 무대·캐릭터는 세지 않음.
 - 그 밖의 명령(검수·시뮬·플레이 기록·에셋·sw 캐시·three.js 스킬)은 **`docs/tools.md`** — 필요할 때만 읽는다.
 
