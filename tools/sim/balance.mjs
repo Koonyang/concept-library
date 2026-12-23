@@ -1,7 +1,11 @@
 /* 다대다 밸런스 시뮬레이션: node tools/sim/balance.mjs
+   기본은 똑똑한 AI(tools/sim/ai.js, 2026-12-23: 책장 효과·상태·적 기믹·장서복을 셈함). AI=basic 이면 그 전까지 쓰던 간이 AI —
+   docs/battle.md 의 2026-12-23 전 수치는 모두 basic 이다. AI=both 면 둘을 차례로 돌려 표를 나란히 낸다(차이가 큰 손님 = 요령이 통하는 손님).
    간이 AI(사서 주사위마다 쓸 수 있는 가장 센 카드, 그 주사위를 노린 적 주사위와 합 → 사서를 노린 아무 적 주사위 → 체력 낮은 적)로
    손님마다 N판씩, 정답률 30/70/100% 를 돌려 표로 낸다. 결과는 시드 고정(mulberry32)이라 같은 코드면 같은 숫자.
    환경변수:
+     AI        smart(기본) | basic | both
+     JOBS      동시에 돌릴 창 수 (기본 4)
      LIB_ROOT  저장소 위치 (기본: 이 파일 기준 맨 위)
      N         손님·조건마다 판 수 (기본 200)
      CFG       [[기프트 수, 사서 수], ...] (기본 [[0,1],[0,2],[0,3],[4,3]]). 기프트 0=없음, 4=사서마다 4부위(보통), 8=8부위+세트 1개, 12=조건부 효과 8부위, 13=그것이 모두 선명
@@ -25,11 +29,16 @@ const ROOT=LIB_ROOT, N=+(process.env.N||200);
 const server=createServer((q,r)=>{const u=decodeURIComponent((q.url||"/").split("?")[0]);const a=normalize(join(ROOT,u==="/"?"/index.html":u));if(!a.startsWith(ROOT)||!existsSync(a)){r.writeHead(404);return r.end()}r.writeHead(200,{"content-type":extname(a)===".html"?"text/html; charset=utf-8":extname(a)===".js"?"text/javascript":"application/octet-stream"});r.end(readFileSync(a))});
 await new Promise(r=>server.listen(0,"127.0.0.1",r));
 const b=await launchBrowser(chromium,{args:["--no-sandbox"],headless:true});
-const p=await b.newPage(); p.on("pageerror",e=>console.log("ERR",String(e)));
-await p.goto("http://127.0.0.1:"+server.address().port+"/?multi=1");await p.waitForFunction(()=>window.__studyGame&&__studyGame.battleApi);
+/* 창 여러 개에 손님을 나눠 동시에 돌린다(JOBS, 기본 4). 손님·조건마다 시드가 따로라 나눠도 숫자는 같다 */
+const JOBS=Math.max(1,+(process.env.JOBS||4));
+const pages=await Promise.all(Array.from({length:JOBS},async()=>{ const p=await b.newPage(); p.on("pageerror",e=>console.log("ERR",String(e)));
+  await p.goto("http://127.0.0.1:"+server.address().port+"/tests/core.html"); await p.waitForFunction(()=>window.__studyGame&&__studyGame.battleApi); await p.addScriptTag({path:join(ROOT,"tools/sim/ai.js")}); return p; }));
 const ACC_LIST=process.env.ACC?process.env.ACC.split(",").map(Number):[.3,.7,1], ACC_SHOW=ACC_LIST.includes(0.7)?0.7:ACC_LIST[0];
-const res=await p.evaluate(({N,HPO,CFG,GUESTS,DECK,DECKS,ACC,OUTFITS,G12,PAGES,GARDEN})=>{
-  const HEAL=HPO&&HPO.HEAL; if(HEAL) delete HPO.HEAL;
+const AI=process.env.AI||"smart"; if(!["smart","basic","both"].includes(AI)) throw new Error("AI=smart|basic|both");
+for(const MODE of AI==="both"?["basic","smart"]:[AI]){
+console.log(`\n[AI ${MODE}]`);
+const simOne=({SMART,N,HPO,CFG,GUESTS,DECK,DECKS,ACC,OUTFITS,G12,PAGES,GARDEN})=>{
+  if(HPO) HPO=JSON.parse(JSON.stringify(HPO)); const HEAL=HPO&&HPO.HEAL; if(HEAL) delete HPO.HEAL;
   const G=__studyGame, A=G.battleApi, s=G.save;
   if(PAGES) for(const P of PAGES){ G.engine.PAGE_BY[P.id]=P; if(!G.engine.COMBAT_PAGES.some(x=>x.id===P.id)) G.engine.COMBAT_PAGES.push(P); }   /* 시험용 책장(게임에 없는 것) */
   if(GARDEN) Object.assign(A.MB.GARDEN,GARDEN); if(HPO&&A.MB.HP) for(const k in HPO){ if(k==="DICE") Object.assign(A.MB.DICE,HPO[k]); else if(k==="KEY_BASE") Object.assign(A.MB.KEY_BASE,HPO[k]); else if(k==="emoDieAt") A.MB.emoDieAt=HPO[k]; else if(k==="EMO") Object.assign(A.MB.EMO,HPO[k]); else if(k==="PACE") Object.assign(A.MB.PACE,HPO[k]); else if(k==="WRONG") Object.assign(A.MB.WRONG,HPO[k]); else if(k==="PCT") Object.assign(G.engine.COMBAT.pct,HPO[k]); else A.MB.HP[k]=HPO[k]; }
@@ -58,7 +67,8 @@ const res=await p.evaluate(({N,HPO,CFG,GUESTS,DECK,DECKS,ACC,OUTFITS,G12,PAGES,G
       const B=m.battle, en=B.units.filter(u=>u.side==="enemy"&&u.hp>0), aimed={};
       if(m.place) gOpen++;
       for(const e of en){ bleedN++; bleedSum+=(e.status||[]).filter(x=>x.id==="bleed").reduce((a,x)=>a+x.stacks,0); }   /* 막 시작 적 출혈 */
-      for(const u of B.units.filter(u=>u.side==="ally"&&u.hp>0)){
+      if(SMART) SimAI.act();
+      else for(const u of B.units.filter(u=>u.side==="ally"&&u.hp>0)){
         u.dice.forEach((d,i)=>{
           const hand=A.hand(u.id).filter(c=>A.usable(u.id,c).usable).sort((x,y)=>score(y)-score(x));
           { const pi=hand.findIndex(c=>{ const P=A.cardOf(c); return P&&P.fx&&P.fx.some(f=>f.place); }); if(pi>0) hand.unshift(hand.splice(pi,1)[0]); }   /* 아공간 책장은 쓸 수 있으면 먼저 */
@@ -93,7 +103,8 @@ const res=await p.evaluate(({N,HPO,CFG,GUESTS,DECK,DECKS,ACC,OUTFITS,G12,PAGES,G
   const out=[]; const save0=JSON.stringify(s);
   const guests=GUESTS||G.data.WEAK_POINTS.map(g=>g.id);
   for(const [lv,party] of (CFG||[[0,1],[0,2],[0,3],[4,3]])) for(const acc of (ACC||[.3,.7,1])) {
-    for(const gid of guests){ const rng=mul(gid.length*7919+lv*31+Math.round(acc*100)); const R=[];
+    for(const gid of guests){ for(const k in s) delete s[k]; Object.assign(s,JSON.parse(save0));   /* 앞 손님 판의 저장(틀린 문제 등)이 새지 않게 */
+      const rng=Math.random=mul(gid.length*7919+lv*31+Math.round(acc*100)); const R=[];
       for(let i=0;i<N;i++) R.push(battle(gid,acc,lv,party,rng));
       const H=R.flatMap(r=>r.hits).sort((a,b)=>a-b);
       out.push({gid,lv,acc,party,R:R.map(r=>[r.win,r.scenes,r.qn,Math.round(r.hp*100),r.stag,r.lstag,+r.dA.toFixed(1),+r.dE.toFixed(1),m0w(gid),+r.oneS.toFixed(2),+r.eAct.toFixed(2),+r.aAct.toFixed(2),+r.dOne.toFixed(2),+r.dClash.toFixed(2),+r.dReuse.toFixed(2),+r.dLeft.toFixed(2),r.gOpen,r.gOpened,+r.bleed.toFixed(2)]),
@@ -102,13 +113,18 @@ const res=await p.evaluate(({N,HPO,CFG,GUESTS,DECK,DECKS,ACC,OUTFITS,G12,PAGES,G
   }
   Object.assign(s,JSON.parse(save0));
   return out;
-},{N,HPO:process.env.HPO?JSON.parse(process.env.HPO):null,CFG:process.env.CFG?JSON.parse(process.env.CFG):null,GUESTS:process.env.GUESTS?process.env.GUESTS.split(","):null,DECK:process.env.DECK?process.env.DECK.split(","):null,ACC:process.env.ACC?process.env.ACC.split(",").map(Number):null,OUTFITS:(process.env.OUTFITS||"truth-robe,protection-coat,bid-coat").split(","),G12:process.env.G12?JSON.parse(process.env.G12):null,PAGES:process.env.PAGES?JSON.parse(process.env.PAGES):null,GARDEN:process.env.GARDEN?JSON.parse(process.env.GARDEN):null,DECKS:process.env.DECKS?process.env.DECKS.split("|").map(x=>x.split(",")):null});
-await b.close(); server.close();
-if(process.env.OUT) writeFileSync(process.env.OUT,JSON.stringify(res));
+};
+const ARG={SMART:MODE==="smart",N,HPO:process.env.HPO?JSON.parse(process.env.HPO):null,CFG:process.env.CFG?JSON.parse(process.env.CFG):null,GUESTS:process.env.GUESTS?process.env.GUESTS.split(","):null,DECK:process.env.DECK?process.env.DECK.split(","):null,ACC:process.env.ACC?process.env.ACC.split(",").map(Number):null,OUTFITS:(process.env.OUTFITS||"truth-robe,protection-coat,bid-coat").split(","),G12:process.env.G12?JSON.parse(process.env.G12):null,PAGES:process.env.PAGES?JSON.parse(process.env.PAGES):null,GARDEN:process.env.GARDEN?JSON.parse(process.env.GARDEN):null,DECKS:process.env.DECKS?process.env.DECKS.split("|").map(x=>x.split(",")):null};
+const allG=ARG.GUESTS||await pages[0].evaluate(()=>__studyGame.data.WEAK_POINTS.map(g=>g.id));
+const parts=await Promise.all(pages.map((p,i)=>{ const G=allG.filter((_,k)=>k%JOBS===i); return G.length?p.evaluate(simOne,{...ARG,GUESTS:G}):[]; }));
+const res=parts.flat(), cfgAt=x=>(ARG.CFG||[[0,1],[0,2],[0,3],[4,3]]).findIndex(c=>c[0]===x.lv&&c[1]===x.party)*1e4+(ARG.ACC||[.3,.7,1]).indexOf(x.acc)*1e3+allG.indexOf(x.gid);
+res.sort((x,y)=>cfgAt(x)-cfgAt(y));
+if(process.env.OUT) writeFileSync(AI==="both"?process.env.OUT.replace(/(\.\w+)?$/,`-${MODE}$1`):process.env.OUT,JSON.stringify(res));
 if(process.env.CSV){ /* 열 = R 배열 순서(아래 주석) + 앞에 조건 열. result 1승 0패 -1미결, win 은 승=1 */
   const H="gid,lv,party,acc,result,win,turns,qs,hp_pct,enemy_stag,boss_stag,lib_dmg_turn,enemy_dmg_turn,weak,onesided_hits_turn,enemy_dice_turn,lib_dice_turn,lib_dmg_onesided,lib_dmg_clash_lost,lib_dmg_reused_die,lib_dmg_left_dice,garden_open_acts,garden_opened,enemy_bleed_act_start";
   const rows=[H]; for(const x of res) for(const r of x.R) rows.push([x.gid,x.lv,x.party,x.acc,r[0],r[0]===1?1:0,...r.slice(1)].join(","));
-  mkdirSync(dirname(process.env.CSV),{recursive:true}); writeFileSync(process.env.CSV,rows.join("\n")+"\n"); console.log(`CSV ${rows.length-1}행 → ${process.env.CSV}`); }
+  const to=AI==="both"?process.env.CSV.replace(/(\.\w+)?$/,`-${MODE}$1`):process.env.CSV;
+  mkdirSync(dirname(to),{recursive:true}); writeFileSync(to,rows.join("\n")+"\n"); console.log(`CSV ${rows.length-1}행 → ${to}`); }
 const hitsRaw=res.map(x=>{ const h=x.hitsRaw; delete x.hitsRaw; return h; });
 /* 행: R=[승(1)/패(0)/미결(-1), 막 수, 문제 수, 남은 HP%, 적 흐트러짐, 우두머리 흐트러짐, 사서 피해/막, 적 피해/막, 약점, 일방 피격/막, 적 주사위/막, 사서 쓴 주사위/막, 사서 피해/막: 일방·합 패배·남은 회피 패배, 합에서 상대 주사위가 먼저 떨어져 남은 주사위에 맞음] */
 const med=a=>{ const s=a.slice().sort((x,y)=>x-y); return s.length?s[s.length>>1]:0; }, pct=x=>Math.round(x*100);
@@ -122,3 +138,5 @@ console.log(`\n전체 한 방 중앙 ${pct(med(allHits))}% (사분위 ${pct(allH
 console.log(`\n정답률 ${Math.round(ACC_SHOW*100)}% 손님별 (중앙 막 / 문제 수 / 승률%)`);
 for(const [g,n] of [...new Set(keys.map(k=>k[0]+","+k[1]))].map(s=>s.split(",").map(Number))){
   console.log(`기프트 ${g} · 사서 ${n}: `+res.filter(x=>x.lv===g&&x.party===n&&x.acc===ACC_SHOW).map(x=>`${x.gid} ${med(x.R.map(r=>r[1]))}/${x.R[0][2]} ${pct(x.R.filter(r=>r[0]===1).length/x.R.length)}%`).join(" · ")); }
+}
+await b.close(); server.close();

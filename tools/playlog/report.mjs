@@ -6,18 +6,12 @@
    보여 주는 것: 손님별 판 수·승률·막 수·정답률·남은 체력, 많이 틀린 문제, 책장 사용(덱에 있었는데 안 쓴 책장),
    그리고 실제 정답률로 시뮬과 견주는 명령(ACC=… GUESTS=… npm run sim).
    기록 형식은 js/core/save.js 의 PLAYLOG 주석. */
-import vm from "node:vm";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { ROOT as root, loadCore } from "../lib/core.mjs";
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const ctx = { console, Math, Date, JSON, localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
-  document: { addEventListener() {}, querySelector() { return null; } } };
-ctx.window = ctx; ctx.self = ctx; vm.createContext(ctx);
-for (const f of ["assets/data/moon-words.sample.js", "js/core/data.js", "js/core/engine.js", "js/core/save.js", "js/core/battle.js", "js/core/moon.js", "js/core/api.js"])
-  vm.runInContext(readFileSync(join(root, f), "utf8"), ctx, { filename: f });
-const D = vm.runInContext("({WEAK_POINTS,PAGE_BY,keyQsOf})", ctx);
+const { run } = loadCore();
+const D = run("({WEAK_POINTS,PAGE_BY,keyQsOf})");
 
 const file = process.argv[2];
 const raw = file ? readFileSync(file, "utf8") : readFileSync(0, "utf8");
@@ -60,7 +54,7 @@ const accOf = {};
 for (const [gid, rs] of Object.entries(by).sort((a, b) => b[1].length - a[1].length)) {
   const done = rs.filter(r => r.r !== "quit"), a = rs.flatMap(r => r.a || []), acc = pct(a.filter(x => x[1]).length, a.length);
   accOf[gid] = a.length ? a.filter(x => x[1]).length / a.length : null;
-  const g = G[gid], nq = g ? (g.questions || []).length + D.keyQsOf(g).length : "?";
+  const g = G[gid] || (gid === "review" ? { concept: "복습 접대", weakness: "-", questions: [], keyQuestions: [{}] } : null), nq = g ? (g.questions || []).length + D.keyQsOf(g).length : "?";
   console.log(`| ${g ? g.concept : gid} | ${g ? g.weakness : "?"} | ${rs.length} | ${done.length ? pct(done.filter(r => r.r === "win").length, done.length) + "%" : "-"} | ${rs.length - done.length} | ${med(done.map(r => r.sc))} | ${nq} | ${acc}% | ${med(done.filter(r => r.r === "win").map(r => r.hp))}% | ${med(done.filter(r => r.r === "lose").map(r => r.ehp)) || "-"}${done.some(r => r.r === "lose") ? "%" : ""} |`);
 }
 
@@ -84,7 +78,7 @@ const unused = rows.filter(x => x.d >= 3 && x.n / x.d < 0.5);
 if (unused.length) console.log(`\n덱에 넣고도 거의 안 쓰는 책장: ${unused.map(x => pname(x.id)).join(", ")} → 약하거나 쓰기 불편한 후보`);
 
 /* 시뮬과 견주기 */
-const cmp = Object.entries(by).filter(([gid, rs]) => rs.filter(r => r.r !== "quit").length >= 3 && accOf[gid] != null);
+const cmp = Object.entries(by).filter(([gid, rs]) => gid !== "review" && rs.filter(r => r.r !== "quit").length >= 3 && accOf[gid] != null);
 if (cmp.length) {
   console.log("\n## 시뮬과 견주기 (실제 정답률로 시뮬을 돌려 승률·막 수를 비교)");
   for (const [gid] of cmp) { const n = Math.round(med(by[gid].map(r => r.n || 1))); console.log(`ACC=${accOf[gid].toFixed(2)} GUESTS=${gid} CFG='[[0,${n}]]' N=100 npm run sim`); }

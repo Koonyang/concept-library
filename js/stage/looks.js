@@ -66,7 +66,7 @@ export function lookOf(unit, guest, keyPage) {
     if (kp && kp.rarity === "L") look.aura = "gold";   /* 전설 장서복: 금빛 오라(stage.js attachAura) */
     return look;
   }
-  const g = guest || {};
+  const g = unit.skin || guest || {};   /* skin: 여러 손님의 적이 섞인 복습 접대에서 그 적의 원래 겉모습 */
   const lead = ARCH_MODEL[g.archetype] || "Rogue_Hooded";
   let model = unit.leader ? lead : (BODY_MODEL[unit.body] || "Rogue");
   if (!unit.leader && model === lead) model = lead === "Barbarian" ? "Rogue" : "Barbarian";

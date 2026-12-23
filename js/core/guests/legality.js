@@ -1,0 +1,41 @@
+/* 손님 「죄형법정주의」 — 이 파일 하나에 손님·문제·적 책장·기프트·사서 책장·장서복·소각 풀이 모두 있다(형식은 js/core/guests/_define.js). 이야기만 assets/data/lore.js */
+defineGuest({
+  guest: {
+    id:"legality", floorId:"crime", concept:"죄형법정주의", subject:"범죄학의 기초", weakness:1, archetype:"fixer", palette:"amber", accessory:"banner", book:8,
+    sourceNote:"범죄학의 기초 2강 · 고전주의 학파 (11/12)",
+    explanation:"죄형법정주의는 어떤 행위가 범죄인지, 그리고 어떤 형벌을 받는지가 미리 법률로 정해져 있어야 한다는 원칙으로, 베카리아와 연결됩니다.",
+    questions:[
+      { id:"legality-q0", type:"mc", prompt:"죄형법정주의의 내용으로 알맞은 것은?", options:["범죄와 형벌은 미리 법률로 정해져 있어야 한다","판사가 사건마다 형벌을 정한다","범죄가 일어난 뒤에 법을 만들어 처벌할 수 있다","신분에 따라 형벌이 달라진다"], correctIndex:0 },
+      { id:"legality-q1", type:"ox", prompt:"죄형법정주의에서는 판사가 사건마다 재량으로 형벌을 정한다.", options:["O","X"], correctIndex:1 },
+      { id:"legality-q2", type:"mc", prompt:"죄형법정주의와 연결되는 학자는?", options:["베카리아","벤담","피니어스 게이지","판사"], correctIndex:0 },
+      { id:"legality-q3", type:"mc", prompt:"다음 중 죄형법정주의에 어긋나는 상황은?", options:["법에 정해지지 않은 행위를 판사가 나중에 범죄로 처벌한다","법에 정해진 범죄를 법에 정해진 형벌로 처벌한다","형벌을 법률로 미리 정해 둔다","법률에 정해진 대로 재판한다"], correctIndex:0 }
+    ],
+    enemies:[
+      { key:"legality-gatekeeper", name:"조문의 문지기", topic:"죄형법정주의 원칙", leader:true, q:["legality-q0","legality-q2","legality-k1"] },
+      { key:"legality-whim-judge", name:"재량에 취한 판관", topic:"원칙에 어긋나는 처벌", q:["legality-q1","legality-q3","legality-k0"] }
+    ]
+  },
+  keyQuestions: [
+    {id:"legality-k0",type:"mc",hard:true,prompt:"다음 중 죄형법정주의에 가장 잘 맞는 판단은?",
+      options:["법에 정해지지 않은 행위는 판사가 나쁘게 보더라도 처벌할 수 없다","판사가 사건마다 상황을 보고 형벌을 정한다","범죄가 일어난 뒤에 만든 법으로 형벌을 정한다","신분이 높은 사람은 형을 줄여 준다"],correctIndex:0},
+    {id:"legality-k1",type:"short",hard:true,prompt:"범죄와 형벌은 미리 법률로 정해져 있어야 한다는 원칙의 이름은?",
+      answer:"죄형법정주의",accept:["죄형법정","죄형 법정주의"]}
+  ],
+  combat: {names:["법정의 망치","빈 조항 찌르기","재량의 칼날"],bigName:"선고의 철퇴",atk:"참격",alt:"타격"},
+  bodies: { "legality-gatekeeper":"human", "legality-whim-judge":"human" },
+  gifts: [
+    { id:"legal-scroll", guestId:"legality", name:"법전의 두루마리", slot:"등", art:"scroll",
+      text:"죄와 벌이 미리 적혀 있다.", eff:{ on:"key", do:"draw", k:1 } },
+    { id:"legal-wig", guestId:"legality", name:"재판관의 가발", slot:"머리", art:"wig",
+      text:"재량이 아니라 법으로 판결한다는 표식.", eff:{ on:"win", do:"str", k:1 } },
+    { id:"legal-tablet", guestId:"legality", name:"죄형의 석판", slot:"가슴", art:"tablet",
+      text:"범죄와 형벌이 새겨진 석판.", eff:{ on:"hurt", do:"prot", k:1 } },
+  ],
+  pages: [
+    {id:"statute-clause",name:"미리 쓰인 조문",cost:1,emotion:0,dice:[{type:"방어",min:3,max:7}],text:"미리 법에 적힌 조문으로 막아낸다.",rarity:"R",floorId:"crime",subject:"범죄학의 기초",sourceGuest:"legality",
+      flavor:"죄와 벌은 미리 법에 적혀 있어야 한다. 죄형법정주의."},
+    {id:"statutory-sentence",name:"법정 선고",cost:2,emotion:1,dice:[{type:"타격",min:5,max:8}],text:"법이 정한 죄에, 법이 정한 벌을 내려친다.",rarity:"R",floorId:"crime",subject:"범죄학의 기초",sourceGuest:"legality",
+      flavor:"범죄와 형벌은 미리 법률로 정해 두어야 한다."},
+  ],
+  pool: [{k:"page",id:"statute-clause",w:10},{k:"page",id:"statutory-sentence",w:10},{k:"page",id:"crime-and-punishment",w:4},{k:"key",id:"classical-robe",w:4}],
+});

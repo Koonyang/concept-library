@@ -889,3 +889,13 @@ button { font: inherit; color: inherit; }
 .cp-big.win, .cp-die.win .val { color: var(--gilt-hi); text-shadow: 0 0 12px rgba(212,176,106,.7); }
 /* 목차 글자는 읽기 쉽게(흐리면 꺼진 것처럼 보임) */
 .nav-item { color: var(--fg); }
+/* 복습 접대 카드(2026-12-23): 층 카드 줄의 남은 칸을 채운다 */
+.review-card { position: relative; display: grid; grid-template-columns: auto 1fr auto; align-items: end; gap: 6px 14px; text-align: left; padding: 16px 14px 12px; min-width: 0; border-radius: var(--r); cursor: pointer; color: var(--fg);
+  border: 1px solid var(--gilt-dim); background-color: rgba(28,19,24,.84); background-image: var(--grain), linear-gradient(100deg, rgba(212,176,106,.13), transparent 60%); transition: transform .15s, border-color .15s; }
+.review-card:hover, .review-card:focus-visible { transform: translateY(-2px); border-color: var(--gilt); outline: none; }
+.review-card:disabled { opacity: .5; cursor: default; transform: none; }
+.review-card .nm { grid-column: 1 / -1; font-size: 15px; font-weight: 600; letter-spacing: .02em; color: var(--gilt-hi); }
+.review-card .prog { font-size: 15px; font-weight: 600; color: var(--gilt-hi); white-space: nowrap; } .review-card .prog small, .review-card .gain { font-size: 10px; font-weight: 400; color: var(--muted); }
+.review-card .gain { color: var(--gilt-hi); white-space: nowrap; }
+.review-card .from { display: flex; gap: 6px; min-width: 0; overflow: hidden; }
+.review-card .from i { font-style: normal; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; } .review-card .from i + i::before { content: "·"; margin-right: 6px; opacity: .6; }

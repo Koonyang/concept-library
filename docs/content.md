@@ -2,6 +2,8 @@
 
 학습내용 담당이 맡았던 손님·문제·책장·장서복·어휘 데이터를 이어받을 사람을 위한 문서입니다. 전투 수치·엔진은 [docs/battle.md](battle.md), 화면·연출은 [docs/ui.md](ui.md), 저장소 규칙과 배포는 [docs/HANDOFF.md](HANDOFF.md)와 루트 `CLAUDE.md`를 보세요. 결정의 배경은 [docs/decisions.md](decisions.md)에 있습니다.
 
+> **2026-12-23:** 손님 데이터는 손님마다 한 파일 `js/core/guests/<id>.js`(형식은 `_define.js` 머리). 아래 `WEAK_POINTS`·`COMBAT_PAGES`·`GUEST_COMBAT` 같은 이름은 그 파일들을 모은 결과다. 고칠 때는 손님 파일만 연다.
+>
 > **2026-11-19:** 새 강의 넣기 절차는 스킬 `.claude/skills/add-lecture/SKILL.md`(Claude Code에서 `/add-lecture`)와 빠른 검사 `npm run check:content`로 옮겼습니다. 데이터는 이제 `index.html`이 아니라 `js/core/data.js`(층·손님·책장·장서복·풀·기프트), `js/core/engine.js`(`KEY_QUESTIONS`·`GUEST_COMBAT`), `js/core/battle.js`(`ENEMY_BODY`)에 있고, 장서복 겉모습은 `OUTFITS`/`KEY_LOOK` 대신 `KEY_PAGES[].look`(docs/ui.md 9절)입니다. 아래 본문은 옛 위치 기준의 자세한 설명입니다.
 
 대상은 맥락 없이 새 강의를 손님으로 넣는 사람입니다. 아래에 적은 필드 이름은 모두 `index.html`과 `assets/data/`에 실제로 있는 이름입니다. 없는 필드를 만들지 말고, 강의 노트가 애매하면 큐 양에게 물으세요.
@@ -15,14 +17,14 @@
 | `FLOORS` | 층. 접대 로비에서 손님을 묶는 단위 |
 | `WEAK_POINTS` | 손님(강의 하나). 표시 이름은 `concept`, 층은 `floorId` |
 | `GUEST_BY` | `WEAK_POINTS`를 `id`로 찾는 표 |
-| `KEY_QUESTIONS` | 핵심 문항(`-k0`, `-k1` …). `keyQsOf(g)`가 `g.keyQuestions`가 있으면 그걸, 없으면 이 표를 씀 |
+| `KEY_QUESTIONS`(손님 파일의 `keyQuestions`) | 핵심 문항(`-k0`, `-k1` …). `keyQsOf(g)`가 `g.keyQuestions`가 있으면 그걸, 없으면 이 표를 씀 |
 | `COMBAT_PAGES` / `PAGE_BY` | 사서가 쓰는 전투 책장. 손님 책(`BOOK_POOLS`)에서 나옴 |
 | `KEY_PAGES` / `KEY_BY` | 장서복(핵심 책장). 효과(`perk`)와 이름 |
 | `OUTFITS` | 장서복 `id`별 옷 그림(색·장식 SVG) |
 | `KEY_LOOK` | 장서복 `id`별 짧은 외형 설명 |
 | `BOOK_POOLS` | 손님 책을 소각하면 나오는 책장·장서복과 가중치 `w` |
 | `EGO_GIFTS` / `EGO_BY` | 에고 기프트. 손님마다 `guestId`로 묶임 |
-| `GUEST_COMBAT` / `ARCH_COMBAT` | 적이 쓰는 책장 이름·주사위 뼈대 (`guestCombat()`) |
+| `GUEST_COMBAT`(손님 파일의 `combat`) / `ARCH_COMBAT` | 적이 쓰는 책장 이름·주사위 뼈대 (`guestCombat()`) |
 | `ENEMY_BODY` | 적 `key` → 몸 종류 |
 | `LIB_UNLOCK_AT` | 장서복 개수로 사서 해금 |
 | `assets/data/moon-words.js` | `window.MOON_WORDS`. 달의 계시 어휘 |

@@ -302,7 +302,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
       sfx.wrong(); setMsg("오답", "bad", 2000);
       if (stage.wrongBonk) stage.wrongBonk().catch(() => {});   /* 사서 머리에 책이 떨어지고 화면이 짧게 흔들림(옛 결정) */
       const ans = q.type === "short" ? q.answer : (q.options || [])[q.correctIndex];
-      el.learn.innerHTML = `<b>정답 · ${esc(ans)}${typed ? ` <span style="color:var(--muted);font-weight:400">(내 답 · ${esc(typed)})</span>` : ""}</b><p>${esc(guest.explanation)}</p>`;
+      el.learn.innerHTML = `<b>정답 · ${esc(ans)}${typed ? ` <span style="color:var(--muted);font-weight:400">(내 답 · ${esc(typed)})</span>` : ""}</b><p>${esc(G.battle.explain())}</p>`;
       el.learn.classList.add("on");
     }
     const heal = B().question && B().question.heal; if (heal) setTimeout(() => alive && floatNum(heal.unit, "+" + heal.hp, "fx"), 300);   /* 헷갈림 쌍: 짝 적이 회복 */

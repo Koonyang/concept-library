@@ -139,7 +139,7 @@ const nav = {
   moon() { leaveBattle(); sfx.tap(); stage.setUnits([], null); shownFloor = null; stage.setFloor({ kind: "observatory", accent: "#a99be0", props: ["orb", "bookpile"] });
     sub = renderMoon(root, stage, nav, { chrome: on => { const n = root.querySelector("#nav"); if (on && !n) chrome("moon"); if (!on) { n && n.remove(); setBtn.remove(); } } }); playBgm("lobby"); },
   async battle(gid) {
-    leaveBattle(); sfx.tap(); const g = G.data.GUEST_BY[gid]; floorId = g.floorId; showFloor(floorId); battlePick = BGM.battle[Math.floor(Math.random() * BGM.battle.length)]; playBgm(bgmOf(g));
+    leaveBattle(); sfx.tap(); const g = gid === G.review.id ? G.review.guest() : G.data.GUEST_BY[gid]; if (!g) return nav.floors(); if (!g.review) floorId = g.floorId; showFloor(g.floorId); battlePick = BGM.battle[Math.floor(Math.random() * BGM.battle.length)]; playBgm(bgmOf(g));
     root.innerHTML = ""; battleGid = gid; armBack();
     battle = await mountBattle(root, stage, gid, { onEnd: r => { closePause(); battleGid = null; battle && battle.unmount(); battle = null; renderResult(root, r, nav); playBgm("lobby"); } });
   },

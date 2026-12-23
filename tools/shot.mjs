@@ -2,6 +2,7 @@
    장면(여러 개 가능, 없으면 deploy):
      home · floors · library · moon     기본 화면(index.html). home = 첫 화면(무대·제목만), floors = 메뉴 → 접대
      libs · gifts                        사서 탭(이름 칸·장서복) / 기프트 탭(12개 보유·6개 착용)
+     review · review-battle · review-result   복습 접대: 층 화면 카드 / 첫 문제 / 결과
      nav · peek                          책갈피 서랍(목차)을 연 모습 / 층 카드를 길게 눌러 쪽지가 뜬 모습
      deck · deck-drawer                  도서관 덱 탭: 책장 전부 2장씩 보유, 덱 20장(같은 책장 ×2 포함), NEW 2장 / 종류 서랍 열고 참격·관통 고름
      big                                 큰 일격 경고(첫 적 주사위 하나를 큰 일격으로 바꿈)
@@ -157,6 +158,11 @@ async function run(scene, w, h) {
     } else if (scene === "nav") {   /* 책갈피 서랍(목차)을 연 모습 */
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 }); await p.waitForTimeout(800);
       await p.click("#nav-bm"); await p.waitForTimeout(500);
+    } else if (scene.startsWith("review")) {   /* 복습 접대: review 층 화면의 카드 · review-battle 첫 문제 · review-result 결과 */
+      await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
+      await p.evaluate(() => { Game.save.conqueredIds = ["beccaria", "robbery", "neural-network", "what-is-ai", "insult"]; Game.persist(); window.__app.nav.floors(); }); await p.waitForTimeout(1200);
+      if (scene !== "review") { await p.click(".review-card"); await p.waitForFunction(() => Game.battle.questionInfo() && document.querySelector("#question *"), null, { timeout: 20000 }); await p.waitForTimeout(3500); }
+      if (scene === "review-result") { await p.evaluate(() => { [1, 0, 1, 1].forEach(k => { Game.battle.answer(!!k); Game.battle.resolve(); }); mb.outcome = "win"; mbFinish(); const r = Game.battle.settle(); window.__review = r; }); await p.evaluate(async () => { const m = await import("./js/ui/screens.js"); m.renderResult(document.getElementById("ui"), window.__review, window.__app.nav); }); await p.waitForTimeout(800); }
     } else if (scene === "gdetail") {   /* 손님 정보(--guest), 보상까지 내림. 풀 첫 책장만 얻은 상태 */
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
       await p.evaluate(g => { const e = Game.books.pool(g)[0], s = Game.save; s.pageCounts[e.id] = 1; s.unlockedPageIds.push(e.id); window.__app.nav.floor(Game.data.GUEST_BY[g].floorId); }, GUEST); await p.waitForTimeout(700);

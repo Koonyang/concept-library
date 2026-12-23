@@ -1,0 +1,16 @@
+/* 손님 파일 모음(2026-12-23). 새 손님 = js/core/guests/<id>.js 하나 + index.html 의 <script> 한 줄(실린 순서 = 게임 안 순서).
+   테스트 화면·검사·시뮬은 index.html 의 목록을 그대로 읽는다(tools/lib/core.mjs, tests/core-scripts.js).
+   defineGuest({
+     guest:        손님 + 문제 + 적 무리 (WEAK_POINTS 한 항목)
+     keyQuestions: 핵심 문제 [k0, k1]
+     combat:       적 책장 {names, bigName, atk, alt, pages, big}
+     bodies:       적 key → "human" | "machine" | "puppet"
+     gifts:        E.G.O 기프트 3개
+     pages:        이 손님 책에서 나오는 사서 책장
+     keyPages:     장서복
+     pool:         책 소각 풀 [{k:"page"|"key", id, w}] (다른 손님 파일의 책장 id 도 쓸 수 있다)
+   }) */
+const GUEST_FILES=[];
+function defineGuest(f){ GUEST_FILES.push(f); }
+const gatherGuests=k=>GUEST_FILES.flatMap(f=>f[k]||[]);
+const gatherGuestMap=k=>Object.fromEntries(GUEST_FILES.filter(f=>f[k]).map(f=>[f.guest.id,f[k]]));

@@ -35,6 +35,16 @@ export function renderHome(root) {
   root.innerHTML = `<header class="lobby-head">${LOGO}</header>`;
 }
 
+/* 복습 접대(2026-12-23): 층 카드 줄의 남은 칸을 채우는 카드 한 장. 책이 된 손님의 문제가 모자라면 안 보인다 */
+function reviewCard(nFloors, ready) {
+  const R = G().review && G().review.info(); if (!R || !R.open) return "";
+  const left = 4 - nFloors % 4;
+  return `<button type="button" class="review-card" style="grid-column:span ${left}"${ready ? "" : " disabled"}>
+    <span class="nm">복습</span><span class="prog num">${R.due}<small> 문제</small></span>
+    <span class="from">${R.from.slice(0, left > 1 ? 4 : 1).map(x => `<i>${esc(x)}</i>`).join("")}</span>
+    ${R.reward ? `<span class="gain num">책 +1</span>` : ""}</button>`;
+}
+
 /* ---------- 층 고르기 ---------- */
 export function renderFloors(root, nav) {
   const D = G().data;
@@ -48,8 +58,8 @@ export function renderFloors(root, nav) {
         <span class="mood peek">${D.FLOOR_KIND_NAME[st.kind] || ""}</span>
         <span class="nm">${esc(f.name)}</span><span class="sub peek">${esc(f.subject)}</span>
         <span class="motto peek">${esc(f.motto || "")}</span>
-        <span class="prog num">${n}/${gs.length}<small> 책</small></span></button>`; }).join("")}</div>`;
-  root.querySelector(".floor-row").addEventListener("click", e => { const c = e.target.closest(".floor-card"); if (c) nav.floor(c.dataset.floor); });
+        <span class="prog num">${n}/${gs.length}<small> 책</small></span></button>`; }).join("")}${reviewCard(D.FLOORS.length, ready)}</div>`;
+  root.querySelector(".floor-row").addEventListener("click", e => { const c = e.target.closest(".floor-card, .review-card"); if (!c) return; if (c.dataset.floor) nav.floor(c.dataset.floor); else nav.battle(G().review.id); });
   root.querySelector(".floor-row").addEventListener("pointerover", e => { const c = e.target.closest(".floor-card"); if (c && nav.preview) nav.preview(c.dataset.floor); });
 }
 
@@ -149,6 +159,7 @@ export function renderResult(root, r, nav) {
     playLore(root, seal.paras, { eyebrow: LORE_LABEL.seal(seal.act), cover: coverUrl(g) }).then(() => { if (root.dataset.screen === "result") renderResult(root, { ...r, _lored: true }, nav); });
     return;
   }
+  if (r.review) return renderReviewResult(root, r, nav);
   const gifts = (r.gifts || []).map(x => `<li><b>${esc(x.libName)}</b> · 에고 기프트 <span>${esc(x.item.name)}</span> <small>${esc(x.item.slot)}</small></li>`).join("");
   const body = r.won
     ? `${coverWrap(`<img class="cover big" src="${coverUrl(g)}" alt="${esc(g.concept)} 책 표지" width="120" height="152">`, r.won ? { stars: r.mastery ? r.mastery.after : 0 } : null)}
@@ -165,4 +176,17 @@ export function renderResult(root, r, nav) {
   const bb = root.querySelector("#btn-burn"); if (bb) bb.addEventListener("click", () => nav.library("books", r.guestId));
   root.querySelector("#btn-floors").addEventListener("click", () => nav.floors());
   const nb = root.querySelector("#btn-next"); if (nb) nb.addEventListener("click", () => nav.battle(next.id));
+}
+/* 복습 결과: 맞힌 수, 또 틀린 개념, 받은 책 */
+function renderReviewResult(root, r, nav) {
+  const of = r.bookOf && G().data.GUEST_BY[r.bookOf];
+  root.innerHTML = `<div id="result" class="${r.won ? "won" : "lost"} review"><div class="rcard">
+    ${of ? coverWrap(`<img class="cover big" src="${coverUrl(of)}" alt="" width="120" height="152">`, null) : ""}
+    <div class="txt"><p class="eyebrow${r.won ? "" : " bad"}">${r.won ? "복습 완료" : "복습 중단"}</p><h1 class="num">${r.correct} / ${r.total}</h1>
+      <ul class="gains">${of ? `<li><b>책</b> · ${esc(of.concept)} ×${r.bookGain} <small>보유 ${r.books}권</small></li>` : ""}
+      ${r.wrong.length ? `<li><b>틀린 개념</b> · ${r.wrong.map(esc).join(" · ")}</li>` : ""}<li><b>남은 복습</b> · <span class="num">${r.due}</span>문제</li></ul></div>
+    <div class="acts">${of && r.books > 0 ? `<button id="btn-burn" type="button">도서관에서 소각</button>` : ""}<button id="btn-retry" type="button">이어서 복습</button><button id="btn-floors" type="button" class="primary">층으로</button></div></div></div>`;
+  root.querySelector("#btn-retry").addEventListener("click", () => nav.battle(r.guestId));
+  const bb = root.querySelector("#btn-burn"); if (bb) bb.addEventListener("click", () => nav.library("books", r.bookOf));
+  root.querySelector("#btn-floors").addEventListener("click", () => nav.floors());
 }

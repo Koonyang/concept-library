@@ -10,7 +10,8 @@ function beginBattle(guestId,o){
   o=o||{};
   ensureDecks(save);
   if(!isDeckReady(save)) return {ok:false,why:`책장을 ${DECK_MIN}장 이상 장착해야 접대할 수 있습니다`};
-  if(!bossOpen(save,guestId)) return {ok:false,why:"아직 하위 손님들의 책을 모두 모으지 못했다"};
+  if(guestId===REVIEW.id&&!reviewGuest()) return {ok:false,why:"복습할 문제가 아직 모자란다"};
+  if(guestId!==REVIEW.id&&!bossOpen(save,guestId)) return {ok:false,why:"아직 하위 손님들의 책을 모두 모으지 못했다"};
   mb=mbCreate(guestId,o); if(!mb) return {ok:false,why:"없는 손님"};
   if(o.rng) mb.rng=o.rng;
   reception={guestId,multi:true,isRecall:mb.isRecall,librarianIds:mbSide("ally").map(u=>u.libId),sessionCorrect:0,sessionTotal:0,
@@ -32,6 +33,11 @@ function battleSettle(){
   const rec=reception; if(!rec||!mb||!mb.outcome) return null;
   if(rec.settled) return rec.result;
   const guest=GUEST_BY[rec.guestId], won=mb.outcome==="win";
+  if(guest.review){   /* 복습 접대: 별·기프트·회상 기록 없음. 답은 이미 원래 손님 앞으로 쌓였다 */
+    save.hp=effectiveMaxHp(save); mbPlayRecord(won?"win":"lose"); persist(); rec.settled=true; const b=rec.reviewBook;
+    const wrong=[...new Set(mb.trace.ans.filter(a=>!a[1]).map(a=>REVIEW_SRC[a[0]]))].map(id=>GUEST_BY[id].concept);
+    return rec.result={won,review:true,guestId:guest.id,isRecall:true,bookGain:b?b.n:0,bookOf:b?b.gid:null,books:b?shownBookCount(save,b.gid):0,gifts:[],correct:rec.sessionCorrect||0,total:rec.sessionTotal||0,
+      explanation:"",mastery:null,revisit:false,wrong,due:reviewInfo().due}; }
   const revisit=masteryOf(guest.id).dueNow;   /* 숙달 갱신 전: 오늘 다시 찾아온 손님인지 */
   finishReceptionStats(guest, won);
   const tot0=rec.sessionTotal||0, mastery=won?masteryAfterWin(guest.id,tot0?(rec.sessionCorrect||0)/tot0:0,!rec.isRecall):{before:masteryOf(guest.id).stars,after:masteryOf(guest.id).stars};
@@ -72,6 +78,8 @@ function floorStage(floorId){
 }
 /* ---------- 문제·빛 읽기 (화면용) ---------- */
 /* 문제 단계일 때만: 지금 문제, 그 문제를 낸 적 유닛 id, 핵심 문제 여부. 아니면 null */
+/* 방금 푼 문제의 해설(복습이면 그 문제의 원래 손님 것) */
+function battleExplain(){ const g=mb&&quizGuest(mb.guest,mb.battle.question.id); return g?g.explanation:""; }
 function battleQuestionInfo(){
   const B=mb&&mb.battle; if(!B||B.phase!=="question"||!mb.cur||!B.question) return null;
   return {q:mb.cur.q,fromUnit:B.question.fromUnit,isKey:!!mb.cur.isKey};
@@ -210,6 +218,7 @@ const Game={
   lore:{intro:loreIntro,seal:loreSeal,book:loreBook,has:gid=>!!loreOf(gid)},
   story:{next:storyNext,seen:storySeen,book:storyBook,chapter:n=>storyList().find(c=>c.n===n)||null},   /* 본편 */
   guestInfo,
+  review:{id:REVIEW.id,info:reviewInfo,guest:reviewGuest,mem:()=>qmemAll(save)},   /* 문제별 기억·복습 접대(js/core/review.js) */
   boss:{shown:gid=>bossShown(save,gid),pending:gid=>bossPending(save,gid),markMerged:gid=>{ save.bossMerged={...(save.bossMerged||{}),[gid]:true}; persist(); },open:gid=>bossOpen(save,gid),of:gid=>bossOf(gid),parts:gid=>bossParts(GUEST_BY[gid]).map(id=>({id,concept:(GUEST_BY[id]||{}).concept,maxed:bookMaxed(save,id)}))},   /* {stars 0~3, due, dueNow} 손님 숙달 별·다시 찾아옴 */
   battle:{
     combo:()=>mb?(mb.combo||0):0,   /* 연속 정답 콤보 */
@@ -219,7 +228,7 @@ const Game={
     giftPings:()=>{ if(!mb) return []; const p=(mb.giftPings||[]).slice(); mb.giftPings=[]; return p; },   /* 막 시작·답에서 기프트가 발동한 사서(읽으면 비움) */
     begin:beginBattle, answer:mbAnswer, assign:mbAssign, unassign:mbUnassign, target:mbTarget, plan:mbPlan, ready:mbReady, untargeted:mbUntargeted, resolve:battleResolve, stepBegin:()=>(mb?mbResolveBegin():null), stepNext:R=>mbResolveNext(R), stepEnd:battleStepEnd, settle:battleSettle, leave:battleLeave,
     cardInfo:mbCardInfo, usable:(uid,cid)=>mbUsable(mbUnit(uid),PAGE_BY[cid]||(mb&&mb.cards[cid])), hand:uid=>mb?mb.x[uid].handIds:[], boundIn:uid=>(mb&&mb.x[uid]&&mb.x[uid].boundIn)||[],
-    question:()=>mb&&mb.cur?mb.cur.q:null, questionInfo:battleQuestionInfo, lightOf:battleLightOf, isClash:mbIsClash, unit:mbUnit, isCounter:(uid,i)=>mbIsCounter(mbUnit(uid),i), statusInfo:MB_STATUS, status:uid=>{ const u=mbUnit(uid); return u?(u.status||[]).map(s=>({...s,...MB_STATUS[s.id]})):[]; }, give:(uid,id,n)=>mbGive(mbUnit(uid),id,n), enemyBody:(gid,e)=>enemyBody(GUEST_BY[gid],e||{}),
+    question:()=>mb&&mb.cur?mb.cur.q:null, questionInfo:battleQuestionInfo, explain:battleExplain, lightOf:battleLightOf, isClash:mbIsClash, unit:mbUnit, isCounter:(uid,i)=>mbIsCounter(mbUnit(uid),i), statusInfo:MB_STATUS, status:uid=>{ const u=mbUnit(uid); return u?(u.status||[]).map(s=>({...s,...MB_STATUS[s.id]})):[]; }, give:(uid,id,n)=>mbGive(mbUnit(uid),id,n), enemyBody:(gid,e)=>enemyBody(GUEST_BY[gid],e||{}),
     nextGuest:nextGuestAfter, hooks:MB_HOOKS,
     get state(){ return mb?mb.battle:null; }, get outcome(){ return mb&&mb.outcome; }, get log(){ return mb?mb.log:[]; }, get reception(){ return reception; }
   },

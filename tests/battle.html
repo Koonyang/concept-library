@@ -7,8 +7,7 @@
 <canvas id="stage"></canvas><div id="ui"></div>
 <!-- 전투 화면만 띄우는 테스트 페이지: ?guest=<id>&floor=<id> -->
 <script src="../assets/data/moon-words.sample.js"></script>
-<script src="../js/core/data.js"></script><script src="../js/core/engine.js"></script><script src="../js/core/save.js"></script>
-<script src="../js/core/battle.js"></script><script src="../js/core/moon.js"></script><script src="../js/core/api.js"></script>
+<script src="core-scripts.js"></script>
 <script type="module">
   const q=new URLSearchParams(location.search), gid=q.get("guest")||"pomodoro";
   const { createStage } = await import("../js/stage/stage.js"), { mountBattle } = await import("../js/ui/battle.js");

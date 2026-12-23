@@ -7,7 +7,7 @@ Library of Ruina에서 영감을 받은 **공부용 웹 게임**이다. 사용�
 **2026-11-18 새 UI: 로우폴리 3D 전투 무대.** 옛 화면은 `legacy/`에 보관(게임은 안 읽음). 세 층으로 나뉜다:
 `js/core/`(규칙·데이터·엔진·저장, 전역 `Game`, 화면 없음) / `js/stage/`(three.js 무대, 규칙 모름) / `js/ui/`(DOM 화면, `Game`과 무대를 부름).
 화면·무대 설명은 `docs/ui.md`, 역할 나눔(전투·학습내용·3D 무대·UI)은 `docs/ui.md` 7절.
-- `js/core/data.js` 층·손님·문제·책장·핵심 책장·기프트·수치 / `engine.js` 1:1 엔진·채점·책 표지 경로 / `save.js` 저장·책·덱 /
+- `js/core/guests/<id>.js` 손님 하나의 모든 것(문제·적·책장·장서복·기프트·소각 풀, 형식은 `_define.js`) / `data.js` 층·공용 책장·수치와 손님 파일 모으기 / `engine.js` 1:1 엔진·채점·책 표지 경로 / `save.js` 저장·책·덱 /
   `battle.js` 다대다 엔진 / `moon.js` 달의 계시 규칙(`MoonCore`) / `api.js` `Game`·`__studyGame`. 일반 `<script>` 순서대로 싣는다(전역 공유).
 
 - 저장소: https://github.com/Koonyang/concept-library
@@ -40,11 +40,11 @@ python3 -m http.server 8000   # 저장소 루트에서. 그다음 http://localho
 - 그 밖의 명령(검수·시뮬·플레이 기록·에셋·sw 캐시·three.js 스킬)은 **`docs/tools.md`** — 필요할 때만 읽는다.
 
 ## 큰 파일 읽기 (토큰 아끼기, 퀄리티는 그대로)
-`js/core/data.js`(147KB)·`js/stage/stage.js`·`js/core/battle.js`·`js/ui/battle.js`·`js/stage/characters.js`·`js/stage/fx.js`·`js/core/engine.js`, `docs/*.md` 중 큰 것은 처음부터 통째로 읽지 않는다.
-1. 먼저 목차: `node tools/outline.mjs <파일> [--ids]`(선언·구역·함수와 줄 범위, md 는 제목. `--ids` 는 data.js 손님·책장 id).
-2. 고칠 곳은 **함수·구역·데이터 항목 하나를 통째로** 읽는다(몇 줄만 떼어 읽지 않는다).
+`js/stage/stage.js`·`js/core/battle.js`·`js/ui/battle.js`·`js/stage/characters.js`·`js/stage/fx.js`·`js/core/engine.js`, `docs/*.md` 중 큰 것은 처음부터 통째로 읽지 않는다.
+1. 먼저 목차: `node tools/outline.mjs <파일> [--ids]`(선언·구역·함수와 줄 범위, md 는 제목. `--ids` 는 데이터 항목 id).
+2. 고칠 곳은 **함수·구역·손님 파일 하나를 통째로** 읽는다(몇 줄만 떼어 읽지 않는다).
 3. 고치기 전에 그 id·함수·필드 이름을 저장소 전체에서 grep 해 쓰는 곳을 모두 확인한다.
-4. 새 손님·책장·기프트를 만들 땐 비슷한 기존 항목 1~2개를 예시로 통째로 읽고 형식·수치를 맞춘다. 수치 비교는 `check:pages`·`sim` 으로.
+4. 새 손님·책장·기프트를 만들 땐 비슷한 기존 손님 파일 1~2개를 예시로 통째로 읽고 형식·수치를 맞춘다. 수치 비교는 `check:pages`·`sim` 으로.
 5. `docs/decisions.md` 는 작업과 관련된 주제 절을 통째로 읽는다(규칙을 바꾸거나 UI를 손볼 땐 전반·해당 절 모두).
 6. 통째로 읽는 경우: 파일 구조 자체를 바꿀 때, 목차로 위치를 못 찾을 때. 한 번 읽은 파일은 같은 대화에서 다시 읽지 않는다(바뀐 부분만).
 

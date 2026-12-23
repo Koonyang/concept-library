@@ -15,8 +15,9 @@ mkdirSync(LOGS, { recursive: true });
 
 /* 바뀐 파일 → 돌릴 테스트(이름 일부). 표에 없는 파일이면 전부. 문서·그림만 바뀌면 없음 */
 const AFFECTS = [
-  [/^(docs\/|legacy\/|shots\/|\.claude\/|[^/]+\.md$|tools\/(sfx|content|deploy|gimmick)\/|tools\/shot\.mjs$)/, []],
+  [/^(docs\/|legacy\/|shots\/|\.claude\/|[^/]+\.md$|tools\/(sfx|content|deploy|gimmick|playlog|lib)\/|tools\/shot\.mjs$)/, []],
   [/^js\/core\/moon\.js$|^js\/ui\/moon\.js$|^assets\/data\//, ["moon", "core", "app", "mbdata"]],
+  [/^js\/core\/guests\//, ["core", "mbdata", "library", "libs", "decks", "gifts"]],
   [/^js\/core\//, ["*"]],
   [/^js\/stage\//, ["stage", "ui", "app", "library", "assets", "overlap"]],
   [/^js\/ui\/library\.js$/, ["library", "app", "overlap"]],
@@ -29,7 +30,7 @@ const AFFECTS = [
   [/^sw\.js$/, ["sw"]],
   [/^tests\/lib\/|^tests\/run\.mjs$/, ["*"]],
   [/^tests\/perf\.mjs$/, []],
-  [/^tests\/(battle|stage)\.html$/, ["ui", "stage", "overlap"]],
+  [/^tests\/(battle\.html|stage\.html|core\.html|core-scripts\.js)$/, ["ui", "stage", "overlap"]],
 ];
 function changedFilters(base) {
   const sh = c => { try { return execSync(c, { cwd: LIB_ROOT, encoding: "utf8" }); } catch (e) { return ""; } };

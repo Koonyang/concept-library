@@ -72,21 +72,24 @@ description: 큐 양이 준 인강·강의 노트(텍스트, 사진, PDF)를 읽
 5. 7절 "기믹 카드"를 8절에 먼저 적고 구현한다. 새 효과는 `tools/content/page-power.mjs` 에 세기 단가부터 정한다.
 
 ## 2. 고칠 곳 (이 순서, 기존 손님 데이터는 절대 수정하지 않는다)
-| # | 파일 | 상수 | 넣는 것 |
+**손님 하나 = 파일 하나**(2026-12-23): `js/core/guests/<guest>.js`. 형식 설명은 `js/core/guests/_define.js` 머리, 예시로 최근 손님 파일 하나(약 10KB)를 통째로 읽고 복사해 시작한다. 다른 손님 파일은 열 필요 없다.
+
+| # | 파일 | 자리 | 넣는 것 |
 |---|---|---|---|
 | 1 | `js/core/data.js` | `FLOORS` | 새 과목일 때만. 예시 층(memory·cognition) **뒤에** |
-| 2 | `js/core/data.js` | `WEAK_POINTS` | 손님 + `questions` + `enemies` |
-| 3 | `js/core/engine.js` | `KEY_QUESTIONS` | `"<id>":[k0, k1]` |
-| 4 | `js/core/engine.js` | `GUEST_COMBAT` | 적 책장 이름 |
-| 5 | `js/core/battle.js` | `ENEMY_BODY` | 적 `key`를 human / machine / puppet 목록에 추가 |
-| 6 | `js/core/data.js` | `EGO_GIFTS` | 기프트 3개(부위 겹치지 않게) |
-| 7 | `js/core/data.js` | `COMBAT_PAGES` | 새 사서 책장 2–3장 |
-| 8 | `js/core/data.js` | `KEY_PAGES` | 새 장서복 **정확히 1벌**(`look` 포함) |
-| 8-1 | `js/core/data.js` · `js/stage/moves.js` | `COMBAT_PAGES` · `SPECIAL_MOVES` | **전용 책장 뽑기**: `node tools/content/check.mjs --roll <guest>`. 뽑히면 그 장서복 짝 전용 책장 1장(`exclusiveKey`↔`exclusivePage`, 풀에 넣기) + 장서복 소품을 쓰는 특수 모션. 예시는 `mirror-turn`↔`deception-coat`(모션 `mirrorBlock`, 연출은 스킬 `stage-fx`). 안 뽑히면 만들지 않는다. 빠뜨리면 `check:content` 가 ✗ |
-| 9 | `js/core/data.js` | `BOOK_POOLS` | 위 책장들 + 장서복 |
+| 2 | `js/core/guests/<guest>.js` | `guest` | 손님 + `questions` + `enemies` |
+| 3 | 〃 | `keyQuestions` | `[k0, k1]` |
+| 4 | 〃 | `combat` | 적 책장 |
+| 5 | 〃 | `bodies` | 적 `key` → `"human"`·`"machine"`·`"puppet"` |
+| 6 | 〃 | `gifts` | 기프트 3개(부위 겹치지 않게) |
+| 7 | 〃 | `pages` | 새 사서 책장 2–3장 |
+| 8 | 〃 | `keyPages` | 새 장서복 **정확히 1벌**(`look` 포함) |
+| 8-1 | `js/core/guests/<guest>.js` · `js/stage/moves.js` | `pages` · `SPECIAL_MOVES` | **전용 책장 뽑기**: `node tools/content/check.mjs --roll <guest>`. 뽑히면 그 장서복 짝 전용 책장 1장(`exclusiveKey`↔`exclusivePage`, 풀에 넣기) + 장서복 소품을 쓰는 특수 모션. 예시는 `mirror-turn`↔`deception-coat`(모션 `mirrorBlock`, 연출은 스킬 `stage-fx`). 안 뽑히면 만들지 않는다. 빠뜨리면 `check:content` 가 ✗ |
+| 9 | 〃 | `pool` | 위 책장들 + 장서복 |
+| 9-1 | `index.html` | `<script>` 목록 | `js/core/guests/<guest>.js` 한 줄(맨 끝 손님 뒤, `data.js` 앞). 빠뜨리면 `check:content` 가 ✗ |
 | 10 | `assets/data/lore.js` | `GUEST_LORE` | 손님 이야기(탈출·도서관·기억·3회차). 세계관·형식·문체는 `docs/lore.md` — 그 문서를 통째로 읽고, 표본 `GUEST_LORE.beccaria`·`theft-intent` 도 읽어 같은 결로 쓴다. 끝에 lore.md 4절 점검표 |
 
-각 상수의 마지막 항목 뒤에 붙인다. 위치는 `node tools/outline.mjs 파일 --ids`(또는 `grep -n "^const 상수" 파일`)로 찾고, 같은 종류의 기존 항목 1~2개를 통째로 읽어 형식을 맞춘다.
+새 과목 층은 `FLOORS` 마지막 항목 뒤에 붙인다. 아래 템플릿의 각 조각은 손님 파일의 그 자리(`guest`·`keyQuestions` …)에 들어간다. `keyQuestions`·`combat`·`pool` 은 `"<guest>":` 이름표 없이 값만.
 
 ## 3. 템플릿 (복사해서 채운다)
 ```js

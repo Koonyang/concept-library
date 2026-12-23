@@ -1,0 +1,65 @@
+/* 손님 「야간주거침입절도·특수절도·상습절도」 — 이 파일 하나에 손님·문제·적 책장·기프트·사서 책장·장서복·소각 풀이 모두 있다(형식은 js/core/guests/_define.js). 이야기만 assets/data/lore.js */
+defineGuest({
+  guest: {
+    id:"aggravated-theft", floorId:"criminal-law", concept:"야간주거침입절도·특수절도·상습절도", subject:"형법", weakness:2, archetype:"fixer", palette:"violet", accessory:"lantern", book:21,
+    sourceNote:"형법 · 야간주거침입절도죄·특수절도죄·상습절도 (12/11)",
+    explanation:"야간은 일몰 후 일출 전이고, 야간주거침입절도죄는 야간에 절취의 의사로 주거에 침입해야 합니다. 주간에 침입해 훔치면 주거침입죄와 절도죄의 경합범, 주간에 손괴하고 침입해 훔치면 손괴·주거침입·절도의 경합범입니다. 주간에 침입해 야간에 훔쳐 달아난 경우와 가스 배관을 타고 올라가다 적발된 경우는 야간주거침입절도가 아니고, 알루미늄 새시로 된 담배 점포(건조물)에 침입한 경우는 해당합니다. 특수절도는 손괴 후 야간주거침입절도, 흉기 휴대 절도, 합동 절도 세 가지입니다. 공범이 가까운 곳에서 대기했다면 합동이 인정되지만, 창문과 방충망을 창틀에서 분리한 것은 손괴가 아니고, 드라이버 사용은 흉기 휴대가 아닙니다(위험한 물건과 흉기는 별개). 상습절도는 형을 1.5배까지 가중하고, 상습절도를 위한 주거침입은 상습절도죄와 실체적 경합입니다.",
+    enemyHpMul:0.85,   /* 합동 기믹이 무거워 적 체력을 조금 낮춤 (2026-12-11 시뮬) */
+    gimmick:{ joint:{ add:1 } },   /* 합동(2026-12-11): 적 둘 이상이 같은 사서를 노리면 그 적들 주사위 +1, 그 막 문제를 맞히면 풀림 */
+    questions:[
+      { id:"aggravated-theft-q0", type:"mc", prompt:"야간주거침입절도죄에서 ‘야간’의 뜻은?", options:["오후 9시부터 오전 6시까지","일몰 후 일출 전","자정부터 일출 전까지","사람들이 잠든 시간"], correctIndex:1 },
+      { id:"aggravated-theft-q1", type:"ox", prompt:"야간주거침입절도죄가 되려면 야간에 절취의 의사로 주거에 침입해야 한다.", options:["O","X"], correctIndex:0,
+        alt:[ { prompt:"야간주거침입절도죄는 침입할 때 절취의 의사가 없었더라도, 야간에 들어가 훔치기만 하면 성립한다.", correctIndex:1 } ] },
+      { id:"aggravated-theft-q2", type:"ox", prompt:"판례: 주간에 남의 집에 침입한 뒤 야간이 되어 재물을 훔쳐 달아난 경우 야간주거침입절도죄가 성립한다.", options:["O","X"], correctIndex:1 },
+      { id:"aggravated-theft-q3", type:"mc", prompt:"주간에 남의 집에 침입해 물건을 훔친 경우 성립하는 죄는?", options:["야간주거침입절도죄","특수절도죄","주거침입죄와 절도죄의 경합범","절도죄만"], correctIndex:2,
+        alt:[ { prompt:"주간에 남의 집 문을 부수고 침입해 물건을 훔친 경우 성립하는 죄는?", options:["손괴 후 야간주거침입절도(특수절도)","손괴죄·주거침입죄·절도죄의 경합범","야간주거침입절도죄","주거침입죄와 절도죄의 경합범"], correctIndex:1 } ] },
+      { id:"aggravated-theft-q4", type:"ox", prompt:"주간에 문을 부수고 들어가 훔친 경우에도 손괴 후 침입이므로 특수절도죄가 된다.", options:["O","X"], correctIndex:1 },
+      { id:"aggravated-theft-q5", type:"ox", prompt:"판례: 야간에 알루미늄 새시로 된 담배 점포에 침입해 물건을 훔친 경우 야간주거침입절도죄가 성립한다.", options:["O","X"], correctIndex:0 },
+      { id:"aggravated-theft-q6", type:"ox", prompt:"판례: 야간에 훔치러 가스 배관을 타고 올라가던 중 적발된 경우 야간주거침입절도죄의 실행의 착수가 인정된다.", options:["O","X"], correctIndex:1 },
+      { id:"aggravated-theft-q7", type:"mc", prompt:"특수절도죄의 유형이 아닌 것은?", options:["손괴 후 야간주거침입절도","흉기 휴대 절도","합동 절도","상습 절도"], correctIndex:3 },
+      { id:"aggravated-theft-q8", type:"ox", prompt:"판례: 공범이 범행 장소 가까운 곳에서 대기한 경우 합동절도(특수절도)가 인정된다.", options:["O","X"], correctIndex:0 },
+      { id:"aggravated-theft-q9", type:"ox", prompt:"판례: 야간에 창문과 방충망을 창틀에서 분리하고 들어가 훔친 경우 손괴 후 야간주거침입절도(특수절도)가 성립한다.", options:["O","X"], correctIndex:1,
+        alt:[ { prompt:"판례: 창문과 방충망을 창틀에서 분리한 것만으로는 손괴에 해당하지 않는다.", correctIndex:0 } ] },
+      { id:"aggravated-theft-q10", type:"ox", prompt:"판례: 드라이버를 사용해 물건을 훔친 경우 흉기 휴대 절도(특수절도)가 성립한다.", options:["O","X"], correctIndex:1 },
+      { id:"aggravated-theft-q11", type:"short", prompt:"특수절도는 ‘흉기’를 휴대한 경우만 해당하고 (    )은 흉기와 따로 보므로, 드라이버를 쓴 것만으로는 특수절도가 아니다.", answer:"위험한 물건", accept:["위험한물건","위험물"] },
+      { id:"aggravated-theft-q12", type:"ox", prompt:"상습절도는 형을 1.5배까지 가중한다.", options:["O","X"], correctIndex:0,
+        alt:[ { prompt:"상습절도는 형을 2배까지 가중한다.", correctIndex:1 } ] },
+      { id:"aggravated-theft-q13", type:"ox", prompt:"상습절도를 저지르려고 주거에 침입했다면 주거침입은 상습절도죄에 흡수되어 따로 처벌하지 않는다.", options:["O","X"], correctIndex:1,
+        alt:[ { prompt:"상습절도를 위한 주거침입은 상습절도죄와 실체적 경합이다.", correctIndex:0 } ] },
+      { id:"aggravated-theft-q14", type:"mc", prompt:"상습절도에 관한 설명으로 옳은 것은?", options:["특수절도의 한 유형이다","형을 2배까지 가중한다","상습절도를 위한 주거침입도 따로 처벌한다","주거침입은 상습절도에 흡수된다"], correctIndex:2 }
+    ],
+    enemies:[
+      { key:"aggravated-theft-intruder", name:"해 진 뒤의 침입자", topic:"야간주거침입절도", leader:true, model:"cat", q:["aggravated-theft-q0","aggravated-theft-q1","aggravated-theft-q2","aggravated-theft-q3","aggravated-theft-q4","aggravated-theft-q5","aggravated-theft-q6","aggravated-theft-k0","aggravated-theft-k1"] },
+      { key:"aggravated-theft-lookout", name:"망을 보는 공범", topic:"특수절도: 손괴·흉기·합동", model:"puppet_rogue", q:["aggravated-theft-q7","aggravated-theft-q8","aggravated-theft-q9","aggravated-theft-q10","aggravated-theft-q11"] },
+      { key:"aggravated-theft-habit", name:"버릇이 된 손", topic:"상습절도", model:"zombie_grunt", q:["aggravated-theft-q12","aggravated-theft-q13","aggravated-theft-q14"] }
+    ]
+  },
+  keyQuestions: [
+    {id:"aggravated-theft-k0",type:"mc",hard:true,prompt:"다음 중 야간주거침입절도죄나 특수절도죄가 성립하는 것은?",
+      options:["주간에 들어가 숨어 있다가 밤에 훔쳐 달아난 경우","야간에 창문과 방충망을 창틀에서 떼어 내고 들어가 훔친 경우","공범이 가까운 곳에서 대기하는 사이 훔친 경우","드라이버를 들고 들어가 훔친 경우"],correctIndex:2},
+    {id:"aggravated-theft-k1",type:"short",hard:true,prompt:"상습절도를 저지르려고 주거에 침입했다면, 주거침입죄와 상습절도죄는 (    ) 관계다.",answer:"실체적 경합",accept:["실체적경합","실체적 경합범","경합범"]}
+  ],
+  combat: {names:["해 진 뒤의 문고리","망보는 눈길","버릇이 된 손놀림"],bigName:"합동의 밤",atk:"참격",alt:"관통"},
+  bodies: { "aggravated-theft-intruder":"human", "aggravated-theft-lookout":"puppet", "aggravated-theft-habit":"puppet" },
+  gifts: [
+    { id:"sunset-lantern", guestId:"aggravated-theft", name:"일몰과 일출의 등불", slot:"손", art:"lantern",
+      text:"해가 진 뒤부터 뜨기 전까지, 들어설 때 이미 훔칠 마음이어야 한다.", eff:{ on:"combo", n:3, do:"draw", k:1 } },
+    { id:"screen-clasp", guestId:"aggravated-theft", name:"떼어 낸 방충망의 걸쇠", slot:"가슴", art:"clasp",
+      text:"떼어 낸 것은 부순 것이 아니다.", eff:{ on:"break", do:"str", k:1 } },
+    { id:"habit-stamp", guestId:"aggravated-theft", name:"상습의 낙인", slot:"목", art:"stamp",
+      text:"1.5배까지 무거워지고, 주거침입은 따로 센다.", eff:{ on:"hit", do:"bleed", k:1, to:"foe" } },
+  ],
+  pages: [
+    /* 야간주거침입절도·특수절도·상습절도(12/11) 책에서 나오는 책장 */
+    {id:"after-sunset",name:"일몰 후, 일출 전",cost:1,emotion:0,dice:[{type:"관통",min:3,max:5}],text:"[사용 시] 다음 막 신속 1.",rarity:"R",floorId:"criminal-law",subject:"형법",sourceGuest:"aggravated-theft",
+      fx:[{on:"use",give:"haste",n:1,to:"self"}],flavor:"해가 지고 나서 들어섰는가. 그때 이미 훔칠 마음이었는가. 둘 다여야 밤의 죄가 된다."},
+    {id:"detached-screen",name:"떼어 낸 방충망",cost:1,emotion:0,dice:[{type:"회피",min:3,max:6}],text:"[합 승리] 다음 막 보호 1.",rarity:"R",floorId:"criminal-law",subject:"형법",sourceGuest:"aggravated-theft",
+      fx:[{on:"win",give:"prot",n:1,to:"self"}],flavor:"창틀에서 떼어 냈을 뿐, 부순 것은 아니다."},
+    {id:"waiting-accomplice",name:"가까이서 기다린 공범",cost:2,emotion:2,dice:[{type:"참격",min:3,max:5},{type:"관통",min:2,max:5}],text:"[적중] 다음 막 무방비 1.",rarity:"SR",floorId:"criminal-law",subject:"형법",sourceGuest:"aggravated-theft",
+      fx:[{on:"hit",give:"frag",n:1}],flavor:"손을 대지 않았어도 곁에서 기다렸다면, 함께 훔친 것이다."},
+  ],
+  keyPages: [
+    {id:"sunset-coat",name:"일몰의 장서복",text:"해가 진 뒤의 문턱을 가려낸다. 감정 단계 1로 시작.",perk:"emotion",stats:{hp:75,st:30,speed:[3,6]},coat:15,look:{hat:"Night",hand:"lantern",top:"Rogue",cloth:"#5a4a8a",body:"#2e2a4a",hide:["cape"],show:["Rogue_Cape"],props:[{name:"lantern",bone:"back",scale:0.42,pos:[0.28,0.42,-0.22]}]}},
+  ],
+  pool: [{k:"page",id:"after-sunset",w:10},{k:"page",id:"detached-screen",w:10},{k:"page",id:"waiting-accomplice",w:6},{k:"key",id:"sunset-coat",w:4}],
+});

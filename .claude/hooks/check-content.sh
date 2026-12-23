@@ -9,7 +9,7 @@ case "$f" in */docs/design-space.md|*/docs/gimmicks.md)
   { echo "gimmick selftest 실패 — 기믹 문서 형식이 질의 도구와 어긋났다:"; echo "$out" | grep -E "✗|Error" | head -10; } >&2
   exit 2 ;;
 esac
-case "$f" in */js/core/data.js|*/assets/data/*) ;; *) exit 0 ;; esac
+case "$f" in */js/core/data.js|*/js/core/guests/*|*/index.html|*/assets/data/*) ;; *) exit 0 ;; esac
 out=$(node tools/content/check.mjs 2>&1) && exit 0
 { echo "check:content 실패 — 방금 고친 데이터에 오류가 있다:"; echo "$out" | grep -E "✗|Error|오류" | head -20; } >&2
 exit 2

@@ -1,0 +1,48 @@
+/* 손님 「벤담의 쾌락 계산」 — 이 파일 하나에 손님·문제·적 책장·기프트·사서 책장·장서복·소각 풀이 모두 있다(형식은 js/core/guests/_define.js). 이야기만 assets/data/lore.js */
+defineGuest({
+  guest: {
+    id:"bentham", floorId:"crime", concept:"벤담의 쾌락 계산", subject:"범죄학의 기초", weakness:2, archetype:"mage", palette:"crimson", accessory:"cage", book:2,
+    sourceNote:"범죄학의 기초 2강 · 고전주의 학파 (11/12)",
+    explanation:"제러미 벤담은 공리주의자로, '최대 다수의 최대 행복'을 내세웠습니다. 형벌의 고통이 범죄의 쾌락을 조금만 넘으면 범죄를 막을 수 있다고 보았고, 이것이 쾌락 계산입니다. 파놉티콘은 벤담이 구상한 원형 감옥으로, 한 명의 감시자가 모든 수감자를 볼 수 있습니다.",
+    questions:[
+      { id:"bentham-q0", type:"mc", prompt:"제러미 벤담의 사상적 입장은?", options:["공리주의","실증주의","낭만주의","신비주의"], correctIndex:0 },
+      { id:"bentham-q1", type:"mc", prompt:"'최대 다수의 최대 행복'을 내세운 사람은?", options:["벤담","베카리아","피니어스 게이지","판사"], correctIndex:0 },
+      { id:"bentham-q2", type:"mc", prompt:"벤담의 쾌락 계산에서 형벌의 고통은 범죄의 쾌락보다 어느 정도면 되는가?", options:["조금만 넘으면 된다","훨씬 커야 한다","정확히 같아야 한다","고려할 필요가 없다"], correctIndex:0 },
+      { id:"bentham-q3", type:"mc", prompt:"파놉티콘의 특징은?", options:["원형 감옥에서 한 명의 감시자가 모든 수감자를 볼 수 있다","수감자들이 서로를 감시하는 지하 독방이다","사형을 집행하는 시설이다","죄수를 신분별로 나누어 가두는 건물이다"], correctIndex:0 },
+      { id:"bentham-q4", type:"ox", prompt:"파놉티콘은 벤담이 구상한 원형 감옥이다.", options:["O","X"], correctIndex:0 }
+    ],
+    enemies:[
+      { key:"bentham-accountant", name:"쾌락 장부의 회계사", topic:"쾌락 계산", leader:true, q:["bentham-q2","bentham-k0"] },
+      { key:"bentham-preacher", name:"최대 행복의 설교자", topic:"공리주의", q:["bentham-q0","bentham-q1"] },
+      { key:"bentham-warden", name:"원형 감옥의 간수", topic:"파놉티콘", q:["bentham-q3","bentham-q4","bentham-k1"] }
+    ]
+  },
+  keyQuestions: [
+    {id:"bentham-k0",type:"mc",hard:true,prompt:"벤담의 쾌락 계산에 따라 범죄를 막으려면?",
+      options:["형벌의 고통이 범죄의 쾌락을 조금 넘게 한다","형벌의 고통을 범죄 쾌락의 몇 배로 키운다","형벌을 없앤다","범죄자를 신분별로 나눈다"],correctIndex:0},
+    {id:"bentham-k1",type:"short",hard:true,prompt:"벤담이 구상한, 한 명의 감시자가 모든 수감자를 볼 수 있는 원형 감옥의 이름은?",
+      answer:"파놉티콘",accept:["판옵티콘","팬옵티콘","panopticon"]}
+  ],
+  combat: {names:["쾌락의 저울질","불균형한 계산","원형의 시선"],bigName:"감시탑의 외눈",atk:"관통",alt:"참격"},
+  bodies: { "bentham-accountant":"machine", "bentham-preacher":"human", "bentham-warden":"human" },
+  gifts: [
+    { id:"hedon-abacus", guestId:"bentham", name:"쾌락 계산판", slot:"손", art:"abacus",
+      text:"형벌의 고통이 범죄의 쾌락을 조금만 넘으면 된다.", eff:{ on:"combo", n:2, do:"emo", k:1 } },
+    { id:"greatest-badge", guestId:"bentham", name:"최대 행복의 배지", slot:"가슴", art:"badge",
+      text:"최대 다수의 최대 행복이 가슴에 달려 있다.", eff:{ on:"correct", do:"calm", k:1 } },
+    { id:"panopticon-eye", guestId:"bentham", name:"원형 감시의 눈", slot:"눈", art:"oculus",
+      text:"원형 감옥의 한 명의 감시자가 모두를 본다.", eff:{ on:"hit", do:"frag", k:1, to:"foe" } },
+  ],
+  pages: [
+    {id:"hedonic-calculus",name:"쾌락 계산",cost:2,emotion:2,dice:[{type:"관통",min:4,max:6},{type:"참격",min:3,max:5}],text:"쾌락과 고통을 저울질해 찌른다.",rarity:"R",floorId:"crime",subject:"범죄학의 기초",sourceGuest:"bentham",
+      flavor:"형벌의 고통이 범죄의 쾌락을 조금만 넘으면, 범죄는 계산에서 진다."},
+    {id:"greatest-happiness",name:"최대 다수의 최대 행복",cost:3,emotion:3,dice:[{type:"참격",min:6,max:9},{type:"방어",min:3,max:5}],text:"공리주의의 한 줄로 베고, 곁을 지킨다.",rarity:"SR",floorId:"crime",subject:"범죄학의 기초",sourceGuest:"bentham",
+      flavor:"벤담의 공리주의: 최대 다수의 최대 행복."},
+    {id:"panopticon-gaze",name:"파놉티콘의 시선",cost:2,emotion:1,dice:[{type:"관통",min:5,max:8}],text:"시선 하나가 모든 곳을 꿰뚫는다.",rarity:"R",floorId:"crime",subject:"범죄학의 기초",sourceGuest:"bentham",
+      flavor:"원형 감옥의 중앙, 한 명의 감시자가 모든 수감자를 본다."},
+  ],
+  keyPages: [
+    {id:"panopticon-coat",name:"파놉티콘 감시관의 외투",text:"모든 곳을 보는 눈. 흐트러짐 피해 +10%.",perk:"stagger10",stats:{hp:70,st:28,speed:[2,6]},coat:5,look:{outfit:"Panopticon",hat:"Watch",hand:"sword",top:"Knight",cloth:"#a86e3c",body:"#7a5a3e",hide:["hat","cape"],show:["Knight_Helmet"],props:[{name:"lantern",bone:"hand.l",scale:0.5}]}},
+  ],
+  pool: [{k:"page",id:"hedonic-calculus",w:10},{k:"page",id:"panopticon-gaze",w:10},{k:"page",id:"greatest-happiness",w:6},{k:"key",id:"panopticon-coat",w:4}],
+});

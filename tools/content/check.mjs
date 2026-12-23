@@ -2,23 +2,15 @@
 // 브라우저 없이 js/core/*.js 를 읽어 손님·문제·적·책장·장서복·기프트 규칙을 확인한다(몇 초).
 // 손님 id 를 주면 그 손님만 자세히, 없으면 전부. 틀린 곳만 한 줄씩 출력하고, 있으면 종료 코드 1.
 // 사서 책장 세기 검수(tools/content/page-power.mjs)도 함께 한다. --pages(npm run check:pages)면 세기 표만 출력.
-import vm from "node:vm";
 import { readFileSync } from "node:fs";
-import { join, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
+import { ROOT as root, loadCore, guestFileGaps } from "../lib/core.mjs";
 import { auditPages, report as pageReport } from "./page-power.mjs";
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const store = {};
-const ctx = { console, Math, Date, JSON,
-  localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } },
-  document: { addEventListener() {}, querySelector() { return null; } } };
-ctx.window = ctx; ctx.self = ctx; vm.createContext(ctx);
-for (const f of ["assets/data/moon-words.sample.js", "js/core/data.js", "js/core/engine.js", "js/core/save.js", "js/core/battle.js", "js/core/moon.js", "js/core/api.js"])
-  vm.runInContext(readFileSync(join(root, f), "utf8"), ctx, { filename: f });
+const { run } = loadCore();
 /* 적 겉모습 model 목록(순수 데이터 ES 모듈). package.json 에 type 이 없어 경고가 나므로 data URL 로 읽는다 */
 const { isMonster } = await import("data:text/javascript;charset=utf-8," + encodeURIComponent(readFileSync(join(root, "js/stage/monsters.js"), "utf8")));
-const D = vm.runInContext(`({FLOORS,FLOOR_KINDS,WEAK_POINTS,KEY_QUESTIONS,COMBAT_PAGES,KEY_PAGES,BOOK_POOLS,EGO_GIFTS,EGO_GIFT_RULES,GUEST_COMBAT,ENEMY_BODY,MB,acqAudit,checkShort,keyQsOf})`, ctx);
+const D = run(`({FLOORS,FLOOR_KINDS,WEAK_POINTS,KEY_QUESTIONS,COMBAT_PAGES,KEY_PAGES,BOOK_POOLS,EGO_GIFTS,EGO_GIFT_RULES,GUEST_COMBAT,ENEMY_BODY,MB,acqAudit,checkShort,keyQsOf})`);
 
 /* 허용 값 (js/stage/looks.js, js/stage/props.js 와 맞춘다) */
 const ARCH = ["knight", "scholar", "beast", "puppet", "fixer", "mage"];
@@ -43,6 +35,9 @@ if (flags.includes("--pages")) { console.log(pageReport(D.COMBAT_PAGES)); proces
 if (flags.includes("--roll")) { only.forEach(id => console.log(`${id}: 전용 책장 ${exclRoll(id) ? "뽑힘 — 장서복 짝 전용 책장 1장 + 특수 모션을 만든다" : "안 뽑힘"}`)); process.exit(0); }
 const guests = only.length ? D.WEAK_POINTS.filter(g => only.includes(g.id)) : D.WEAK_POINTS;
 only.filter(id => !D.WEAK_POINTS.some(g => g.id === id)).forEach(id => bad(id, "WEAK_POINTS에 없는 손님"));
+
+/* 손님 파일(js/core/guests/)이 index.html 에 빠짐없이 실렸는지 */
+guestFileGaps().notLoaded.forEach(f => bad(f, "index.html 에 <script> 가 없다(_define.js 뒤, 넣을 순서에)"));
 
 /* 전체: id 중복, 층 */
 const dup = (list, label) => { const seen = new Set(); list.forEach(x => { if (seen.has(x)) bad(label, `id 중복 "${x}"`); seen.add(x); }); };
@@ -108,7 +103,7 @@ for (const g of guests) {
   for (const e of en) {
     const E = `${W} 적 ${e.key}`;
     if (!e.key || !e.name || !e.topic) bad(E, "key·name·topic 중 빠진 것");
-    if (!BODIES.includes(e.body) && !BODIES.includes(D.ENEMY_BODY[e.key])) bad(E, "ENEMY_BODY(js/core/battle.js)에 몸 등록 안 됨");
+    if (!BODIES.includes(e.body) && !BODIES.includes(D.ENEMY_BODY[e.key])) bad(E, "손님 파일의 bodies에 몸 등록 안 됨");
     if (!(e.q || []).length) bad(E, "맡은 문항(q) 없음");
     if (e.model != null && !isMonster(e.model)) bad(E, `없는 적 모델 "${e.model}" (js/stage/monsters.js, 그림 docs/monsters/)`);
     for (const id of e.q || []) { if (!all.includes(id)) bad(E, `없는 문항 "${id}"`); if (owner[id]) bad(E, `문항 "${id}"가 ${owner[id]}에도 있음`); owner[id] = e.key; }
@@ -118,7 +113,7 @@ for (const g of guests) {
 
   /* 적 책장 */
   const gc = g.combat || D.GUEST_COMBAT[g.id];
-  if (!gc) bad(W, "GUEST_COMBAT(js/core/engine.js) 없음");
+  if (!gc) bad(W, "손님 파일의 combat 없음");
   else { if (!Array.isArray(gc.names) || gc.names.length < 3) bad(W, "GUEST_COMBAT.names 3개 필요"); if (!gc.bigName) bad(W, "GUEST_COMBAT.bigName 없음"); [gc.atk, gc.alt].forEach(t => t && !DIE.includes(t) && bad(W, `GUEST_COMBAT 주사위 "${t}"`)); }
 
   /* 책 풀·책장·장서복·기프트 */

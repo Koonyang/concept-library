@@ -166,7 +166,8 @@ function mbAllyStats(mods,guest,nParty,libId){
   return {hp:K.hp+((mods&&mods.hp)||0), st:K.st};
 }
 function enemyStats(guest,e,idx,ctx){
-  const kit=guestCombat(guest), w=guest.weakness||1, lead=!!e.leader||(idx===0&&!(guest.enemies||[]).some(x=>x.leader));
+  const src=(e.src&&GUEST_BY[e.src])||guest;   /* 복습 접대: 책장·속성은 원래 손님 것 */
+  const kit=guestCombat(src), w=src.weakness||1, lead=!!e.leader||(idx===0&&!(guest.enemies||[]).some(x=>x.leader));
   ctx=ctx||mbEnemyCtx(guest,1);
   const H=MB.HP, n=mbSoloN(e), hp=mbEnemyHp(guest,e,lead), stR=n>1?((lead?H.leaderHp*H.leaderSt:H.followerSt)+(n-1)*H.followerSt)/((lead?H.leaderHp:1)+n-1):(lead?H.leaderSt:H.followerSt), st=Math.max(H.minSt,Math.round(hp*stR));
   const rs=(MB.DICE.scale[w]||1)/(GUEST_SCALE[w]||1), sc=d=>Math.abs(rs-1)<1e-9?d:{type:d.type,min:Math.max(1,Math.round(d.min*rs)),max:Math.max(2,Math.round(d.max*rs))};
@@ -189,11 +190,7 @@ function enemyStats(guest,e,idx,ctx){
          4) 주사위 중 공격(참격·관통·타격) 비율 ≥ 0.9 → "basic"  5) 방어·회피 비율 ≥ 0.5 → "ritual"
          6) 섞인 손(기본 키트는 공격 0.8)이면 손님 archetype 으로: fixer·knight·beast → basic, scholar·mage → knowledge, puppet → ritual
          7) 그래도 없으면 공격 ≥ 0.75 → basic, 아니면 knowledge */
-const ENEMY_BODY={};
-for(const [b,ks] of Object.entries({
-  human:["learning-types-teacher","beccaria-author","beccaria-no-revenge","tc-scale-knight","bentham-preacher","bentham-warden","legality-gatekeeper","legality-whim-judge","deterrence-brakeman","limits-article-ten","meta-scribe","defamation-advocate","defamation-accuser","insult-curser","insult-megaphone","business-value-force","business-value-shop","credit-bid-colluder","business-means-impostor","residence-intrusion-guest","property-theft-hand","theft-intent-night","aggravated-theft-intruder","robbery-fist","quasi-robbery-cornered","theft-boss-tyrant","robbery-boss-hand","business-dispute-banner","business-dispute-stoppage","business-boss-crown","business-boss-twin"],
-  machine:["neural-network-neuron","neural-network-gate","neural-network-layers","data-learning-thrower","tc-fine-collector","bentham-accountant","deterrence-tracker","limits-dim-lobe","pomodoro-clockwork","pomodoro-intruder","recall-echo","spaced-sentinel","meta-mirror","credit-bid-server","business-means-caller","residence-intrusion-knob","business-dispute-gate","business-boss-gate","what-is-ai-learner","ml-vs-dl-deep","ml-vs-dl-assistant","what-is-ai-rulebook","what-is-ai-narrow"],
-  puppet:["data-learning-swallower","data-learning-labeler","learning-types-buttons","learning-types-shiba","ml-vs-dl-doll","beccaria-rack-ghost","tc-harshness","deterrence-same-price","limits-shadow","recall-reread","spaced-cram-night","defamation-rumormonger","insult-crowd","business-value-broker","credit-bid-rumor","business-means-checkpoint","residence-intrusion-lodger","property-theft-courier","property-theft-kin","theft-intent-keeper","theft-intent-nominee","aggravated-theft-lookout","aggravated-theft-habit","robbery-snatcher","robbery-hostage","quasi-robbery-killer","quasi-robbery-chance","theft-boss-stag","theft-boss-gang"]})) for(const k of ks) ENEMY_BODY[k]=b;
+const ENEMY_BODY=Object.assign({},...GUEST_FILES.map(f=>f.bodies||{}));   /* 적 key → 몸. 내용은 js/core/guests/<id>.js 의 bodies */
 const MB_ARCH_FORM={fixer:"basic",knight:"basic",beast:"basic",scholar:"knowledge",mage:"knowledge",puppet:"ritual"};
 const MB_BODIES=["human","machine","puppet"], MB_FLOOR_BODY={crime:"human","criminal-law":"human",cognition:"machine",memory:"puppet",ai:"machine"};
 function mbHash(str){ let h=0; for(const ch of String(str)) h=(h*31+ch.charCodeAt(0))>>>0; return h; }
@@ -260,10 +257,10 @@ function mbCreate(guestId,o){
   ordered.forEach((e,i)=>{
     const S=enemyStats(guest,e,i,ectx), id="e"+(i+1);
     units.push({id,side:"enemy",slot:i,key:e.key,topic:e.topic,name:e.name,hp:S.maxHp,maxHp:S.maxHp,stagger:S.maxStagger,maxStagger:S.maxStagger,staggered:false,
-      light:0,maxLight:0,emotion:0,emotionCharge:0,emotionMax:COMBAT.emotionMax,chargesPerEmotion:mbEmoNeed(0),emoPos:0,emoNeg:0,status:[],dice:[],leader:!!S.leader,body:enemyBody(guest,e),form:enemyForm(guest,e,S),model:(e&&typeof e.model==="string")?e.model:null,expr:"idle"});   /* model: 겉모습만(무대 js/stage/monsters.js), 규칙은 안 씀 */
+      light:0,maxLight:0,emotion:0,emotionCharge:0,emotionMax:COMBAT.emotionMax,chargesPerEmotion:mbEmoNeed(0),emoPos:0,emoNeg:0,status:[],dice:[],leader:!!S.leader,body:enemyBody((e.src&&GUEST_BY[e.src])||guest,e),form:enemyForm(guest,e,S),model:(e&&typeof e.model==="string")?e.model:null,...(e.src?{skin:(({archetype,palette,accessory})=>({archetype,palette,accessory}))(GUEST_BY[e.src])}:{}),expr:"idle"});   /* model: 겉모습만(무대 js/stage/monsters.js), 규칙은 안 씀 */
     x[id]={cu:mkUnit(S.maxHp,S.maxStagger,S.resist),S,e,pageIdx:0,qIdx:Math.floor(rng()*Math.max(1,(e.q||[]).length)),diePages:[],orig:[]};
   });
-  const m={pace:{Q:mbQuestionCount(guest),minScene:Math.ceil(MB.PACE.minRatio*mbQuestionCount(guest)),held:0,drains:0,last:null},droppedEnemies:dropped,guestId,guest,isRecall:save.conqueredIds.includes(guest.id),missed:masteryOf(guest.id).dueNow?((save.missed||{})[guest.id]||[]).slice():[],combo:0,rng,trace:{at:Date.now(),ans:[],pages:{}},x,qpool:mbQuestionPool(guest),bonus:0,cur:null,log:[],events:[],
+  const m={pace:{Q:mbQuestionCount(guest),minScene:Math.ceil(MB.PACE.minRatio*mbQuestionCount(guest)),held:0,drains:0,last:null},droppedEnemies:dropped,guestId,guest,isRecall:!!guest.review||save.conqueredIds.includes(guest.id),missed:guest.review?(guest.order||[]).slice():masteryOf(guest.id).dueNow?((save.missed||{})[guest.id]||[]).slice():[],combo:0,rng,trace:{at:Date.now(),ans:[],pages:{}},x,qpool:mbQuestionPool(guest),bonus:0,cur:null,log:[],events:[],
     seq:0,outcome:null,cards:{},battle:{scene:0,phase:"question",question:{fromUnit:null,id:null,answered:false,correct:null},units}};
   for(const u of units) if(u.side==="ally"){ x[u.id].log=m.log; }
   return m;
@@ -478,7 +475,8 @@ function masteryAfterWin(gid,acc,firstClear){
 }
 function mbAnswer(correct){
   const B=mb&&mb.battle; if(!B||B.phase!=="question") return false;
-  correct=!!correct; const rec=reception, guest=mb.guest;
+  correct=!!correct; const rec=reception, guest=quizGuest(mb.guest,B.question.id);   /* 복습이면 이 문제의 원래 손님 앞으로 기록 */
+  if(B.question.id!=null) qmemSee(B.question.id,correct);
   B.question.answered=true; B.question.correct=correct; mb.combo=correct?(mb.combo||0)+1:0;   /* 연속 정답 콤보 */
   if(mb.qs&&B.question.id!=null){ mb.qs.last[B.question.id]=correct; if(!correct) mb.qs.wrongAt[B.question.id]=mb.qs.n; }
   if(B.question.id!=null){ const qid=B.question.id, ms=((save.missed||{})[guest.id]||[]).filter(x=>x!==qid); if(!correct) ms.push(qid); save.missed={...(save.missed||{}),[guest.id]:ms}; }   /* 손님별 마지막으로 틀린 문제(다음 재방문 때 먼저) */
@@ -984,7 +982,8 @@ function mbPlayRecord(r,extra){
 }
 function mbFinish(){
   const rec=reception, guest=mb.guest; if(!rec) return;
-  if(mb.outcome==="win"){
+  if(mb.outcome==="win"&&guest.review){ const r=reviewReward(guest); rec.reviewBook=r; rec.bookGain=r?r.n:0; rec.phase="win"; mb.log.push("복습을 마쳤다."); }
+  else if(mb.outcome==="win"){
     const firstClear=!save.conqueredIds.includes(guest.id);
     save.hp=effectiveMaxHp(save); /* 사서 레벨 제거: 경험치·레벨업 없음 */
     if(firstClear) save.receptionsWon++;
