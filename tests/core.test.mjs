@@ -185,6 +185,12 @@ const trt=await p.evaluate(()=>{ const G=Game, o={dog:0,lib:0,bad:[]}; for(let n
       if(first.win==="ally"&&!first.fx.some(f=>f.kind==="nextLight"&&f.unit===first.ally)&&a.hp>0) o.bad.push("light"); } }
   G.battle.leave(); return o; });
 ok(trt.dog>0&&trt.lib>0&&!trt.bad.length,"간식: 첫 합 승자에게 — 개는 다음 막 주사위, 사서는 다음 막 빛",trt);
+/* 약한 신호 자르기(2026-12-23 신경망 기초): 문턱 이하 값은 체력 피해 0·흐트러짐은 들어감, 넘으면 그대로, 정답·흐트러짐이면 통함, 다른 적엔 없음 */
+const cutr=await p.evaluate(()=>{ const G=Game, E=__studyGame.engine, o={}; G.battle.leave(); G.battle.begin("neural-network"); const B=G.battle.state, f=k=>B.units.find(u=>u.key==="neural-network-"+k), st=u=>{ const x=G.battle.gimmicks(u.id).find(x=>x.id==="cut"); return x?x.state:"none"; };
+  B.phase="question"; B.question.answered=false; o.wait=st(f("gate")); G.battle.answer(false); o.wrong=st(f("gate")); B.phase="question"; B.question.answered=false; G.battle.answer(true); o.right=st(f("gate")); o.other=st(f("neuron")); G.battle.leave();
+  const hit=(v,stag,cut)=>{ const g=E.mkUnit(100,100), a=E.mkUnit(100,100); g.stag=stag; E.resolveScene({P:a,G:g,pDice:[{type:"참격",min:v,max:v}],gDice:null,correct:false,isKey:false,rng:()=>0,pRangeFn:()=>[v,v],gCut:cut}); return [100-g.hp,100-g.st>0]; };
+  o.low=hit(4,0,4); o.high=hit(5,0,4); o.stag=hit(4,1,4)[0]; o.off=hit(4,0,0)[0]; return o; });
+ok(JSON.stringify(cutr)==='{"wait":"wait","wrong":"on","right":"off","other":"none","low":[0,true],"high":[5,true],"stag":8,"off":4}',"약한 신호 자르기: 4 이하 체력 0·흐트러짐은 들어감 · 5는 그대로 · 흐트러짐/정답이면 통함",cutr);
 /* 기믹 단계(2026-12-19 큐 양): weakness 1 정답 풀림 · 2 정답이어도 좁아진 조건(도주 25% 이하)에선 켜짐 · 3 오답이면 +1 더 */
 const gtr=await p.evaluate(()=>{ const G=Game, GU=G.data.GUEST_BY["quasi-robbery"], w0=GU.weakness;
   const run=(w,frac,correct)=>{ GU.weakness=w; G.battle.leave(); G.battle.begin("quasi-robbery"); const B=G.battle.state, e=B.units.find(u=>u.side==="enemy"&&u.key==="quasi-robbery-cornered");

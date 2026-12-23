@@ -17,12 +17,13 @@ function hitUnit(u,type,value,m){
   const th=resTier(u,"hp",type), ts=resTier(u,"st",type), rh=TIER[th], rs=TIER[ts];
   let hp=value>0&&rh>0?Math.max(1,Math.floor(value*rh*(m.hp||1))):0;
   if(hp>0&&m.flat) hp=Math.max(0,hp+m.flat);   /* 보호(−)·무방비(+): 맞을 때마다 체력 피해에 더함(다대다 기믹, 2026-11-23) */
+  const cut=!!(m.cut&&u.stag===0&&hp>0&&value<=m.cut); if(cut) hp=0;   /* 약한 신호 자르기(적 기믹 2026-12-23): 값이 문턱 이하면 체력 피해만 0 */
   let st=value>0&&rs>0?Math.max(1,Math.floor(value*rs*(m.st||1))):0;
   if(u.stag>0) st=0;
   u.hp=Math.max(0,u.hp-hp);
   let newStag=false;
   if(u.stag===0&&st>0){ u.st=Math.max(0,u.st-st); if(u.st===0){ u.stag=2; newStag=true; } }
-  return {kind:"hit",type,hp,st,tagHp:th,tagSt:ts,newStag};
+  return {kind:"hit",type,hp,st,tagHp:th,tagSt:ts,newStag,...(cut?{cut:true}:{})};
 }
 function stagOnly(u,v,mul){
   if(v<=0||u.stag>0) return {kind:"stag",hp:0,st:0,newStag:false,tagHp:"보통",tagSt:"보통"};
@@ -53,7 +54,7 @@ function resolveScene(o){
      o.pTaken {hp,st}: 사서(P)가 받는 피해에만 더 곱하는 배율 (다대다 오답 막 벌점, 1:1 은 없음=1) */
   const sc=o.dmgScale||1, ps=o.pScale!=null?o.pScale:sc, pt=o.pTaken||{};
   const m={hp:(1+(mods.dmgPct||0))*sc, st:(1+(mods.staggerPct||0))*(o.stMul!=null?o.stMul:(correct?(isKey?COMBAT.keyCorrectStagger:COMBAT.correctStagger):1))*sc};
-  const one={hp:ps*(pt.hp||1),st:ps*(pt.st||1),flat:o.pFlat||0}; m.flat=o.gFlat||0;   /* 보호·무방비(다대다 상태): 맞는 쪽 기준 */
+  const one={hp:ps*(pt.hp||1),st:ps*(pt.st||1),flat:o.pFlat||0}; m.flat=o.gFlat||0; m.cut=o.gCut||0;   /* 보호·무방비(다대다 상태): 맞는 쪽 기준 */
   const steps=[], pn=pDice?pDice.length:0, gn=gDice?gDice.length:0;
   /* 두 쪽의 주사위를 포인터로 맞붙인다. 회피 주사위가 공격 주사위와 합해 이기거나 비기면 소모되지 않고
      (매번 다시 굴려) 상대의 다음 주사위와 다시 맞붙는다 — 질 때까지(2026-11-19 큐 양: 비겨도 남음).
@@ -235,7 +236,12 @@ const GUEST_COMBAT={
     pages:[{name:"틀린 곳에 긋는 줄",dice:[{type:"참격",min:3,max:6}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."},
       {name:"비슷한 것끼리",dice:[{type:"방어",min:3,max:6},{type:"타격",min:2,max:4}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."},
       {name:"한 번 더 해 보기",dice:[{type:"타격",min:2,max:5},{type:"관통",min:2,max:4}],text:""}],
-    big:{name:"빨간 펜의 총채점",dice:[{type:"참격",min:6,max:10},{type:"관통",min:3,max:6}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."}}
+    big:{name:"빨간 펜의 총채점",dice:[{type:"참격",min:6,max:10},{type:"관통",min:3,max:6}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."}},
+  "neural-network":{names:["소풍을 셈하는 계산기","작은 소리를 자르는 문","층층이 넘기는 서랍장"],bigName:"엉터리로 맞춘 다이얼",atk:"타격",alt:"관통",
+    pages:[{name:"갈까, 말까",dice:[{type:"타격",min:2,max:5},{type:"방어",min:3,max:5}],fx:[{on:"win",give:"str",n:1,to:"self"}],text:"[합 승리] 다음 막 힘 1."},
+      {name:"잘려 나간 신호",dice:[{type:"방어",min:3,max:6}],fx:[{on:"win",give:"feeble",n:1}],text:"[합 승리] 다음 막 허약 1."},
+      {name:"다음 칸으로",dice:[{type:"관통",min:2,max:5},{type:"타격",min:2,max:4}],fx:[{on:"use",give:"haste",n:1,to:"self"}],text:"[사용 시] 다음 막 신속 1."}],
+    big:{name:"엉터리로 맞춘 다이얼",dice:[{type:"타격",min:6,max:10},{type:"관통",min:3,max:6}],fx:[{on:"hit",give:"bind",n:1}],text:"[적중] 다음 막 속박 1."}}
 };
 const GUEST_SCALE=[0,1,1.2,1.45];
 function guestCombat(g){
@@ -447,6 +453,10 @@ const KEY_QUESTIONS={
   "learning-types":[
     {id:"learning-types-k0",type:"mc",hard:true,prompt:"세 가지 학습이 받는 것을 바르게 짝지은 것은?",options:["지도 = 문제만 / 비지도 = 문제 + 정답 / 강화 = 행동 + 보상","지도 = 문제 + 정답 / 비지도 = 문제만 / 강화 = 행동 + 보상","지도 = 행동 + 보상 / 비지도 = 문제만 / 강화 = 문제 + 정답","지도 = 문제 + 정답 / 비지도 = 행동 + 보상 / 강화 = 문제만"],correctIndex:1},
     {id:"learning-types-k1",type:"short",hard:true,prompt:"요즘 거대 언어 모델의 핵심으로, 정답을 데이터 자체에서 만들어 내는 방식은 (    )학습이다.",answer:"자기지도",accept:["자기지도학습","자기 지도 학습","self-supervised","self-supervised learning"]}
+  ],
+  "neural-network":[
+    {id:"neural-network-k0",type:"mc",hard:true,prompt:"신경망에 대한 설명으로 옳은 것은?",options:["출력층은 데이터가 처음 들어오는 곳이다","활성화 함수가 없어도 층만 많으면 곡선 같은 패턴을 배운다","순전파는 답이 출력층에서 입력층으로 거꾸로 흐르는 과정이다","학습은 층 수가 아니라 가중치와 편향의 값을 맞추는 일이다"],correctIndex:3},
+    {id:"neural-network-k1",type:"short",hard:true,prompt:"뉴런의 계산: (입력 × 가중치)를 다 더하고 + (    )",answer:"편향",accept:["bias","편향(bias)","바이어스"]}
   ]
 };
 function keyQsOf(g){

@@ -197,7 +197,7 @@ const bal=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi, C=G.engine.
     U("e1").dice.forEach(d=>{ d.speed=99; }); U("a1").dice[0].speed=9; A.assign("a1",0,"turn-page",{unit:"e1",die:null});   /* 적 주사위가 더 빨라 몸에 일방 공격(느린 적 주사위가 있으면 끌어와 합이 됨) */
     const ev=A.resolveOnly(), mine=ev.find(e=>e.by&&e.by.unit==="a1"&&e.by.die===0), st=mine&&mine.steps[0];
     out.plain={kind:mine&&mine.kind,roll:st&&st.pd&&st.pd.roll,hp:st&&st.dmg&&st.dmg.hp,unit:st&&st.dmg&&st.dmg.unit,maxHp:U("e1").maxHp}; }
-  { const E=G.engine, T=E.TIER, rngX=(a=>()=>{a=(a*16807)%2147483647; return a/2147483647;})(4242), bad=[]; let n=0, flatN=0, plainN=0, plainEq=0;
+  { const E=G.engine, T=E.TIER, rngX=(a=>()=>{a=(a*16807)%2147483647; return a/2147483647;})(4242), bad=[]; let n=0, cutN=0, flatN=0, plainN=0, plainEq=0;
     const score=cid=>{ const P=A.cardOf(cid); return P&&P.dice?P.dice.reduce((t,d)=>t+((d.min+d.max)/2),0):0; };
     for(const g of G.data.WEAK_POINTS) for(let i=0;i<3;i++){ A.create(g.id,{rng:rngX}); const m=A.mb; let k=0;
       while(!m.outcome&&k<30){ k++; const correct=rngX()<0.6; A.answer(correct); const Bt=m.battle, en=Bt.units.filter(u=>u.side==="enemy"&&u.hp>0);
@@ -207,11 +207,12 @@ const bal=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi, C=G.engine.
         for(const e of A.resolveOnly()||[]) for(const s2 of e.steps||[]) for(const x of s2.events){ if(x.kind!=="hit") continue;
           const toEnemy=x.target==="G", atk=toEnemy?s2.pd:s2.gd, def=toEnemy?s2.gd:s2.pd; if(!atk) continue;
           const v=def&&def.type==="방어"?atk.roll-def.roll:atk.roll;   /* 방어에 막히면 차이만큼 */
-          const mul=toEnemy?(1+dmgPct[e.ally]):(correct?1:A.MB.WRONG.hp), flat=flatOf[toEnemy?e.enemy:e.ally]||0, exp=v>0&&T[x.tagHp]>0?Math.max(0,Math.max(1,Math.floor(v*T[x.tagHp]*mul))+flat):0;
+          const mul=toEnemy?(1+dmgPct[e.ally]):(correct?1:A.MB.WRONG.hp), flat=flatOf[toEnemy?e.enemy:e.ally]||0, exp=v>0&&T[x.tagHp]>0?Math.max(0,Math.max(1,Math.floor(v*T[x.tagHp]*mul))+flat):0, cutG=g.gimmick&&g.gimmick.cut, cut=!!(cutG&&toEnemy&&!correct&&x.tagHp!=="치명"&&v<=cutG.at&&(Bt.units.find(u=>u.id===e.enemy)||{}).key===cutG.key);
+          if(cut){ cutN++; if(x.hp!==0) bad.push({g:g.id,v,hp:x.hp,cut:1}); continue; }   /* 약한 신호 자르기 */
           n++; if(flat) flatN++; if(x.hp!==exp) bad.push({g:g.id,toEnemy,v,flat,tag:x.tagHp,mul,hp:x.hp,exp});
           if(x.tagHp==="보통"&&mul===1&&!flat){ plainN++; if(x.hp===v) plainEq++; } }
         if(!m.outcome){ if(i===2) for(const u of m.battle.units) Game.battle.give(u.id,k%2?"frag":"prot",1);   /* 셋째 판은 무방비·보호를 번갈아 걸어 더하기·빼기도 본다 */ A.nextScene(); } } }
-    out.rule={n,flatN,bad:bad.slice(0,5),nBad:bad.length,plainN,plainEq}; }
+    out.rule={n,flatN,cutN,bad:bad.slice(0,5),nBad:bad.length,plainN,plainEq}; }
   const mul=a=>function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
   /* 문제 순서: 처음 Q 막은 모든 문제를 한 번씩(죽은 적 문제는 산 적이 대신), 그다음 틀린 문제부터 */
   { const g=G.data.WEAK_POINTS.find(x=>x.id==="defamation-truth")||g14; A.create(g.id,{rng:mul(99)}); const m=A.mb, B=m.battle, X=A.internals();

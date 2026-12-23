@@ -812,6 +812,42 @@ const WEAK_POINTS = [
       { key:"learning-types-buttons", name:"단추를 삼킨 덩어리", topic:"비지도학습: 군집화와 섞어 쓰기", model:"slime_spiky", q:["learning-types-q5","learning-types-q6","learning-types-q7","learning-types-q8","learning-types-q13"] },
       { key:"learning-types-shiba", name:"간식을 기다리는 개", topic:"강화학습: 에이전트·환경·보상", model:"shiba", q:["learning-types-q9","learning-types-q10","learning-types-q11","learning-types-q12"] }
     ]
+  },
+  {
+    id:"neural-network", floorId:"ai", concept:"신경망 기초", subject:"AI 학개론", weakness:1, archetype:"scholar", palette:"rust", accessory:"chain", book:32,
+    sourceNote:"AI 학개론 · 5강 신경망 기초 (12/23)",
+    enemyHpMul:0.95,   /* 쉬움(1) 손님인데 문제가 17개라 적 체력을 낮춤 */
+    explanation:"뉴런(퍼셉트론)은 숫자 여러 개를 받아 계산하고 숫자 하나를 내보내는 작은 계산기로, 뇌에서 아이디어만 빌렸을 뿐 실제 뇌와는 많이 다릅니다. 계산은 (입력 × 가중치)를 다 더하고 + 편향이며, 가중치는 입력이 얼마나 중요한지, 편향은 입력과 상관없는 기본 성향입니다. AI가 학습한다는 것은 층 수를 바꾸는 게 아니라 이 가중치와 편향을 알맞게 맞추는 일입니다. 활성화 함수는 결과를 변환하는 스위치로, 없으면 몇 겹을 쌓아도 직선 하나짜리 계산밖에 못 합니다(ReLU: 0보다 작으면 0, 아니면 그대로 / 시그모이드: 0~1 사이로 누름). 층은 입력층 → 은닉층(특징을 뽑음) → 출력층(최종 답)이고 은닉층이 많이 쌓이면 딥러닝입니다. 입력이 앞으로 흘러 답이 나오는 과정이 순전파이며, 처음엔 다이얼이 아무렇게나 맞춰져 있어 엉터리 답이 나옵니다.",
+    gimmick:{ cut:{ key:"neural-network-gate", at:4 } },   /* 약한 신호 자르기(2026-12-23, ReLU): 값 4 이하로 들어온 공격은 체력 피해 0. 정답·흐트러짐이면 통함 */
+    questions:[
+      { id:"neural-network-q0", type:"mc", prompt:"신경망의 뉴런(퍼셉트론)이 하는 일은?", options:["숫자 하나를 받아 사진으로 바꾼다","숫자 여러 개를 받아 계산하고 숫자 하나를 내보낸다","정답표를 데이터에 붙인다","사람의 생각을 그대로 복제한다"], correctIndex:1 },
+      { id:"neural-network-q1", type:"ox", prompt:"신경망은 사람의 뇌를 그대로 복제한 것이다.", options:["O","X"], correctIndex:1,
+        alt:[ { prompt:"신경망은 뇌의 신경세포에서 아이디어만 빌려 왔고, 실제 뇌와는 많이 다르다.", correctIndex:0 } ] },
+      { id:"neural-network-q2", type:"short", prompt:"뉴런에서 각 입력이 얼마나 중요한지 정하는 숫자를 (    )라고 한다.", answer:"가중치", accept:["weight","가중치(weight)","웨이트"] },
+      { id:"neural-network-q3", type:"mc", prompt:"입력과 상관없이 '기본적으로 얼마나 가고 싶은가' 같은 성향을 나타내는 숫자는?", options:["가중치","픽셀","편향","출력"], correctIndex:2,
+        alt:[ { prompt:"날씨는 중요하고 간식 종류는 덜 중요하다는 것처럼, 입력의 중요도를 나타내는 숫자는?", correctIndex:0 } ] },
+      { id:"neural-network-q4", type:"mc", prompt:"뉴런 하나가 하는 계산으로 옳은 것은?", options:["(입력 × 가중치)를 다 더하고 + 편향","(입력 × 편향)을 다 더하고 + 가중치","입력을 다 더하고 ÷ 층 수","가중치를 다 더하고 × 편향"], correctIndex:0 },
+      { id:"neural-network-q5", type:"ox", prompt:"신경망이 학습한다는 것은 층 수를 늘리는 일이다.", options:["O","X"], correctIndex:1,
+        alt:[ { prompt:"신경망이 학습한다는 것은 가중치와 편향을 알맞게 맞추는 일이다.", correctIndex:0 } ] },
+      { id:"neural-network-q6", type:"mc", prompt:"'소풍 갈까?'를 정하는 뉴런에서 날씨를 간식 종류보다 훨씬 중요하게 보려면?", options:["날씨의 가중치를 크게 한다","간식의 가중치를 크게 한다","출력층을 없앤다","날씨 정보를 빼고 계산한다"], correctIndex:0 },
+      { id:"neural-network-q7", type:"short", prompt:"뉴런의 계산 결과를 변환해서, 켜질지 말지 정하는 스위치 같은 함수를 (    ) 함수라고 한다.", answer:"활성화", accept:["활성화 함수","activation","activation function","활성화함수"] },
+      { id:"neural-network-q8", type:"mc", prompt:"활성화 함수가 없으면 뉴런을 여러 겹 쌓아도 어떻게 되나?", options:["곡선 같은 복잡한 패턴을 더 잘 배운다","직선 하나짜리 단순한 계산밖에 못 한다","정답이 저절로 붙는다","입력층이 사라진다"], correctIndex:1 },
+      { id:"neural-network-q9", type:"mc", prompt:"ReLU에 −3을 넣으면 나오는 값은?", options:["0","3","−3","1"], correctIndex:0,
+        alt:[ { prompt:"ReLU에 3을 넣으면 나오는 값은?", correctIndex:1 } ] },
+      { id:"neural-network-q10", type:"ox", prompt:"시그모이드는 결과를 0과 1 사이로 눌러 주는 활성화 함수다.", options:["O","X"], correctIndex:0,
+        alt:[ { prompt:"시그모이드는 0보다 작으면 0, 아니면 그대로 내보내는 활성화 함수다.", correctIndex:1 } ] },
+      { id:"neural-network-q11", type:"mc", prompt:"중간에서 특징을 뽑아내고, 겹이 여러 개일 수 있는 층은?", options:["입력층","은닉층","출력층","정답층"], correctIndex:1,
+        alt:[ { prompt:"'고양이 90%, 강아지 10%'처럼 최종 답이 나오는 층은?", correctIndex:2 } ] },
+      { id:"neural-network-q12", type:"ox", prompt:"은닉층이 많이 쌓인 신경망으로 배우는 것이 딥러닝이다.", options:["O","X"], correctIndex:0 },
+      { id:"neural-network-q13", type:"short", prompt:"데이터가 입력층 → 은닉층 → 출력층으로 한 방향으로 흘러가 답이 나오는 과정을 (    )라고 한다.", answer:"순전파", accept:["forward","순전파(forward)","순방향 전파","forward propagation","포워드"] },
+      { id:"neural-network-q14", type:"ox", prompt:"신경망은 학습하기 전 처음부터 알맞은 답을 내놓는다.", options:["O","X"], correctIndex:1,
+        alt:[ { prompt:"처음엔 다이얼이 아무렇게나 맞춰져 있어 신경망이 엉터리 답을 내놓는다.", correctIndex:0 } ] }
+    ],
+    enemies:[
+      { key:"neural-network-neuron", name:"소풍을 셈하는 계산기", topic:"뉴런: 가중치와 편향", leader:true, model:"workshop", q:["neural-network-q0","neural-network-q1","neural-network-q2","neural-network-q3","neural-network-q4","neural-network-q6","neural-network-k1"] },
+      { key:"neural-network-gate", name:"작은 소리를 자르는 문", topic:"활성화 함수: ReLU와 시그모이드", model:"gate", q:["neural-network-q7","neural-network-q8","neural-network-q9","neural-network-q10"] },
+      { key:"neural-network-layers", name:"층층이 넘기는 서랍장", topic:"층과 순전파, 학습의 뜻", model:"server", q:["neural-network-q5","neural-network-q11","neural-network-q12","neural-network-q13","neural-network-q14","neural-network-k0"] }
+    ]
   }
 ];
 
@@ -994,7 +1030,13 @@ const EGO_GIFTS = [
   { id:"unnamed-button", guestId:"learning-types", name:"이름 없는 단추", slot:"가슴", art:"clasp",
     text:"비슷한 것끼리 모였다. 무엇인지는 사람이 붙일 이름이다.", eff:{ on:"combo", n:2, do:"draw", k:1 } },
   { id:"good-dog-bell", guestId:"learning-types", name:"잘했다는 방울", slot:"목", art:"charm",
-    text:"한 번 울리면 다음에도 앉는다.", eff:{ on:"win", do:"emo", k:1 } }
+    text:"한 번 울리면 다음에도 앉는다.", eff:{ on:"win", do:"emo", k:1 } },
+  { id:"weather-dial", guestId:"neural-network", name:"날씨의 다이얼", slot:"손", art:"knob",
+    text:"끝까지 돌리지 않는다. 중요한 만큼만.", eff:{ on:"hurt", do:"str", k:1 } },
+  { id:"threshold-key", guestId:"neural-network", name:"문턱의 열쇠", slot:"목", art:"key",
+    text:"약한 소리에는 돌아가지 않는 열쇠.", eff:{ on:"break", do:"draw", k:1 } },
+  { id:"layered-steps", guestId:"neural-network", name:"층층이 내려가는 계단", slot:"발", art:"stairs",
+    text:"들어온 것은 앞으로만 간다.", eff:{ on:"correct", do:"haste", k:1 } }
 ];
 const EGO_BY = Object.fromEntries(EGO_GIFTS.map(g=>[g.id,g]));
 
@@ -1235,7 +1277,10 @@ const COMBAT_PAGES = [
   {id:"ten-thousand-throws",name:"수만 번의 자유투",cost:2,emotion:2,dice:[{type:"타격",min:3,max:5},{type:"타격",min:3,max:5}],fx:[{on:"lose",give:"str",n:1,to:"self"}],text:"[합 패배] 다음 막 힘 1.",rarity:"SR",floorId:"ai",subject:"AI 학개론",sourceGuest:"data-learning",flavor:"빗나간 만큼 다이얼을 돌린다. 그리고 다시 던진다."},
   {id:"answer-key",name:"정답지 채점",cost:1,emotion:0,dice:[{type:"참격",min:3,max:5}],fx:[{on:"win",give:"feeble",n:1}],text:"[합 승리] 다음 막 허약 1.",rarity:"R",floorId:"ai",subject:"AI 학개론",sourceGuest:"learning-types",flavor:"정답이 붙어 있으면 어디가 틀렸는지 바로 보인다."},
   {id:"button-drawer",name:"단추 서랍",cost:2,emotion:1,dice:[{type:"타격",min:2,max:4},{type:"관통",min:2,max:4}],fx:[{on:"use",give:"bind",n:1}],text:"[사용 시] 다음 막 속박 1.",rarity:"R",floorId:"ai",subject:"AI 학개론",sourceGuest:"learning-types",flavor:"색끼리, 크기끼리. 시킨 사람은 없다."},
-  {id:"one-more-treat",name:"잘했어, 한 번 더",cost:2,emotion:2,dice:[{type:"타격",min:3,max:5},{type:"회피",min:2,max:4}],fx:[{on:"win",nextLight:1}],text:"[합 승리] 다음 막 빛 +1.",rarity:"SR",floorId:"ai",subject:"AI 학개론",sourceGuest:"learning-types",flavor:"점수가 오른 행동은 다시 하게 된다."}
+  {id:"one-more-treat",name:"잘했어, 한 번 더",cost:2,emotion:2,dice:[{type:"타격",min:3,max:5},{type:"회피",min:2,max:4}],fx:[{on:"win",nextLight:1}],text:"[합 승리] 다음 막 빛 +1.",rarity:"SR",floorId:"ai",subject:"AI 학개론",sourceGuest:"learning-types",flavor:"점수가 오른 행동은 다시 하게 된다."},
+  {id:"importance-dial",name:"중요도 다이얼",cost:1,emotion:0,dice:[{type:"타격",min:3,max:6}],fx:[{on:"win",give:"str",n:1,to:"self"}],text:"[합 승리] 다음 막 힘 1.",rarity:"R",floorId:"ai",subject:"AI 학개론",sourceGuest:"neural-network",flavor:"날씨는 크게, 간식은 작게. 돌린 만큼 답이 바뀐다."},
+  {id:"over-threshold",name:"문턱을 넘는 신호",cost:2,emotion:1,dice:[{type:"관통",min:5,max:8}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1.",rarity:"R",floorId:"ai",subject:"AI 학개론",sourceGuest:"neural-network",flavor:"약한 것은 0이 된다. 그러니 세게."},
+  {id:"forward-pass",name:"앞으로 흐르는 답",cost:2,emotion:2,dice:[{type:"참격",min:2,max:4},{type:"관통",min:3,max:5}],fx:[{on:"use",give:"haste",n:1,to:"self"}],text:"[사용 시] 다음 막 신속 1.",rarity:"SR",floorId:"ai",subject:"AI 학개론",sourceGuest:"neural-network",flavor:"입력에서 은닉으로, 은닉에서 출력으로. 되돌아보지 않는다."}
 ];
 
 /* look: 3D 복장(선택, docs/ui.md 9절). 사서는 자작 꼬마(2026-12-03) — 얼굴·머리카락은 사서마다 그대로, 장서복이 옷·모자·손 물건을 정한다.
@@ -1264,7 +1309,8 @@ const KEY_PAGES = [
   {id:"sampling-coat",name:"표본 추출의 장서복",text:"같은 물음을 몇 번이고 다시 던진다. 폭주 주사위 최솟값 +1. 폭주가 터지면 다음 막 빛 +1(막마다 한 번).",perk:"none",stats:{hp:72,st:30,speed:[3,6]},passive:{boomMin:1,boomLight:1},coat:19,exclusivePage:"confidence-interval",look:{hat:"Top",hand:"wand",top:"Mage",cloth:"#3a4a9a",body:"#1c2250",hide:["cape"],props:[{name:"orb",bone:"back",scale:0.42,pos:[0.28,0.42,-0.22]}]}},
   {id:"feature-coat",name:"단서를 고르는 장서복",text:"볼 단서를 골라 주면 그것만 본다. 접대 시작 빛 +1.",perk:"light",stats:{hp:70,st:30,speed:[3,6]},coat:20,look:{hat:"Cap",hand:"wand",top:"Mage",cloth:"#6a4a8a",body:"#2a1e38",hide:["cape"],props:[{name:"quill",bone:"back",scale:0.42,pos:[0.28,0.42,-0.22]}]}},
   {id:"unseen-coat",name:"시험지를 덮은 장서복",text:"답을 먼저 들추지 않는다. 매 턴 빛 회복 +1.",perk:"recover",stats:{hp:68,st:30,speed:[3,6]},coat:21,look:{hat:"Watch",hand:"book",top:"Rogue",cloth:"#4a7a4e",body:"#24382a",hide:["cape"],props:[{name:"scroll",bone:"back",scale:0.42,pos:[0.28,0.42,-0.22]}]}},
-  {id:"reward-coat",name:"보상을 아는 장서복",text:"잘한 일을 몸이 먼저 기억한다. 감정 단계 1로 시작.",perk:"emotion",stats:{hp:72,st:30,speed:[3,6]},coat:22,look:{hat:"Cap",hand:"staff",top:"Barbarian",cloth:"#c08a3a",body:"#5a3e20",hide:["cape"],props:[{name:"orb",bone:"back",scale:0.42,pos:[0.28,0.42,-0.22]}]}}
+  {id:"reward-coat",name:"보상을 아는 장서복",text:"잘한 일을 몸이 먼저 기억한다. 감정 단계 1로 시작.",perk:"emotion",stats:{hp:72,st:30,speed:[3,6]},coat:22,look:{hat:"Cap",hand:"staff",top:"Barbarian",cloth:"#c08a3a",body:"#5a3e20",hide:["cape"],props:[{name:"orb",bone:"back",scale:0.42,pos:[0.28,0.42,-0.22]}]}},
+  {id:"dial-coat",name:"다이얼을 맞추는 장서복",text:"조금 돌리고, 덜 틀리는 쪽에 멈춘다. 흐트러짐 피해 +10%.",perk:"stagger10",stats:{hp:74,st:30,speed:[3,6]},coat:23,look:{hat:"Watch",hand:"sword",top:"Knight",cloth:"#a8573a",body:"#4a2a20",hide:["cape"],props:[{name:"clock",bone:"back",scale:0.42,pos:[0.28,0.42,-0.22]}]}}
 ];
 
 /* 책 소각 풀 — 모든 비기본 책장/핵심 책장은 최소 한 손님의 책에서 나온다 (acqAudit가 검사) */
@@ -1297,7 +1343,8 @@ const BOOK_POOLS = {
   "what-is-ai":[{k:"page",id:"written-rule",w:10},{k:"page",id:"ten-thousand-cats",w:10},{k:"page",id:"one-board-move",w:6},{k:"page",id:"random-init",w:6},{k:"page",id:"stochastic-step",w:6},{k:"page",id:"chance-room",w:3},{k:"key",id:"learner-coat",w:4},{k:"key",id:"sampling-coat",w:3},{k:"page",id:"confidence-interval",w:5}],
   "ml-vs-dl":[{k:"page",id:"feature-pick",w:10},{k:"page",id:"right-tool",w:10},{k:"page",id:"many-layers",w:6},{k:"key",id:"feature-coat",w:4}],
   "data-learning":[{k:"page",id:"stick-label",w:10},{k:"page",id:"unseen-exam",w:10},{k:"page",id:"ten-thousand-throws",w:6},{k:"key",id:"unseen-coat",w:4}],
-  "learning-types":[{k:"page",id:"answer-key",w:10},{k:"page",id:"button-drawer",w:10},{k:"page",id:"one-more-treat",w:6},{k:"key",id:"reward-coat",w:4}]
+  "learning-types":[{k:"page",id:"answer-key",w:10},{k:"page",id:"button-drawer",w:10},{k:"page",id:"one-more-treat",w:6},{k:"key",id:"reward-coat",w:4}],
+  "neural-network":[{k:"page",id:"importance-dial",w:10},{k:"page",id:"over-threshold",w:10},{k:"page",id:"forward-pass",w:6},{k:"key",id:"dial-coat",w:4}]
 };
 const BOOK_RULES = { recallOne:0.65, firstClear:1, pityGuarantee:2, newMul:3, dupMul:0.5, burnDraws:1 };
 const DECK_MAX_COPIES = 2;

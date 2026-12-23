@@ -192,7 +192,7 @@ function enemyStats(guest,e,idx,ctx){
 const ENEMY_BODY={};
 for(const [b,ks] of Object.entries({
   human:["learning-types-teacher","beccaria-author","beccaria-no-revenge","tc-scale-knight","bentham-preacher","bentham-warden","legality-gatekeeper","legality-whim-judge","deterrence-brakeman","limits-article-ten","meta-scribe","defamation-advocate","defamation-accuser","insult-curser","insult-megaphone","business-value-force","business-value-shop","credit-bid-colluder","business-means-impostor","residence-intrusion-guest","property-theft-hand","theft-intent-night","aggravated-theft-intruder","robbery-fist","quasi-robbery-cornered","theft-boss-tyrant","robbery-boss-hand","business-dispute-banner","business-dispute-stoppage","business-boss-crown","business-boss-twin"],
-  machine:["data-learning-thrower","tc-fine-collector","bentham-accountant","deterrence-tracker","limits-dim-lobe","pomodoro-clockwork","pomodoro-intruder","recall-echo","spaced-sentinel","meta-mirror","credit-bid-server","business-means-caller","residence-intrusion-knob","business-dispute-gate","business-boss-gate","what-is-ai-learner","ml-vs-dl-deep","ml-vs-dl-assistant","what-is-ai-rulebook","what-is-ai-narrow"],
+  machine:["neural-network-neuron","neural-network-gate","neural-network-layers","data-learning-thrower","tc-fine-collector","bentham-accountant","deterrence-tracker","limits-dim-lobe","pomodoro-clockwork","pomodoro-intruder","recall-echo","spaced-sentinel","meta-mirror","credit-bid-server","business-means-caller","residence-intrusion-knob","business-dispute-gate","business-boss-gate","what-is-ai-learner","ml-vs-dl-deep","ml-vs-dl-assistant","what-is-ai-rulebook","what-is-ai-narrow"],
   puppet:["data-learning-swallower","data-learning-labeler","learning-types-buttons","learning-types-shiba","ml-vs-dl-doll","beccaria-rack-ghost","tc-harshness","deterrence-same-price","limits-shadow","recall-reread","spaced-cram-night","defamation-rumormonger","insult-crowd","business-value-broker","credit-bid-rumor","business-means-checkpoint","residence-intrusion-lodger","property-theft-courier","property-theft-kin","theft-intent-keeper","theft-intent-nominee","aggravated-theft-lookout","aggravated-theft-habit","robbery-snatcher","robbery-hostage","quasi-robbery-killer","quasi-robbery-chance","theft-boss-stag","theft-boss-gang"]})) for(const k of ks) ENEMY_BODY[k]=b;
 const MB_ARCH_FORM={fixer:"basic",knight:"basic",beast:"basic",scholar:"knowledge",mage:"knowledge",puppet:"ritual"};
 const MB_BODIES=["human","machine","puppet"], MB_FLOOR_BODY={crime:"human","criminal-law":"human",cognition:"machine",memory:"puppet",ai:"machine"};
@@ -596,6 +596,14 @@ function mbTreatAdd(u){
   if(!g||!mb.battle||!u||u.side!=="enemy"||u.key!==g.key||!(u.hp>0)) return 0;
   return mbGmAdd(mb.treatOn===mb.battle.scene,false,g.add||1,false);
 }
+/* 약한 신호 자르기(docs/gimmicks.md 8절, 2026-12-23 신경망 기초): guest.gimmick.cut={key:적 key, at}.
+   활성화 함수(ReLU)는 약한 신호를 0으로 자른다 — 그 적에게 들어온 공격 값(막히면 남은 값)이 at 이하면 체력 피해 0(흐트러짐 피해는 들어감).
+   파훼: 큰 주사위 · 그 막 문제 정답(문이 열림) · 흐트러뜨리기(흐트러진 동안은 다 통함) */
+function mbCutAt(u){
+  const g=mb&&mb.guest&&mb.guest.gimmick&&mb.guest.gimmick.cut;
+  if(!g||!mb.battle||!u||u.side!=="enemy"||u.key!==g.key||!(u.hp>0)) return 0;
+  return mbGmAdd(true,false,g.at||3,false);
+}
 /* 적 기믹 표시(2026-12-16 큐 양: "적 기믹이 있는지도 모르겠다"): 그 적에게 걸린 손님 기믹과 지금 상태. 화면이 체력바 칩·주사위 표시로 그린다.
    state: on = 지금 발동(주사위 +add, 헷갈림은 이번 막 회복함) · wait = 조건이 섰고 이 막 답을 기다림(오답이면 on) · off = 이 막 정답으로 풀림 · idle = 조건 안 섬 */
 function mbGimmicks(uid){
@@ -609,6 +617,7 @@ function mbGimmicks(uid){
   if(g.joint){ const a=g.joint.add||1, n=mbJointPal(u); out.push({id:"joint",name:"합동",add:up(a),state:st(n>=1,n>=1,n>=2),text:`둘 이상이 같은 사서를 노리면 주사위 +${a}`+tail(a,"셋 이상일 때만")}); }
   if(g.flee&&u.key===g.flee.key){ const a=g.flee.add||1, at=g.flee.at||0.5, c=u.hp<=u.maxHp*at; out.push({id:"flee",name:"도주",add:up(a),state:st(c,c,u.hp<=u.maxHp*at/2),text:`체력 ${Math.round(at*100)}% 이하면 주사위 +${a}`+tail(a,`${Math.round(at*50)}% 이하일 때만`)}); }
   if(g.hunger&&u.key===g.hunger.key){ const per=g.hunger.per||1, mx=g.hunger.max||2, n=mb.hunger||0; out.push({id:"hunger",name:"데이터 굶주림",add:n*per,state:n>0?"on":"idle",text:`오답마다 주사위 +${per} 쌓임(최대 +${mx*per}) · 이 적이 낸 문제를 맞히면 −${per}`}); }
+  if(g.cut&&u.key===g.cut.key){ const n=g.cut.at||3; out.push({id:"cut",name:"약한 신호 자르기",add:0,state:st(true,true,false),text:`값 ${n} 이하로 들어온 공격은 체력 피해 0 · 흐트러지면 통함`+tail(n,"풀림")}); }
   if(g.memo&&u.key===g.memo.key){ const a=g.memo.add||1, c=mbMemoHit(u); out.push({id:"memo",name:"통째로 외우기",add:up(a),state:st(c,c,false),text:`지난 막에 맞선 책장으로 또 노리면 주사위 +${a}`+tail(a,"풀림")}); }
   if(g.treat&&u.key===g.treat.key){ const a=g.treat.add||1, c=mb.treatOn===B.scene; out.push({id:"treat",name:"간식",add:up(a),state:st(c,c,false),text:`막마다 첫 합을 이긴 쪽이 간식 · 사서는 다음 막 빛 +${g.treat.light||1}, 이 적은 다음 막 주사위 +${a}`+tail(a,"풀림")}); }
   if(g.confuse&&Array.isArray(g.confuse.pair)&&g.confuse.pair.includes(u.key)){
@@ -817,7 +826,7 @@ function mbResolveNext(R){
       pTaken:qc.correct?null:MB.WRONG,pHeld:held&&tu===ally?held.idx:null,gHeld:held&&tu===enemy?held.idx:null,
       pRangeFn:wrap(ally,pPage,enemy,d=>playerDieRange(d,qc.correct,qc.isKey,ally.emotion||0,AX.mods&&AX.mods.dieMin)),
       gRangeFn:wrap(enemy,gPage,ally,d=>guestDieRange(d,qc.correct,qc.isKey)),
-      pFlat:mbSt(ally,"frag")-mbSt(ally,"prot"), gFlat:mbSt(enemy,"frag")-mbSt(enemy,"prot"),
+      pFlat:mbSt(ally,"frag")-mbSt(ally,"prot"), gFlat:mbSt(enemy,"frag")-mbSt(enemy,"prot"), gCut:mbCutAt(enemy),
       pBoom:d=>!!d.boom||!!(mb.place&&mb.place.kind==="chance")});
     /* 기믹 발동: 출혈(굴린 공격 주사위 수만큼) → 책장 효과(fx). 결과는 res.fx=[{unit,kind:"bleed",hp}|{unit,kind:"give",status,n}|{unit,kind:"light",n}] */
     const fxOut=[];
