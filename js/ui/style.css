@@ -594,7 +594,7 @@ button { font: inherit; color: inherit; }
 #enemy-info, #card-detail { position: absolute; top: calc(max(8px, env(safe-area-inset-top)) + 50px); left: 50%; transform: translateX(-50%); width: max-content; min-width: 160px; max-width: 200px; box-sizing: border-box;
   padding: 9px 12px 9px; border-radius: 4px; background: rgba(20,12,16,.92); box-shadow: inset 0 2px 0 var(--enemy), 0 6px 18px rgba(0,0,0,.4); font-size: 12px; line-height: 1.4; display: none; gap: 2px; }
 #ui.has-sub #enemy-info { top: calc(max(8px, env(safe-area-inset-top)) + 72px); }
-#card-detail { max-width: 320px; z-index: 3; box-shadow: inset 0 2px 0 var(--gilt), 0 6px 18px rgba(0,0,0,.4); }
+#card-detail { max-width: 204px; z-index: 3; box-shadow: inset 0 2px 0 var(--gilt), 0 6px 18px rgba(0,0,0,.4); }
 #enemy-info.on, #card-detail.on { display: grid; }
 #enemy-info p, #card-detail p { margin: 0; }
 #enemy-info .ei-head, #card-detail .ei-head { display: flex; gap: 8px; align-items: baseline; } #enemy-info .ei-head b { color: var(--enemy); } #card-detail .ei-head b { color: var(--accent); } #enemy-info .ei-head .num, #card-detail .ei-head .num { color: var(--muted); }
