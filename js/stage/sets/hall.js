@@ -6,7 +6,8 @@ import * as THREE from "three";
 import { mtx } from "./kit.js";
 import { hallFloor, groundShadows, lightPools } from "./hall-floor.js";
 import { makeFire } from "./hall-fire.js";
-import { attachHall } from "./hall-models.js";
+import { glowTex, glows, fillGaps } from "./dress.js";
+import { attachModels } from "./set-models.js";
 
 const FX = 0, FZ = -5.8;          /* 화로 자리 */
 /* 안락의자에 앉기(2026-12-10): Sit_Chair 클립은 엉덩이가 발 자리보다 0.28 뒤·0.28 위라, 꼬마 발 자리를 의자 가운데서 앞으로 SEAT_F,
@@ -22,21 +23,6 @@ export const T = {
 };
 const BRASS = 0xb4975a, STONE = 0x46405e, STONE_L = 0x6a6288;
 
-let glowT = null;
-function glowTex() {
-  if (glowT) return glowT;
-  const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d"), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
-  gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.4, "rgba(255,255,255,.35)"); gr.addColorStop(1, "rgba(255,255,255,0)");
-  x.fillStyle = gr; x.fillRect(0, 0, 64, 64); glowT = new THREE.CanvasTexture(c); glowT.colorSpace = THREE.SRGBColorSpace; return glowT;
-}
-
-/* 둥근 빛 여러 개를 점 한 묶음으로(그리기 1번). [x, y, z, 색, 세기] */
-function glows(g, list, size, name) {
-  const n = list.length, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), c = new THREE.Color();
-  list.forEach(([x, y, z, h, k = 1], i) => { pos.set([x, y, z], i * 3); c.set(h).multiplyScalar(k); col.set([c.r, c.g, c.b], i * 3); });
-  const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
-  const q = new THREE.Points(geo, new THREE.PointsMaterial({ map: glowTex(), vertexColors: true, size, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false })); q.name = name; g.add(q); return q;
-}
 const SHELF = { frame: 0x2c2036, trim: 0x74504e, deco: true };
 const GAL_Y = 3.2;   /* 2층 복도 높이 = 책장 셋째 칸 위 */
 /* 책장 앞 2층 복도 한 칸: 바닥 판 + 받침 둘 + 난간. m = 책장 행렬(앞 +z), k = 폭 배율 */
@@ -46,10 +32,6 @@ function gallery(K, list, m, k = 1, rail = true) {
   for (const s of [-1, 1]) list.push(["corbel", at(s * 0.98 * k, GAL_Y - 0.05, 0.28)]);
   if (rail) { for (const s of [-1, 1]) list.push(["rail", at(s * 0.52 * k, GAL_Y + 0.05, 1.0, [1.04 * k, 1, 1])]); list.push(["post", at(1.04 * k, GAL_Y + 0.05, 1.0)]); }
 }
-/* 책장 빈칸에 소품 */
-const DECO = [["globe", 0.5], ["candle", 1.7], ["scrolls", 1.15], ["frame", 1.4], ["candle", 1.5], ["scrolls", 1.0], ["tea", 1.3], ["globe", 0.42]];
-function fillGaps(K, list, glow) { K.gaps.forEach((m, i) => { const [n, s] = DECO[i % DECO.length]; list.push([n, new THREE.Matrix4().multiplyMatrices(m, mtx([0, 0, 0.02], [0, (i % 3 - 1) * 0.3, 0], s))]);
-  if (n === "candle") { const p = new THREE.Vector3(0, 0.36 * s, 0.1).applyMatrix4(m); glow.push([p.x, p.y, p.z, 0xff9a4a, 0.7]); } }); }
 const ground = (x, y, z, ry = 0, s = 1, rx = 0) => mtx([x, y, z], [rx, ry, 0], s);
 
 /* 앞쪽 홀 반 바퀴: 뒤쪽 책장 호를 이어 둥근 방을 닫는다. 화로 맞은편은 서고 정문, 양옆은 밤하늘 창, 사이는 책장과 쉼터.
@@ -109,7 +91,7 @@ function buildFront(g, K) {
   fillGaps(K, list, glow); if (glow.length) glows(g, glow, 1.5, "frontGlow");
   groundShadows(g, [[-5.2, 4.3, 2.9, 2.3, 0.7], [-6.0, 5.3, 1.1, 1.1, 0], [-4.3, 3.4, 1.1, 1.1, 0], [5.7, 5.1, 1.9, 1.8, -2.4], [4.5, 3.7, 1.8, 1.4, -0.7], [6.7, 4.4, 0.9, 0.9, 0], [7.4, 5.6, 1.1, 1.1, 0], [-7.6, 1.2, 1.9, 1.2, 1.35], [-3.5, 9.4, 0.9, 0.9, 0], [3.5, 9.4, 0.9, 0.9, 0],
     ...[-1, 1].flatMap(s => [1.12, 1.86, 2.06, 2.26, 2.46, 2.66].map(a => { const [x, z] = at(a * s, 9.95); return [x, z, 2.5, 1.7, -a * s]; }))]);
-  K.waits.push(attachHall(g, K, list)); box.dispose();
+  K.waits.push(attachModels(g, K, list)); box.dispose();
 }
 
 export function build(g, K) {
@@ -183,7 +165,7 @@ export function build(g, K) {
   groundShadows(g, [[FX, FZ, 5.0, 5.0, 0, 0.8], [FX, FZ, 4.6, 4.6, 0.785, 0.5], [-6.4, -3.6, 1.95, 1.8, 0.8], [6.3, -3.8, 1.95, 1.8, -0.8], [-5.4, -5.4, 2.0, 1.4, 0.4], [6.2, -6.4, 1.6, 1.2, -0.5], [-5.75, -7.15, 1.9, 1.1, 0.35], [5.3, -7.65, 1.1, 1.1], [-3.5, -0.5, 0.85, 0.95, 0.1], [-3.75, 0.35, 0.75, 0.6, 0.7, 0.55], [4.5, -2.4, 0.75, 0.6, -0.6, 0.55], [-2.0, -8.5, 1.5, 1.5], [2.0, -8.5, 1.5, 1.5],
     ...[-3.4, -5.5, 3.4, 5.5].map(x => [x, -8.4, 2.7, 1.6, 0]), ...[-0.92, -0.74, 0.74, 0.92].map(a => [Math.sin(a) * 9.95, -Math.cos(a) * 9.95 + RZ, 2.5, 1.7, -a])]);
   lightPools(g, [[FX, FZ + 2.6, 6.4, 4.6, 0, [0.20, 0.09, 0.06]], [FX, FZ + 1.7, 3.6, 2.4, 0, [0.12, 0.06, 0.09]], [-2.7, -3.9, 2.0, 6.5, 0.42, [0.015, 0.02, 0.06]], [2.7, -3.9, 2.0, 6.5, -0.42, [0.015, 0.02, 0.06]]]);
-  K.waits.push(attachHall(g, K, list));
+  K.waits.push(attachModels(g, K, list));
 
   /* 일상 자리(js/stage/life.js): 사서들이 여기서 지내고 오간다. ry = 바라보는 방향 */
   const look = (x, z, tx, tz) => Math.atan2(tx - x, tz - z), fw = (x, z, ry, d) => [x + Math.sin(ry) * d, z + Math.cos(ry) * d];

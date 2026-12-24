@@ -57,16 +57,18 @@ const softTex = () => canvasTex("softBox", 128, 128, (x, S) => { const im = x.cr
   for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const o = (j * S + i) * 4, v = f(i) * f(j) * 255; im.data[o] = im.data[o + 1] = im.data[o + 2] = v; im.data[o + 3] = 255; } x.putImageData(im, 0, 0); }, { wrap: THREE.ClampToEdgeWrapping, color: false });
 
 /* 납작한 사각 판 여러 장을 한 메시로. q = [x, z, w, d, ry, 색(0~1 배열)] */
-function quads(list, y) {
+function quads(list, y, low = []) {   /* low: 낮은 바닥(y - 0.22)에 까는 것 */
+  const nHigh = list.length; list = list.concat(low);
   const n = list.length, pos = new Float32Array(n * 18), uv = new Float32Array(n * 12), col = new Float32Array(n * 18), C = [[-1, 1], [1, 1], [1, -1], [-1, 1], [1, -1], [-1, -1]];
   list.forEach(([cx, cz, w, d, ry = 0, c = [1, 1, 1]], i) => C.forEach(([u, v], k) => { const lx = u * w / 2, lz = v * d / 2, o = i * 6 + k;
-    pos.set([cx + lx * Math.cos(ry) + lz * Math.sin(ry), y, cz - lx * Math.sin(ry) + lz * Math.cos(ry)], o * 3); uv.set([(u + 1) / 2, (v + 1) / 2], o * 2); col.set(c, o * 3); }));
+    pos.set([cx + lx * Math.cos(ry) + lz * Math.sin(ry), i < nHigh ? y : y - 0.22, cz - lx * Math.sin(ry) + lz * Math.cos(ry)], o * 3); uv.set([(u + 1) / 2, (v + 1) / 2], o * 2); col.set(c, o * 3); }));
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); g.setAttribute("color", new THREE.BufferAttribute(col, 3)); g.computeBoundingSphere(); return g;
 }
 /* 접지 그림자: [x, z, 폭, 깊이, ry, 진하기 0~1] */
-export function groundShadows(g, list) {
+export function groundShadows(g, list, low = []) {
+  const dark = q => q.map(([x, z, w, d, ry, k = 0.75]) => [x, z, w, d, ry, [k, k, k * 0.92]]);
   const m = new THREE.MeshBasicMaterial({ map: softTex(), vertexColors: true, transparent: true, depthWrite: false, fog: false, toneMapped: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.OneMinusSrcColorFactor });   /* 바닥 × (1 − 얼룩) */
-  const mesh = new THREE.Mesh(quads(list.map(([x, z, w, d, ry, k = 0.75]) => [x, z, w, d, ry, [k, k, k * 0.92]]), 0.016), m); mesh.name = "groundShadows"; mesh.renderOrder = 1; g.add(mesh); return mesh;
+  const mesh = new THREE.Mesh(quads(dark(list), 0.016, dark(low)), m); mesh.name = "groundShadows"; mesh.renderOrder = 1; g.add(mesh); return mesh;
 }
 /* 빛 웅덩이(가산): [x, z, 폭, 깊이, ry, [r,g,b]] */
 export function lightPools(g, list) {

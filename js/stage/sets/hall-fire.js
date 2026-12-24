@@ -11,7 +11,7 @@ void main(){
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
 }`;
 const FRAG = `
-uniform float uTime, uSeed, uOp, uHeat; varying vec2 vUv; varying float vNear;
+uniform float uTime, uSeed, uOp, uHeat, uWarm; varying vec2 vUv; varying float vNear;
 float h(vec2 p){ p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
 float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
 void main(){
@@ -24,21 +24,22 @@ void main(){
   float edge = smoothstep(.0, .07, d); if (edge < .01) discard;
   float core = smoothstep(.74, .80, d), mid = smoothstep(.30, .36, d);
   vec3 lo = mix(vec3(.20,.12,.80), vec3(.42,.26,.98), mid), hi = mix(vec3(.86,.20,.16), vec3(1.,.44,.12), mid);
-  vec3 c = mix(lo, hi, smoothstep(.24, .74, y + (b - .5) * .25));
-  c = mix(c, mix(vec3(.74,.62,1.), vec3(1.,.78,.40), smoothstep(.12, .55, y)), core * .9);
+  lo = mix(lo, vec3(.92,.22,.05) * (.7 + .3 * mid), uWarm); vec3 c = mix(lo, hi, smoothstep(.24, .74, y + (b - .5) * .25));
+  c = mix(c, mix(mix(vec3(.74,.62,1.), vec3(1.,.86,.5), uWarm), vec3(1.,.78,.40), smoothstep(.12, .55, y)), core * .9);
   float al = edge * mix(.55, .92, mid) * smoothstep(1., .78, y) * smoothstep(-.01, .06, y) * uOp * (.12 + .88 * vNear);
   gl_FragColor = vec4(c * al * (1. + uHeat * .2), al * .94);
   #include <colorspace_fragment>
 }`;
 
-export function makeFire(pos) {
+/* o.warm: 보라 없이 주황 불(공방 화덕), o.layers: 겹 [폭, 높이, 속도, 씨, 불투명, x, z] */
+export function makeFire(pos, o = {}) {
   const grp = new THREE.Group(); grp.position.set(pos[0], pos[1], pos[2]); grp.name = "furnaceFire";
   const geo = new THREE.PlaneGeometry(1, 1);
   /* [폭, 높이, 속도, 씨, 불투명, x, z] — 뒤·옆의 작은 불 + 가운데 큰 불 */
-  const L = [[2.1, 1.55, 0.8, 3.1, 0.8, -0.3, -0.28], [2.0, 1.35, 1.15, 7.7, 0.8, 0.36, -0.1], [2.15, 2.5, 0.95, 12.4, 1, 0, 0.12]].map(([w, h, sp, seed, op, x, z], i) => {
+  const L = (o.layers || [[2.1, 1.55, 0.8, 3.1, 0.8, -0.3, -0.28], [2.0, 1.35, 1.15, 7.7, 0.8, 0.36, -0.1], [2.15, 2.5, 0.95, 12.4, 1, 0, 0.12]]).map(([w, h, sp, seed, op, x, z], i) => {
     const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, premultipliedAlpha: true,
       blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-      uniforms: { uSize: { value: new THREE.Vector2(w, h) }, uGrow: { value: 0 }, uTime: { value: seed }, uSeed: { value: seed }, uOp: { value: op }, uHeat: { value: 0 } } });
+      uniforms: { uSize: { value: new THREE.Vector2(w, h) }, uGrow: { value: 0 }, uTime: { value: seed }, uSeed: { value: seed }, uOp: { value: op }, uHeat: { value: 0 }, uWarm: { value: o.warm ? 1 : 0 } } });
     const q = new THREE.Mesh(geo, m); q.position.set(x, 0, z); q.frustumCulled = false; q.renderOrder = 3 + i * 0.01; q.userData.sp = sp; grp.add(q); return q; });
   return { group: grp, update(t, heat) { for (const q of L) { const u = q.material.uniforms; u.uTime.value = t * q.userData.sp * 0.8 + u.uSeed.value; u.uGrow.value = heat; u.uHeat.value = heat; } } };
 }

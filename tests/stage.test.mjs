@@ -678,7 +678,7 @@ const th=await p.evaluate(async()=>{ const S=await __stageMod.createStage(docume
     let pl=0; S.scene.traverse(x=>{ if(x.isPointLight) pl++; });
     let tris=0; const set=n("set:"+k); set&&set.traverse(x=>{ if(x.isMesh&&x.geometry){ const c=(x.geometry.index?x.geometry.index.count:x.geometry.attributes.position.count)/3; tris+=c*(x.isInstancedMesh?x.count:1); } });
     o.sets[k]={kind:S.debug.kind, set:!!set, curtains:!!(n("curtainL")||n("curtainR")||n("valance")), foot:(n("footlights")||{}).count||0, pool:!!n("spotPool"), books:(n("books")||{}).count||0,
-      lights:pl, calls:S.renderer.info.render.calls, tris:S.renderer.info.render.triangles, setTris:Math.round(tris), upd:S.debug.setUpdates, kk:set?set.children.filter(c=>c.name.startsWith("kk:")).length:0}; }
+      lights:pl, calls:S.renderer.info.render.calls, tris:S.renderer.info.render.triangles, setTris:Math.round(tris), upd:S.debug.setUpdates, kk:set?set.children.filter(c=>c.name.startsWith("kk:")).length:0, art:!!n("floorArt"), shadow:!!n("groundShadows"), dress:set?set.children.filter(c=>/^dress[WSMCPG]$/.test(c.name)).length:0}; }
   /* 층을 여러 번 바꿔도 지오메트리·셰이더가 쌓이지 않음 */
   S.setFloor({kind:"archive",props:["scales","candles"]}); S.renderer.render(S.scene,S.camera); const g0=S.renderer.info.memory.geometries, p0=S.renderer.info.programs.length;
   for(let i=0;i<8;i++){ S.setFloor({kind:SET_KINDS[i%SET_KINDS.length],props:["scales","candles"]}); S.renderer.render(S.scene,S.camera); }
@@ -689,6 +689,7 @@ ok(th.kinds.length===8,"세트 8종",th.kinds);
 for(const k of th.kinds){ const t=th.sets[k];
   ok(t.kind===k&&t.set&&!t.curtains&&t.foot>=12&&t.pool&&t.books>=60,`${k}: 세트·풋라이트·핀 조명·책, 커튼 없음`,t);
   ok(t.calls<=45&&t.tris<=30000,`${k}: 그리기 호출 ≤45, 삼각형 ≤3만(KayKit 소품 포함)`,t);
+  ok(t.art&&t.shadow&&t.dress>=3,`${k}: 바닥 문장·접지 그림자·조각 모델이 붙음`,t);
   ok(t.kk>=1,`${k}: KayKit 소품이 팩별로 합쳐져 붙음`,t);
   ok(t.lights===th.sets[th.kinds[0]].lights,`${k}: 빛 수가 다른 세트와 같음(셰이더 다시 안 만듦)`,t); }
 ok(th.geoGrow<=2&&th.upd===1,"층을 바꿔도 지오메트리·움직임 함수가 쌓이지 않음",th);

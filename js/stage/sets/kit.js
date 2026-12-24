@@ -85,7 +85,7 @@ export function makeKit(T, accent, o = {}) {
   const palette = [...T.books, accent.getHex()].map(c => new THREE.Color(c));
   const shelfCol = new THREE.Color(T.shelf), trimCol = shelfCol.clone().multiplyScalar(1.35);
   const K = {
-    T, accent, R, P, G, W, S, M, C, books, palette, env: o.env || null, kkList: [], subs: [], gaps: [], waits: [], bare: !!o.bare,
+    T, accent, R, P, G, W, S, M, C, books, palette, env: o.env || null, kkList: [], subs: [], gaps: [], waits: [], shelfAt: [], bare: !!o.bare,
     /* 따로 켜고 끄는 구역: 묶음 g 에 자기 kit 를 하나 더 준다(finish 가 같이 마무리) */
     sub(g) { const k = makeKit(T, accent, { env: o.env, seed: 4241, bare: true }); K.subs.push({ K: k, g }); return k; },
     /* KayKit 소품 자리: K.kk("D:barrel_large", x, z, { h, ry, y, s }) — kaykit.js 참고 */
@@ -100,6 +100,7 @@ export function makeKit(T, accent, o = {}) {
       const L = (x, y, z, sw, sh, sd, c) => W.addM(box, c, new THREE.Matrix4().multiplyMatrices(m, mtx([x, y, z], [0, 0, 0], [sw, sh, sd])));
       L(0, h / 2, -d / 2 + 0.04, w, h, 0.08, fc);                       /* 뒤판 */
       L(-w / 2 + 0.06, h / 2 + 0.05, 0, 0.14, h + 0.1, d + 0.08, tc); L(w / 2 - 0.06, h / 2 + 0.05, 0, 0.14, h + 0.1, d + 0.08, tc);   /* 옆 기둥 */
+      K.shelfAt.push({ m, w, d }); if (!K.bare) L(0, -0.12, 0.05, w + 0.15, 0.24, d + 0.12, fc);   /* 단 둘레 바닥은 한 단 낮다: 받침을 거기까지 내린다 */
       const rowH = (h - 0.45) / rows;
       for (let r = 0; r <= rows; r++) L(0, 0.22 + r * rowH, 0.02, w - 0.12, 0.06, d, tc);   /* 선반 판 */
       if (o.top !== false) L(0, h + 0.12, 0.04, w + 0.3, 0.22, d + 0.2, tc);   /* 윗 몰딩 */
@@ -144,7 +145,7 @@ export function makeKit(T, accent, o = {}) {
     /* 기둥(받침+8각 몸통+머리) */
     column(x, z, h = 4.6, r = 0.3, color, mk = "S") {
       const c = color != null ? color : T.column || T.shelf, P = K[mk];
-      P.box(c, x, 0.17, z, r * 3.2, 0.34, r * 3.2);
+      P.box(c, x, 0.05, z, r * 3.2, 0.58, r * 3.2);
       const g = new THREE.CylinderGeometry(r, r * 1.12, h - 0.7, 8); P.add(g, c, [x, 0.34 + (h - 0.7) / 2, z]); g.dispose();
       P.box(c, x, h - 0.28, z, r * 2.6, 0.16, r * 2.6); P.box(c, x, h - 0.12, z, r * 3.1, 0.24, r * 3.1);
     },

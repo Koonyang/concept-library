@@ -5,10 +5,12 @@ import * as THREE from "three";
 const cache = new Map();
 export function canvasTex(key, w, h, draw, o = {}) {
   if (cache.has(key)) return cache.get(key);
+  /* o.group: 같은 묶음은 한 장만 GPU 에 둔다(층 바닥 8장을 다 올려 두지 않음). 다시 오면 다시 그린다(0.1초 안쪽) */
+  if (o.group) { const old = cache.get("@" + o.group); if (old) { cache.delete(old.key); old.t.dispose(); } }
   const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); draw(x, w, h);
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = o.wrap || THREE.RepeatWrapping; t.anisotropy = 4;
   if (o.color !== false) t.colorSpace = THREE.SRGBColorSpace;
-  t.userData.keep = true; cache.set(key, t); return t;
+  t.userData.keep = true; cache.set(key, t); if (o.group) cache.set("@" + o.group, { key, t }); return t;
 }
 export function rng(seed) { let s = seed; return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
 

@@ -21,6 +21,7 @@
     "assets:legend-night": "python3 tools/assets/blender/legend-night.py -- assets/models/fx/legend-night.glb && node tools/assets/pack.mjs assets/models/fx/legend-night.glb",
     "assets:garden": "python3 tools/assets/blender/garden-set.py -- assets/models/sets/blood-garden.glb && node tools/assets/pack.mjs assets/models/sets/blood-garden.glb",
     "assets:hall": "python3 tools/assets/blender/hall-set.py -- assets/models/sets/hall.glb && node tools/assets/pack.mjs assets/models/sets/hall.glb",
+    "assets:floors": "python3 tools/assets/blender/floors-set.py -- assets/models/sets/floors.glb && node tools/assets/pack.mjs assets/models/sets/floors.glb",
     "assets:hit": "python3 tools/assets/blender/hit-fx.py -- assets/models/fx/hit-fx.glb && node tools/assets/pack.mjs assets/models/fx/hit-fx.glb",
     "assets:props": "node tools/assets/build-props.mjs",
     "assets:made": "node tools/assets/build-made.mjs"
