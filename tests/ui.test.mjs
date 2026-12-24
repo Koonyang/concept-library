@@ -221,6 +221,7 @@ await p.setViewportSize({width:844,height:390}); await go("beccaria"); await p.w
 /* 상태 칩(2026-12-24): 키워드마다 아이콘 하나 + 수, 이름은 누르면 쪽지로 */
 { await go("beccaria"); const c=await p.evaluate(()=>{ const B=Game.battle.state, ids=Object.keys(Game.battle.statusInfo), u=B.units.find(u=>u.side==="enemy"); ids.forEach((id,i)=>Game.battle.give(u.id,id,i+1)); window.__battle.render();
     const L=[...document.querySelectorAll(`.unit-bar[data-unit="${u.id}"] .sts i:not(.gm)`)]; return {ids:ids.length,n:L.length,svg:new Set(L.map(i=>(i.querySelector("svg.kw")||{}).innerHTML)).size,txt:L.map(i=>i.textContent).join(""),bar:document.querySelector(`.unit-bar[data-unit="${u.id}"]`).getBoundingClientRect().height}; });
+  await p.evaluate(async()=>(await import("/js/ui/peek.js")).bindPeek(document.getElementById("ui")));   /* 쪽지는 app.js 가 붙인다(battle.html 엔 없음) */
   await p.click(".unit-bar.enemy .sts i.st-frag"); await p.waitForTimeout(250); const nt=await p.evaluate(()=>(document.querySelector(".peek-note")||{}).textContent||""); await p.screenshot({path:"shots/status-icons.png"});
   ok(c.n===c.ids&&c.svg===c.ids&&/^\d+$/.test(c.txt)&&/무방비/.test(nt),"상태 칩: 아이콘이 저마다 다르고 이름은 쪽지로",{c,nt}); }
 ok(errs.length===0,"오류 없음",errs);
