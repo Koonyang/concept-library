@@ -2,7 +2,7 @@
    실시간 그림자는 끈 채(stage.js SHADOWS) 부드러운 얼룩 판을 한 메시로 합쳐 가구를 바닥에 붙인다.
    단 무늬는 사분면 하나만 그려 거울 반복(MirroredRepeat)으로 편다 → 1024 한 장으로 가까이서도 또렷하다. */
 import * as THREE from "three";
-import { canvasTex, rng } from "./textures.js";
+import { canvasTex, rng, cheapBump } from "./textures.js";
 
 export const DAIS_R = 7.16;
 const GOLD = "#d2a75c", GOLD_D = "#8a6636";
@@ -80,7 +80,7 @@ export function lightPools(g, list) {
 export function hallFloor(g, K) {
   const disc = (r, y, tex, uv, o = {}) => { const geo = new THREE.CircleGeometry(r, 64), P = geo.attributes.position, U = geo.attributes.uv; for (let i = 0; i < P.count; i++) U.setXY(i, ...uv(P.getX(i), P.getY(i)));
     geo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(P.count * 3).fill(1), 3));
-    const m = new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 0.7, vertexColors: true, roughness: 0.62, metalness: 0.12, ...o }); if (K.env) { m.envMap = K.env; m.envMapIntensity = 0.35; }
+    const m = new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 0.7, vertexColors: true, roughness: 0.62, metalness: 0.12, ...o }); cheapBump(m); if (K.env) { m.envMap = K.env; m.envMapIntensity = 0.35; }
     const q = new THREE.Mesh(geo, m); q.rotation.x = -Math.PI / 2; q.position.y = y; q.renderOrder = -10 - y * 100; g.add(q); return q; };
   disc(DAIS_R, 0.005, quarterTex(), (x, y) => [x / DAIS_R, 1 + y / DAIS_R]).name = "hallFloor";   /* 아래 단 윗면보다 먼저 그려 가려진 픽셀을 다시 칠하지 않는다 */
   disc(0.78, 0.011, bookTex(), (x, y) => [0.5 + x / 1.56, 0.5 + y / 1.56]).name = "hallEmblem";

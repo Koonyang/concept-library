@@ -684,7 +684,11 @@ const th=await p.evaluate(async()=>{ const S=await __stageMod.createStage(docume
   for(let i=0;i<8;i++){ S.setFloor({kind:SET_KINDS[i%SET_KINDS.length],props:["scales","candles"]}); S.renderer.render(S.scene,S.camera); }
   S.setFloor({kind:"archive",props:["scales","candles"]}); S.renderer.render(S.scene,S.camera);
   o.geoGrow=S.renderer.info.memory.geometries-g0; o.progGrow=S.renderer.info.programs.length-p0; o.upd=S.debug.setUpdates;
+  /* 가 본 무대로 돌아가면 셰이더를 새로 만들지 않는다(2026-12-24 최적화) + 요철은 싼 방식만 */
+  const had=new Set(S.renderer.info.programs); o.reNew=0; for(const k of ["court","archive"]){ S.setFloor({kind:k,props:["scales","candles"]}); await S.debug.kkReady; S.renderer.render(S.scene,S.camera); for(const q of S.renderer.info.programs) if(!had.has(q)) o.reNew++; }
+  o.dearBump=[]; S.scene.getObjectByName("world").traverse(x=>{ for(const m of [].concat(x.material||[])) if(m.bumpMap&&(!m.bumpScale||!/cheapBump/.test(m.customProgramCacheKey()))) o.dearBump.push(x.name); });
   return o; });
+ok(th.reNew===0,"가 본 무대로 돌아갈 때 셰이더를 다시 만들지 않음",th.reNew); ok(!th.dearBump.length,"무대 요철은 cheapBump 만",th.dearBump);
 ok(th.kinds.length===8,"세트 8종",th.kinds);
 for(const k of th.kinds){ const t=th.sets[k];
   ok(t.kind===k&&t.set&&!t.curtains&&t.foot>=12&&t.pool&&t.books>=60,`${k}: 세트·풋라이트·핀 조명·책, 커튼 없음`,t);

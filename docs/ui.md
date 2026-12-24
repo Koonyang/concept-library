@@ -62,7 +62,8 @@ assets/models/characters/  KayKit Adventurers 5종 + anims.glb (tools/assets/bui
 | `setCharging(id, on)` · `chargingIds()` | 큰 일격 준비 경고(2026-12-05): 발밑 붉은 고리 + 퍼지는 물결 2개 + 아래서 오르는 붉은 기운(열린 원기둥, 세로 그라데이션 질감) + 몸으로 빨려 드는 불씨 12개. 가산 혼합, 새 빛 없음. `debug.charging` 은 켜진 수 |
 | `registerFx(pageId, async ctx => …)` | 그 책장만의 전용 연출. 없으면 등급 연출: N 기본, R 불꽃 2배, SR 클로즈업+어둡게, SSR 크게 어둡게+클로즈업+감속+고리. 적 카드는 큰 일격(`big`)이 SR |
 
-성능: 그리기는 최대 약 60fps(120Hz 휴대폰은 한 장씩 건너뜀, `MIN_FRAME_MS`), 픽셀 비율 ≤ 1.5, 느린 기기는 1.0까지 자동으로 내림, 실시간 그림자 없음, 책은 InstancedMesh, 연출 빛은 1개를 돌려 씀. 참고 측정 `node tests/perf.mjs`.
+성능: 그리기는 최대 약 60fps(120Hz 휴대폰은 한 장씩 건너뜀, `MIN_FRAME_MS`), 픽셀 비율 ≤ 1.5, 느린 기기는 1.0까지 자동으로 내림, 실시간 그림자 없음, 책은 InstancedMesh, 연출 빛은 1개를 돌려 씀. 참고 측정 `node tests/perf.mjs`. 세트별 무게는 `node tests/perf-sets.mjs`(고치기 앞뒤 비교용).
+- 최적화(2026-12-24): ① 요철 있는 무대 재질은 `cheapBump(m)`(`sets/textures.js`, map = bumpMap 일 때)을 꼭 붙인다 — three 기본 요철은 질감을 세 번 더 읽어 그리기 시간의 40% 였다. 요철이 0 이면 bumpMap 을 넣지 않는다. ② 무대를 바꿀 때 셰이더 종류마다 재질 하나는 버리지 않는다(`disposeWorld`·`heldPrograms`) → 다시 만드는 멈칫 없음. ③ 소품 빛 자리 1개(`MAX_PROP_LIGHTS`): 꺼진 빛도 모든 픽셀이 계산한다. 한 층에 빛나는 소품을 둘 두면 첫 것만 빛난다. ④ 화살표는 선·카메라가 바뀔 때만 다시 만든다.
 
 ## 5. 전투 화면 (`js/ui/battle.js`)
 - 자리(가로, 2026-12-23 재배치): 체력은 위 한 줄 띠(`#hud-bars .side`, 칸 순서 = 무대 왼쪽 → 오른쪽 `homeX`, 번호 = `standOrder`), 그 사이가 막(`#status .scene`), 막 아래 글자 = 장소·연속·안내(`#status .sub`, 있으면 `#ui.has-sub` 로 적 정보창이 한 줄 내려감), 오답 해설·적 정보창은 위 가운데 폭 200px(양옆 주사위를 밀지 않는 폭). 속도 주사위는 머리 위(막대·상태판 아래로, 다른 유닛 주사위와 안 겹치게 밀어냄), 손패 띠 `#hand` = 왼쪽 빛(`.info`)+가운데 부채꼴(`.cards`, `--n` 장수·`--o` 가운데에서 몇 번째), [개막]·전황은 아래 오른쪽, 문제는 아래 가운데. 글자 뒤 어둠은 `#hud-scrim`.

@@ -7,7 +7,7 @@
    좌표: 앞(카메라 쪽) +z. 유닛은 x∈[-4.2,4.2], z∈[-1,1] 에 선다. 카메라 위 끝은 가로 화면에서 뒤(z≈-9) 높이 ~4.4. */
 import * as THREE from "three";
 import { attachKK } from "./kaykit.js";
-import { woodTex, stoneTex, clothTex, metalTex, spineTex, pagesTex, whiteTex } from "./textures.js";
+import { woodTex, stoneTex, clothTex, metalTex, spineTex, pagesTex, whiteTex, cheapBump } from "./textures.js";
 
 export const lam = (c, o) => new THREE.MeshLambertMaterial(Object.assign({ color: c, flatShading: true }, o || {}));
 export const box = new THREE.BoxGeometry(1, 1, 1); box.userData.keep = true;   /* 인스턴스용 단위 상자(공유) */
@@ -55,7 +55,7 @@ export class Parts {
 }
 export function standardMat(k, env) {
   const d = MATS[k] || MATS.P, m = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: d.rough, metalness: d.metal });
-  if (d.tex) { const t = d.tex(); m.map = t; m.bumpMap = t; m.bumpScale = d.bump; }
+  if (d.tex) { const t = d.tex(); m.map = t; if (d.bump) { m.bumpMap = t; m.bumpScale = d.bump; cheapBump(m); } }
   if (env) { m.envMap = env; m.envMapIntensity = d.env; }
   return m;
 }
@@ -201,7 +201,7 @@ function bookMesh(books, env) {
   const pages = new THREE.MeshStandardMaterial({ map: pagesTex(), roughness: 0.9 });
   if (env) for (const m of [spine, leather]) { m.envMap = env; m.envMapIntensity = 0.35; }
   spine.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute float aVar;").replace("#include <uv_vertex>", "#include <uv_vertex>\n#ifdef USE_MAP\nvMapUv.x = (vMapUv.x + aVar) * 0.25;\n#endif"); };
-  spine.customProgramCacheKey = () => "bookSpine";
+  spine.customProgramCacheKey = () => "bookSpine"; cheapBump(spine);
   pages.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace("vColor.xyz *= instanceColor.xyz", "vColor.xyz *= 1.0"); };
   pages.customProgramCacheKey = () => "bookPages";
   const inst = new THREE.InstancedMesh(geo, [leather, leather, pages, pages, spine, leather], n), v = new Float32Array(n);

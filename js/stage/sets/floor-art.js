@@ -3,7 +3,7 @@
    싸움이 벌어지는 자리라 무늬는 바닥색에서 크게 튀지 않게, 금박 선은 가늘게. */
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { canvasTex, rng } from "./textures.js";
+import { canvasTex, rng, cheapBump } from "./textures.js";
 
 const R = 7.16, H = Math.PI / 2;
 /* 그리기 도구: 단위는 미터 */
@@ -132,7 +132,7 @@ const EMBLEM = {
 export function floorArt(g, K, kind) {
   const add = (geo, y, tex, uv, name) => { const P = geo.attributes.position, U = geo.attributes.uv; for (let i = 0; i < P.count; i++) U.setXY(i, ...uv(P.getX(i), P.getY(i)));
     geo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(P.count * 3).fill(1), 3));
-    const metal = kind === "workshop", m = new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 0.8, vertexColors: true, roughness: metal ? 0.5 : 0.64, metalness: metal ? 0.3 : 0.1 }); if (K.env) { m.envMap = K.env; m.envMapIntensity = 0.3; }
+    const metal = kind === "workshop", m = new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 0.8, vertexColors: true, roughness: metal ? 0.5 : 0.64, metalness: metal ? 0.3 : 0.1 }); cheapBump(m); if (K.env) { m.envMap = K.env; m.envMapIntensity = 0.3; }
     const q = new THREE.Mesh(geo, m); q.rotation.x = -Math.PI / 2; q.position.y = y; q.renderOrder = -10 - y * 100; q.name = name; g.add(q); };
   const tex = canvasTex("floor:" + kind, 1024, 1024, FLOORS[kind], { wrap: THREE.MirroredRepeatWrapping, group: "floor" });
   let geo; if (K.shape === "square") { geo = new THREE.PlaneGeometry(13.4, 12.4); geo.translate(0, -0.8, 0); } else geo = K.shape === "oct" ? new THREE.CircleGeometry(7.19, 8, Math.PI / 8) : new THREE.CircleGeometry(7.16, 64);
@@ -190,6 +190,6 @@ export function facePanels(g, name, list, k = 1) { const geos = list.map(([geo, 
 export function brickWall(g, K, w, h, x, y, z) {
   const tex = canvasTex("brick", 512, 512, (c, S) => { const r = rng(131); c.fillStyle = "#241510"; c.fillRect(0, 0, S, S); for (let j = 0; j < 16; j++) for (let i = -1; i < 8; i++) { const k = 0.72 + r() * 0.5, q = r() < 0.07 ? 0.55 : 1, a = i * 64 + (j & 1) * 32; if (a < 0) continue; for (const o of [0, a + 64 > S ? -S : 0]) { c.fillStyle = `rgb(${122 * k * q | 0},${68 * k * q | 0},${50 * k * q | 0})`; c.beginPath(); c.roundRect(a + o + 3, j * 32 + 3, 58, 26, 4); c.fill(); c.fillStyle = "rgba(255,210,170,.1)"; c.fillRect(a + o + 5, j * 32 + 4, 54, 4); } } for (let i = 0; i < 700; i++) { c.fillStyle = `rgba(20,10,6,${r() * 0.3})`; c.fillRect(r() * S, r() * S, 2 + r() * 3, 2); } });
   const geo = new THREE.PlaneGeometry(w, h), U = geo.attributes.uv; for (let i = 0; i < U.count; i++) U.setXY(i, U.getX(i) * w / 5.2, U.getY(i) * h / 5.2);
-  geo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(12).fill(1), 3)); const m = new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 1.4, vertexColors: true, roughness: 0.9, metalness: 0 }); if (K.env) { m.envMap = K.env; m.envMapIntensity = 0.1; }
+  geo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(12).fill(1), 3)); const m = new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 1.4, vertexColors: true, roughness: 0.9, metalness: 0 }); cheapBump(m); if (K.env) { m.envMap = K.env; m.envMapIntensity = 0.1; }
   const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); q.name = "brickWall"; g.add(q); return q;
 }

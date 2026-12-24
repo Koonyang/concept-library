@@ -14,6 +14,15 @@ export function canvasTex(key, w, h, draw, o = {}) {
 }
 export function rng(seed) { let s = seed; return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
 
+/* 요철(bump)을 싸게(2026-12-24 최적화): three 기본은 픽셀마다 질감을 세 번 더 읽어 무대 한 장 그리는 시간의 40% 였다.
+   요철 그림이 색 그림(map)과 같으므로 이미 읽은 색의 옆 픽셀 차이(dFdx·dFdy)로 같은 기울기를 구한다. map 과 bumpMap 이 같은 재질에만 쓴다 */
+export function cheapBump(m) {
+  const prev = m.onBeforeCompile, key = m.customProgramCacheKey();
+  m.onBeforeCompile = (sh, r) => { prev.call(m, sh, r); sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_maps>",
+    "normal = perturbNormalArb( - vViewPosition, normal, vec2( dFdx( sampledDiffuseColor.x ), dFdy( sampledDiffuseColor.x ) ) * bumpScale, faceDirection );"); };
+  m.customProgramCacheKey = () => key + "|cheapBump"; return m;
+}
+
 /* 나뭇결: 세로로 흐르는 결 + 옹이 + 판 이음 */
 export const woodTex = () => canvasTex("wood", 256, 256, (x, w, h) => {
   const R = rng(11); x.fillStyle = "#c4c4c4"; x.fillRect(0, 0, w, h);

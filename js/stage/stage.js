@@ -49,7 +49,7 @@ const CAM_TALL = { hfov: 61, pos: new THREE.Vector3(0, 2.25, 6.75), look: new TH
 const RING = { ally: { color: 0x8fd3c8, r: 0.52, op: 0.85 }, enemy: { color: 0xe88a7e, r: 0.52, op: 0.85 }, leader: { color: 0xf06e5e, r: 0.66, op: 1 } };
 /* 소품 자리: 무대 가장자리, 가운데(유닛 자리 x∈[-3.4,3.4], z∈[-0.9,0.9])를 피해서 */
 const PROP_SLOTS = [[-5.0, -2.4], [5.0, -2.4], [-6.0, 0.6], [6.0, 0.6], [-3.0, -4.3], [3.0, -4.3]];   /* 세트가 propSlots 로 바꿀 수 있다 */
-const MAX_PROP_LIGHTS = 3;
+const MAX_PROP_LIGHTS = 1;   /* 꺼져 있어도 모든 픽셀이 빛 수만큼 계산한다. 지금 층 소품 중 빛나는 건 층마다 하나뿐(2026-12-24 최적화, 전엔 3) */
 /* 세트 빛: 세트마다 정확히 3개(T.lights). 소품 빛도 3개를 늘 두고 안 쓰면 꺼 둔다 → 층을 바꿔도 빛 수가 같아 셰이더를 다시 만들지 않는다 */
 const SET_LIGHTS = 3;
 /* 유닛 자리: 사서 왼쪽, 적 오른쪽(대칭). 한 편 n명일 때 [x, z] (z 앞=+).
@@ -191,12 +191,19 @@ export async function createStage(canvas) {
 
   function disposeTree(o) { o.traverse(n => { if (n.geometry && !n.geometry.userData.keep) n.geometry.dispose(); if (n.material) [].concat(n.material).forEach(m => m.dispose()); }); }
 
+  /* 지난 무대의 재질을 버리면 three 가 그 셰이더도 버려, 무대를 바꿀 때마다 10여 개를 다시 만드느라 멈칫했다(2026-12-24 최적화).
+     셰이더 종류마다 재질 하나는 버리지 않고 쥐고 있는다(질감은 어차피 공유, 모양은 버림 → 늘어나는 건 셰이더 종류 수만큼) */
+  const heldPrograms = new Set();
+  function holdsProgram(m) { const P = renderer.properties.get(m).programs; let hold = false; if (P) for (const k of P.keys()) if (!heldPrograms.has(k)) { heldPrograms.add(k); hold = true; } return hold; }
+  function disposeWorld(o) { const mats = new Set();   /* 재질 하나를 여러 면이 같이 쓰기도 한다(책) → 한 번씩만 */
+    o.traverse(n => { if (n.geometry && !n.geometry.userData.keep) n.geometry.dispose(); if (n.material) [].concat(n.material).forEach(m => mats.add(m)); }); for (const m of mats) if (!holdsProgram(m)) m.dispose(); }
+
   function setFloor(cfg, keepPlace) {
     cfg = cfg || {};
     if (!keepPlace) { floorCfg = cfg; if (placeKind) { placeKind = null; debug.place = null; } }
     const kind = resolveKind(cfg), SET = SETS[kind], T = SET.T;
     const accent = new THREE.Color(cfg.accent || 0xd9a35a);
-    if (world) { scene.remove(world); disposeTree(world); }
+    if (world) { scene.remove(world); disposeWorld(world); }
     world = new THREE.Group(); world.name = "world"; scene.add(world); flicker = []; setUpdate = null;
     scene.background = new THREE.Color(T.bg); scene.fog = new THREE.Fog(T.fog[0], T.fog[1], T.fog[2]);
     hemi.color.set(T.amb[0]); hemi.groundColor.set(T.bg); hemi.intensity = T.amb[1];
@@ -278,8 +285,12 @@ export async function createStage(canvas) {
     av.set((x - r.left) / r.width * 2 - 1, -((y - r.top) / r.height) * 2 + 1, 0.5).unproject(cam);
     aDir.copy(av).sub(cam.position).normalize(); return out.copy(cam.position).addScaledVector(aDir, 1.0);
   }
+  let arrowKey = "";
   function buildArrows() {
-    const r = canvas.getBoundingClientRect(); let used = 0;
+    if (!arrowSpec.length && !arrowKey) return;
+    /* 화살표도 카메라도 그대로면 다시 만들지 않는다(전투 배치 중엔 거의 늘 그대로) */
+    const r = canvas.getBoundingClientRect(), key = arrowSpec.length ? JSON.stringify([arrowSpec, r.left, r.top, r.width, r.height, cam.matrixWorld.elements, cam.projectionMatrix.elements]) : "";
+    if (key === arrowKey) return; arrowKey = key; let used = 0;
     if (r.width && r.height) for (const A of arrowSpec) {
       const pts = [], q = t => { const u = 1 - t; return { x: u * u * A.a.x + 2 * u * t * A.c.x + t * t * A.b.x, y: u * u * A.a.y + 2 * u * t * A.c.y + t * t * A.b.y }; };
       const approx = Math.hypot(A.c.x - A.a.x, A.c.y - A.a.y) + Math.hypot(A.b.x - A.c.x, A.b.y - A.c.y), n = Math.max(12, Math.min(160, Math.ceil(approx / 3)));
