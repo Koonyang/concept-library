@@ -38,5 +38,6 @@ defineGuest({
     { id:"blind-spot-pin", guestId:"metacognition", name:"사각의 핀", slot:"발", art:"pin",
       text:"놓친 부분을 발끝에 새긴다.", perk:{ dmgPct:1 } },
   ],
+  imprint: {name:"모른다는 것",good:[{on:"wrong",do:"prot",k:[2,3]}],stain:[{on:"wrong",do:"prot",k:[4,5]}],bad:[{on:"correct",do:"frag",k:[2,1]}]},   /* 각인(js/core/imprint.js) */
   pool: [{k:"page",id:"night-study",w:8},{k:"page",id:"repeat-line",w:5},{k:"page",id:"apex",w:3},{k:"key",id:"archivist",w:4}],
 });

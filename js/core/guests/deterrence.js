@@ -48,5 +48,6 @@ defineGuest({
     {id:"catch-chance",name:"잡힐 확률",cost:3,emotion:3,dice:[{type:"관통",min:6,max:9}],text:"놓치지 않는다는 확신이 가장 깊게 박힌다.",rarity:"SR",floorId:"crime",subject:"범죄학의 기초",sourceGuest:"deterrence",
       flavor:"억제 연구: 형을 높이는 것보다, 잡힐 확률을 높이는 것이 일관되게 더 효과적이다."},
   ],
+  imprint: {name:"무게에 맞춘 추",good:[{dice:"전부",when:"heavy",n:2,k:[2,3]}],stain:[{dice:"전부",when:"heavy",n:2,k:[4,5]}],bad:[{dice:"전부",when:"light",n:1,k:[-2,-1]}]},   /* 각인(js/core/imprint.js) */
   pool: [{k:"page",id:"marginal-brake",w:8},{k:"page",id:"catch-chance",w:8},{k:"page",id:"certainty-brand",w:4},{k:"key",id:"panopticon-coat",w:4}],
 });

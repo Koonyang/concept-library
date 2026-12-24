@@ -53,5 +53,6 @@ defineGuest({
   keyPages: [
     {id:"classical-robe",name:"고전주의 재판관의 법복",text:"합리의 저울을 입는다. 최대 체력 +10.",perk:"hp10",stats:{hp:70,st:28,speed:[2,6]},coat:4,look:{hand:"staff",top:"Mage",outfit:"Judge",hat:"Judge",cloth:"#f0e6cc",body:"#d8cdb2",hide:["hat","cape","book","1H_Wand","1H_Sword","Knife"],show:["Mage_Hat","2H_Staff"],props:[{name:"scales",bone:"back",scale:0.45,pos:[0.3,0.4,-0.2]}]}},
   ],
+  imprint: {name:"넘치지 않는 벌",good:[{on:"win",do:"feeble",k:[1,2],to:"foe"}],stain:[{on:"win",do:"feeble",k:[2,3],to:"foe"}],bad:[{on:"lose",do:"frag",k:[2,1]}]},   /* 각인(js/core/imprint.js) */
   pool: [{k:"page",id:"crime-and-punishment",w:10},{k:"page",id:"anti-torture",w:10},{k:"page",id:"prevention-not-revenge",w:6},{k:"key",id:"classical-robe",w:4}],
 });

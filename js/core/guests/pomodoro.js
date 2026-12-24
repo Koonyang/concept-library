@@ -38,5 +38,6 @@ defineGuest({
     { id:"short-rest-charm", guestId:"pomodoro", name:"짧은 휴식의 부적", slot:"목", art:"charm",
       text:"5분의 온기가 목덜미에 남는다.", perk:{ hp:1 } },
   ],
+  imprint: {name:"스물다섯과 다섯",good:[{on:"scene",n:[5,4],do:"full",k:1}],stain:[{on:"scene",n:[3,2],do:"full",k:1}],bad:[{on:"scene",n:3,do:"jolt",k:[5,3]}]},   /* 각인(js/core/imprint.js) */
   pool: [{k:"page",id:"underline",w:10},{k:"page",id:"heavy-tome",w:10},{k:"key",id:"reading-room",w:5}],
 });

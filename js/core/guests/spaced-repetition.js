@@ -38,5 +38,6 @@ defineGuest({
     { id:"review-clasp", guestId:"spaced-repetition", name:"복습의 걸쇠", slot:"가슴", art:"clasp",
       text:"다시 펼 때의 손맛이 남는다.", perk:{ dmgPct:1 } },
   ],
+  imprint: {name:"잊을 무렵",good:[{on:"scene",n:3,do:"heal",k:[6,9]}],stain:[{on:"scene",n:3,do:"heal",k:[10,14]}],bad:[{on:"wrong",do:"jolt",k:[5,3]}]},   /* 각인(js/core/imprint.js) */
   pool: [{k:"page",id:"blank-fill",w:10},{k:"page",id:"heavy-tome",w:5},{k:"key",id:"midnight",w:5}],
 });

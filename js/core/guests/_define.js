@@ -8,6 +8,7 @@
      gifts:        E.G.O 기프트 3개
      pages:        이 손님 책에서 나오는 사서 책장
      keyPages:     장서복
+     imprint:      각인 카드 {name, good, stain, bad} — 보스 빼고 꼭 하나(형식은 js/core/imprint.js)
      pool:         책 소각 풀 [{k:"page"|"key", id, w}] (다른 손님 파일의 책장 id 도 쓸 수 있다)
    }) */
 const GUEST_FILES=[];

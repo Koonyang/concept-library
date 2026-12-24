@@ -78,5 +78,6 @@ defineGuest({
   keyPages: [
     {id:"unseen-coat",name:"시험지를 덮은 장서복",text:"답을 먼저 들추지 않는다. 매 턴 빛 회복 +1.",perk:"recover",stats:{hp:68,st:30,speed:[3,6]},coat:21,look:{hat:"Watch",hand:"book",top:"Rogue",cloth:"#4a7a4e",body:"#24382a",hide:["cape"],props:[{name:"scroll",bone:"back",scale:0.42,pos:[0.28,0.42,-0.22]}]}},
   ],
+  imprint: {name:"넣은 만큼",good:[{dice:"공격",when:"correct",k:[1,2]}],stain:[{dice:"공격",when:"correct",k:[3,4]}],bad:[{dice:"전부",when:"wrong",k:[-2,-1]}]},   /* 각인(js/core/imprint.js) */
   pool: [{k:"page",id:"stick-label",w:10},{k:"page",id:"unseen-exam",w:10},{k:"page",id:"ten-thousand-throws",w:6},{k:"key",id:"unseen-coat",w:4}],
 });

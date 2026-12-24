@@ -89,5 +89,6 @@ defineGuest({
   keyPages: [
     {id:"deception-coat",name:"위계와 위력의 장서복",text:"속임과 압박을 가려낸다. 「등 뒤의 거울」을 쓴 막엔 공격 주사위 +2. 합에서 지면 다음 막 힘 1.",perk:"none",stats:{hp:75,st:30,speed:[3,6]},passive:{exclusiveAdd:2,page:"mirror-turn",loseStr:1},coat:10,exclusivePage:"mirror-turn",look:{outfit:"Deception",hand:"knife",top:"Rogue",cloth:"#3a9a96",body:"#2a6a68",hide:["hat"],props:[{name:"mirror",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}},
   ],
+  imprint: {name:"속임수와 완력",good:[{on:"win",do:"feeble",k:1,to:"foe"},{dice:"공격",when:"weak",k:[1,2],only:"min"}],stain:[{on:"win",do:"feeble",k:1,to:"foe"},{dice:"공격",when:"weak",k:[2,3]}],bad:[{dice:"공격",when:"sound",k:[-2,-1]}]},   /* 각인(js/core/imprint.js) */
   pool: [{k:"page",id:"false-paperwork",w:10},{k:"page",id:"screening-gap",w:10},{k:"page",id:"pressure-intensity",w:6},{k:"page",id:"mirror-turn",w:6},{k:"key",id:"deception-coat",w:4}],
 });

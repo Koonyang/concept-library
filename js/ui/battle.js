@@ -8,7 +8,7 @@
 import { sfx } from "./sfx.js";
 const HEAVY_HIT = 0.25;   /* 한 방이 최대 체력의 이만큼이면 묵직한 소리를 겹친다(js/stage/stage.js HEAVY_HIT 와 같게) */
 import { RAR } from "./pageinfo.js";
-import { playLore, loreOn, LORE_LABEL } from "./lore.js";
+import { playLore, loreOn, LORE_LABEL, coverWrap } from "./lore.js";
 
 const HOLD_MS = 450;
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -35,19 +35,20 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
     <svg id="target-arrows" aria-hidden="true"></svg>
     <div id="dice-layer"></div>
     <div id="dice-stack" aria-label="이번 막 합 순서"></div>
-    <div id="status"><span class="scene num"></span><span class="sub"><span class="place"></span><span class="combo num" hidden></span><span class="msg"></span></span></div>
+    <div id="status"><span class="scene num"></span><span class="sub"><span class="ims"></span><span class="place"></span><span class="combo num" hidden></span><span class="msg"></span></span></div>
     <div id="learn" role="note"></div>
     <div id="enemy-info" role="note" aria-live="polite"></div>
     <div id="card-detail" role="note" aria-live="polite"></div>
     <div id="clash-panel" aria-live="polite"></div>
     <div id="clash-edge" aria-hidden="true"><i class="l"></i><i class="r"></i></div>
     <div id="question" aria-live="polite"></div>
+    <div id="imprint" role="group" aria-label="각인 고르기"></div>
     <div id="hand" hidden><div class="info"></div><div class="cards"></div></div>
     <button id="btn-open" type="button" hidden>개막</button>
     <button id="btn-orb" type="button" hidden aria-label="전황 보기(누르고 있기)" title="누르고 있으면 이번 막 진행 순서"><i></i><span>전황</span></button>
     <div id="skip-layer"></div>`;
   const $ = s => root.querySelector(s);
-  const el = { bars: $("#hud-bars"), arrows: $("#target-arrows"), dice: $("#dice-layer"), stack: $("#dice-stack"), orb: $("#btn-orb"), status: $("#status"), learn: $("#learn"), info: $("#enemy-info"), clash: $("#clash-panel"), edge: $("#clash-edge"), q: $("#question"), hand: $("#hand"), open: $("#btn-open"), skip: $("#skip-layer") };
+  const el = { bars: $("#hud-bars"), arrows: $("#target-arrows"), dice: $("#dice-layer"), stack: $("#dice-stack"), orb: $("#btn-orb"), status: $("#status"), learn: $("#learn"), info: $("#enemy-info"), clash: $("#clash-panel"), edge: $("#clash-edge"), q: $("#question"), im: $("#imprint"), hand: $("#hand"), open: $("#btn-open"), skip: $("#skip-layer") };
   const rootAC = new AbortController();   /* root 는 화면끼리 같이 쓰므로 떠날 때 이 전투의 root 리스너를 뗀다 */
   let sel = null, selCard = null, busy = false, alive = true, raf = 0, barSnap = null, msgT = 0;
 
@@ -92,6 +93,32 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
   function renderStatus() { const pl = G.battle.place ? G.battle.place() : null; el.status.querySelector(".scene").textContent = `${B().scene}막`; el.status.querySelector(".place").textContent = [B().night ? "밤" : "", pl && pl.open ? PLACE_NAME[pl.kind] || pl.kind : ""].filter(Boolean).join(" · ");
     /* 연속 정답 콤보: 2부터 보이고, 주사위가 커지는 3부터 강조 */
     const c = G.battle.combo ? G.battle.combo() : 0, ce = el.status.querySelector(".combo"); ce.hidden = c < 2; ce.classList.toggle("hot", c >= 3); ce.textContent = c >= 3 ? `연속 ${c} · 주사위 +1` : `연속 ${c}`; }
+
+  /* ---------- 각인(2026-12-24, js/core/imprint.js): 감정이 차면 문제 자리에 책이 펼쳐진다. 한 권을 탭하면 바로 문제로. 고른 책은 막 아래 작은 표지로 남고 누르면 효과 쪽지 ---------- */
+  const imTx = c => `${c.text.map(t => `<p>${esc(t)}</p>`).join("")}${c.bad.map(t => `<p class="bad">${esc(t)}</p>`).join("")}`;
+  const imCover = c => esc(new URL("../../" + G.data.bookCoverSrc(G.data.GUEST_BY[c.id]), import.meta.url).href);
+  let imKey = "", imT = 0;
+  function renderImprint() {
+    const I = G.battle.imprint ? G.battle.imprint() : { offer: null, taken: [] }, ims = el.status.querySelector(".ims"), key = I.taken.map(c => c.id).join();
+    if (ims.dataset.k !== key) { ims.dataset.k = key; ims.innerHTML = I.taken.map(c => `<i class="${c.side}" data-im="${c.id}" data-peek="${esc(c.name)}" data-peek-tap><template class="peek-rich"><div class="im-note ${c.side}"><b>${esc(c.name)}</b>${imTx(c)}</div></template><img src="${imCover(c)}" alt="${esc(c.concept)}"></i>`).join(""); }
+    const on = B().phase === "imprint" && !busy && !!I.offer, k = on ? B().scene + I.offer.map(c => c.id).join() : ""; if (k === imKey) return; imKey = k;
+    el.im.classList.toggle("on", on); if (!on) { el.im.innerHTML = ""; return; }
+    el.im.innerHTML = I.offer.map((c, i) => `<button type="button" class="im-card ${c.side}" data-i="${i}" style="--d:${i * 60}ms">${coverWrap(`<img src="${imCover(c)}" alt="" width="44" height="56">`, { stars: c.star })}<span class="hd"><b>${esc(c.name)}</b><small>${esc(c.concept)}</small></span><span class="tx">${imTx(c)}</span></button>`).join("");
+    sfx.book();
+  }
+  /* 각인이 켜지면: 머리 위 글자 + 막 아래 그 표지가 반짝 */
+  const imWord = f => ({ heal: `+${f.n}`, calm: `흐트러짐 +${f.n}`, hurt: `-${f.n}`, jolt: `흐트러짐 -${f.n}`, light: `빛 +${f.n}`, draw: `책장 +${f.n}` })[f.kind];
+  const imFlash = id => { const n = el.status.querySelector(`.ims [data-im="${id}"]`); if (!n) return; n.classList.remove("fire"); void n.offsetWidth; n.classList.add("fire"); };
+  function imShow() {
+    const L = G.battle.imEvents ? G.battle.imEvents() : []; for (const id of new Set(L.map(f => f.im))) imFlash(id);
+    const at = {}; for (const f of L) { const n = at[f.unit] = (at[f.unit] || 0) + 1, bad = f.kind === "hurt" || f.kind === "jolt" || (ST()[f.status] || {}).bad;
+      setTimeout(() => alive && floatNum(f.unit, imWord(f) || `${(ST()[f.status] || {}).name || ""} ${f.n}`, "fx" + (bad ? " bad" : "")), 160 * (n - 1)); }
+  }
+  el.im.addEventListener("click", e => {
+    const b = e.target.closest(".im-card"); if (!b || imT) return; if (!G.battle.pickImprint(+b.dataset.i)) return;
+    sfx.drawer(); el.im.classList.add("picked"); b.classList.add("sel"); glintGifts(liveAllies().map(u => u.id));
+    imT = setTimeout(() => { imT = 0; if (!alive) return; el.im.classList.remove("picked"); render(); imShow(); }, 260);   /* 고른 책이 떠오르는 동안만 */
+  });
 
   function renderBars(snap) {
     for (const side of ["ally", "enemy"]) {
@@ -265,7 +292,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
 
   function renderQuestion() {
     const st = B();
-    if (st.phase !== "question" || busy) { el.q.classList.remove("on"); el.q.innerHTML = ""; return; }
+    if (st.phase !== "question" || busy || imT) { el.q.classList.remove("on"); el.q.innerHTML = ""; return; }
     const info = G.battle.questionInfo ? G.battle.questionInfo() : null, q = (info && info.q) || G.battle.question(); if (!q) return;
     const from = st.units.find(u => u.id === ((info && info.fromUnit) || (st.question && st.question.fromUnit)));
     const isKey = info ? info.isKey : /-k\d+$/.test(q.id || "");
@@ -278,7 +305,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
 
   function render() {
     if (!alive) return;
-    renderStatus(); renderBars(barSnap); renderQuestion(); renderHand(); renderDice(); drawArrows();
+    renderStatus(); renderBars(barSnap); if (!imT) renderImprint(); renderQuestion(); renderHand(); renderDice(); drawArrows();
     dropEmo(busy && (fast || skipAll)); gmWatch();
     if (stage.syncEmotion) stage.syncEmotion(B().units);   /* 발밑 감정 고리(2026-12-12). 바닥에 빛이 남은 캐릭터는 무대가 막 끝 흡수 때까지 미룬다 */
     el.skip.classList.toggle("on", busy);
@@ -319,7 +346,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
       el.learn.classList.add("on");
     }
     const heal = B().question && B().question.heal; if (heal) setTimeout(() => alive && floatNum(heal.unit, "+" + heal.hp, "fx"), 300);   /* 헷갈림 쌍: 짝 적이 회복 */
-    sel = firstEmptyDie(); selCard = null; render();
+    sel = firstEmptyDie(); selCard = null; render(); imShow();
   }
   el.q.addEventListener("click", e => {
     const b = e.target.closest(".q-opt"); if (!b) return;
@@ -611,8 +638,8 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
       if (window.__verdictHold && !ev.idle && ev.b) await new Promise(() => {});   /* 화면 확인용: 합 하나 뒤에서 멈춤(tools/shot.mjs verdict) */
       if (!skipAll) { dropEmo(fast); gmWatch(); }   /* 이 교환에서 생긴 감정 코인 → 빛 / 도주 같은 기믹이 켜졌으면 표시 */
       /* 기믹 발동: 출혈로 잃은 체력, 걸린 상태, 얻은 빛을 머리 위에 잠깐 */
-      (ev.fx || []).forEach((f, n) => { const side = (B().units.find(u => u.id === f.unit) || {}).side, txt = f.kind === "bleed" ? `출혈 -${f.hp}` : f.kind === "light" ? `빛 +${f.n}` : f.kind === "nextLight" ? `다음 막 빛 ${f.n > 0 ? "+" : "−"}${Math.abs(f.n)}` : f.kind === "draw" ? `책장 +${f.n}` : f.kind === "place" ? (PLACE_NAME[f.place] || f.place) : f.kind === "boom" ? (f.n > 1 ? `폭주 ×${f.n}` : "폭주!") : `${(ST()[f.status] || {}).name || f.status} ${f.n}`;
-        const cls = f.kind === "bleed" ? "hp" + (side === "ally" ? " ally" : "") : "fx" + ((ST()[f.status] || {}).bad ? " bad" : "");
+      (ev.fx || []).forEach((f, n) => { const side = (B().units.find(u => u.id === f.unit) || {}).side, txt = f.kind === "bleed" ? `출혈 -${f.hp}` : f.kind === "light" ? `빛 +${f.n}` : f.kind === "nextLight" ? `다음 막 빛 ${f.n > 0 ? "+" : "−"}${Math.abs(f.n)}` : f.kind === "draw" ? `책장 +${f.n}` : f.kind === "place" ? (PLACE_NAME[f.place] || f.place) : f.im && imWord(f) ? imWord(f) : f.kind === "boom" ? (f.n > 1 ? `폭주 ×${f.n}` : "폭주!") : `${(ST()[f.status] || {}).name || f.status} ${f.n}`;
+        const cls = f.kind === "bleed" ? "hp" + (side === "ally" ? " ally" : "") : "fx" + ((ST()[f.status] || {}).bad || f.kind === "hurt" || f.kind === "jolt" ? " bad" : ""); if (f.im && !skipAll) imFlash(f.im);
         if (fast || skipAll) floatNum(f.unit, txt, cls); else setTimeout(() => alive && floatNum(f.unit, txt, cls), 140 * n); });
       { const op = (ev.fx || []).find(f => f.kind === "place"); if (op && stage.setPlace) { try { await stage.setPlace(op.place, { fast, skip: skipAll, from: op.unit }); } catch (e) { console.warn(e); } if (!alive) return; renderStatus(); } }
       if ((ev.result && ev.result.staggered || []).length) sfx.stagger();
@@ -636,7 +663,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
       if (alive && onEnd) onEnd(result);
       return;
     }
-    busy = false; render();
+    busy = false; render(); imShow();
   }
   /* 막 끝 기믹(gimmick.js 규칙): 회복·상태·빛은 머리 위에, 분신·소환은 부모에게서 갈라져 나온다 */
   async function gimmickEnd() {

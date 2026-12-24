@@ -53,5 +53,6 @@ defineGuest({
   keyPages: [
     {id:"panopticon-coat",name:"파놉티콘 감시관의 외투",text:"모든 곳을 보는 눈. 흐트러짐 피해 +10%.",perk:"stagger10",stats:{hp:70,st:28,speed:[2,6]},coat:5,look:{outfit:"Panopticon",hat:"Watch",hand:"sword",top:"Knight",cloth:"#a86e3c",body:"#7a5a3e",hide:["hat","cape"],show:["Knight_Helmet"],props:[{name:"lantern",bone:"hand.l",scale:0.5}]}},
   ],
+  imprint: {name:"고통의 저울",good:[{on:"hurt",do:"str",k:[1,2]}],stain:[{on:"hurt",do:"str",k:[2,3]}],bad:[{on:"hit",do:"hurt",k:[2,1]}]},   /* 각인(js/core/imprint.js) */
   pool: [{k:"page",id:"hedonic-calculus",w:10},{k:"page",id:"panopticon-gaze",w:10},{k:"page",id:"greatest-happiness",w:6},{k:"key",id:"panopticon-coat",w:4}],
 });

@@ -81,5 +81,6 @@ defineGuest({
   keyPages: [
     {id:"sunset-coat",name:"일몰의 장서복",text:"해가 진 뒤의 문턱을 가려낸다. 감정 단계 1로 시작.",perk:"emotion",stats:{hp:75,st:30,speed:[3,6]},coat:15,look:{hat:"Night",hand:"lantern",top:"Rogue",cloth:"#5a4a8a",body:"#2e2a4a",hide:["cape"],show:["Rogue_Cape"],props:[{name:"lantern",bone:"back",scale:0.42,pos:[0.28,0.42,-0.22]}]}},
   ],
+  imprint: {name:"일몰 뒤",good:[{dice:"전부",when:"even",k:[1,2]}],stain:[{dice:"공격",when:"even",k:[3,4]}],bad:[{dice:"공격",when:"odd",k:[-3,-2]}]},   /* 각인(js/core/imprint.js) */
   pool: [{k:"page",id:"after-sunset",w:10},{k:"page",id:"detached-screen",w:10},{k:"page",id:"waiting-accomplice",w:6},{k:"key",id:"sunset-coat",w:4}],
 });

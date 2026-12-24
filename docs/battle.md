@@ -68,6 +68,13 @@
 - 상태 `u.status=[{id,stacks,pending}]`(최대 10): 출혈 `bleed`(바로, 공격 주사위를 굴릴 때마다 그만큼 체력 −, 1/3 감소, 막 끝 1/3 감소) · 다음 막에 켜지는 것: 마비 `para`(주사위 n개 최솟값) · 힘 `str`/허약 `feeble`(공격 주사위 ±) · 보호 `prot`/무방비 `frag`(맞을 때 체력 피해 ±, `hitUnit` 의 `m.flat`) · 신속 `haste`/속박 `bind`(속도 주사위 ±, 최소 1).
 - 교환 이벤트에 `ev.fx=[{unit,kind:"bleed",hp}|{unit,kind:"give",status,n}|{unit,kind:"light",n}|{unit,kind:"nextLight",n}|{unit,kind:"draw",n}]`. API: `Game.battle.status(uid)`, `statusInfo`, `give(uid,id,n)`, `isCounter(uid,i)`, `cardInfo` 의 `counter`·`gimmick`.
 
+### 각인 (2026-12-24, `js/core/imprint.js`)
+정화한 손님의 책 6권(`save.imprints`)을 꽂고, 사서 감정 단계 평균이 1·2에 닿은 다음 막 시작에 하나씩 고른다(`battle.phase="imprint"` → `Game.battle.pickImprint(i)` → `"question"`). 첫 번째는 절반(올림), 두 번째는 나머지. 지금 싸우는 손님 책은 뺀다.
+- 손님 파일 `imprint:{name, good:[규칙], stain:[규칙], bad:[대가]}`. 규칙 = `{on,n?,do,k,to?}` 또는 `{dice,when?,n?,k,only?}`, 숫자는 `[기본, 별로 좋아진 값]`. 부품 표는 `imprint.js` 머리말. 글은 규칙에서 저절로 나온다. 합·피해에 걸린 효과는 사서마다 막에 한 번.
+- 적 강화 `MB.IM_FOE={hp:.2,dice:.1}` × (이 손님을 뺀 열린 각인 수, 최대 6) ÷ 6 — `mbFoeUp`.
+- 똑똑한 AI·사서 3·기프트 4(2026-12-24, N=40): 각인 6권 무작위 70% → 90%(평균 10.2막), 30% → 25%. 각인 없는 새 저장은 예전과 같음(94%·35%).
+- 재기: `IM=rand node tools/sim/balance.mjs`(각인 다 열린 저장), 카드끼리는 `node tools/sim/imprint.mjs [손님id …]`(전체 약 2분). 시험 `tests/imprint.test.mjs`.
+
 ### 적 기믹 부품 (2026-12-23, `js/core/gimmick.js`)
 손님 파일의 `gimmick:{ rules:[{id, name, key?, when, do, answer?, once?}] }` 만 적으면 엔진·상태판 칩·쪽지 글·시뮬 AI·데이터 검사가 모두 따라온다(코드 없이). 형식·예시는 파일 머리말.
 - 조건 `GM_WHEN` 15가지(막 주기, 체력, 다른 적 수, 쓰러진 적, 노려진 주사위 수, 노려지지 않음, 주사위 종류, 가벼운 책장, 남긴 빛, 연속 정답·오답, 제 문제, 감정, 상태) × 효과 `GM_DO` 5가지(주사위 +n, 회복, 상태 주기, 다음 막 빛 빼앗기, 분신·소환).

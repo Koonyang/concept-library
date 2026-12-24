@@ -76,5 +76,6 @@ defineGuest({
   keyPages: [
     {id:"dispute-coat",name:"쟁의 현장의 장서복",text:"정당성의 선을 가려낸다. 다른 사서와 같은 적을 노리면 공격 주사위 +2.",perk:"none",stats:{hp:75,st:38,speed:[3,6]},passive:{focusAdd:2},coat:11,look:{outfit:"Dispute",hat:"Cap",hand:"axe",top:"Barbarian",cloth:"#b0583a",body:"#6a3a28",hide:["hat","cape"],props:[{name:"banner",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}},
   ],
+  imprint: {name:"찬반투표",good:[{on:"combo",n:2,do:"str",k:[3,4]}],stain:[{on:"combo",n:2,do:"str",k:[5,6]}],bad:[{on:"wrong",do:"feeble",k:[2,1]}]},   /* 각인(js/core/imprint.js) */
   pool: [{k:"page",id:"ballot-pause",w:10},{k:"page",id:"mediation-filing",w:10},{k:"page",id:"closed-gate",w:6},{k:"key",id:"dispute-coat",w:4}],
 });

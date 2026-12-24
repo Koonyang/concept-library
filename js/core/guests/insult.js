@@ -86,5 +86,6 @@ defineGuest({
   keyPages: [
     {id:"social-norm-coat",name:"사회상규의 장서복",text:"선을 넘지 않는 말을 입는다. 감정 단계 1로 시작.",perk:"emotion",stats:{hp:75,st:30,speed:[3,6]},coat:7,look:{outfit:"Social",hand:"knife",top:"Rogue",cloth:"#b8434a",body:"#6a2a2e",hide:["hat"],props:[{name:"banner",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}},
   ],
+  imprint: {name:"낮춰 부른 이름",good:[{on:"hit",do:"frag",k:[2,3],to:"foe"}],stain:[{on:"hit",do:"frag",k:[3,4],to:"foe"}],bad:[{on:"hurt",do:"jolt",k:[3,2]}]},   /* 각인(js/core/imprint.js) */
   pool: [{k:"page",id:"social-norm-shield",w:10},{k:"page",id:"press-megaphone",w:10},{k:"page",id:"singled-out",w:8},{k:"page",id:"intent-to-defame",w:6},{k:"page",id:"complaint-only",w:6},{k:"page",id:"red-underline",w:3},{k:"page",id:"frozen-gaze",w:3},{k:"page",id:"speed-reading",w:3},{k:"page",id:"footnote-snare",w:3},{k:"key",id:"social-norm-coat",w:4}],
 });

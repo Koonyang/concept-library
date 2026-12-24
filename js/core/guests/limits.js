@@ -52,5 +52,6 @@ defineGuest({
     {id:"article-ten",name:"형법 제10조",cost:3,emotion:3,dice:[{type:"방어",min:5,max:9},{type:"타격",min:4,max:7}],text:"조문 한 줄로 받아내고 되돌려 친다.",rarity:"SSR",floorId:"crime",subject:"범죄학의 기초",sourceGuest:"limits",
       flavor:"심신상실은 벌하지 않고, 심신미약은 형을 감경할 수 있다."},
   ],
+  imprint: {name:"계산 밖의 사람",good:[{dice:"공격",when:"low",k:[2,3]}],stain:[{dice:"전부",when:"low",k:[3,4]}],bad:[{dice:"전부",when:"high",k:[-2,-1]}]},   /* 각인(js/core/imprint.js) */
   pool: [{k:"page",id:"equal-assumption",w:10},{k:"page",id:"prefrontal-warning",w:6},{k:"page",id:"article-ten",w:4},{k:"page",id:"marginal-brake",w:3},{k:"key",id:"panopticon-coat",w:3},{k:"key",id:"classical-robe",w:3}],
 });

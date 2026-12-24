@@ -227,6 +227,7 @@ const Game={
     gmEvents:()=>{ if(!mb) return []; const e=(mb.gmEvents||[]).slice(); mb.gmEvents=[]; return e; },   /* 막 끝 기믹 효과(회복·상태·빛·소환). 읽으면 비움 */
     gimmicks:uid=>mb?mbGimmicks(uid):[],   /* 적 기믹 칩: [{id,name,add,state:on|wait|off|idle,text}] */
     giftPings:()=>{ if(!mb) return []; const p=(mb.giftPings||[]).slice(); mb.giftPings=[]; return p; },   /* 막 시작·답에서 기프트가 발동한 사서(읽으면 비움) */
+    imprint:imBattle, pickImprint:i=>imPick(i), imEvents:()=>{ if(!mb) return []; const e=mb.imEvents; mb.imEvents=[]; return e; },   /* 각인: {offer:[카드]|null, taken:[카드]} · 고르기 · 막 시작·답에서 생긴 효과(읽으면 비움) */
     begin:beginBattle, answer:mbAnswer, assign:mbAssign, unassign:mbUnassign, target:mbTarget, plan:mbPlan, ready:mbReady, untargeted:mbUntargeted, resolve:battleResolve, stepBegin:()=>(mb?mbResolveBegin():null), stepNext:R=>mbResolveNext(R), stepEnd:battleStepEnd, settle:battleSettle, leave:battleLeave,
     cardInfo:mbCardInfo, usable:(uid,cid)=>mbUsable(mbUnit(uid),PAGE_BY[cid]||(mb&&mb.cards[cid])), hand:uid=>mb?mb.x[uid].handIds:[], boundIn:uid=>(mb&&mb.x[uid]&&mb.x[uid].boundIn)||[],
     question:()=>mb&&mb.cur?mb.cur.q:null, questionInfo:battleQuestionInfo, explain:battleExplain, lightOf:battleLightOf, isClash:mbIsClash, unit:mbUnit, isCounter:(uid,i)=>mbIsCounter(mbUnit(uid),i), statusInfo:MB_STATUS, status:uid=>{ const u=mbUnit(uid); return u?(u.status||[]).map(s=>({...s,...MB_STATUS[s.id]})):[]; }, give:(uid,id,n)=>mbGive(mbUnit(uid),id,n), enemyBody:(gid,e)=>enemyBody(GUEST_BY[gid],e||{}),
@@ -240,6 +241,7 @@ const Game={
     seen(ids){ const k=new Set(ids||[]); const before=(save.pageNew||[]).length; save.pageNew=(save.pageNew||[]).filter(id=>!k.has(id)); if(save.pageNew.length!==before) persist(); }},
   libs:{list:()=>libsList(save),pick:pickLibrarian,rename:(id,name)=>{ const r=libRename(save,id,name); if(r.ok) persist(); return r; },toggleParty,equipKey,equipGift,unlockedCount:()=>libUnlockedCount(save),nextAt:()=>libNextAt(save),
     keyOf:id=>libsKeyOf(save,id),keyStats:id=>keyStats(KEY_PAGES.find(k=>k.id===id)),giftTotals:id=>giftTotals(save,id),activeSets:id=>activeSets(save,id),bonusLabel},
+  imprint:{list:imList,slots:()=>imSlots().slice(),toggle:imToggle,max:IM.slots},   /* 각인 편성(js/core/imprint.js) */
   moon:MoonCore, moonBonus:()=>moonBonus(save,todaySeoul()),
   checkShort, setAudio, persist, exportSave, importSave, exportPlayLog, playLog:()=>(save.playLog||[]).slice(),
   reset(){ save=defaultSave(); ensureDecks(save); persist(); return save; }
@@ -275,6 +277,7 @@ window.__studyGame={
     resolveBegin:()=>mbResolveBegin(), resolveNext:R=>mbResolveNext(R), resolveEnd:R=>mbResolveEnd(R),
     usable:(uid,cid)=>mbUsable(mbUnit(uid),PAGE_BY[cid]), ENEMY_BODY, enemyBody:(gid,e)=>enemyBody(GUEST_BY[gid],e||{}),
     startScene(){ mbStartScene(); return mb.battle; }, relink:()=>mbRelink(), isClash:(u,i)=>mbIsClash(u,i),
+    imprint:imBattle, pickImprint:i=>imPick(i),
     setRng(fn){ if(mb) mb.rng=fn; }, setNow, get reception(){ return reception; }, giftRate:(gid,isRecall)=>moonAdjustedRate(!!isRecall,{active:false},masteryOf(gid).dueNow), nextScene(){ if(!mb||mb.outcome) return null; mbStartScene(); return mb.battle; },
     setEnemyTarget(eid,k,target){ const X=mb.x[eid]; X.orig[k]=target?{unit:target.unit,die:target.die}:null; mbRelink(); },
     hand:(uid)=>mb.x[uid].handIds, cardOf:(cid)=>mb.cards[cid]||PAGE_BY[cid]||null, internals:()=>mb.x, prepQ:(q,isKey)=>mbPrepQ(q,!!isKey), get mb(){ return mb; },

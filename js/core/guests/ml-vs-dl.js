@@ -75,5 +75,6 @@ defineGuest({
   keyPages: [
     {id:"feature-coat",name:"단서를 고르는 장서복",text:"볼 단서를 골라 주면 그것만 본다. 접대 시작 빛 +1.",perk:"light",stats:{hp:70,st:30,speed:[3,6]},coat:20,look:{hat:"Cap",hand:"wand",top:"Mage",cloth:"#6a4a8a",body:"#2a1e38",hide:["cape"],props:[{name:"quill",bone:"back",scale:0.42,pos:[0.28,0.42,-0.22]}]}},
   ],
+  imprint: {name:"쌓인 예시",good:[{dice:"전부",when:"from",n:[7,6],k:1}],stain:[{dice:"전부",when:"from",n:[7,6],k:2}],bad:[{dice:"전부",when:"until",n:7,k:[-2,-1]}]},   /* 각인(js/core/imprint.js) */
   pool: [{k:"page",id:"feature-pick",w:10},{k:"page",id:"right-tool",w:10},{k:"page",id:"many-layers",w:6},{k:"key",id:"feature-coat",w:4}],
 });

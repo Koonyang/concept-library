@@ -17,7 +17,7 @@ mkdirSync(LOGS, { recursive: true });
 const AFFECTS = [
   [/^(docs\/|legacy\/|shots\/|\.claude\/|[^/]+\.md$|tools\/(sfx|content|deploy|gimmick|playlog|lib)\/|tools\/shot\.mjs$)/, []],
   [/^js\/core\/moon\.js$|^js\/ui\/moon\.js$|^assets\/data\//, ["moon", "core", "app", "mbdata"]],
-  [/^js\/core\/guests\//, ["core", "mbdata", "library", "libs", "decks", "gifts"]],
+  [/^js\/core\/guests\//, ["core", "imprint", "mbdata", "library", "libs", "decks", "gifts"]],
   [/^js\/core\//, ["*"]],
   [/^js\/stage\//, ["stage", "ui", "app", "library", "assets", "overlap"]],
   [/^js\/ui\/library\.js$/, ["library", "app", "overlap"]],

@@ -115,5 +115,6 @@ defineGuest({
   keyPages: [
     {id:"nightfall-coat",name:"밤과 낮의 장서복",text:"착수의 시각을 가려낸다. 막마다 자신에게 출혈 2. 주는 출혈 +2.",perk:"none",stats:{hp:62,st:28,speed:[3,7]},passive:{selfBleed:2,bleedPlus:2},coat:14,look:{outfit:"Nightfall",hand:"lantern",top:"Rogue",cloth:"#3a4a6a",body:"#2a3448",hide:["cape"],show:["Rogue_Cape"],props:[{name:"hourglass",bone:"back",scale:0.42,pos:[0.28,0.42,-0.22]}]}},
   ],
+  imprint: {name:"손을 뻗는 순간",good:[{dice:"공격",when:"free",k:[1,2]}],stain:[{dice:"공격",when:"free",k:[3,4]}],bad:[{dice:"공격",when:"clash",k:[-2,-1]}]},   /* 각인(js/core/imprint.js) */
   pool: [{k:"page",id:"reaching-hand",w:10},{k:"page",id:"lifted-moment",w:8},{k:"key",id:"nightfall-coat",w:4}],
 });

@@ -71,5 +71,6 @@ defineGuest({
   keyPages: [
     {id:"bid-coat",name:"공정한 입찰의 장서복",text:"공정을 해치지 않으면 죄가 되지 않는다. 접대 시작 빛 +1.",perk:"light",stats:{hp:75,st:30,speed:[3,6]},coat:9,look:{outfit:"Bid",hat:"Top",hand:"wand",top:"Mage",cloth:"#8a6ab8",body:"#5a4a7a",hide:["cape"],props:[{name:"chain",bone:"back",scale:0.45,pos:[0.3,0.4,-0.2]}]}},
   ],
+  imprint: {name:"갚을 뜻과 힘",good:[{on:"scene",n:2,do:"light",k:[1,2]}],stain:[{on:"scene",n:1,do:"light",k:[1,2]}],bad:[{on:"scene",n:1,do:"hurt",k:[2,1]}]},   /* 각인(js/core/imprint.js) */
   pool: [{k:"page",id:"payment-ability",w:10},{k:"page",id:"password-lock",w:10},{k:"page",id:"bid-collusion",w:6},{k:"key",id:"bid-coat",w:4}],
 });

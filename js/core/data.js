@@ -117,6 +117,7 @@ const KEY_PAGES = [
 
 /* 책 소각 풀 — 모든 비기본 책장/핵심 책장은 최소 한 손님의 책에서 나온다 (acqAudit가 검사) */
 const BOOK_POOLS = gatherGuestMap("pool");
+const IMPRINTS = gatherGuestMap("imprint"), IMPRINT_SLOTS = 6;   /* 각인 카드(js/core/imprint.js) */
 const BOOK_RULES = { recallOne:0.65, firstClear:1, pityGuarantee:2, newMul:3, dupMul:0.5, burnDraws:1 };
 const DECK_MAX_COPIES = 2;
 

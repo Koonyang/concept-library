@@ -13,7 +13,7 @@ const SimAI=(()=>{
   const cnt=u=>(u.dice||[]).length;
 
   /* 이번 막 이 쪽 주사위의 실제 범위(mbResolveNext 의 wrap 과 같은 순서) */
-  function rangeOf(u,page,foe,d,card){
+  function rangeOf(u,page,foe,d,card,clash){
     const X=mb.x[u.id], q=mbQState(); let lo,hi;
     if(u.side==="ally"){ [lo,hi]=playerDieRange(d,q.correct,q.isKey,u.emotion||0,X.mods&&X.mods.dieMin); const cb=mbComboBonus(); lo+=cb; hi+=cb; }
     else { [lo,hi]=guestDieRange(d,q.correct,q.isKey); let na=mbGmDice(u);
@@ -24,13 +24,13 @@ const SimAI=(()=>{
     if(u.side==="ally"&&X.passive){ const pv=X.passive; if(pv.guardAdd&&(d.type==="방어"||(page&&page.counter))){ lo+=pv.guardAdd; hi+=pv.guardAdd; }
       if(pv.exclusiveAdd&&pv.page&&page&&page.id===pv.page&&isAttack(d.type)){ lo+=pv.exclusiveAdd; hi+=pv.exclusiveAdd; }
       if(pv.boomMin&&d.boom) lo=Math.min(hi,lo+pv.boomMin); }
-    return [lo,hi]; }
+    return imAdd(u,foe,page,d,clash,lo,hi); }
 
   /* 교환 하나의 평균 결과: dh/ds 적이 받는 체력·흐트러짐, th/ts 사서가 받는 것, win/lose 합 결과, hit/hurt 체력 피해를 준·받은 비율 */
   function exch(ally,aPage,enemy,ePage,card){
     const AX=mb.x[ally.id], EX=mb.x[enemy.id], q=mbQState();
-    const pd=aPage?aPage.dice.map(d=>({type:d.type,boom:!!d.boom||!!(mb.place&&mb.place.kind==="chance"),r:rangeOf(ally,aPage,enemy,d)})):null;
-    const gd=ePage?ePage.dice.map(d=>({type:d.type,r:rangeOf(enemy,ePage,ally,d,card)})):null;
+    const pd=aPage?aPage.dice.map(d=>({type:d.type,boom:!!d.boom||!!(mb.place&&mb.place.kind==="chance"),r:rangeOf(ally,aPage,enemy,d,null,!!ePage)})):null;
+    const gd=ePage?ePage.dice.map(d=>({type:d.type,r:rangeOf(enemy,ePage,ally,d,card,!!aPage)})):null;
     const pf=mbSt(ally,"frag")-mbSt(ally,"prot"), gf=mbSt(enemy,"frag")-mbSt(enemy,"prot"), cut=mbCutAt(enemy), es=EX.cu.stag>0, as=AX.cu.stag>0;
     const D=L=>L?L.map(d=>d.type[0]+d.type[1]+d.r[0]+"-"+d.r[1]+(d.boom?"b":"")).join(","):"_", m=AX.mods||{};
     const R=u=>u._rk||(u._rk=ATK_TYPES.map(t=>u.resist.hp[t]+u.resist.st[t]).join(""));

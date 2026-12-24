@@ -10,6 +10,7 @@
      N         손님·조건마다 판 수 (기본 200)
      CFG       [[기프트 수, 사서 수], ...] (기본 [[0,1],[0,2],[0,3],[4,3]]). 기프트 0=없음, 4=사서마다 4부위(보통), 8=8부위+세트 1개, 12=조건부 효과 8부위, 13=그것이 모두 선명
      HPO       MB 덮어쓰기 JSON. MB.HP 키 + DICE / PACE / WRONG / EMO(감정 코인 need·quiz), 그리고 PCT(COMBAT.pct 덮어쓰기, 예: {"PCT":{"guestRight":0.1}}), HEAL(실험: 막 끝 사서 회복, 최대 체력 비율 {"correct":0.15,"wrong":0}). 예) HPO='{"enemyHpPerQ":{"1":4.2,"2":4.2,"3":4.6},"allyParty":[1,1.3,1.6]}'
+     IM        각인: rand(아무 6권) | 손님id 6개 쉼표(앞에 적은 것부터 고름) | id:good·id:stain(그 카드 하나만 3막부터). IMSTAR 숙달 별(기본 2). 카드끼리 견주기는 tools/sim/imprint.mjs
      OUTFITS   사서 장서복 쉼표 목록(kyu,lib2,lib3 순서, 기본 truth-robe,protection-coat,bid-coat = 형법의 층 효과 없는 장서복). HPO 의 KEY_BASE 로 장서복 기본값 덮어쓰기
      GUESTS    손님 id 쉼표 목록 (기본 전부)
      ACC       정답률 쉼표 목록 (기본 0.3,0.7,1). 플레이 기록과 견줄 때 큐 양의 실제 정답률을 넣는다(npm run playlog 이 알려 줌)
@@ -37,7 +38,7 @@ const ACC_LIST=process.env.ACC?process.env.ACC.split(",").map(Number):[.3,.7,1],
 const AI=process.env.AI||"smart"; if(!["smart","basic","both"].includes(AI)) throw new Error("AI=smart|basic|both");
 for(const MODE of AI==="both"?["basic","smart"]:[AI]){
 console.log(`\n[AI ${MODE}]`);
-const simOne=({SMART,N,HPO,CFG,GUESTS,DECK,DECKS,ACC,OUTFITS,G12,PAGES,GARDEN})=>{
+const simOne=({IM,IMSTAR,SMART,N,HPO,CFG,GUESTS,DECK,DECKS,ACC,OUTFITS,G12,PAGES,GARDEN})=>{
   if(HPO) HPO=JSON.parse(JSON.stringify(HPO)); const HEAL=HPO&&HPO.HEAL; if(HEAL) delete HPO.HEAL;
   const G=__studyGame, A=G.battleApi, s=G.save;
   if(PAGES) for(const P of PAGES){ G.engine.PAGE_BY[P.id]=P; if(!G.engine.COMBAT_PAGES.some(x=>x.id===P.id)) G.engine.COMBAT_PAGES.push(P); }   /* 시험용 책장(게임에 없는 것) */
@@ -59,10 +60,17 @@ const simOne=({SMART,N,HPO,CFG,GUESTS,DECK,DECKS,ACC,OUTFITS,G12,PAGES,GARDEN})=
     ["kyu","lib2","lib3"].forEach((id,i)=>G.libs.equipKey(s,id,OUTFITS[i]||"novice"));
     for(const id of ["kyu","lib2","lib3"]){ const L=G.gifts.libOf(s,id); L.gifts.owned=Object.values(GS); L.gifts.equipped={...GS}; } s.vivid=lv===13?Object.fromEntries(G.data.WEAK_POINTS.map(g=>[g.id,Date.now()+864e5])):{};   /* 12=조건부 기프트 8개, 13=그 8개가 모두 선명(2026-12-12) */
     const spr=G.libs.setParty(s,["kyu","lib2","lib3"].slice(0,party)); 
-    A.create(gid,{rng}); const m=A.mb; if(m.battle.units.filter(u=>u.side==="ally").length!==party) throw new Error("party "+party+" got "+m.battle.units.filter(u=>u.side==="ally").length); const qn=Object.keys(m.qpool).length;
+    if(IM&&!IM.includes(":")) s.conqueredIds=G.data.WEAK_POINTS.filter(g=>!g.boss&&g.id!==gid).map(g=>g.id);   /* 각인이 다 열린 저장 = 적도 그만큼 셈(MB.IM_FOE) */
+    A.create(gid,{rng}); const m=A.mb;
+    /* 각인: rand = 아무 6권, 고르기도 아무거나 · 손님id 목록 = 그 6권, 앞에 적은 것부터 고름 · id:good|stain = 그 카드 하나만 3막부터 켬 */
+    if(IM){ const ids=G.data.WEAK_POINTS.filter(g=>!g.boss&&g.id!==gid).map(g=>g.id);
+      if(IM==="rand"){ for(let i=ids.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1)); [ids[i],ids[j]]=[ids[j],ids[i]]; } m.im.left=ids.slice(0,6); }
+      else if(!IM.includes(":")) { const L=IM.split(",").filter(x=>x!==gid); for(let i=L.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1)); [L[i],L[j]]=[L[j],L[i]]; } m.im.left=L; } }
+    const imGo=()=>{ if(!IM) return; if(IM.includes(":")){ const [id,side]=IM.split(":"); if(m.battle.scene===3&&!m.im.taken.length) m.im.taken.push({id,side,star:IMSTAR}); return; }
+      if(m.battle.phase!=="imprint") return; const o=m.im.offer; o.forEach(c=>c.star=IMSTAR); const r=IM.split(","); A.pickImprint(IM==="rand"?Math.floor(rng()*o.length):o.map((c,i)=>[r.indexOf(c.id),i]).sort((a,b)=>a[0]-b[0])[0][1]); }; if(m.battle.units.filter(u=>u.side==="ally").length!==party) throw new Error("party "+party+" got "+m.battle.units.filter(u=>u.side==="ally").length); const qn=Object.keys(m.qpool).length;
     let gOpen=0, bleedN=0, bleedSum=0, stag=0, lstag=0, scenes=0; const hits=[]; let fullN=0, fullK=0, oneS=0, eAct=0, aAct=0, dOne=0, dClash=0, dReuse=0, dLeft=0;
     while(!m.outcome && scenes<60){
-      scenes++;
+      scenes++; imGo();
       const ok=rng()<acc; A.answer(ok);
       const B=m.battle, en=B.units.filter(u=>u.side==="enemy"&&u.hp>0), aimed={};
       if(m.place) gOpen++;
@@ -114,7 +122,7 @@ const simOne=({SMART,N,HPO,CFG,GUESTS,DECK,DECKS,ACC,OUTFITS,G12,PAGES,GARDEN})=
   Object.assign(s,JSON.parse(save0));
   return out;
 };
-const ARG={SMART:MODE==="smart",N,HPO:process.env.HPO?JSON.parse(process.env.HPO):null,CFG:process.env.CFG?JSON.parse(process.env.CFG):null,GUESTS:process.env.GUESTS?process.env.GUESTS.split(","):null,DECK:process.env.DECK?process.env.DECK.split(","):null,ACC:process.env.ACC?process.env.ACC.split(",").map(Number):null,OUTFITS:(process.env.OUTFITS||"truth-robe,protection-coat,bid-coat").split(","),G12:process.env.G12?JSON.parse(process.env.G12):null,PAGES:process.env.PAGES?JSON.parse(process.env.PAGES):null,GARDEN:process.env.GARDEN?JSON.parse(process.env.GARDEN):null,DECKS:process.env.DECKS?process.env.DECKS.split("|").map(x=>x.split(",")):null};
+const ARG={IM:process.env.IM||"",IMSTAR:+(process.env.IMSTAR||2),SMART:MODE==="smart",N,HPO:process.env.HPO?JSON.parse(process.env.HPO):null,CFG:process.env.CFG?JSON.parse(process.env.CFG):null,GUESTS:process.env.GUESTS?process.env.GUESTS.split(","):null,DECK:process.env.DECK?process.env.DECK.split(","):null,ACC:process.env.ACC?process.env.ACC.split(",").map(Number):null,OUTFITS:(process.env.OUTFITS||"truth-robe,protection-coat,bid-coat").split(","),G12:process.env.G12?JSON.parse(process.env.G12):null,PAGES:process.env.PAGES?JSON.parse(process.env.PAGES):null,GARDEN:process.env.GARDEN?JSON.parse(process.env.GARDEN):null,DECKS:process.env.DECKS?process.env.DECKS.split("|").map(x=>x.split(",")):null};
 const allG=ARG.GUESTS||await pages[0].evaluate(()=>__studyGame.data.WEAK_POINTS.map(g=>g.id));
 const parts=await Promise.all(pages.map((p,i)=>{ const G=allG.filter((_,k)=>k%JOBS===i); return G.length?p.evaluate(simOne,{...ARG,GUESTS:G}):[]; }));
 const res=parts.flat(), cfgAt=x=>(ARG.CFG||[[0,1],[0,2],[0,3],[4,3]]).findIndex(c=>c[0]===x.lv&&c[1]===x.party)*1e4+(ARG.ACC||[.3,.7,1]).indexOf(x.acc)*1e3+allG.indexOf(x.gid);

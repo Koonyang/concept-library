@@ -83,5 +83,6 @@ defineGuest({
   keyPages: [
     {id:"dial-coat",name:"다이얼을 맞추는 장서복",text:"조금 돌리고, 덜 틀리는 쪽에 멈춘다. 흐트러짐 피해 +10%.",perk:"stagger10",stats:{hp:74,st:30,speed:[3,6]},coat:23,look:{hat:"Watch",hand:"sword",top:"Knight",cloth:"#a8573a",body:"#4a2a20",hide:["cape"],props:[{name:"clock",bone:"back",scale:0.42,pos:[0.28,0.42,-0.22]}]}},
   ],
+  imprint: {name:"약한 신호",good:[{foe:true,k:[-1,-2],only:"max"}],stain:[{foe:true,k:[-2,-3],only:"max"}],bad:[{dice:"공격",k:[-2,-1],only:"max"}]},   /* 각인(js/core/imprint.js) */
   pool: [{k:"page",id:"importance-dial",w:10},{k:"page",id:"over-threshold",w:10},{k:"page",id:"forward-pass",w:6},{k:"key",id:"dial-coat",w:4}],
 });

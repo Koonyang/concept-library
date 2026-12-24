@@ -117,6 +117,12 @@ await lib("gifts");
 const gid=await p.evaluate(()=>Game.data.EGO_GIFTS[0].id);
 await p.click(`.gift-card[data-gift="${gid}"]`); ok(!!(await p.$(`.gift-card[data-gift="${gid}"].on`)),"기프트 착용");
 await p.click(`.gift-card[data-gift="${gid}"]`); ok(!(await p.$(`.gift-card[data-gift="${gid}"].on`)),"기프트 해제");
+/* 각인 탭(2026-12-24): 정화한 손님만 카드, 탭하면 꽂고 빼기, 6권까지 */
+{ const keep=await p.evaluate(()=>{ const s=__studyGame.save, L=Game.data.WEAK_POINTS.filter(g=>!g.boss).map(g=>g.id), k=[s.conqueredIds,s.imprints]; s.conqueredIds=L.slice(0,8); s.imprints=[]; Game.persist(); return k; }); await lib("imprint");
+  const c0=await p.evaluate(()=>[document.querySelectorAll(".im-item[data-im]").length,document.querySelectorAll(".im-item.unk").length,document.querySelectorAll(".im-slot").length]);
+  for(let i=0;i<7;i++) await p.evaluate(i=>document.querySelectorAll(".im-item[data-im]")[i].click(),i);
+  const c1=await p.evaluate(()=>[document.querySelectorAll(".im-slot.on").length,Game.save.imprints.length,document.querySelector(".im-shelf").classList.contains("full")]); await p.click(".im-slot.on"); const c2=await p.evaluate(()=>document.querySelectorAll(".im-slot.on").length);
+  ok(c0.join()==="8,19,6"&&c1.join()==="6,6,true"&&c2===5,"각인 탭: 꽂기·6권 꽉 참·빼기",[c0,c1,c2]); await p.evaluate(k=>{ const s=__studyGame.save; [s.conqueredIds,s.imprints]=k; Game.persist(); },keep); }
 /* 조건부 효과 기프트 카드(2026-12-12): 효과 한 줄, 선명하면 .vivid 와 숫자 +1 */
 await p.evaluate(()=>{ __studyGame.setGifts(["legal-scroll","legal-wig"],{}); const s=__studyGame.save; s.vivid={legality:Date.now()+864e5}; Game.persist(); });
 await lib("books"); await lib("gifts");

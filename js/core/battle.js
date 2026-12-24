@@ -29,6 +29,8 @@ const MB={ allyDice:2, allySpeed:[2,5], leaderSpeed:[2,6], followerSpeed:[1,5], 
   DICE:{ leaderDice:{1:2,2:2,3:3}, followerDice:1, soloMax:5,
     /* 적 책장 주사위 크기: 1:1 은 GUEST_SCALE[weakness] (1·1.2·1.45). 다대다는 scale[weakness] */
     scale:{1:1,2:1,3:1.15}, bigScale:0.9 },
+  /* 각인(2026-12-24)으로 사서가 세지는 만큼 적도: 쓸 수 있는 각인 0→6권에 맞춰 체력·주사위가 이만큼까지 커진다(처음 시작한 저장은 그대로) */
+  IM_FOE:{ hp:0.2, dice:0.1 },
   /* 판 길이 보정 (문제 수 Q 기준, 한 막 = 문제 1개). 기본 둘 다 끔 — hold / drain 을 따로 켤 수 있다.
      ① 우두머리는 minRatio×Q 막(올림) 전에는 체력 1에서 버틴다 — 문제가 남았는데 무리가 다 녹지 않게.
      ② Q+grace 막째부터 막이 끝날 때마다 양쪽 모두(사서·적) 최대 체력의 drain×(넘긴 막 수) 를 잃는다 — 문제를 다 냈는데 질질 끌지 않게.
@@ -127,8 +129,10 @@ function mbEnemyQ(e){ return Math.max(1,((e&&e.q)||[]).length); }
 function mbEnemyList(guest){ return guest.enemies&&guest.enemies.length?guest.enemies:[{leader:true,q:(guest.questions||[]).map(q=>q.id)}]; }
 /* 홀로 선 적(2026-12-21 큐 양): e.solo = n → 적 n명 몫의 체력·흐트러짐·속도 주사위를 한 몸에 몰아 받는다 */
 const mbSoloN=e=>Math.max(1,Math.min(MB.maxEnemies,(e&&e.solo)|0));
+/* 0~1: 이 손님을 뺀, 정화해서 열린 각인 수 ÷ 6. 꽂은 수가 아니라 열린 수라 칸을 비워도 적은 약해지지 않는다 */
+const mbFoeUp=guest=>Math.min(IM.slots,(save.conqueredIds||[]).filter(id=>IMPRINTS[id]&&id!==guest.id).length)/IM.slots;
 function mbEnemyHp(guest,e,lead){ const H=MB.HP, w=guest.weakness||1, n=mbSoloN(e);
-  return Math.max(H.minHp,Math.round((H.unitHp*n+H.perQ*mbEnemyQ(e))*((lead?H.leaderHp:1)+n-1)/n*(H.weakHp[w]||1)*(1+H.floorStep*mbFloorIdx(guest))*(guest.enemyHpMul||1))); }
+  return Math.max(H.minHp,Math.round((H.unitHp*n+H.perQ*mbEnemyQ(e))*((lead?H.leaderHp:1)+n-1)/n*(H.weakHp[w]||1)*(1+H.floorStep*mbFloorIdx(guest))*(guest.enemyHpMul||1)*(1+MB.IM_FOE.hp*mbFoeUp(guest)))); }
 /* 적 무리 전체 체력(시뮬·테스트용): 상한 전 손님 데이터 기준 */
 function mbEnemyHpTotal(guest){ const L=mbEnemyList(guest); return L.reduce((t,e,i)=>t+mbEnemyHp(guest,e,!!e.leader||(i===0&&!L.some(x=>x.leader))),0); }
 function mbEnemyCtx(guest,nParty,ordered){ return {nParty:nParty||1}; }
@@ -170,7 +174,7 @@ function enemyStats(guest,e,idx,ctx){
   const kit=guestCombat(src), w=src.weakness||1, lead=!!e.leader||(idx===0&&!(guest.enemies||[]).some(x=>x.leader));
   ctx=ctx||mbEnemyCtx(guest,1);
   const H=MB.HP, n=mbSoloN(e), hp=mbEnemyHp(guest,e,lead), stR=n>1?((lead?H.leaderHp*H.leaderSt:H.followerSt)+(n-1)*H.followerSt)/((lead?H.leaderHp:1)+n-1):(lead?H.leaderSt:H.followerSt), st=Math.max(H.minSt,Math.round(hp*stR));
-  const rs=(MB.DICE.scale[w]||1)/(GUEST_SCALE[w]||1), sc=d=>Math.abs(rs-1)<1e-9?d:{type:d.type,min:Math.max(1,Math.round(d.min*rs)),max:Math.max(2,Math.round(d.max*rs))};
+  const rs=(MB.DICE.scale[w]||1)*(1+MB.IM_FOE.dice*mbFoeUp(guest))/(GUEST_SCALE[w]||1), sc=d=>Math.abs(rs-1)<1e-9?d:{type:d.type,min:Math.max(1,Math.round(d.min*rs)),max:Math.max(2,Math.round(d.max*rs))};
   kit.pages=kit.pages.map(p=>({name:p.name,dice:p.dice.map(sc)})); if(kit.big){ const bs=MB.DICE.bigScale||1; kit.big={...kit.big,dice:kit.big.dice.map(sc).map(d=>bs===1?d:{type:d.type,min:Math.max(1,Math.round(d.min*bs)),max:Math.max(2,Math.round(d.max*bs))})}; }
   const sh=d=>{ const lo=Math.max(1,d.min+MB.followerDie); return {type:d.type,min:lo,max:Math.max(lo,d.max+MB.followerDie)}; };
   const base=lead
@@ -262,6 +266,7 @@ function mbCreate(guestId,o){
   });
   const m={pace:{Q:mbQuestionCount(guest),minScene:Math.ceil(MB.PACE.minRatio*mbQuestionCount(guest)),held:0,drains:0,last:null},droppedEnemies:dropped,guestId,guest,isRecall:!!guest.review||save.conqueredIds.includes(guest.id),missed:guest.review?(guest.order||[]).slice():masteryOf(guest.id).dueNow?((save.missed||{})[guest.id]||[]).slice():[],combo:0,rng,trace:{at:Date.now(),ans:[],pages:{}},x,qpool:mbQuestionPool(guest),bonus:0,cur:null,log:[],events:[],
     seq:0,outcome:null,cards:{},battle:{scene:0,phase:"question",question:{fromUnit:null,id:null,answered:false,correct:null},units}};
+  imInit(m);   /* 각인(imprint.js) */
   for(const u of units) if(u.side==="ally"){ x[u.id].log=m.log; }
   return m;
 }
@@ -377,7 +382,8 @@ function mbStartScene(){
   }
   mbRelink();
   mbPickQuestion();
-  B.phase="question";
+  imFire("scene");
+  B.phase=imOpen()?"imprint":"question";   /* 감정이 차면 문제보다 먼저 각인을 고른다(imPick → question) */
   mbEmit("onSceneStart",{scene:B.scene});
 }
 /* 막 문제 꾸리기 (2026-12-02 큐 양: 다회차에도 같은 문제를 덜 겪게)
@@ -494,6 +500,7 @@ function mbAnswer(correct){
   if(mbLive("enemy").some(u=>mbJointAdd(u))) mb.log.push(`${B.scene}막 — 같은 사서를 노린 공범들이 합동한다.`);
   { const f=mbLive("enemy").find(u=>mbFleeAdd(u)); if(f) mb.log.push(`${B.scene}막 — ${f.name}이(가) 붙잡히지 않으려 폭행한다(준강도).`); }
   for(const u of mbLive("ally")){ if(correct) mbGiftFire(u,"combo",null,mb.giftPings); if(correct&&mb.cur&&mb.cur.isKey) mbGiftFire(u,"key",null,mb.giftPings); mbGiftFire(u,correct?"correct":"wrong",null,mb.giftPings); }   /* 드문 것부터 */
+  if(correct) imFire("combo"); imFire(correct?"correct":"wrong");
   mbEmit("onAnswer",{correct,id:B.question.id,isKey:!!(mb.cur&&mb.cur.isKey),fromUnit:B.question.fromUnit});
   persist();
   return true;
@@ -758,14 +765,14 @@ function mbCardInfo(cid,uid,die){
   if(P){
     const u=mb&&uid?mbUnit(uid):null, X=u&&mb.x[u.id], emo=u?(u.emotion||0):0, dm=X&&X.mods?(X.mods.dieMin||0):0;
     const cb=qs.answered?mbComboBonus():0;
-    const dice=(P.dice||[]).map(d=>{ const r=playerDieRange(d,true,qs.isKey,emo,dm), w=playerDieRange(d,false,qs.isKey,emo,dm), c0=qs.answered?(qs.correct?r:w):[d.min,d.max], cur=[c0[0]+cb,c0[1]+cb];
+    const dice=(P.dice||[]).map(d=>{ const r=playerDieRange(d,true,qs.isKey,emo,dm), w=playerDieRange(d,false,qs.isKey,emo,dm), c0=qs.answered?(qs.correct?r:w):[d.min,d.max], cur=imAdd(u,null,P,d,false,c0[0]+cb,c0[1]+cb);
       return {type:MB_TYPE_EN[d.type]||d.type,min:cur[0],max:cur[1],baseMin:d.min,baseMax:d.max,rightMin:r[0],rightMax:r[1],wrongMin:w[0],wrongMax:w[1],ko:d.type}; });
     const us=u?mbUsable(u,P,die):{usable:null,reason:null};
     return {id:P.id,name:P.name,cost:P.cost||0,emotionReq:pageEmotionReq(P),usable:us.usable,reason:us.reason,dice,text:P.text||"",side:"ally",emotion:pageEmotionReq(P),unit:u?u.id:null,counter:!!P.counter,gimmick:!!(P.fx||P.power||P.counter)};
   }
   if(!mb) return null;
   const eu=uid?mbUnit(uid):(String(cid).includes("@")?mbUnit(String(cid).split("@")[0]):null), na=eu?mbGmDice(eu):mbNightAdd({side:"enemy"});
-  const edice=ds=>(ds||[]).map(d=>{ const r=guestDieRange(d,true,qs.isKey), w=guestDieRange(d,false,qs.isKey), c0=qs.answered?(qs.correct?r:w):[d.min,d.max], cur=[c0[0]+na,c0[1]+na];
+  const edice=ds=>(ds||[]).map(d=>{ const r=guestDieRange(d,true,qs.isKey), w=guestDieRange(d,false,qs.isKey), c0=qs.answered?(qs.correct?r:w):[d.min,d.max], cur=imAdd({side:"enemy"},null,null,d,false,c0[0]+na,c0[1]+na);
     return {type:MB_TYPE_EN[d.type]||d.type,min:cur[0],max:cur[1],baseMin:d.min,baseMax:d.max,rightMin:r[0],rightMax:r[1],wrongMin:w[0],wrongMax:w[1],ko:d.type}; });
   const C=mb.cards[cid];
   if(C) return {id:cid,name:C.name,cost:0,emotionReq:0,usable:null,reason:null,dice:edice(C.dice),text:C.text||(C.big?"이 손님의 큰 일격":""),side:"enemy",big:!!C.big,unit:cid.split("@")[0]};
@@ -833,6 +840,7 @@ function mbResolveNext(R){
       if(page&&page.power&&mbPowerOn(page.power,u,foe)){ lo+=page.power.add||0; hi+=page.power.add||0; }
       if(u.side==="ally"&&X.passive){ const k=mbPassiveAdd(u,X.passive,page,foe,d); if(k){ lo+=k; hi+=k; } }   /* 장서복 효과 (2026-12-09) */
       if(u.side==="ally"&&X.passive&&X.passive.boomMin&&(d.boom||(mb.place&&mb.place.kind==="chance"))) lo=Math.min(hi,lo+X.passive.boomMin);   /* 표본 추출의 장서복: 폭주 주사위 범위를 좁혀 더 자주 터지게 */
+      [lo,hi]=imAdd(u,foe,page,d,!!(pDice&&gDice),lo,hi);   /* 각인 */
       if((X.paraLeft||0)>0){ X.paraLeft--; hi=lo; }
       return [lo,hi]; };
     /* 흐트러짐 배율은 1:1 과 같다: 정답이면 사서→적 흐트러짐 피해만 ×correctStagger(핵심 ×keyCorrectStagger), 적→사서 는 ×1 (resolveScene 기본값) */
@@ -886,6 +894,8 @@ function mbResolveNext(R){
       if(hpTo("G")) fire("hit"); if(hpTo("P")) fire("hurt");
       if(!before[enemy.id].stag&&EX.cu.stag>0) fire("break");
       if(before[enemy.id].alive&&EX.cu.hp<=0) fire("kill"); }
+    { const hpTo=t=>steps.some(st=>st.events.some(e=>e.kind==="hit"&&e.target===t&&e.hp>0)), w=steps.filter(st=>st.outcome==="P").length, l=steps.filter(st=>st.outcome==="G").length, clash=!!(pDice&&gDice);
+      imExchange(ally,enemy,{clash,acted:!!pDice,win:clash&&w>l,lose:clash&&l>=w&&w+l>0,guard:clash&&w>l&&steps.some(st=>st.outcome==="P"&&st.pd&&st.pd.type==="방어"),hit:hpTo("G"),hurt:hpTo("P"),kill:before[enemy.id].alive&&EX.cu.hp<=0},fxOut); }   /* 각인 */
     mbSync(ally); mbSync(enemy); mbSpawnFall();
     const clash=!!(pDice&&gDice);
     const res={kind:clash?"clash":"one-sided",by:{unit:a.u.id,die:a.i},speed:a.d.speed,ally:ally.id,allyDie,enemy:enemy.id,enemyDie,
@@ -979,7 +989,7 @@ function mbPlayRecord(r,extra){
   const pct=(us)=>{ const m=us.reduce((t,u)=>t+(u.maxHp||0),0); return m?Math.round(100*us.reduce((t,u)=>t+Math.max(0,u.hp),0)/m):0; };
   const al=mbSide("ally"), en=mbSide("enemy");
   const rec={v:1,at:mb.trace.at,end:Date.now(),g:mb.guestId,r,re:mb.isRecall?1:0,sc:mb.battle.scene||0,n:al.length,hp:pct(al),ehp:pct(en),
-    a:mb.trace.ans.slice(),p:{...mb.trace.pages},deck:al.map(u=>{ try{ return libDeckIds(u.libId).slice().sort(); }catch(e){ return []; } }),...(extra||{})};
+    a:mb.trace.ans.slice(),p:{...mb.trace.pages},...(mb.im.shown.length?{im:mb.im.shown.map(c=>[c.id,c.side==="stain"?1:0,mb.im.taken.includes(c)?1:0])}:{}),deck:al.map(u=>{ try{ return libDeckIds(u.libId).slice().sort(); }catch(e){ return []; } }),...(extra||{})};
   mb.trace.logged=true; logPlay(rec); return rec;
 }
 function mbFinish(){
@@ -990,7 +1000,7 @@ function mbFinish(){
     save.hp=effectiveMaxHp(save); /* 사서 레벨 제거: 경험치·레벨업 없음 */
     if(firstClear) save.receptionsWon++;
     const bookGain=firstClear?BOOK_RULES.firstClear:rollRecallBooks(); addBooks(save,guest.id,bookGain);
-    if(firstClear) save.conqueredIds=[...save.conqueredIds,guest.id];
+    if(firstClear){ save.conqueredIds=[...save.conqueredIds,guest.id]; if(IMPRINTS[guest.id]&&imSlots().length<IM.slots&&!save.imprints.includes(guest.id)) save.imprints=[...save.imprints,guest.id]; }
     rec.bookGain=bookGain; rec.levelUpMessage=""; rec.phase="win";
     mb.log.push(firstClear?`${guest.concept} 손님 무리가 책이 되었다.`:"재접대를 마쳤다.");
   } else { rec.phase="lose"; }

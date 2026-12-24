@@ -45,5 +45,6 @@ defineGuest({
     {id:"statutory-sentence",name:"법정 선고",cost:2,emotion:1,dice:[{type:"타격",min:5,max:8}],text:"법이 정한 죄에, 법이 정한 벌을 내려친다.",rarity:"R",floorId:"crime",subject:"범죄학의 기초",sourceGuest:"legality",
       flavor:"범죄와 형벌은 미리 법률로 정해 두어야 한다."},
   ],
+  imprint: {name:"미리 적힌 조문",good:[{dice:"공격",when:"first",k:[1,2]}],stain:[{dice:"공격",when:"first",k:[2,3]}],bad:[{dice:"공격",when:"later",k:[-3,-2]}]},   /* 각인(js/core/imprint.js) */
   pool: [{k:"page",id:"statute-clause",w:10},{k:"page",id:"statutory-sentence",w:10},{k:"page",id:"crime-and-punishment",w:4},{k:"key",id:"classical-robe",w:4}],
 });

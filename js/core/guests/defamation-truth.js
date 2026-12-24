@@ -67,5 +67,6 @@ defineGuest({
   keyPages: [
     {id:"truth-robe",name:"진실과 공익의 법복",text:"진실을 비추는 등불을 든다. 접대 시작 빛 +1.",perk:"light",stats:{hp:75,st:30,speed:[3,6]},coat:6,look:{outfit:"Truth",hand:"wand",top:"Barbarian",cloth:"#9a52c8",body:"#6a3a8a",hide:["hat","cape"],show:["Rogue_Cape"],props:[{name:"lantern",bone:"hand.l",scale:0.5},{name:"scroll",bone:"back",scale:0.4,pos:[0.3,0.4,-0.2]}]}},
   ],
+  imprint: {name:"진실과 공익",good:[{dice:"공격",when:"focus",k:[1,2]}],stain:[{dice:"공격",when:"focus",k:[2,3]}],bad:[{dice:"공격",when:"lone",k:[-2,-1]}]},   /* 각인(js/core/imprint.js) */
   pool: [{k:"page",id:"reasonable-belief",w:10},{k:"page",id:"public-interest",w:10},{k:"page",id:"defendant-burden",w:6},{k:"key",id:"classical-robe",w:4},{k:"key",id:"truth-robe",w:4}],
 });

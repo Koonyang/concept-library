@@ -81,5 +81,6 @@ defineGuest({
   keyPages: [
     {id:"reward-coat",name:"보상을 아는 장서복",text:"잘한 일을 몸이 먼저 기억한다. 감정 단계 1로 시작.",perk:"emotion",stats:{hp:72,st:30,speed:[3,6]},coat:22,look:{hat:"Cap",hand:"staff",top:"Barbarian",cloth:"#c08a3a",body:"#5a3e20",hide:["cape"],props:[{name:"orb",bone:"back",scale:0.42,pos:[0.28,0.42,-0.22]}]}},
   ],
+  imprint: {name:"보상과 벌",good:[{on:"win",do:"light",k:[1,2]}],stain:[{on:"win",do:"light",k:[2,3]}],bad:[{on:"lose",do:"hurt",k:[4,3]}]},   /* 각인(js/core/imprint.js) */
   pool: [{k:"page",id:"answer-key",w:10},{k:"page",id:"button-drawer",w:10},{k:"page",id:"one-more-treat",w:6},{k:"key",id:"reward-coat",w:4}],
 });

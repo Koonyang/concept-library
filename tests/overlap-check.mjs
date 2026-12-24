@@ -24,7 +24,7 @@ const measure=`(()=>{ const R=e=>{ const r=e.getBoundingClientRect(); return {x:
   { const h=document.querySelector("#skip-layer.on .hint"); if(h&&vis(h)) boxes.push({k:"skip-hint",g:"skip-hint",...R(h)}); }
   document.querySelectorAll("#dice-stack.on .st-row").forEach((e,i)=>vis(e)&&boxes.push({k:"stack"+i,g:"stack",...R(e)}));
   { const s=document.querySelector("#status .sub"); if(s&&vis(s)) boxes.push({k:"sub",g:"sub",...R(s)}); }
-  for(const id of ["hand","btn-open","btn-orb","status","question","learn","enemy-info"]){ const e=document.getElementById(id); if(e&&vis(e)) boxes.push({k:id,g:id,...R(e)}); }
+  for(const id of ["hand","btn-open","btn-orb","status","question","learn","enemy-info","imprint"]){ const e=document.getElementById(id); if(e&&vis(e)) boxes.push({k:id,g:id,...R(e)}); }
   /* 화살표: 곡선 위 점 몇 개를 작은 상자로(이어지는 주사위와는 비교 안 함) */
   document.querySelectorAll("#target-arrows path").forEach((p,i)=>{ const L=p.getTotalLength(); for(const t of [0.25,0.5,0.75]){ const q=p.getPointAtLength(L*t); boxes.push({k:"arrow"+i+"@"+t,g:"arrow",x:q.x-2,y:q.y-2,w:4,h:4}); } });
   const hits=[]; for(let i=0;i<boxes.length;i++) for(let j=i+1;j<boxes.length;j++){ const a=boxes[i], b=boxes[j]; if(a.g===b.g) continue; if(a.g==="arrow"&&b.g.startsWith("dice")||b.g==="arrow"&&a.g.startsWith("dice")) continue; if(a.g==="arrow"&&b.g==="arrow") continue;
@@ -47,11 +47,15 @@ async function scene(gid, setup, phase, fullHand, peek){
     await p.waitForTimeout(800); const L=await p.evaluate(()=>{ const e=document.getElementById("learn"), t=e.querySelector("p"); return {on:e.classList.contains("on"),why:t&&t.textContent===Game.battle.explain()&&t.textContent.length>0,cut:e.scrollHeight>e.clientHeight+1||t.scrollHeight>t.clientHeight+1}; });
     if(!L.on||!L.why||L.cut){ fails++; console.log("FAIL 오답 해설이 안 보이거나 잘림",L); }
     const r=await p.evaluate(measure); r.hits=r.hits.filter(h=>!(h.includes("learn")&&h.includes("arrow")));   /* 해설은 탭하면 사라지는 쪽지라 뒤의 화살표 선은 세지 않는다 */ return r; }
+  if(phase==="imprint"){ /* 각인 고르기(2026-12-24): 글이 가장 긴 카드 세 장, 모두 얼룩 면 */
+    const cut=await p.evaluate(()=>{ const m=__studyGame.battleApi.mb, S=Game.save, keep=S.conqueredIds, all=(S.conqueredIds=Game.data.WEAK_POINTS.map(g=>g.id),Game.imprint.list()), L=(S.conqueredIds=keep,all).sort((a,b)=>b.stain.text.concat(b.stain.bad).join("").length-a.stain.text.concat(a.stain.bad).join("").length).slice(0,3); m.battle.phase="imprint"; m.im.offer=L.map(c=>({id:c.id,side:"stain",star:3})); window.__battle.render(); return document.querySelectorAll(".im-card").length!==3||[...document.querySelectorAll(".im-card, .im-card *")].some(x=>x.scrollWidth>x.clientWidth+1&&getComputedStyle(x).display!=="inline"); });
+    if(cut){ fails++; console.log("FAIL 각인 카드 글이 잘림"); } }
+  if(phase==="assign") await p.evaluate(()=>{ const m=__studyGame.battleApi.mb; m.im.taken=[{id:"beccaria",side:"good",star:1},{id:"insult",side:"stain",star:1}]; m.combo=4; });   /* 고른 각인 표지 둘이 막 아래에 */
   if(phase==="question"){ /* 가장 긴 문제(사례형 핵심 문제, 2026-12-24)로 바꿔 놓고 잰다 */
     const cut=await p.evaluate(()=>{ const D=Game.data, len=q=>q.prompt.length+q.options.join("").length, q=D.WEAK_POINTS.flatMap(g=>g.questions.concat(D.KEY_QUESTIONS[g.id]||[])).filter(q=>q.type==="mc").sort((a,b)=>len(b)-len(a))[0];
       __studyGame.battleApi.mb.cur.q={...q,options:q.options.slice()}; window.__battle.render(); const e=document.getElementById("question"); return [e,...e.querySelectorAll(".q-opt")].some(x=>x.scrollHeight>x.clientHeight+1); });
     if(cut){ fails++; console.log("FAIL 가장 긴 문제가 잘림"); } }
-  if(phase!=="question"){ /* assign·resolve 공통 준비 */ const ci=await p.evaluate(()=>Game.battle.question().correctIndex); await p.evaluate(ci=>{ const b=document.querySelector(`.q-opt[data-i="${ci}"]`); if(b) b.click(); else Game.battle.answer(true); },ci);
+  if(phase!=="question"&&phase!=="imprint"){ /* assign·resolve 공통 준비 */ const ci=await p.evaluate(()=>Game.battle.question().correctIndex); await p.evaluate(ci=>{ const b=document.querySelector(`.q-opt[data-i="${ci}"]`); if(b) b.click(); else Game.battle.answer(true); },ci);
     if(fullHand) await p.evaluate(()=>{ const X=__studyGame.battleApi.internals(), a=Game.battle.state.units.find(u=>u.side==="ally"); X[a.id].handIds=["turn-page","margin-guard","silence","breathe","focus-line","page-echo","cover-slam","stamp-seal"]; });
     /* 첫 사서 주사위 하나에 카드를 놓아 화살표도 생기게 */
     await p.evaluate(()=>{ const B=Game.battle.state, a=B.units.find(u=>u.side==="ally"), e=B.units.find(u=>u.side==="enemy"); const c=Game.battle.hand(a.id).find(c=>Game.battle.usable(a.id,c).usable); if(c) Game.battle.assign(a.id,0,c,{unit:e.id,die:e.dice.length?0:null}); });
@@ -67,10 +71,10 @@ async function scene(gid, setup, phase, fullHand, peek){
   await p.waitForTimeout(500); return p.evaluate(measure);
 }
 let total=0;
-for(const [w,h] of [[844,390]]) for(const [pn,setup] of [["1:3",solo],["3:3",party3]]) for(const [ph,full] of [["question",false],["wrong",false],["assign",false],["assign-hand8",true],["assign-peek",false],["resolve",false]]){
+for(const [w,h] of [[844,390]]) for(const [pn,setup] of [["1:3",solo],["3:3",party3]]) for(const [ph,full] of [["question",false],["imprint",false],["wrong",false],["assign",false],["assign-hand8",true],["assign-peek",false],["resolve",false]]){
   if(pn==="1:3"&&ph==="assign-hand8") continue;
   await p.setViewportSize({width:w,height:h});
-  const r=await scene("beccaria",setup,ph==="resolve"||ph==="wrong"?ph:ph.startsWith("assign")?"assign":"question",full,ph==="assign-peek");
+  const r=await scene("beccaria",setup,ph==="resolve"||ph==="wrong"||ph==="imprint"?ph:ph.startsWith("assign")?"assign":"question",full,ph==="assign-peek");
   total+=r.hits.length; console.log(`${r.hits.length?"FAIL":"PASS"} ${w}x${h} ${pn} ${ph}: overlaps ${r.hits.length} (상자 ${r.n})`+(r.hits.length?" — "+r.hits.slice(0,6).join(", "):""));
   if(r.hits.length) await p.screenshot({path:join(ROOT,`shots/overlap/${w}-${pn.replace(":","v")}-${ph}.png`)});
 }
@@ -86,7 +90,7 @@ for(const [w,h] of [[844,390]]){   /* 2026-12-04 가로 전용(세로는 맞추�
   await p.setViewportSize({width:w,height:h});
   await p.goto(BASE); await p.evaluate(()=>{ __studyGame.acq.addBooks(__studyGame.save,"pomodoro",2); __studyGame.giveAllPages(); Game.persist(); }); await p.goto(BASE);
   await p.waitForSelector('#ui[data-screen="home"]',{timeout:20000});
-  for(const t of ["books","deck","libs","gifts","moon","shards"]){
+  for(const t of ["books","deck","libs","gifts","imprint","moon","shards"]){
     if(t==="shards"){ await p.evaluate(()=>{ window.__app.nav.floors(); Game.save.moonShards=Game.moon.words().slice(0,40).map(Game.moon.keyOf); Game.persist(); window.__app.nav.moon(); }); await p.waitForSelector("#moon-shards"); await p.click("#moon-shards"); await p.waitForSelector(".shard-list"); }
     else if(t==="moon"){ await p.evaluate(()=>{ Game.save.moon=null; window.__app.nav.moon(); }); await p.click("#moon-start"); await p.waitForSelector("#moon-q"); }
     else await p.evaluate(t=>window.__app.nav.library(t),t);

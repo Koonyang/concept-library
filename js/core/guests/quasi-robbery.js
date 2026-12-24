@@ -85,5 +85,6 @@ defineGuest({
   keyPages: [
     {id:"custody-coat",name:"신병 확보의 장서복",text:"붙잡은 뒤의 폭행이 무엇이 되는지 가려낸다. 매 턴 빛 회복 +1.",perk:"recover",stats:{hp:75,st:30,speed:[3,6]},coat:17,look:{hat:"Watch",hand:"sword",top:"Knight",cloth:"#7a2a3a",body:"#3a2228",hide:["cape"],props:[{name:"cage",bone:"back",scale:0.42,pos:[0.28,0.42,-0.22]}]}},
   ],
+  imprint: {name:"붙잡히지 않으려",good:[{on:"hurt",do:"prot",k:[3,4]}],stain:[{on:"hurt",do:"prot",k:[5,6]}],bad:[{on:"hurt",do:"jolt",k:[3,2]}]},   /* 각인(js/core/imprint.js) */
   pool: [{k:"page",id:"after-theft-began",w:10},{k:"page",id:"secured-custody",w:10},{k:"page",id:"theft-time-assault-time",w:6},{k:"key",id:"custody-coat",w:4}],
 });

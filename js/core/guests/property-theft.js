@@ -114,5 +114,6 @@ defineGuest({
   keyPages: [
     {id:"possession-coat",name:"타인 점유의 장서복",text:"누구의 지배 아래 있는지를 가려낸다. 한 막에 빛 2 이상 책장을 2장 쓰면 다음 막 책장 +1.",perk:"none",stats:{hp:75,st:30,speed:[3,6]},passive:{heavyDraw:{cost:2,uses:2,draw:1}},coat:13,look:{outfit:"Possession",hand:"knife",top:"Rogue",cloth:"#8a2f3c",body:"#4a2a30",hide:["cape"],show:["Rogue_Cape"],props:[{name:"chain",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}},
   ],
+  imprint: {name:"옮겨 온 것",good:[{on:"win",do:"heal",k:[6,8]}],stain:[{on:"win",do:"heal",k:[10,13]}],bad:[{on:"lose",do:"hurt",k:[3,2]}]},   /* 각인(js/core/imprint.js) */
   pool: [{k:"page",id:"seized-possession",w:10},{k:"page",id:"put-it-back",w:10},{k:"page",id:"extort-or-rob",w:6},{k:"key",id:"possession-coat",w:4}],
 });

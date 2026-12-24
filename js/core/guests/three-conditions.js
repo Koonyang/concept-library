@@ -50,5 +50,6 @@ defineGuest({
     {id:"proportion-scale",name:"비례의 저울",cost:2,emotion:2,dice:[{type:"방어",min:3,max:6},{type:"관통",min:3,max:6}],text:"범죄의 무게만큼, 딱 그만큼만 되돌려 준다.",rarity:"SR",floorId:"crime",subject:"범죄학의 기초",sourceGuest:"three-conditions",
       flavor:"범죄의 무게에 맞는 처벌. 그것이 비례성이다."},
   ],
+  imprint: {name:"반드시, 곧",good:[{dice:"공격",k:[1,2],only:"min"}],stain:[{dice:"공격",k:[3,4],only:"min"}],bad:[{dice:"공격",k:[-2,-1],only:"max"}]},   /* 각인(js/core/imprint.js) */
   pool: [{k:"page",id:"certainty-brand",w:10},{k:"page",id:"swift-verdict",w:10},{k:"page",id:"proportion-scale",w:6},{k:"key",id:"classical-robe",w:4}],
 });

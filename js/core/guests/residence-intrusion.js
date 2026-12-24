@@ -95,5 +95,6 @@ defineGuest({
   keyPages: [
     {id:"dwelling-coat",name:"주거의 평온의 장서복",text:"들어오는 발과 버티는 발을 가려낸다. 방어·반격 주사위 +2. 방어로 합에서 이기면 다음 막 힘 1.",perk:"none",stats:{hp:92,st:34,speed:[2,4]},passive:{guardAdd:2,guardWinStr:1},coat:12,look:{outfit:"Dwelling",hand:"lantern",top:"Knight",cloth:"#c9b48a",body:"#6a5a3e",hide:["cape"],props:[{name:"cage",bone:"back",scale:0.42,pos:[0.28,0.42,-0.22]}]}},
   ],
+  imprint: {name:"집 안의 고요",good:[{dice:"방어",k:[2,3]},{on:"guard",do:"heal",k:6}],stain:[{dice:"방어",k:[3,4]},{on:"guard",do:"heal",k:10}],bad:[{on:"hurt",do:"jolt",k:[2,1]}]},   /* 각인(js/core/imprint.js) */
   pool: [{k:"page",id:"door-knob-attempt",w:10},{k:"page",id:"refusing-to-leave",w:10},{k:"page",id:"peace-of-dwelling",w:6},{k:"key",id:"dwelling-coat",w:4}],
 });

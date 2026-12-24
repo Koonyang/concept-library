@@ -20,6 +20,7 @@
      einfo                               적 주사위 하나를 누른 모습(정보창 + 그 주사위의 대상 선만 실선)
      aim                                 내 주사위 전부를 첫 적의 주사위 하나에 놓은 뒤(합 하나 + 나머지 일방 공격 화살표)
      outfit:<장서복 id>                  사서(kyu, --lib lib3 이면 그 사서)가 그 장서복을 입은 모습, tests/stage.html  예) outfit:archivist  (--yaw 2.6 이면 돌려서 등 쪽, --close 면 가까이서)
+     imprint · imprint-on · imprint-lib  각인: 접대 중 고르기 / 둘 고른 뒤 배치 화면 / 도서관 각인 탭
      monsters · monsters-assign          괴물 적 확인: 손님(--guest) 적에 model 을 넣고(우두머리 dragon, 나머지 slime_pink·puppet_mage·robot_large) battle·assign 과 같은 화면
      moves:<참격|관통|관통_magic|타격|방어|회피>[:lose|draw|win[:동작 id]]  사서 동작 전부를 한 장에(준비 → 닿는 순간 → 뒤따름), id 를 주면 그 동작만 8순간
      pose:<클립>[@0.45]                  사서(kyu)가 그 동작(anims.glb 클립)의 그 순간(0~1)에 멈춘 모습, 옆에서(--yaw 로 돌림)
@@ -161,6 +162,9 @@ async function run(scene, w, h) {
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
       await p.evaluate(() => { const G = __studyGame; G.acq.addBooks(G.save, "pomodoro", 2); Game.persist(); window.__app.nav.library("books", "pomodoro"); });
       await p.waitForTimeout(2500); await p.click("#btn-burn1"); await p.waitForTimeout(+(scene.split(":")[1] || 1500));
+    } else if (scene === "imprint-lib") {   /* 도서관 각인 탭: 20명 정화, 5권 꽂음 */
+      await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
+      await p.evaluate(() => { const s = Game.save, L = Game.data.WEAK_POINTS.filter(g => !g.boss).map(g => g.id); s.conqueredIds = L.slice(0, 20); s.mastery = Object.fromEntries(L.slice(0, 20).map((id, i) => [id, { stars: 1 + i % 3, at: Date.now(), due: Date.now() + 9e8 }])); s.imprints = L.slice(2, 7); window.__app.nav.library("imprint"); }); await p.waitForTimeout(1200);
     } else if (scene === "gifts") {   /* 기프트 탭: 기프트 12개 보유, 6개 착용 */
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
       await p.evaluate(() => { const E = Game.data.EGO_GIFTS.slice(0, 12), eq = {}; for (const g of E) if (!eq[g.slot]) eq[g.slot] = g.id; __studyGame.setGifts(E.map(g => g.id), eq); window.__app.nav.library("gifts"); });
@@ -204,13 +208,16 @@ async function run(scene, w, h) {
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
       if (scene !== "home") await p.evaluate(s => window.__app.nav[s](), scene);
       await p.waitForTimeout(1500);
-    } else if (["battle", "assign", "aim", "einfo", "hold", "gimmick", "resolve", "verdict", "monsters", "monsters-assign", "big", "emo", "emo-in", "gm", "gm-note", "garden", "hand8", "wrong", "key"].includes(scene)) {
+    } else if (["battle", "assign", "aim", "einfo", "hold", "gimmick", "resolve", "verdict", "monsters", "monsters-assign", "big", "emo", "emo-in", "gm", "gm-note", "garden", "hand8", "wrong", "key", "imprint", "imprint-on"].includes(scene)) {
       await p.goto(BASE + "tests/battle.html?guest=" + (scene === "gimmick" ? "insult" : scene === "gm" || (scene === "gm-note" && GUEST === "beccaria") ? "quasi-robbery" : GUEST)); await p.waitForFunction(() => window.__ready, null, { timeout: 30000 });
       await p.evaluate(party3);
       if (scene.startsWith("monsters")) await p.evaluate(([gid, ms]) => { ms.forEach((m, i) => { const e = Game.data.GUEST_BY[gid].enemies[i]; if (e) e.model = m; }); }, [GUEST, MONSTER_MODELS]);
       await p.evaluate(async () => { window.__battle.unmount(); Game.battle.leave(); window.__battle = await window.__mount(); });
       await p.waitForSelector("#question.on");
-      if (scene === "gm-note") {   /* 적 기믹 칩을 눌러 표 쪽지가 뜬 모습(--guest) */
+      if (scene === "imprint" || scene === "imprint-on") {   /* 각인 고르기(얼룩 한 장, 글이 긴 것) / 둘을 고른 뒤 배치 */
+        await p.evaluate(on => { const c = (id, side) => ({ id, side, star: 2 }); if (on) { mb.im.taken = [c("legality", "good"), c("business-means", "stain")]; mb.combo = 3; } else { mb.battle.phase = "imprint"; mb.im.offer = [c("theft-intent", "good"), c("business-means", "stain"), c("three-conditions", "good")]; } window.__battle.render(); }, scene === "imprint-on"); await p.waitForTimeout(700);
+        if (scene === "imprint-on") { const ci = await p.evaluate(() => Game.battle.question().correctIndex); await p.click(`.q-opt[data-i="${ci}"]`); await p.waitForTimeout(700); }
+      } else if (scene === "gm-note") {   /* 적 기믹 칩을 눌러 표 쪽지가 뜬 모습(--guest) */
         await p.evaluate(async () => (await import("/js/ui/peek.js")).bindPeek(document.getElementById("ui"))); await p.waitForTimeout(400); const bb = await (await p.$(".gm")).boundingBox(); await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.waitForTimeout(500);
       } else if (scene === "key") {   /* 핵심 문제(사례형) 중 가장 긴 것 */
         await p.evaluate(() => { const m = __studyGame.battleApi.mb, len = q => q.prompt.length + q.options.join("").length, q = Game.data.KEY_QUESTIONS[m.guest.id].slice().sort((a, b) => len(b) - len(a))[0]; m.cur = { q: { ...q, options: q.options.slice() }, isKey: true }; window.__battle.render(); }); await p.waitForTimeout(800);

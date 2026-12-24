@@ -72,5 +72,6 @@ defineGuest({
   keyPages: [
     {id:"protection-coat",name:"보호가치의 장서복",text:"보호받을 업무만 입는다. 최대 체력 +10.",perk:"hp10",stats:{hp:75,st:30,speed:[3,6]},coat:8,look:{outfit:"Protection",hand:"sword",top:"Knight",cloth:"#7f93aa",body:"#4a5a6a",hide:["hat","cape"],props:[{name:"gear",bone:"back",scale:0.45,pos:[0.3,0.4,-0.2]}]}},
   ],
+  imprint: {name:"지킬 만한 일",good:[{dice:"방어",k:[2,3]}],stain:[{dice:"방어",k:[4,5]}],bad:[{dice:"회피",k:[-2,-1]}]},   /* 각인(js/core/imprint.js) */
   pool: [{k:"page",id:"protection-value",w:10},{k:"page",id:"criminal-law-line",w:10},{k:"page",id:"public-duty-line",w:6},{k:"key",id:"protection-coat",w:4}],
 });

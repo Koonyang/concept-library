@@ -38,5 +38,6 @@ defineGuest({
     { id:"underlined-mark", guestId:"active-recall", name:"밑줄의 홍조", slot:"얼굴", art:"mark",
       text:"중요한 문장이 볼에 스며 있다.", perk:{ dmgPct:1 } },
   ],
+  imprint: {name:"덮은 책",good:[{on:"combo",n:2,do:"draw",k:[2,3]}],stain:[{on:"correct",do:"draw",k:[1,2]}],bad:[{on:"wrong",do:"jolt",k:[5,3]}]},   /* 각인(js/core/imprint.js) */
   pool: [{k:"page",id:"repeat-line",w:10},{k:"page",id:"underline",w:5},{k:"key",id:"reading-room",w:5}],
 });

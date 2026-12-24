@@ -6,7 +6,7 @@ import { entryDetail, rarOf, rarTag } from "./pageinfo.js";
 
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const G = () => window.Game, SG = () => window.__studyGame;
-const TABS = [["books", "책"], ["deck", "덱"], ["libs", "사서"], ["gifts", "기프트"], ["story", "기록"]];
+const TABS = [["books", "책"], ["deck", "덱"], ["libs", "사서"], ["gifts", "기프트"], ["imprint", "각인"], ["story", "기록"]];
 const tabsNow = () => TABS.filter(t => t[0] !== "story" || G().story.book().length);   /* 본편 기록은 본 장이 있을 때만 */
 const TAB_KEY = "concept-library-libtab";
 const TYPES = ["참격", "관통", "타격", "방어", "회피"], RARITIES = ["N", "R", "SR", "SSR", "L"];   /* L = 전설(노랑, 보스 책) */
@@ -37,7 +37,7 @@ export function renderLibrary(root, stage, nav, tab, pick) {
   const pane = root.querySelector(".lib-pane");
   const libId = () => G().save.activeLibrarianId || "kyu";
   if (stage.showLibrarian) stage.showLibrarian(libId()).catch(() => {});
-  ({ books: paneBooks, deck: paneDeck, libs: paneLibs, gifts: paneGifts, story: paneStory })[tab](pane, { stage, nav, root, libId });
+  ({ books: paneBooks, deck: paneDeck, libs: paneLibs, gifts: paneGifts, imprint: paneImprint, story: paneStory })[tab](pane, { stage, nav, root, libId });
 }
 
 /* 알약을 지금 탭 밑으로(from 이 있으면 그 탭 자리에서 미끄러져 옴), 내용은 탭 순서 방향에서 밀려 들어옴 */
@@ -203,6 +203,18 @@ function paneLibs(pane, ctx) {
   pane.querySelector("#btn-party").addEventListener("click", () => { const r = L.toggleParty(); if (r && r.ok === false) { pane.querySelector("#party-note").textContent = "사서가 한 명은 나가야 해"; return; } sfx.tap(); redraw(); });
   pane.querySelector(".key-list").addEventListener("click", e => { const c = e.target.closest(".key-card"); if (!c || c.disabled) return;
     if (L.equipKey(c.dataset.key)) { sfx.tap(); if (ctx.stage.showLibrarian) ctx.stage.showLibrarian(cur).then(() => ctx.stage.cheer && ctx.stage.cheer()).catch(() => {}); } redraw(); });
+}
+
+/* ---------- 각인(2026-12-24): 접대에 가져갈 책 6권. 위 = 꽂은 책, 아래 = 정화한 손님의 책. 탭하면 꽂고 빼기 ---------- */
+function paneImprint(pane, ctx) {
+  const D = G().data, I = G().imprint, L = I.list(), by = Object.fromEntries(L.map(c => [c.id, c])), on = I.slots();
+  const cover = (c, w, h) => coverWrap(`<img src="${esc(D.bookCoverSrc(D.GUEST_BY[c.id]))}" alt="" width="${w}" height="${h}">`, { stars: c.good.star });
+  const tx = (c, cls) => `<span class="${cls}">${c.text.map(t => `<span>${esc(t)}</span>`).join("")}${c.bad.map(t => `<span class="bad">${esc(t)}</span>`).join("")}</span>`;
+  pane.innerHTML = `<div class="im-wrap"><div class="im-shelf">${Array.from({ length: I.max }, (_, i) => { const c = by[on[i]]; return c ? `<button type="button" class="im-slot on" data-im="${c.id}" aria-label="${esc(c.good.name)} 빼기">${cover(c, 40, 51)}<b>${esc(c.good.name)}</b></button>` : `<span class="im-slot"></span>`; }).join("")}</div>
+    <div class="im-list" data-scroll="im">${[...L].sort((a, b) => b.open - a.open).map(c => c.open ? `<button type="button" class="im-item${c.on ? " on" : ""}" data-im="${c.id}">${cover(c, 40, 51)}<span class="hd"><b>${esc(c.good.name)}</b><small>${esc(c.good.concept)}</small></span>${tx(c.good, "g")}${tx(c.stain, "s")}</button>` : `<div class="im-item unk">???</div>`).join("")}</div></div>`;
+  pane.querySelector(".im-wrap").addEventListener("click", e => { const b = e.target.closest("[data-im]"); if (!b) return; const r = I.toggle(b.dataset.im);
+    if (!r.ok) { const s = pane.querySelector(".im-shelf"); s.classList.remove("full"); void s.offsetWidth; s.classList.add("full"); return; }
+    sfx.tap(); keepScroll(pane, () => paneImprint(pane, ctx)); });
 }
 
 /* ---------- 기프트 ---------- */

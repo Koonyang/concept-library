@@ -232,7 +232,7 @@ const bal=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi, C=G.engine.
       if(d.unit[0]!=="e"||!H) continue; H.r.push(d.hp/mx[d.unit]); if(b>=mx[d.unit]){ H.fullN++; if(d.hp>=mx[d.unit]) H.fullK++; } } };
   const party0=(s.party||[]).slice(); G.libs.setParty(s,["kyu"]);
   function run(acc,seed,H){ const rng=mul(seed), R=[];
-    for(const g of G.data.WEAK_POINTS.filter(g=>!g.boss&&A.questionCount(g.id)<20)) for(let i=0;i<20;i++){ A.create(g.id,{rng});   /* 보스·고난이도(문제 20개 이상)는 한 방 비율이 낮은 게 정상(2026-12-02) → 따로 npm run sim */ const m=A.mb; let n=0;
+    for(const g of G.data.WEAK_POINTS.filter(g=>!g.boss&&A.questionCount(g.id)<20)) for(let i=0;i<20;i++){ s.conqueredIds=[]; s.imprints=[]; A.create(g.id,{rng});   /* 보스·고난이도(문제 20개 이상)는 한 방 비율이 낮은 게 정상(2026-12-02) → 따로 npm run sim */ const m=A.mb; let n=0;
       while(!m.outcome&&n<40){ n++; A.answer(rng()<acc); const B=m.battle, en=B.units.filter(u=>u.side==="enemy"&&u.hp>0);
         for(const u of B.units.filter(u=>u.side==="ally"&&u.hp>0)) u.dice.forEach((d,k)=>{ const h=A.hand(u.id).filter(c=>A.usable(u.id,c).usable).sort((x,y)=>score(y)-score(x)); if(!h.length) return;
           let t=null; for(const e of en) e.dice.forEach((ed,j)=>{ if(!t&&ed.target&&ed.target.unit===u.id&&ed.target.die===k) t={unit:e.id,die:j}; }); for(const e of en) e.dice.forEach((ed,j)=>{ if(!t&&ed.target&&ed.target.unit===u.id) t={unit:e.id,die:j}; });
@@ -251,7 +251,7 @@ const bal=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi, C=G.engine.
   for(const id of ["kyu","lib2","lib3"]){ const L=G.gifts.libOf(s,id); gift0[id]=JSON.stringify(L.gifts); L.gifts.owned=Object.values(GS); L.gifts.equipped={...GS}; }
   out.giftHp=A.libMods("kyu").hp;
   G.libs.setParty(s,["kyu","lib2","lib3"]); { const runL=(acc,seed,H)=>{ const rng=mul(seed), R=[];
-    for(const g of G.data.WEAK_POINTS.filter(g=>!g.boss)) for(let i=0;i<36;i++){ A.create(g.id,{rng});   /* 36판×손님: 표본이 작으면 30% 승률이 경계(0.35) 근처에서 흔들림 */ const m=A.mb; let n=0;
+    for(const g of G.data.WEAK_POINTS.filter(g=>!g.boss)) for(let i=0;i<36;i++){ s.conqueredIds=[]; s.imprints=[]; A.create(g.id,{rng});   /* 각인 없는 처음 저장으로(각인 낀 승률은 tools/sim/balance.mjs IM=rand) · 36판×손님: 표본이 작으면 30% 승률이 경계(0.35) 근처에서 흔들림 */ const m=A.mb; let n=0;
       while(!m.outcome&&n<40){ n++; A.answer(rng()<acc); const B=m.battle, en=B.units.filter(u=>u.side==="enemy"&&u.hp>0);
         for(const u of B.units.filter(u=>u.side==="ally"&&u.hp>0)) u.dice.forEach((d,k)=>{ const h=A.hand(u.id).filter(c=>A.usable(u.id,c).usable).sort((x,y)=>score(y)-score(x)); if(!h.length) return;
           let t=null; for(const e of en) e.dice.forEach((ed,j)=>{ if(!t&&ed.target&&ed.target.unit===u.id&&ed.target.die===k) t={unit:e.id,die:j}; }); for(const e of en) e.dice.forEach((ed,j)=>{ if(!t&&ed.target&&ed.target.unit===u.id) t={unit:e.id,die:j}; });

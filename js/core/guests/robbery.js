@@ -74,5 +74,6 @@ defineGuest({
   keyPages: [
     {id:"robbery-coat",name:"억눌린 반항의 장서복",text:"폭행의 순간에 무엇을 노렸는지 가려낸다. 흐트러짐 피해 +10%.",perk:"stagger10",stats:{hp:75,st:30,speed:[3,6]},coat:16,look:{hat:"Cap",hand:"axe",top:"Barbarian",cloth:"#a0503a",body:"#5a2e24",hide:["cape"],props:[{name:"chain",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}},
   ],
+  imprint: {name:"꺾인 저항",good:[{on:"win",do:"jolt",k:[10,13],to:"foe"}],stain:[{on:"win",do:"jolt",k:[16,20],to:"foe"}],bad:[{on:"lose",do:"jolt",k:[3,2]}]},   /* 각인(js/core/imprint.js) */
   pool: [{k:"page",id:"suppressed-resistance",w:10},{k:"page",id:"apparent-gain",w:10},{k:"page",id:"hostage-ransom",w:6},{k:"key",id:"robbery-coat",w:4}],
 });

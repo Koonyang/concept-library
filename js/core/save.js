@@ -103,11 +103,13 @@ function defaultSave(){
     librarians:{[LIB_DEFAULT_ID]:mkLibrarian(LIB_DEFAULT_ID,"큐 양")}, activeLibrarianId:LIB_DEFAULT_ID, libV:2, party:[LIB_DEFAULT_ID],
     recallStats:{}, mastery:{}, bossMerged:{}, loreSeen:{}, missed:{},
     moon:null, moonChunk:0, moonShards:[],
-    playLog:[], story:cleanStory()
+    playLog:[], story:cleanStory(), imprints:[]
   };
 }
 /* 본편 진행(2026-12-22): 없거나 깨진 값은 처음부터 */
 function cleanStory(x){ const o=x&&typeof x==="object"?x:{}; return {seen:Array.isArray(o.seen)?o.seen.filter(Number.isInteger):[],starsAt:Math.max(0,o.starsAt|0),finaleWon:!!o.finaleWon}; }
+/* 각인 편성(2026-12-24): 정화한 손님의 카드만, 중복 없이 6권까지 */
+const cleanImprints=(x,s)=>[...new Set((Array.isArray(x)?x:[]).filter(id=>IMPRINTS[id]&&(s.conqueredIds||[]).includes(id)))].slice(0,IMPRINT_SLOTS);
 function loadSave(){
   try{
     const r=JSON.parse(localStorage.getItem(SAVE_KEY));
@@ -122,6 +124,7 @@ function loadSave(){
       if(!r.libV||!r.librarians) migrateLibrarians(s,r);
       sanitizeLibrarians(s);
       s.story=cleanStory(r.story);
+      s.imprints=cleanImprints(Array.isArray(r.imprints)?r.imprints:s.conqueredIds,s);   /* 각인이 없던 저장은 정화한 순서대로 채운다 */
       s.recallStats=r.recallStats&&typeof r.recallStats==="object"?r.recallStats:{};
       s.bossMerged=r.bossMerged&&typeof r.bossMerged==="object"&&!Array.isArray(r.bossMerged)?r.bossMerged:{};   /* 보스 합쳐짐 연출을 이미 본 보스 id */
       s.sfxMuted = r.sfxMuted!=null ? !!r.sfxMuted : !!r.muted;

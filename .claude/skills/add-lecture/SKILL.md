@@ -62,6 +62,7 @@ description: 큐 양이 준 인강·강의 노트(텍스트, 사진, PDF)를 읽
 - 보고할 때 새 책장마다 세기와 손님 평균(앞선 중앙값 대비 +몇)을 함께 적는다.
 
 ### 1-2. 기믹 고르기 (2026-12-02)
+보스가 아닌 새 손님은 **각인 카드**(`imprint:{…}`, 형식 `js/core/imprint.js` 머리말, 2026-12-24)도 함께 만든다. 개념 모양의 효과 하나, 세기는 `node tools/sim/imprint.mjs <손님id>` 로 다른 카드와 비슷하게.
 적 기믹은 **기믹 부품**(`js/core/gimmick.js` 머리말, `gimmick:{rules:[…]}`)으로 되는지 먼저 본다 — 되면 새 엔진 코드가 없다.
 자료집·절차는 `docs/gimmicks.md`·`docs/design-space.md` 지만 **통째로 읽지 않는다**(2026-12-10, 토큰 아끼기). 노트를 읽은 다음, 0단계 질문 **전에** 한다.
 0. `node tools/gimmick/ask.mjs brief` 로 규칙·취향·패턴·생각하는 수·최근 손님을 본다. 조각은 `card gm:5`(개념 모양 표)·`find <낱말>`·`card <id>`, 발상 재료는 `seed`, 점검은 `check`, 기록할 자리는 `where`.
