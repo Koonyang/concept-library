@@ -57,7 +57,11 @@ const MB_HOOKS={onSceneStart:[],onSceneEnd:[],onAnswer:[],onClash:[],onAssign:[]
      fx:[{on:"use"|"win"|"lose"|"hit", give:상태id, n, to:"foe"|"self"} | {on, light:n}] | {on, nextLight:±n} | {on, draw:n}  — 교환 하나가 끝난 뒤 발동
         use=이 책장 주사위를 굴림 · win/lose=합에서 이김/짐 · hit=상대에게 체력 피해를 줌
      power:{when:"emotion"(n 이상)|"lastFoe"(살아 있는 상대가 하나)|"foeBleed"(상대에게 출혈), n, add}  — 조건이 맞으면 이 책장 주사위 모두 +add
-     counter:true  — 반격 책장(사서만): 대상을 정하지 않는다. 이 사서를 일방 공격하는 상대가 있을 때만 맞선다(남은 회피처럼, 회피 주사위면 이기는 동안 계속) */
+     counter:true  — 반격 책장(사서만): 대상을 정하지 않는다. 이 사서를 일방 공격하는 상대가 있을 때만 맞선다(남은 회피처럼, 회피 주사위면 이기는 동안 계속)
+     동료에게 건네는 책장(2026-12-24, 사서만. 동료가 없으면 아무 일도 없다):
+     fx {on:"hit", relay:true}  — 합동 연타: 다음 순서 동료가 같은 적을 치면 내 마지막 공격 주사위(굴린 값 절반, 올림)가 그 책장 끝에 붙는다. 붙은 주사위는 다시 안 넘어감
+     fx {on:"use", lend:true}   — 빌려주기: 손패가 가장 적은 동료에게 덮인 사본. 다음 막 문제를 맞히면 그 막 손패로(「id~copy」, data.js), 틀리면 사라짐
+     entrust:{cap}              — 맡겨 두기: 대상 없이 제 순서에 첫 주사위를 굴려 값의 절반(올림, 최대 cap)을 맡긴다. 같은 종류 공격 주사위를 먼저 굴리는 동료가 찾아감. 다음 막 끝까지, 한 번에 하나. fx 는 [사용 시] draw 만 */
 const MB_STATUS={
   bleed:{name:"출혈",now:true,bad:true,text:"공격 주사위를 굴릴 때마다 그 수만큼 체력을 잃고, 수가 1/3 줄어든다"},
   para:{name:"마비",bad:true,text:"이번 막, 그 수만큼의 주사위가 최솟값으로 굴러간다"},
@@ -85,6 +89,7 @@ function mbStatusStart(u){ const out=[];
 function mbStatusEnd(u){ for(const s of u.status||[]) if(s.id==="bleed"&&!s.pending) s.stacks=Math.floor(s.stacks*2/3); u.status=(u.status||[]).filter(s=>s.stacks>0); }
 function mbPageOf(u,i){ const d=u&&u.dice[i]; if(!d||!d.card) return null; return u.side==="ally"?PAGE_BY[d.card]:(mb.x[u.id].diePages||[])[i]||null; }
 const mbIsCounter=(u,i)=>{ const P=u&&u.side==="ally"&&mbPageOf(u,i); return !!(P&&P.counter); };
+const mbNoTarget=P=>!!(P&&(P.counter||P.entrust));   /* 대상을 정하지 않는 책장: 반격·맡겨 두기 */
 function mbPowerOn(pw,u,foe){
   if(!pw) return false;
   if(pw.when==="emotion") return (u.emotion||0)>=(pw.n||1);
@@ -249,7 +254,7 @@ function mbCreate(guestId,o){
     units.push({id,side:"ally",slot:i,libId,name:L.name,hp:hpMax,maxHp:hpMax,stagger:stMax,maxStagger:stMax,staggered:false,
       light:sl,maxLight:Math.min(COMBAT.maxLightCap,Math.max(sl,COMBAT.baseLight+emo)),emotion:emo,emotionCharge:0,emotionMax:COMBAT.emotionMax,chargesPerEmotion:mbEmoNeed(emo),emoPos:0,emoNeg:0,status:[],dice:[],expr:"idle"});
     const deck0=shuffle(libDeckIds(libId)), isB=pid=>!!(PAGE_BY[pid]&&PAGE_BY[pid].boundary);
-    x[id]={cu:mkUnit(hpMax,stMax,FLAT_RESIST),mods:t,charge:0,deckIds:deck0.filter(pid=>!isB(pid)),boundIds:[...new Set(deck0.filter(isB))],boundIn:[],handIds:[],discardIds:[],
+    x[id]={cu:mkUnit(hpMax,stMax,FLAT_RESIST),mods:t,charge:0,deckIds:deck0.filter(pid=>!isB(pid)),boundIds:[...new Set(deck0.filter(isB))],boundIn:[],handIds:[],discardIds:[],relay:{},lentIn:[],
       seq:[],pendingDraw:0,pendingLight:0,breathe:0,nDice:KS.dice,speed:KS.speed,passive:libPassive(libId),log:null,gifts:giftEffects(save,libId,nowMs()),giftUsed:new Set()};
   });
   const all=(guest.enemies&&guest.enemies.length?guest.enemies:[{key:guest.id,name:guest.concept,topic:guest.concept,leader:true,q:(guest.questions||[]).map(q=>q.id)}]);
@@ -361,7 +366,7 @@ function mbStartScene(){
       X.breathe=0; X.pendingLight=0;
       drawPages(X,(B.scene===1?STARTING_HAND-X.handIds.length:1)+X.pendingDraw); X.pendingDraw=0;
       mbBoundDeal(u,X);
-      X.seq=[];
+      X.seq=[]; X.relay={};
       if(cu.hp>0&&cu.hp<=cu.hpMax/2) mbGiftFire(u,"low",null,mb.giftPings);   /* 빛·책장을 받은 뒤라 「다음 막」 효과가 정말 다음 막에 */
     }
     mbRollDice(u);
@@ -494,7 +499,7 @@ function mbAnswer(correct){
   save.questionsAnswered++;
   if(correct) for(const u of mbLive("ally")) mbCoin(u,MB.EMO.quiz,true);
   mb.log.push(correct?`${B.scene}막 문제 정답 — 이번 막 내 주사위가 커지고 손님 주사위가 작아진다`:`${B.scene}막 문제 오답 — 해설 · ${mb.cur.q.why||""}`);
-  B.phase="assign";
+  B.phase="assign"; mbLendOpen(correct);
   mbConfuse(correct); mbHunger(correct);
   if(mbNightAdd({side:"enemy"})) mb.log.push(`${B.scene}막은 밤 — 손님 주사위가 커진다.`);
   if(mbLive("enemy").some(u=>mbJointAdd(u))) mb.log.push(`${B.scene}막 — 같은 사서를 노린 공범들이 합동한다.`);
@@ -692,7 +697,7 @@ function mbAssign(unitId,dieIdx,cardId,target){
   if(tdie!=null&&!tu.dice[tdie]) return {ok:false,reason:"target-die"};
   if(prev){ X.handIds.push(prev); u.light+=refund; }
   removeOne(X.handIds,cardId); u.light-=(page.cost||0);
-  const ctr=!!page.counter;   /* 반격 책장은 대상을 두지 않는다 */
+  const ctr=mbNoTarget(page);   /* 반격·맡겨 두기 책장은 대상을 두지 않는다 */
   d.card=cardId; d.target=tu&&!ctr?{unit:tu.id,die:tdie}:null; X.seq[dieIdx]=tu&&!ctr?++mb.seq:0;
   mbRelink();
   const res={ok:true,clash:mbIsClash(u.id,dieIdx)};
@@ -704,7 +709,7 @@ function mbTarget(unitId,dieIdx,target){
   const B=mb&&mb.battle; if(!B||B.phase!=="assign") return {ok:false,reason:"phase"};
   const u=mbUnit(unitId), d=u&&u.dice[dieIdx]; if(!d||u.side!=="ally"||u.hp<=0) return {ok:false,reason:"die"};
   if(!d.card) return {ok:false,reason:"card"};
-  if(target&&PAGE_BY[d.card]&&PAGE_BY[d.card].counter) return {ok:false,reason:"counter"};   /* 반격 책장은 대상을 정하지 않는다 */
+  if(target&&mbNoTarget(PAGE_BY[d.card])) return {ok:false,reason:"counter"};   /* 반격·맡겨 두기 책장은 대상을 정하지 않는다 */
   if(!target){ d.target=null; mb.x[u.id].seq[dieIdx]=0; mbRelink(); mbEmit("onAssign",{unit:u.id,die:dieIdx,card:d.card,target:null,prev:d.card,clash:false}); return {ok:true,clash:false}; }
   const tu=mbUnit(target.unit); if(!tu||tu.side!=="enemy"||tu.hp<=0) return {ok:false,reason:"target"};
   const tdie=target.die==null?null:+target.die; if(tdie!=null&&!tu.dice[tdie]) return {ok:false,reason:"target-die"};
@@ -715,7 +720,7 @@ function mbTarget(unitId,dieIdx,target){
 }
 /* 개막해도 되나: 책장을 끼운 내 주사위는 모두 대상이 있어야 한다 */
 function mbUntargeted(){ const B=mb&&mb.battle; if(!B) return []; const out=[];
-  for(const u of B.units) if(u.side==="ally"&&u.hp>0) u.dice.forEach((d,i)=>{ if(d.card&&!d.target&&!mbIsCounter(u,i)) out.push({unit:u.id,die:i}); }); return out; }
+  for(const u of B.units) if(u.side==="ally"&&u.hp>0) u.dice.forEach((d,i)=>{ if(d.card&&!d.target&&!mbNoTarget(mbPageOf(u,i))) out.push({unit:u.id,die:i}); }); return out; }
 const mbReady=()=>mbUntargeted().length===0;
 /* 이번 막 진행 순서 미리 보기(바닥 주사위 더미): mbResolveBegin 과 같은 정렬·합 짝으로
    [{a:{unit,die,side}, b:{unit,die,side}|null, target:유닛id}] (a 가 먼저 발동, 합이면 b 가 짝). 대상 없는 주사위는 빠진다 */
@@ -767,8 +772,9 @@ function mbCardInfo(cid,uid,die){
     const cb=qs.answered?mbComboBonus():0;
     const dice=(P.dice||[]).map(d=>{ const r=playerDieRange(d,true,qs.isKey,emo,dm), w=playerDieRange(d,false,qs.isKey,emo,dm), c0=qs.answered?(qs.correct?r:w):[d.min,d.max], cur=imAdd(u,null,P,d,false,c0[0]+cb,c0[1]+cb);
       return {type:MB_TYPE_EN[d.type]||d.type,min:cur[0],max:cur[1],baseMin:d.min,baseMax:d.max,rightMin:r[0],rightMax:r[1],wrongMin:w[0],wrongMax:w[1],ko:d.type}; });
+    const ent=mb&&mb.entrust, ei=ent&&u&&ent.from!==u.id&&!P.entrust?dice.findIndex(d=>d.ko===ent.type):-1; if(ei>=0) dice[ei].plus=ent.n;   /* 찾아갈 수 있는 맡긴 값 */
     const us=u?mbUsable(u,P,die):{usable:null,reason:null};
-    return {id:P.id,name:P.name,cost:P.cost||0,emotionReq:pageEmotionReq(P),usable:us.usable,reason:us.reason,dice,text:P.text||"",side:"ally",emotion:pageEmotionReq(P),unit:u?u.id:null,counter:!!P.counter,gimmick:!!(P.fx||P.power||P.counter)};
+    return {id:P.id,name:P.name,cost:P.cost||0,emotionReq:pageEmotionReq(P),usable:us.usable,reason:us.reason,dice,text:P.text||"",side:"ally",emotion:pageEmotionReq(P),unit:u?u.id:null,counter:!!P.counter,gimmick:!!(P.fx||P.power||P.counter||P.entrust),copy:!!P.copyOf};
   }
   if(!mb) return null;
   const eu=uid?mbUnit(uid):(String(cid).includes("@")?mbUnit(String(cid).split("@")[0]):null), na=eu?mbGmDice(eu):mbNightAdd({side:"enemy"});
@@ -781,7 +787,49 @@ function mbCardInfo(cid,uid,die){
     if(pg) return {id:cid,name:pg.name,cost:0,emotionReq:0,usable:null,reason:null,dice:edice(pg.dice),text:pg===X.S.big?"이 손님의 큰 일격":"",side:"enemy",big:pg===X.S.big,unit:uid}; }
   return null;
 }
-function mbDiceOf(u,i){ return u.side==="ally"?PAGE_BY[u.dice[i].card].dice:mb.x[u.id].diePages[i].dice; }
+function mbDiceOf(u,i){ if(u.side!=="ally") return mb.x[u.id].diePages[i].dice;
+  const ds=PAGE_BY[u.dice[i].card].dice, r=mb.x[u.id].relay[i]; return r?[...ds,r]:ds; }
+/* ---------- 동료에게 건네는 책장(2026-12-24) ---------- */
+/* me 말고 다음에 움직일 동료와 그가 맞설 적 {u,i,foe}. 합은 적 주사위 차례에 풀릴 수도 있다 */
+function mbNextAlly(R,me){
+  for(let k=R.k;k<R.acts.length;k++){ const x=R.acts[k], t=x.d.target; if(!t||R.done.has(x.u.id+":"+x.i)) continue;
+    const o=mbUnit(t.unit); if(!o||mb.x[x.u.id].cu.stag>0||mb.x[x.u.id].cu.hp<=0) continue;
+    let r=null; if(x.u.side==="ally") r={u:x.u,i:x.i,foe:o}; else if(t.die!=null&&mbIsClash(x.u.id,x.i)&&!R.done.has(o.id+":"+t.die)) r={u:o,i:t.die,foe:x.u};
+    if(r&&r.u!==me&&mb.x[r.u.id].cu.hp>0&&mb.x[r.u.id].cu.stag===0) return r; }
+  return null;
+}
+/* 합동 연타: 다음 동료가 같은 적을 치면 마지막 공격 주사위의 절반을 그 책장 끝에 붙인다 */
+function mbRelay(R,u,foe,page,steps,fxOut){
+  if(mb.x[foe.id].cu.hp<=0) return;
+  const last=steps.filter(s=>s.pd&&isAttack(s.pd.type)&&s.pIdx<page.dice.length).pop(), nx=last&&mbNextAlly(R,u); if(!nx||nx.foe!==foe) return;
+  const n=Math.ceil(last.pd.roll/2); mb.x[nx.u.id].relay[nx.i]={type:last.pd.type,min:n,max:n,relay:u.id};
+  fxOut.push({unit:nx.u.id,kind:"relay",type:last.pd.type,n,from:u.id});
+}
+/* 빌려주기: 손패가 가장 적은 동료에게 덮인 사본 → 다음 막 답에서 펼쳐지거나 사라짐 */
+function mbLend(u,page,fxOut){
+  const copy=page.id+"~copy", size=o=>mb.x[o.id].handIds.length+mb.x[o.id].lentIn.length;
+  const to=mbLive("ally").filter(o=>o!==u).sort((a,b)=>size(a)-size(b)||a.slot-b.slot)[0]; if(!to||!PAGE_BY[copy]) return;
+  mb.x[to.id].lentIn.push(copy); fxOut.push({unit:to.id,kind:"lend",n:1,from:u.id});
+}
+function mbLendOpen(correct){
+  mb.partyFx=[];
+  for(const u of mbSide("ally")){ const X=mb.x[u.id], L=X.lentIn; X.lentIn=[]; if(!L.length||u.hp<=0) continue;
+    if(correct) X.handIds.push(...L); mb.partyFx.push({unit:u.id,kind:correct?"open":"gone",n:L.length}); }
+}
+/* 맡겨 두기: 공격하지 않고 첫 주사위 값의 절반을 맡긴다. 이미 맡긴 것이 있으면 새것으로 바뀐다 */
+function mbEntrust(a,page){
+  const B=mb.battle, u=a.u, X=mb.x[u.id], q=mbQState(), d=page.dice[0], fx=[];
+  if(mbLive("ally").some(o=>o!==u)){
+    const [lo,hi]=playerDieRange(d,q.correct,q.isKey,u.emotion||0,X.mods&&X.mods.dieMin), cb=mbComboBonus(), roll=randInt(mb.rng,lo+cb,hi+cb), n=Math.min(page.entrust.cap,Math.ceil(roll/2));
+    mb.entrust={from:u.id,type:d.type,n,scene:B.scene,die:null}; fx.push({unit:u.id,kind:"entrust",type:d.type,n,roll});
+    for(const f of page.fx||[]) if(f.on==="use"&&f.draw){ X.pendingDraw+=f.draw; fx.push({unit:u.id,kind:"draw",n:f.draw}); } }   /* 맡겼을 때만 다음 막 책장 */
+  return {kind:"entrust",by:{unit:u.id,die:a.i},speed:a.d.speed,ally:u.id,allyDie:a.i,allyCard:a.d.card,steps:[],fx,giftPings:[],result:{staggered:[],dead:[]}};
+}
+/* 체력바 칩: 맡긴 값(맡긴 사서)·덮인 사본(받은 사서). status 와 같은 모양 */
+function mbMarks(uid){ const out=[], X=mb&&mb.x[uid], e=mb&&mb.entrust; if(!X) return out;
+  if(e&&e.from===uid) out.push({id:"entrust",name:`맡긴 ${e.type}`,stacks:e.n,text:"같은 종류 주사위를 먼저 굴리는 동료가 찾아간다"});
+  if(X.lentIn&&X.lentIn.length) out.push({id:"lent",name:"덮인 사본",stacks:X.lentIn.length,text:"문제를 맞히면 펼쳐지고 틀리면 사라진다"});
+  return out; }
 /* 막 풀기: 모든 주사위를 속도 순(빠른 것부터)으로. 서로 노린 두 주사위는 합(기존 resolveScene), 아니면 일방 공격.
    한 번에 하나씩: mbResolveBegin() → mbResolveNext(R) (교환 하나를 풀어 상태에 반영하고 그 이벤트를 돌려줌, 끝이면 null) → mbResolveEnd(R).
    mbResolve() 는 이것을 한 번에 다 도는 동기 경로(테스트·즉시 진행).
@@ -796,7 +844,7 @@ function mbDiceOf(u,i){ return u.side==="ally"?PAGE_BY[u.dice[i].card].dice:mb.x
 function mbResolveBegin(){
   const B=mb&&mb.battle; if(!B||B.phase!=="assign") return null;
   B.phase="resolve";
-  if(mb.trace) for(const u of mbLive("ally")) for(const d of u.dice) if(d.card) mb.trace.pages[d.card]=(mb.trace.pages[d.card]||0)+1;   /* 플레이 기록: 쓴 책장 */
+  if(mb.trace) for(const u of mbLive("ally")) for(const d of u.dice) if(d.card){ const c=PAGE_BY[d.card].copyOf||d.card; mb.trace.pages[c]=(mb.trace.pages[c]||0)+1; }   /* 플레이 기록: 쓴 책장 */
   const acts=[];
   for(const u of B.units){ if(u.hp<=0||mb.x[u.id].cu.stag>0) continue; u.dice.forEach((d,i)=>{ if(d.card&&!mbIsCounter(u,i)) acts.push({u,i,d}); }); }
   acts.sort((a,b)=>b.d.speed-a.d.speed||(a.u.side===b.u.side?0:a.u.side==="ally"?-1:1)||a.u.slot-b.u.slot||a.i-b.i);
@@ -818,6 +866,7 @@ function mbResolveNext(R){
     if(done.has(K(a.u.id,a.i))) continue;
     done.add(K(a.u.id,a.i));
     if(a.u.hp<=0||mb.x[a.u.id].cu.stag>0){ const sk={kind:"skip",by:{unit:a.u.id,die:a.i},speed:a.d.speed}; events.push(sk); return sk; }
+    if(a.u.side==="ally"&&mbPageOf(a.u,a.i).entrust){ const ev=mbEntrust(a,mbPageOf(a.u,a.i)); events.push(ev); return ev; }
     const t=a.d.target; let tu=t&&mbUnit(t.unit), partner=null;
     if(tu&&tu.hp>0&&t.die!=null&&tu.dice[t.die]&&!done.has(K(tu.id,t.die))&&mbIsClash(a.u.id,a.i)&&mb.x[tu.id].cu.stag===0) partner={u:tu,i:t.die};
     if(!tu||tu.hp<=0){ const pool=mbLive(a.u.side==="ally"?"enemy":"ally"); if(!pool.length) continue; tu=pool[Math.floor(mb.rng()*pool.length)]; partner=null; }
@@ -833,7 +882,10 @@ function mbResolveNext(R){
     const qc=mbQState();
     const pPage=allyDie!=null?mbPageOf(ally,allyDie):null, gPage=enemyDie!=null?mbPageOf(enemy,enemyDie):null;
     /* 굴림 범위 + 기믹: 힘·허약(공격 주사위), 조건부 위력(power), 마비(이번 막 남은 수만큼 최솟값) */
-    const wrap=(u,page,foe,base)=>d=>{ let [lo,hi]=base(d); const X=mb.x[u.id];
+    const ent=mb.entrust&&mb.entrust.from!==ally.id?mb.entrust:null;   /* 찾아갈 수 있는 맡긴 값 */
+    const wrap=(u,page,foe,base)=>d=>{ if(d.relay) return [d.min,d.max];   /* 넘겨받은 주사위: 정해진 값 그대로 */
+      let [lo,hi]=base(d); const X=mb.x[u.id];
+      if(ent&&u===ally&&d.type===ent.type&&(!ent.die||ent.die===d)){ ent.die=d; lo+=ent.n; hi+=ent.n; }   /* 같은 주사위가 비겨서 다시 굴려도 그대로 */
       if(u.side==="ally"){ const cb=mbComboBonus(); lo+=cb; hi+=cb; }   /* 연속 정답 콤보 */
       { const na=mbGmDice(u); if(na){ lo+=na; hi+=na; } }   /* 밤 막 오답 · 합동 · 체포 면탈 · 데이터 굶주림 · 통째로 외우기 · 간식 */
       if(isAttack(d.type)){ const k=mbSt(u,"str")-mbSt(u,"feeble"); if(k){ lo=Math.max(1,lo+k); hi=Math.max(lo,hi+k); } }
@@ -849,9 +901,10 @@ function mbResolveNext(R){
       pRangeFn:wrap(ally,pPage,enemy,d=>playerDieRange(d,qc.correct,qc.isKey,ally.emotion||0,AX.mods&&AX.mods.dieMin)),
       gRangeFn:wrap(enemy,gPage,ally,d=>guestDieRange(d,qc.correct,qc.isKey)),
       pFlat:mbSt(ally,"frag")-mbSt(ally,"prot"), gFlat:mbSt(enemy,"frag")-mbSt(enemy,"prot"), gCut:mbCutAt(enemy),
-      pBoom:d=>!!d.boom||!!(mb.place&&mb.place.kind==="chance")});
+      pBoom:d=>!d.relay&&(!!d.boom||!!(mb.place&&mb.place.kind==="chance"))});
     /* 기믹 발동: 출혈(굴린 공격 주사위 수만큼) → 책장 효과(fx). 결과는 res.fx=[{unit,kind:"bleed",hp}|{unit,kind:"give",status,n}|{unit,kind:"light",n}] */
     const fxOut=[];
+    if(ent&&ent.die){ mb.entrust=null; fxOut.push({unit:ally.id,kind:"claim",type:ent.type,n:ent.n,from:ent.from}); }
     { const nb=steps.filter(st=>st.pd&&st.pd.boom).length; if(nb){ mb.boomAct=(mb.boomAct||0)+nb; fxOut.push({unit:ally.id,kind:"boom",n:nb});
         const pv=mb.x[ally.id].passive; if(pv&&pv.boomLight&&mb.x[ally.id].boomLit!==B.scene){ mb.x[ally.id].boomLit=B.scene; mb.x[ally.id].pendingLight+=pv.boomLight; fxOut.push({unit:ally.id,kind:"nextLight",n:pv.boomLight}); } } }   /* 폭주 · 표본 추출의 장서복 */
     for(const [u,key] of [[ally,"pd"],[enemy,"gd"]]){ const n=steps.filter(st=>st[key]&&isAttack(st[key].type)).length, cu=mb.x[u.id].cu; let lost=0;
@@ -873,6 +926,8 @@ function mbResolveNext(R){
           if(f.nextLight&&u.side==="ally"){ mb.x[u.id].pendingLight+=f.nextLight; fxOut.push({unit:u.id,kind:"nextLight",n:f.nextLight}); }   /* 다음 막 빛 ±n (빛 카드 2026-12-05) */
           if(f.draw&&u.side==="ally"){ mb.x[u.id].pendingDraw+=f.draw; fxOut.push({unit:u.id,kind:"draw",n:f.draw}); }   /* 다음 막 책장 n장 더 */
           if(f.place&&u.side==="ally"&&!mb.place){ mbPlaceOpen(f.place,u,page); fxOut.push({unit:u.id,kind:"place",place:f.place}); }
+          if(f.relay&&u.side==="ally") mbRelay(R,u,foe,page,steps,fxOut);
+          if(f.lend&&u.side==="ally") mbLend(u,page,fxOut);
         } }
       mbMemoSee(enemy,pPage); mbTreat(enemy,ally,winSide,fxOut);
       if(mb.place&&mb.place.kind==="garden") mbGardenHits(steps,ally,enemy,pPage,gPage,fxOut);
@@ -922,7 +977,7 @@ function mbResolveNext(R){
     { const mulP=1+((AX.mods&&AX.mods.dmgPct)||0), mulG=(!qc.correct&&MB.WRONG&&MB.WRONG.hp)||1;
       const tierHp=(cu,type)=>TIER[(cu.resist&&cu.resist.hp&&cu.resist.hp[type])||"보통"];
       const dmgOf=(k,type,v)=>{ const def=k==="pd"?EX.cu:AX.cu, rh=tierHp(def,type); return v>0&&rh>0?Math.max(1,Math.floor(v*rh*(k==="pd"?mulP:mulG))):0; };
-      const dieOf=(s,k)=>{ const d=s[k]; if(!d) return null; const r=k==="pd"?s.pRange:s.gRange; return {type:d.type,min:r?r[0]:d.roll,max:r?r[1]:d.roll,value:d.roll,idx:k==="pd"?s.pIdx:s.gIdx,reused:!!d.reused,retry:!!s.retry}; };   /* retry: 비겨서 다시 굴린 줄 */
+      const dieOf=(s,k)=>{ const d=s[k]; if(!d) return null; const r=k==="pd"?s.pRange:s.gRange; return {type:d.type,min:r?r[0]:d.roll,max:r?r[1]:d.roll,value:d.roll,idx:k==="pd"?s.pIdx:s.gIdx,reused:!!d.reused,retry:!!s.retry,...(k==="pd"&&pDice&&pDice[s.pIdx]&&pDice[s.pIdx].relay?{relay:pDice[s.pIdx].relay}:{})}; };   /* retry: 비겨서 다시 굴린 줄 */
       steps.forEach(s=>{
         const res={pd:"none",gd:"none"}; let blocked=0, recovered=0;
         const pd=s.pd, gd=s.gd;
@@ -967,7 +1022,9 @@ function mbResolveEnd(R){
   if(R.ended) return R.events; R.ended=true;
   const B=mb.battle, events=R.events;
   for(const u of B.units) mb.x[u.id].heldEvade=[];   /* 남은 회피는 그 막에서만 */
-  for(const u of mbSide("ally")){ const X=mb.x[u.id]; u.dice.forEach(d=>{ if(d.card){ if(!(PAGE_BY[d.card]&&PAGE_BY[d.card].boundary)) X.discardIds.push(d.card); if(d.card==="breathe") X.breathe++; } }); }
+  for(const u of mbSide("ally")){ const X=mb.x[u.id]; u.dice.forEach(d=>{ if(d.card){ if(!(PAGE_BY[d.card]&&(PAGE_BY[d.card].boundary||PAGE_BY[d.card].copyOf))) X.discardIds.push(d.card); if(d.card==="breathe") X.breathe++; } });
+    X.handIds=X.handIds.filter(c=>!(PAGE_BY[c]&&PAGE_BY[c].copyOf)); }   /* 빌린 사본은 그 막뿐 */
+  if(mb.entrust&&B.scene>mb.entrust.scene) mb.entrust=null;   /* 다음 막까지 안 찾아간 값은 사라진다 */
   if(mb.place&&mb.place.kind==="garden"&&!mb.outcome)mbGardenToll();
   for(const u of B.units) mbStatusEnd(u);
   mbRulesEnd();   /* 기믹 부품(gimmick.js): 막 끝 효과·소환 */

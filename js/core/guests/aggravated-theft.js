@@ -77,10 +77,12 @@ defineGuest({
       fx:[{on:"win",give:"prot",n:1,to:"self"}],flavor:"창틀에서 떼어 냈을 뿐, 부순 것은 아니다."},
     {id:"waiting-accomplice",name:"가까이서 기다린 공범",cost:2,emotion:2,dice:[{type:"참격",min:3,max:5},{type:"관통",min:2,max:5}],text:"[적중] 다음 막 무방비 1.",rarity:"SR",floorId:"criminal-law",subject:"형법",sourceGuest:"aggravated-theft",
       fx:[{on:"hit",give:"frag",n:1}],flavor:"손을 대지 않았어도 곁에서 기다렸다면, 함께 훔친 것이다."},
+    {id:"same-time-same-place",name:"같은 때, 같은 곳",cost:2,emotion:2,dice:[{type:"참격",min:2,max:4},{type:"타격",min:3,max:5}],text:"[적중] 다음 순서 동료가 같은 적을 치면, 마지막 주사위의 절반이 그 책장 끝에 붙는다.",rarity:"SR",floorId:"criminal-law",subject:"형법",sourceGuest:"aggravated-theft",
+      fx:[{on:"hit",relay:true}],flavor:"둘이 짠 것만으로는 모자라다. 같은 때 같은 곳에서 손을 맞춰야 합동이다."},
   ],
   keyPages: [
     {id:"sunset-coat",name:"일몰의 장서복",text:"해가 진 뒤의 문턱을 가려낸다. 감정 단계 1로 시작.",perk:"emotion",stats:{hp:75,st:30,speed:[3,6]},coat:15,look:{hat:"Night",hand:"lantern",top:"Rogue",cloth:"#5a4a8a",body:"#2e2a4a",hide:["cape"],show:["Rogue_Cape"],props:[{name:"lantern",bone:"back",scale:0.42,pos:[0.28,0.42,-0.22]}]}},
   ],
   imprint: {name:"일몰 뒤",good:[{dice:"전부",when:"even",k:[1,2]}],stain:[{dice:"공격",when:"even",k:[3,4]}],bad:[{dice:"공격",when:"odd",k:[-3,-2]}]},   /* 각인(js/core/imprint.js) */
-  pool: [{k:"page",id:"after-sunset",w:10},{k:"page",id:"detached-screen",w:10},{k:"page",id:"waiting-accomplice",w:6},{k:"key",id:"sunset-coat",w:4}],
+  pool: [{k:"page",id:"after-sunset",w:10},{k:"page",id:"detached-screen",w:10},{k:"page",id:"waiting-accomplice",w:6},{k:"page",id:"same-time-same-place",w:6},{k:"key",id:"sunset-coat",w:4}],
 });

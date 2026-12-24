@@ -111,10 +111,12 @@ defineGuest({
       fx:[{on:"hit",give:"bleed",n:2}],flavor:"소매치기가 손을 뻗어 더듬는 순간, 이미 착수다."},
     {id:"lifted-moment",name:"들어 올린 순간",cost:2,emotion:1,dice:[{type:"타격",min:5,max:8}],text:"[상대 출혈] 위력 +2.",rarity:"R",floorId:"criminal-law",subject:"형법",sourceGuest:"theft-intent",
       power:{when:"foeBleed",add:2},flavor:"물색은 착수, 들어 올리면 기수. 입목은 캐낸 순간 끝난다."},
+    {id:"brief-borrowing",name:"잠깐 빌려 쓰기",cost:1,emotion:0,dice:[{type:"관통",min:3,max:4}],text:"[사용 시] 손패가 가장 적은 동료에게 덮인 사본. 다음 막 문제를 맞히면 펼쳐진다.",rarity:"R",floorId:"criminal-law",subject:"형법",sourceGuest:"theft-intent",
+      fx:[{on:"use",lend:true}],flavor:"잠깐 쓰고 돌려줄 마음이었다면 훔친 것이 아니다. 아무 데나 버려두면 그 말은 통하지 않는다."},
   ],
   keyPages: [
     {id:"nightfall-coat",name:"밤과 낮의 장서복",text:"착수의 시각을 가려낸다. 막마다 자신에게 출혈 2. 주는 출혈 +2.",perk:"none",stats:{hp:62,st:28,speed:[3,7]},passive:{selfBleed:2,bleedPlus:2},coat:14,look:{outfit:"Nightfall",hand:"lantern",top:"Rogue",cloth:"#3a4a6a",body:"#2a3448",hide:["cape"],show:["Rogue_Cape"],props:[{name:"hourglass",bone:"back",scale:0.42,pos:[0.28,0.42,-0.22]}]}},
   ],
   imprint: {name:"손을 뻗는 순간",good:[{dice:"공격",when:"free",k:[1,2]}],stain:[{dice:"공격",when:"free",k:[3,4]}],bad:[{dice:"공격",when:"clash",k:[-2,-1]}]},   /* 각인(js/core/imprint.js) */
-  pool: [{k:"page",id:"reaching-hand",w:10},{k:"page",id:"lifted-moment",w:8},{k:"key",id:"nightfall-coat",w:4}],
+  pool: [{k:"page",id:"reaching-hand",w:10},{k:"page",id:"lifted-moment",w:8},{k:"page",id:"brief-borrowing",w:8},{k:"key",id:"nightfall-coat",w:4}],
 });

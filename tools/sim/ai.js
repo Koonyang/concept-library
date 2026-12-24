@@ -24,6 +24,7 @@ const SimAI=(()=>{
     if(u.side==="ally"&&X.passive){ const pv=X.passive; if(pv.guardAdd&&(d.type==="방어"||(page&&page.counter))){ lo+=pv.guardAdd; hi+=pv.guardAdd; }
       if(pv.exclusiveAdd&&pv.page&&page&&page.id===pv.page&&isAttack(d.type)){ lo+=pv.exclusiveAdd; hi+=pv.exclusiveAdd; }
       if(pv.boomMin&&d.boom) lo=Math.min(hi,lo+pv.boomMin); }
+    { const e=mb.entrust; if(e&&u.side==="ally"&&e.from!==u.id&&page&&page.dice&&page.dice.find(x=>x.type===e.type)===d){ lo+=e.n; hi+=e.n; } }   /* 찾아갈 맡긴 값 */
     return imAdd(u,foe,page,d,clash,lo,hi); }
 
   /* 교환 하나의 평균 결과: dh/ds 적이 받는 체력·흐트러짐, th/ts 사서가 받는 것, win/lose 합 결과, hit/hurt 체력 피해를 준·받은 비율 */
@@ -55,7 +56,9 @@ const SimAI=(()=>{
         const n=Math.min(room,(f.n||1)+(pv&&pv.bleedPlus&&f.give==="bleed"&&!self?pv.bleedPlus:0));
         const later=!self&&(foeDies||(!MB_STATUS[f.give].now&&mb.x[foe.id].cu.stag===2)); k+=later?0:n*w*(self?1:Math.min(1.6,.6+.4*cnt(foe))); }
       if(side==="ally"){ if(f.light) k+=f.light*LIGHT; if(f.nextLight) k+=f.nextLight*(u.light+COMBAT.lightPerTurn>=u.maxLight+1?.3:1)*LIGHT; if(f.draw) k+=f.draw*(X.handIds.length>=6?.3:1)*DRAW;
-        if(f.place&&!mb.place) k+=12; }
+        if(f.place&&!mb.place) k+=12;
+        const mates=mb.battle.units.filter(o=>o.side==="ally"&&o!==u&&o.hp>0).length;
+        if(f.relay&&mates&&!foeDies) k+=2; if(f.lend&&mates) k+=1.5; }
       v+=p*k; }
     return v; }
 
@@ -78,11 +81,14 @@ const SimAI=(()=>{
               if(!pull) T.push({e,k:null}); }
           for(const P of hand){ const base=-(P.cost||0)*COST-(nCards<=idx.length?0:.2*(P.cost||0));
             if(P.counter){ let v=0; for(const e of live) e.dice.forEach((d,k)=>{ if(d.target&&d.target.unit===u.id&&!mbIsClash(e.id,k)){ const pg=edPage(e,k); if(!pg) return; const E=exch(u,P,e,pg,P.id), x=incoming(e,k)-E.th*danger(u)+E.dh+E.ds*ST+fxValue(u,e,P,E,"ally",false); v=Math.max(v,x*.75); } }); v+=base; if(!best||v>best.v) best={v,u,i,P,t:{unit:live[0].id,die:null}}; continue; }
+            if(P.entrust){ const L=B.units.filter(o=>o.side==="ally"&&o!==u&&o.hp>0&&[...mb.x[o.id].handIds,...o.dice.map(d=>d.card)].some(c=>c&&PAGE_BY[c]&&PAGE_BY[c].dice.some(d=>d.type===P.dice[0].type)));   /* 맡겨 두기: 찾아갈 동료가 있고 지금 맡긴 것이 없을 때만 */
+              const v=L.length&&!mb.entrust&&!B.units.some(o=>o.dice.some(d=>d.card===P.id))?base+P.entrust.cap*.75*1.2+1:-9; if(!best||v>best.v) best={v,u,i,P,t:{unit:live[0].id,die:null}}; continue; }
             for(const t of T){ const pg=t.k!=null?edPage(t.e,t.k):null, E=exch(u,P,t.e,pg,P.id), hpv=vHp(t.e,E.dh); let v=base;
               v+=hpv<0?-3:hpv; v+=vSt(t.e,E.ds)-E.th*danger(u)-E.ts*ST; v+=fxValue(u,t.e,P,E,"ally",E.dh>=mb.x[t.e.id].cu.hp-plan[t.e.id].hp);
               if(pg){ const ik=t.e.id+t.k; if(inc[ik]==null) inc[ik]=incoming(t.e,t.k); v+=inc[ik]-fxValue(t.e,u,pg,E,"enemy",false); v+=.35*(E.win-E.lose); }
               const bl=mbSt(u,"bleed"); if(bl) v-=Math.min(u.hp,bl)*P.dice.filter(d=>isAttack(d.type)).length*.6;
               const pv=mb.x[u.id].passive; if(pv&&pv.focusAdd&&B.units.some(o=>o.side==="ally"&&o!==u&&o.dice.some(d=>d.card&&d.target&&d.target.unit===t.e.id))) v+=pv.focusAdd;
+              if(B.units.some(o=>o.side==="ally"&&o!==u&&o.dice.some(d=>d.card&&d.target&&d.target.unit===t.e.id&&d.speed>sp&&(PAGE_BY[d.card].fx||[]).some(f=>f.relay)))) v+=3;   /* 합동 연타를 이어받을 자리 */
               if(!best||v>best.v) best={v,u,i,P,t:{unit:t.e.id,die:t.k},E}; } } } }
       if(!best||best.v<-1.5) break;
       const r=mbAssign(best.u.id,best.i,best.P.id,best.t); if(!r.ok) throw new Error("시뮬 AI 배치 실패: "+r.reason+" "+best.P.id);

@@ -599,4 +599,40 @@ ok(errs.length===0,"no errors",errs);
       L:P.rarity==="L"&&P.boundary===true, inBoss:pool["robbery-boss"].some(x=>x.id==="blood-garden"), inPart:pool["quasi-robbery"].some(x=>x.id==="blood-garden")}; });
   ok(k.n===1&&k.dice===k.dice1+2&&k.dice<=5&&k.hp>k.hp1*1.8&&k.st<k.hp,"홀로 선 적: 적 셋 몫의 주사위·체력을 한 몸에",k);
   ok(k.L&&k.inBoss&&!k.inPart,"핏빛 정원은 전설, 강도죄 보스 책에서만",k); }
+/* ---------- 동료에게 건네는 책장(2026-12-24): 합동 연타·맡겨 두기·빌려주기 ---------- */
+{ const k=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi, S=G.save, o={};
+    S.unlockedKeyIds=G.data.KEY_PAGES.map(k=>k.id); S.pageCounts=Object.assign(S.pageCounts||{},Object.fromEntries(G.data.COMBAT_PAGES.filter(x=>!x.starter&&!x.exclusiveKey&&x.rarity==="R").slice(0,4).map(x=>[x.id,2]))); G.libs.sync(S);
+    /* n명으로 시작, 답을 하고 손패·빛을 정함. 적은 죽지 않게 크게, 적 주사위는 비움(일방 공격만) */
+    const prep=(n,hands,correct=true)=>{ G.libs.setParty(S,["kyu","lib2","lib3"].slice(0,n)); A.begin("insult"); A.setRng(()=>0.5); return go(hands,correct); };
+    const go=(hands,correct=true)=>{ A.answer(correct); const B=G.battle, X=A.internals(), al=B.units.filter(u=>u.side==="ally"), en=B.units.filter(u=>u.side==="enemy");
+      en.forEach(e=>{ e.dice=[]; X[e.id].cu.hp=X[e.id].cu.hpMax=999; e.hp=999; X[e.id].cu.st=X[e.id].cu.stMax=999; });
+      al.forEach((u,i)=>{ X[u.id].handIds.splice(0,99,...(hands[i]||[])); u.light=9; u.maxLight=9; u.emotion=3; u.dice.forEach((d,j)=>d.speed=9-i*2-j); }); return {B,X,al,en}; };
+    const put=(id,c,e)=>A.assign(id,0,c,{unit:e.id,die:null}).ok, kinds=(ev,k)=>ev.flatMap(v=>(v.fx||[]).filter(f=>f.kind===k));
+    /* ① 같은 적 → 붙음, 다른 적·혼자·적중 없음 → 안 붙음, 이어받은 쪽도 같은 책장이면 제 주사위만 넘김 */
+    { const c="same-time-same-place", one=(n,same)=>{ const {al,en}=prep(n,[[c],["cover-slam"]]); const okA=put("a1",c,en[0]); if(n>1) put("a2","cover-slam",en[same?0:1]); const ev=A.resolveOnly(), m=ev.find(v=>v.by&&v.by.unit==="a1"), r=ev.find(v=>v.by&&v.by.unit==="a2");
+        return {okA,k:kinds(ev,"relay").map(f=>[f.unit,f.n]),half:Math.ceil(m.steps[1].aVal/2),last:r&&r.steps[r.steps.length-1].aDie,n:r&&r.steps.length,base:G.engine.PAGE_BY["cover-slam"].dice.length}; };
+      o.same=one(2,true); o.diff=one(2,false); o.solo=one(1,true);
+      const {al,en}=prep(3,[[c],[c],["cover-slam"]]); put("a1",c,en[0]); put("a2",c,en[0]); put("a3","cover-slam",en[0]); const ev=A.resolveOnly(); o.chain={n:ev.filter(v=>v.by).map(v=>v.steps.length),v:kinds(ev,"relay").map(f=>[f.unit,f.n]),own:Math.ceil(ev[1].steps[1].aVal/2)}; }
+    /* ② 맡기기: 대상 없음 · 절반(최대 4) · 같은 종류 첫 주사위에 더하고 한 번뿐 · 다른 종류는 그대로 · 다음 막 끝에 사라짐 · 혼자면 없음 */
+    { const c="left-in-keeping", pierce=G.data.COMBAT_PAGES.find(p=>p.dice.length===1&&p.dice[0].type==="관통"&&!p.power&&p.cost<=1&&!p.boundary&&!p.entrust&&!(p.fx||[]).some(f=>f.lend)).id;
+      let {al,en,X}=prep(2,[[c],[pierce]]); o.noT={ok:put("a1",c,en[0]),t:al[0].dice[0].target,ready:Game.battle.ready()}; put("a2",pierce,en[0]); const m=A.mb;
+      let ev=A.resolveOnly(); const en0=kinds(ev,"entrust")[0], cl=kinds(ev,"claim")[0], hit=ev.find(v=>v.by&&v.by.unit==="a2"), D=G.engine.PAGE_BY[pierce].dice[0], q=m.cur.isKey;
+      o.ent={n:en0&&en0.n,want:en0&&Math.min(4,Math.ceil(en0.roll/2)),cl:cl&&[cl.unit,cl.n],gone:!m.entrust,range:hit.steps[0].pRange,base:G.engine.playerDieRange(D,true,q,3,0).map(v=>v+(m.combo>1?0:0)),ehp:ev[0].steps.length};
+      ({al,en}=prep(2,[[c],["cover-slam"]])); put("a1",c,en[0]); put("a2","cover-slam",en[0]); A.resolveOnly(); o.keep=[!!A.mb.entrust,Game.battle.marks("a1").length]; A.nextScene(); go([[],[pierce]]); o.plus=[Game.battle.cardInfo(pierce,"a2").dice[0].plus||0,Game.battle.cardInfo(pierce,"a1").dice[0].plus||0]; A.resolveOnly(); o.expire=!A.mb.entrust;
+      ({al,en}=prep(1,[[c]])); put("a1",c,en[0]); ev=A.resolveOnly(); o.entSolo=[ev.length,ev[0].fx.length,!!A.mb.entrust]; }
+    /* ③ 빌려주기: 손패 가장 적은 동료 → 정답이면 손패로·오답이면 사라짐 → 막 끝에 버린 더미 없이 사라짐, 사본은 다시 안 빌려줌 */
+    { const c="brief-borrowing", cp=c+"~copy", lend=(n,correct)=>{ const {en,X}=prep(n,[[c],["turn-page","turn-page"],["turn-page"]]); put("a1",c,en[0]); const ev=A.resolveOnly(), to=kinds(ev,"lend").map(f=>f.unit), hid=A.internals().a3?A.internals().a3.handIds.includes(cp):false; A.nextScene(); A.answer(correct); return {to,hid,X:A.internals(),fx:Game.battle.partyFx().map(f=>f.kind)}; };
+      let r=lend(3,false); o.wrong={to:r.to,hid:r.hid,has:r.X.a3.handIds.includes(cp),left:r.X.a3.lentIn.length,fx:r.fx};
+      r=lend(3,true); const X=r.X, a3=G.battle.units.find(u=>u.id==="a3"), e=G.battle.units.find(u=>u.side==="enemy"); a3.light=9; a3.maxLight=9; o.right={has:X.a3.handIds.includes(cp),fx:r.fx,put:A.assign("a3",0,cp,{unit:e.id,die:null}).ok};
+      A.unassign("a3",0); o.right.back=X.a3.handIds.includes(cp); A.assign("a3",0,cp,{unit:e.id,die:null}); const ev=A.resolveOnly(); o.right.again=kinds(ev,"lend").length; o.right.left=[...X.a3.handIds,...X.a3.discardIds,...X.a3.deckIds].filter(x=>x===cp).length;
+      r=lend(1,true); o.lendSolo=[r.to.length,r.fx.length]; o.listed=G.data.COMBAT_PAGES.some(p=>p.copyOf)||Object.keys(G.engine.PAGE_BY).some(k=>k.includes("~")); }
+    G.libs.setParty(S,["kyu"]); A.begin("beccaria"); return o; });
+  const s=k.same; ok(s.okA&&s.k.length===1&&s.k[0][0]==="a2"&&s.k[0][1]===s.half&&s.n===s.base+1&&s.last.relay==="a1"&&s.last.value===s.half,"합동 연타: 다음 동료가 같은 적을 치면 마지막 주사위 절반이 끝에 붙음",s);
+  ok(!k.diff.k.length&&k.diff.n===k.diff.base&&!k.solo.k.length,"합동 연타: 다른 적을 치거나 혼자면 없음",{d:k.diff,s:k.solo});
+  ok(k.chain.n.join()==="2,3,"+(s.base+1)&&k.chain.v.length===2&&k.chain.v[1][1]===k.chain.own,"합동 연타: 이어받은 주사위는 다시 안 넘어감",k.chain);
+  ok(k.noT.ok&&k.noT.t===null&&k.noT.ready,"맡겨 두기: 대상 없이 개막 가능",k.noT);
+  ok(k.ent.n>0&&k.ent.n===k.ent.want&&k.ent.n<=4&&k.ent.cl&&k.ent.cl[0]==="a2"&&k.ent.cl[1]===k.ent.n&&k.ent.gone&&k.ent.range[0]===k.ent.base[0]+k.ent.n&&k.ent.range[1]===k.ent.base[1]+k.ent.n&&k.ent.ehp===0,"맡겨 두기: 절반(최대 4)을 같은 종류 주사위가 찾아감, 맡기는 책장은 공격 안 함",k.ent);
+  ok(k.keep[0]&&k.keep[1]===1&&k.plus[0]>0&&k.plus[1]===0&&k.expire&&k.entSolo.join()==="1,0,false","맡겨 두기: 다른 종류면 남고 동료 손패에만 +, 다음 막 끝에 사라짐, 혼자면 없음",{keep:k.keep,plus:k.plus,exp:k.expire,solo:k.entSolo});
+  ok(k.wrong.to.join()==="a3"&&!k.wrong.hid&&!k.wrong.has&&!k.wrong.left&&k.wrong.fx.join()==="gone","빌려주기: 손패 가장 적은 동료에게 덮인 채, 다음 막 오답이면 사라짐",k.wrong);
+  ok(k.right.has&&k.right.put&&k.right.back&&k.right.fx.join()==="open"&&k.right.again===0&&k.right.left===0&&k.lendSolo.join()==="0,0"&&!k.listed,"빌려주기: 정답이면 펼쳐지고 한 번 쓰면 사라짐, 다시 안 빌려줌, 혼자면 없음, 책장 목록엔 없음",{r:k.right,solo:k.lendSolo,l:k.listed}); }
 console.log("fails",fails); await b.close(); server.close(); process.exit(fails?1:0);

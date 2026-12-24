@@ -110,10 +110,12 @@ defineGuest({
       fx:[{on:"use",nextLight:1}],flavor:"카드는 쓰고 돌려놓으면 죄가 아니다. 다만 뽑은 현금과 통장은 돌아오지 않는다."},
     {id:"extort-or-rob",name:"갈취와 강취",cost:2,emotion:2,dice:[{type:"타격",min:3,max:6},{type:"관통",min:2,max:5}],text:"[합 승리] 다음 막 신속 1.",rarity:"SR",floorId:"criminal-law",subject:"형법",sourceGuest:"property-theft",
       fx:[{on:"win",give:"haste",n:1,to:"self"}],flavor:"빼앗은 카드로 뽑은 돈은 따로 절도, 겁주어 받은 카드로 뽑은 돈은 아니다."},
+    {id:"left-in-keeping",name:"맡겨 둔 물건",cost:0,emotion:0,dice:[{type:"관통",min:4,max:7}],entrust:{cap:4},fx:[{on:"use",draw:1}],text:"공격하지 않고 값의 절반(최대 4)을 맡긴다. 다음 막 책장 +1. 다음 막까지 관통을 먼저 굴리는 동료가 찾아간다.",rarity:"R",floorId:"criminal-law",subject:"형법",sourceGuest:"property-theft",
+      flavor:"맡아 둔 물건을 빼돌리면 절도가 아니라 횡령이다. 이미 내 손안에 있던 것이니까."},
   ],
   keyPages: [
     {id:"possession-coat",name:"타인 점유의 장서복",text:"누구의 지배 아래 있는지를 가려낸다. 한 막에 빛 2 이상 책장을 2장 쓰면 다음 막 책장 +1.",perk:"none",stats:{hp:75,st:30,speed:[3,6]},passive:{heavyDraw:{cost:2,uses:2,draw:1}},coat:13,look:{outfit:"Possession",hand:"knife",top:"Rogue",cloth:"#8a2f3c",body:"#4a2a30",hide:["cape"],show:["Rogue_Cape"],props:[{name:"chain",bone:"back",scale:0.45,pos:[0.28,0.42,-0.22]}]}},
   ],
   imprint: {name:"옮겨 온 것",good:[{on:"win",do:"heal",k:[6,8]}],stain:[{on:"win",do:"heal",k:[10,13]}],bad:[{on:"lose",do:"hurt",k:[3,2]}]},   /* 각인(js/core/imprint.js) */
-  pool: [{k:"page",id:"seized-possession",w:10},{k:"page",id:"put-it-back",w:10},{k:"page",id:"extort-or-rob",w:6},{k:"key",id:"possession-coat",w:4}],
+  pool: [{k:"page",id:"seized-possession",w:10},{k:"page",id:"put-it-back",w:10},{k:"page",id:"extort-or-rob",w:6},{k:"page",id:"left-in-keeping",w:8},{k:"key",id:"possession-coat",w:4}],
 });

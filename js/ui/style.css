@@ -110,6 +110,7 @@ button { font: inherit; color: inherit; }
 .speed-die.linked { --bd: var(--link); --in: #2c5a9c; color: #fff; } .speed-die.linked .hx { filter: drop-shadow(0 0 5px var(--link)); }
 .speed-die.drop { --bd: var(--gilt-hi); transform: scale(1.18); }
 .speed-die.counter::before { content: "반격"; position: absolute; left: 50%; top: 100%; transform: translate(-50%, 0); font-family: var(--sans); font-size: 9px; font-weight: 700; color: var(--gilt-hi); white-space: nowrap; pointer-events: none; text-shadow: 0 1px 2px #000, 0 0 4px #000; }
+.speed-die.entrust::before { content: "맡김"; }
 /* 가운데 바닥 더미: 아래가 먼저 발동. 아군 왼쪽 · 적 오른쪽, 누구인지는 체력 띠의 번호로 */
 #dice-stack { position: absolute; left: 50%; top: 60%; display: none; flex-direction: column-reverse; align-items: center; gap: 2px; pointer-events: none;
   transform: translate(-50%, -100%) scale(var(--k, 1)); transform-origin: 50% 100%; }
@@ -180,6 +181,8 @@ button { font: inherit; color: inherit; }
 .card .dice .d { display: flex; align-items: center; gap: 4px; }
 .card .dice .d .ti { flex: 0 0 auto; width: 12px; height: 12px; }   /* 종류 픽토그램(2026-12-12) */
 .card .dice .d b { font-family: var(--num); font-variant-numeric: tabular-nums; font-size: 14px; font-weight: 700; line-height: 1.1; color: #22190d; letter-spacing: -.02em; }
+.card .dice .d b { white-space: nowrap; } .card .dice .d { position: relative; } .card .dice .plus { position: absolute; right: -1px; top: -9px; font-style: normal; font-size: 9.5px; font-weight: 700; letter-spacing: -.03em; color: #a0561a; }   /* 찾아갈 수 있는 맡긴 값 */
+.card.copy { outline: 1px dashed rgba(90,60,20,.65); outline-offset: -5px; }   /* 빌린 사본: 이번 막뿐 */
 .card .dice .t-참격 { color: #b03f22; } .card .dice .t-관통 { color: #1f6a99; } .card .dice .t-타격 { color: #8a5f00; } .card .dice .t-방어 { color: #2b7a45; } .card .dice .t-회피 { color: #6b44a8; }
 .card .mid { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }   /* 기믹은 이름·감정 줄과 주사위 사이 빈자리 가운데(2026-12-12) */
 .card .fx { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-style: normal; font-size: 9px; font-weight: 700; line-height: 1.25; color: #8a4a12; text-align: center; word-break: keep-all; overflow-wrap: anywhere; }

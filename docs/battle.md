@@ -65,6 +65,12 @@
 - 밤 막 `guest.gimmick.night={every, add}`(2026-12-09, `mbNightAdd`): every 번째 막마다 `battle.night=true`(상태판 "N막 · 밤"). 밤에 그 막 문제를 틀리면 적 주사위 최솟값·최댓값 +add(`cardInfo` 범위에도 반영).
 - `power:{when, n, add}` — 조건이 맞으면 그 책장 주사위 모두 +add. `when`: `emotion`(감정 n 이상) · `lastFoe`(살아 있는 상대 하나) · `foeBleed`(상대 출혈).
 - `counter:true` — 반격(사서만). 대상을 두지 않고(`ready()` 통과, 끌기 안 됨) 막 시작에 "남은 회피" 자리에 놓여, 그 사서를 일방 공격하는 교환에만 맞선다(`ev.counter`).
+- **동료에게 건네는 책장**(2026-12-24, 사서만. 동료가 없으면 아무 일도 없다). 받는 사람은 규칙이 정한다.
+  - `{on:"hit", relay:true}` 합동 연타(`same-time-same-place`): 나 다음에 움직일 동료가 같은 적을 치면 내 마지막 공격 주사위의 굴린 값 절반(올림)이 그 책장 끝에 정해진 값으로 붙는다(`X.relay[die]`, `aDie/bDie.relay`). 다시 넘어가지 않고 힘·콤보·폭주를 받지 않는다.
+  - `{on:"use", lend:true}` 빌려주기(`brief-borrowing`): 손패가 가장 적은 동료 `X.lentIn` 에 덮인 사본 → 다음 막 답에서 정답이면 손패, 오답이면 사라짐(`partyFx`). 사본 id 는 `id~copy`(`PAGE_BY` 에만, 열거 안 됨, `copyOf`). 비용은 같고 그 막이 끝나면 버린 더미 없이 사라진다.
+  - `entrust:{cap}` 맡겨 두기(`left-in-keeping`): 대상 없이(`noTarget`) 제 속도 차례에 굴려 절반(올림, 최대 cap)을 `mb.entrust` 에 맡긴다. 이벤트 `kind:"entrust"`(a·b 없음, steps 빈 배열). 같은 종류 공격 주사위를 먼저 굴리는 동료가 더해 쓴다. 다음 막 끝까지, 한 번에 하나.
+  - 시뮬(정답률 40%·사서 3·손님 6·1500판, 7장 덱에 2장씩): 기본 책장 65.9% · R 견줄 책장 76.8% · SR 견줄 책장 69.7% → 합동 연타 69.3 · 빌려주기 73.8 · 맡겨 두기 61.9(책장 +1 없음) → **67.6(책장 +1)**.
+  - `ev.fx` 에 `relay·lend·entrust·claim`, 답 뒤 `Game.battle.partyFx()` 에 `open·gone`. 칩은 `Game.battle.marks(uid)`, 손패의 +N 은 `cardInfo.dice[].plus`.
 - 상태 `u.status=[{id,stacks,pending}]`(최대 10): 출혈 `bleed`(바로, 공격 주사위를 굴릴 때마다 그만큼 체력 −, 1/3 감소, 막 끝 1/3 감소) · 다음 막에 켜지는 것: 마비 `para`(주사위 n개 최솟값) · 힘 `str`/허약 `feeble`(공격 주사위 ±) · 보호 `prot`/무방비 `frag`(맞을 때 체력 피해 ±, `hitUnit` 의 `m.flat`) · 신속 `haste`/속박 `bind`(속도 주사위 ±, 최소 1).
 - 교환 이벤트에 `ev.fx=[{unit,kind:"bleed",hp}|{unit,kind:"give",status,n}|{unit,kind:"light",n}|{unit,kind:"nextLight",n}|{unit,kind:"draw",n}]`. API: `Game.battle.status(uid)`, `statusInfo`, `give(uid,id,n)`, `isCounter(uid,i)`, `cardInfo` 의 `counter`·`gimmick`.
 

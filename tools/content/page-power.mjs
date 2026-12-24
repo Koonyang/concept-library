@@ -17,6 +17,8 @@ export const BLEED_V = n => n <= 1 ? 0.25 : n === 2 ? 0.5 : 0.6;
 export const LIGHT_V = 2;   /* 빛 1 = 비용 1 = 예산 2 */
 export const DRAW_V = 1.5;   /* 다음 막 책장 1장 */
 export const ON_P = { use: 1, hit: 0.6, win: 0.5, lose: 0.5 };
+/* 동료에게 건네는 책장(2026-12-24): 받을 조건이 맞는 비율까지 곱한 어림. RELAY = 절반 값 + 덤 주사위 1.5 를 같은 적·다음 순서일 때(약 0.5) · LEND = 책장 1장 × 정답률 0.7 · ENTRUST_P = 다음 막까지 동료가 같은 종류를 굴릴 확률 · NO_CLASH = 주사위 자리 하나를 치지도 막지도 않고 쓴 값(시뮬 2026-12-24: 책장 +1 이 없으면 기본 책장보다 승률 4%p 낮고, 있으면 R 책장 사이) */
+export const RELAY_P = 0.5, LEND_V = DRAW_V * 0.7, ENTRUST_P = 0.8, NO_CLASH = 1.5;
 export const POWER_P = { emotion: 0.5, lastFoe: 0.35, foeBleed: 0.35 };
 /* 예산: 비용 0의 기본 2 + 비용 1당 2 + 감정 조건 1당 0.75 + 등급 덤 */
 export const RARITY_B = { N: 0, R: 0.5, SR: 1, SSR: 1.5, L: 2 };
@@ -27,10 +29,11 @@ export const LIMIT = { warn: 1.2, bad: 1.35, Lwarn: 1.45, Lbad: 1.6,
 
 const emo = p => p.emotionReq ?? p.emotion ?? 0;
 export function pageValue(p) {
+  if (p.entrust) { const d = p.dice[0]; let s = 0; for (let r = d.min; r <= d.max; r++) s += Math.min(p.entrust.cap, Math.ceil(r / 2)); return s / (d.max - d.min + 1) * ENTRUST_P - NO_CLASH + (p.fx || []).reduce((t, f) => t + (f.draw || 0) * DRAW_V, 0); }   /* 공격하지 않으므로 주사위 값은 안 센다 */
   let v = (p.dice || []).reduce((t, d, i) => t + (d.min + d.max) / 2 * (DIE_W[d.type] ?? 1) + (i ? EXTRA_DIE : 0), 0);
   for (const f of p.fx || []) {
     const pr = ON_P[f.on] ?? 0.5;
-    if (f.light) v += f.light * LIGHT_V * pr; else if (f.nextLight) v += f.nextLight * LIGHT_V * pr; else if (f.draw) v += f.draw * DRAW_V * pr; else v += (f.give === "bleed" ? BLEED_V(f.n || 1) : STATUS_V[f.give] ?? 1) * (f.n || 1) * pr;
+    if (f.relay) { const d = p.dice[p.dice.length - 1]; v += ((d.min + d.max) / 4 + EXTRA_DIE) * RELAY_P * pr; } else if (f.lend) v += LEND_V * pr; else if (f.light) v += f.light * LIGHT_V * pr; else if (f.nextLight) v += f.nextLight * LIGHT_V * pr; else if (f.draw) v += f.draw * DRAW_V * pr; else v += (f.give === "bleed" ? BLEED_V(f.n || 1) : STATUS_V[f.give] ?? 1) * (f.n || 1) * pr;
   }
   if (p.power) v += (p.power.add || 0) * (p.dice || []).length * (POWER_P[p.power.when] ?? 0.5);
   if (p.id === "breathe") v += LIGHT_V;   /* 숨 고르기: 다음 막 빛 +1(엔진에 직접 들어 있음) */

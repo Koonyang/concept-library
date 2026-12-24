@@ -146,6 +146,8 @@ for (const slot of SLOTS) {
 const COLLECTION_TOTAL = COSMETIC_ITEMS.length;
 const STARTER_PAGES = COMBAT_PAGES.filter(p=>p.starter).map(p=>p.id);
 const PAGE_BY = Object.fromEntries(COMBAT_PAGES.map(p=>[p.id,p]));
+/* 빌려주기(fx.lend)의 사본 「id~copy」: 전투 손패에만 나온다(COMBAT_PAGES 에는 없음). 다시 빌려주지 못하게 lend 는 뺀다 */
+COMBAT_PAGES.filter(p=>(p.fx||[]).some(f=>f.lend)).forEach(p=>{ const fx=p.fx.filter(f=>!f.lend); Object.defineProperty(PAGE_BY,p.id+"~copy",{value:{...p,id:p.id+"~copy",copyOf:p.id,fx:fx.length?fx:undefined,text:"[사본] 이번 막이 끝나면 사라진다."}}); });   /* 열거 안 됨: 책장 목록을 도는 코드에 안 섞이게 */
 /* 감정 요구 단계는 card.emotionReq 로 통일 (예전 page.emotion 은 별칭으로 읽어 emotionReq 에 맞춘다) */
 const pageEmotionReq=p=>p?(p.emotionReq!=null?p.emotionReq:(p.emotion||0)):0;
 COMBAT_PAGES.forEach(p=>{ if(p.emotionReq==null) p.emotionReq=p.emotion||0; });

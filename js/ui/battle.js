@@ -65,10 +65,10 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
     if (!P) return ""; const t = [];
     if (P.boundary) t.push("경계");
     if ((P.dice || []).some(d => d.boom)) t.push("폭주");
-    if (P.counter) t.push("반격");
+    if (P.counter) t.push("반격"); if (P.copyOf) t.push("사본"); if (P.entrust) t.push("맡김 ½");
     if (P.power) { const w = P.power; t.push(w.when === "emotion" ? `감정${w.n} +${w.add}` : w.when === "lastFoe" ? `혼자면 +${w.add}` : w.when === "foeBleed" ? `출혈이면 +${w.add}` : `+${w.add}`); }
     for (const f of P.fx || []) { const on = { use: "", hit: "적중 ", win: "합승 ", lose: "합패 " }[f.on] || "";
-      if (f.give) t.push(`${on}${(ST()[f.give] || {}).name || f.give}${f.n || 1}${f.to === "self" ? "(나)" : ""}`); if (f.light) t.push(`${on}빛+${f.light}`); if (f.nextLight) t.push(`${on}다음 막 빛${f.nextLight > 0 ? "+" : "−"}${Math.abs(f.nextLight)}`); if (f.draw) t.push(`${on}책장+${f.draw}`); }
+      if (f.give) t.push(`${on}${(ST()[f.give] || {}).name || f.give}${f.n || 1}${f.to === "self" ? "(나)" : ""}`); if (f.light) t.push(`${on}빛+${f.light}`); if (f.nextLight) t.push(`${on}다음 막 빛${f.nextLight > 0 ? "+" : "−"}${Math.abs(f.nextLight)}`); if (f.draw) t.push(`${on}책장+${f.draw}`); if (f.relay) t.push(`${on}합동 연타`); if (f.lend) t.push("사본 빌려줌"); }
     return t.join(" · ");
   }
   const PLACE_NAME = { garden: "핏빛 정원", chance: "확률의 방" };
@@ -79,7 +79,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
   const GM_ST = { on: "발동 중", wait: "답 기다림", off: "풀림", idle: "조건 안 맞음" };
   const gmNote = x => `<template class="peek-rich"><div class="gm-note"><p class="hd"><b>${esc(x.name)}</b><span class="s-${x.state}">${GM_ST[x.state] || ""}</span></p><dl>${(x.rows || []).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl></div></template>`;
   const gmChips = uid => gmOf(uid).map(x => `<i class="gm gm-${x.state}" data-gm="${x.id}" data-peek="${esc(x.name + " · " + x.text)}" data-peek-tap>${gmNote(x)}${esc(x.name)}${x.state === "on" && x.add ? `<b class="num">+${x.add}</b>` : ""}</i>`).join("");
-  const statusChips = uid => { const L = G.battle.status ? G.battle.status(uid) : [], gm = gmChips(uid); if (!L.length && !gm) return "";
+  const statusChips = uid => { const L = [...(G.battle.marks ? G.battle.marks(uid) : []), ...(G.battle.status ? G.battle.status(uid) : [])], gm = gmChips(uid); if (!L.length && !gm) return "";
     return `<span class="sts">${gm}${L.map(x => `<i class="st-${x.id}${x.bad ? " bad" : ""}${x.pending ? " next" : ""}" title="${esc((x.pending ? "다음 막 · " : "") + x.name + " " + x.stacks + " — " + (x.text || ""))}">${esc(x.name)}<b class="num">${x.stacks}</b></i>`).join("")}</span>`; };
   /* 분신·소환된 적은 부모 줄 안에 작게(부모가 쓰러져도 남는 적은 제 줄로) */
   const kidsOf = u => units("enemy").filter(x => x.parentId === u.id && x.hp > 0);
@@ -144,7 +144,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
   const HEX = `<svg class="hx" viewBox="0 0 30 26" aria-hidden="true"><path d="M8.6 2H21.4L28 13L21.4 24H8.6L2 13Z"/></svg>`;   /* 속도 주사위 = 육각. 색은 CSS(책장을 끼우면 속이 찬다) */
   const dieKey = (uid, i) => uid + ":" + i;
   const chipHtml = (u, d, i, extra) => {
-    const cls = ["speed-die"]; if (u.side === "ally" && d.card) cls.push("set"); if (u.side === "ally" && d.card && G.battle.isCounter && G.battle.isCounter(u.id, i)) cls.push("counter"); if (sel && sel.unit === u.id && sel.die === i) cls.push("sel"); if (extra) cls.push(extra);
+    const cls = ["speed-die"]; if (u.side === "ally" && d.card) cls.push("set"); if (u.side === "ally" && d.card && G.battle.isCounter && G.battle.isCounter(u.id, i)) cls.push("counter"); else if (u.side === "ally" && d.card && G.battle.noTarget && G.battle.noTarget(u.id, i)) cls.push("counter", "entrust"); if (sel && sel.unit === u.id && sel.die === i) cls.push("sel"); if (extra) cls.push(extra);
     if (u.side === "enemy" && selHasCard()) cls.push("can-target");
     if (u.side === "enemy" && isBig(d.card, u.id)) cls.push("big");
     const ga = u.side === "enemy" ? gmAdd(u.id) : 0; if (ga) cls.push("gm-on");   /* 기믹으로 주사위가 커진 적 */
@@ -283,11 +283,11 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
     /* 부채꼴: 가운데에서 멀수록 살짝 기울고 내려간다. 장수가 많으면 겹치되 이름·비용·주사위는 보이게(--n 으로 간격 계산) */
     box.style.setProperty("--n", cards.length);
     box.innerHTML = cards.map((cid, k) => { const c = G.battle.cardInfo(cid, uid, selDie) || {}, P = G.data.PAGE_BY[cid] || {};
-      const dice = (c.dice || []).map(d => { const ko = d.ko || TYPE_KO[d.type] || d.type; return `<span class="d t-${ko}">${typeIcon(ko)}<b>${d.min}–${d.max}</b></span>`; }).join("");
+      const dice = (c.dice || []).map(d => { const ko = d.ko || TYPE_KO[d.type] || d.type; return `<span class="d t-${ko}">${typeIcon(ko)}<b>${d.min}–${d.max}</b>${d.plus ? `<i class="plus num">+${d.plus}</i>` : ""}</span>`; }).join("");
       const dis = c.usable === false ? " disabled" : "", s = selCard === cid ? " sel" : "";
       const tag = fxTag(P);
       const many = (c.dice || []).length >= 3;   /* 주사위 3개 이상: 글자를 줄임. 기믹은 가운데 빈자리에(2026-12-12), 주사위는 맨 아래 */
-      return `<button type="button" class="card r-${P.rarity || "N"}${dis}${s}${tag ? " gimmick" : ""}${many ? " many" : (c.dice || []).length === 1 ? " one" : ""}" data-card="${esc(cid)}" data-k="${k}" style="--o:${k - (cards.length - 1) / 2}" title="${esc(c.text)}"><span class="hd"><span class="cost">${c.cost}</span><span class="nm">${esc(c.name)}</span></span><span class="rule">${c.emotionReq ? `<span class="emo">감정 ${c.emotionReq}+</span>` : ""}</span><span class="mid">${tag ? `<em class="fx">${esc(tag)}</em>` : (c.dice || []).length === 1 ? (ko => `<span class="t-${ko}">${typeIcon(ko)}</span>`)(c.dice[0].ko || TYPE_KO[c.dice[0].type] || c.dice[0].type) : ""}</span><span class="dice">${dice}</span></button>`; }).join("");
+      return `<button type="button" class="card r-${P.rarity || "N"}${dis}${s}${tag ? " gimmick" : ""}${P.copyOf ? " copy" : ""}${many ? " many" : (c.dice || []).length === 1 ? " one" : ""}" data-card="${esc(cid)}" data-k="${k}" style="--o:${k - (cards.length - 1) / 2}" title="${esc(c.text)}"><span class="hd"><span class="cost">${c.cost}</span><span class="nm">${esc(c.name)}</span></span><span class="rule">${c.emotionReq ? `<span class="emo">감정 ${c.emotionReq}+</span>` : ""}</span><span class="mid">${tag ? `<em class="fx">${esc(tag)}</em>` : (c.dice || []).length === 1 ? (ko => `<span class="t-${ko}">${typeIcon(ko)}</span>`)(c.dice[0].ko || TYPE_KO[c.dice[0].type] || c.dice[0].type) : ""}</span><span class="dice">${dice}</span></button>`; }).join("");
   }
 
   function renderQuestion() {
@@ -346,6 +346,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
       el.learn.classList.add("on");
     }
     const heal = B().question && B().question.heal; if (heal) setTimeout(() => alive && floatNum(heal.unit, "+" + heal.hp, "fx"), 300);   /* 헷갈림 쌍: 짝 적이 회복 */
+    for (const f of G.battle.partyFx ? G.battle.partyFx() : []) setTimeout(() => alive && floatNum(f.unit, partyWord(f), "fx" + (f.kind === "gone" ? " bad" : "")), 300);
     sel = firstEmptyDie(); selCard = null; render(); imShow();
   }
   el.q.addEventListener("click", e => {
@@ -369,7 +370,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
     const L = clashL = allyFirst ? "a" : "b", Rk = clashR = allyFirst ? "b" : "a";
     clashEv = ev; clashFast = !!isFast; clashShown = -1;
     const tgt = st.units.find(u => u.id === ev.target);
-    const die = (d, r, i) => `<div class="cp-die" data-i="${i}">${d ? `<span class="ty t-${d.type}">${d.type}${d.reused ? `<small class="reuse">재사용</small>` : ""}${d.retry ? `<small class="reuse">다시</small>` : ""}</span><span class="rng num">${d.min}~${d.max}</span><b class="val num">?</b><i class="res${r ? " r-" + r : ""}" hidden>${RES[r] || ""}</i>` : `<span class="muted">—</span>`}</div>`;
+    const die = (d, r, i) => `<div class="cp-die" data-i="${i}">${d ? `<span class="ty t-${d.type}">${d.type}${d.reused ? `<small class="reuse">재사용</small>` : ""}${d.retry ? `<small class="reuse">다시</small>` : ""}${d.relay ? `<small class="reuse">이어받음</small>` : ""}</span><span class="rng num">${d.relay ? "" : `${d.min}~${d.max}`}</span><b class="val num">?</b><i class="res${r ? " r-" + r : ""}" hidden>${RES[r] || ""}</i>` : `<span class="muted">—</span>`}</div>`;
     const panel = (k, cls) => {
       const x = ev[k];
       if (!x) return `<div class="cp-side ${cls} none" data-unit="${tgt ? tgt.id : ""}"><span class="who">${esc(tgt ? tgt.name : "")}</span><b class="cp-card">대응 없음</b><p class="cp-out" hidden></p></div>`;
@@ -531,7 +532,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
     if (busy || B().phase !== "assign") return;
     const chip = e.target.closest('.speed-die[data-side="ally"]'); if (!chip) return;
     const uid = chip.dataset.unit, i = +chip.dataset.die, d = dieOf(uid, i); if (!d || !d.card) return;
-    if (G.battle.isCounter && G.battle.isCounter(uid, i)) return;   /* 반격 책장은 대상을 정하지 않는다(끌지 않음) */
+    if (G.battle.noTarget && G.battle.noTarget(uid, i)) return;   /* 반격·맡겨 두기 책장은 대상을 정하지 않는다(끌지 않음) */
     const r = chip.getBoundingClientRect();
     drag = { uid, i, chip, id: e.pointerId, sx: e.clientX, sy: e.clientY, on: false, from: { x: r.left + r.width / 2, y: r.top + r.height / 2 }, at: { x: e.clientX, y: e.clientY }, over: null };
   }, { signal: rootAC.signal });
@@ -583,7 +584,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
     if (!r.ok) { failMsg(r); return; }
     sfx.tap(); selCard = null;
     const P = G.data.PAGE_BY[cid] || {};
-    if (P.counter) { sel = firstEmptyDie() || sel; setMsg(`${P.name} · ${P.text || ""}`, "", 2600); }   /* 반격 책장은 대상이 없다 */
+    if (P.counter || P.entrust) { sel = firstEmptyDie() || sel; setMsg(`${P.name} · ${P.text || ""}`, "", 2600); }   /* 반격·맡겨 두기 책장은 대상이 없다 */
     else if (dieOf(sel.unit, sel.die).target) { sel = firstEmptyDie() || sel; if (P.fx || P.power) setMsg(`${P.name} · ${P.text || ""}`, "", 2600); }
     else if (P.fx || P.power) setMsg(`${P.name} · ${P.text || ""}`, "", 2600);
     render();
@@ -607,6 +608,8 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
     const p = pointOf(uid); if (!p) return; const n = document.createElement("div"); n.className = "float-num " + cls; n.textContent = text;
     n.style.left = p.x + "px"; n.style.top = Math.max(p.y - 26, 104) + "px"; root.appendChild(n); setTimeout(() => n.remove(), 950);
   }
+  /* 동료에게 건넨 것(battle.js 합동 연타·맡겨 두기·빌려주기) */
+  const partyWord = f => f.kind === "relay" ? `이어받음 ${f.type} ${f.n}` : f.kind === "entrust" ? `맡김 ${f.type} ${f.n}` : f.kind === "claim" ? `찾아감 +${f.n}` : f.kind === "lend" ? "덮인 사본" : f.kind === "open" ? "사본 펼침" : f.kind === "gone" ? "사본 사라짐" : "";
   async function runOpen() {
     if (busy || B().phase !== "assign") return;
     if (!G.battle.ready()) { setMsg("대상을 정하지 않은 주사위가 있어", "bad", 2400); return; }
@@ -620,6 +623,9 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
       const ev = G.battle.stepNext(R); if (!ev) break;
       if (ev.kind === "skip") continue;
       if (skipAll) { barSnap = null; continue; }
+      if (ev.kind === "entrust") {   /* 맡겨 두기: 치지 않고 값만 남긴다 → 발밑 고리 반짝 + 머리 위 값 */
+        for (const f of ev.fx.filter(partyWord)) { sfx.tap(); if (stage.flashUnit) stage.flashUnit(f.unit); floatNum(f.unit, partyWord(f), "fx"); }
+        barSnap = null; renderBars(); if (ev.fx.length) { await new Promise(r => setTimeout(r, fast ? 120 : 420)); if (!alive) return; } continue; }
       barSnap = before; renderBars(barSnap);
       /* 바닥 더미에서 지금 교환의 줄을 치운다(남은 줄이 다음 순서) */
       const at = plan.findIndex(r => (r.a.unit === ev.a.unit && r.a.die === ev.a.die) || (r.b && ev.b && r.b.unit === ev.a.unit && r.b.die === ev.a.die));
@@ -635,10 +641,10 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
       } catch (e) { console.warn("[battle] 연출 오류 — 건너뛰고 계속", e); }
       if (!ev.idle) revealClash(); barSnap = null; renderBars();
       if (!skipAll) glintGifts(ev.giftPings);
-      if (window.__verdictHold && !ev.idle && ev.b) await new Promise(() => {});   /* 화면 확인용: 합 하나 뒤에서 멈춤(tools/shot.mjs verdict) */
+      if (window.__verdictHold && !ev.idle && (window.__verdictHold === "relay" ? ev.steps.some(s => (s.aDie && s.aDie.relay) || (s.bDie && s.bDie.relay)) : ev.b)) await new Promise(() => {});   /* 화면 확인용: 합 하나 뒤에서 멈춤(tools/shot.mjs verdict) */
       if (!skipAll) { dropEmo(fast); gmWatch(); }   /* 이 교환에서 생긴 감정 코인 → 빛 / 도주 같은 기믹이 켜졌으면 표시 */
       /* 기믹 발동: 출혈로 잃은 체력, 걸린 상태, 얻은 빛을 머리 위에 잠깐 */
-      (ev.fx || []).forEach((f, n) => { const side = (B().units.find(u => u.id === f.unit) || {}).side, txt = f.kind === "bleed" ? `출혈 -${f.hp}` : f.kind === "light" ? `빛 +${f.n}` : f.kind === "nextLight" ? `다음 막 빛 ${f.n > 0 ? "+" : "−"}${Math.abs(f.n)}` : f.kind === "draw" ? `책장 +${f.n}` : f.kind === "place" ? (PLACE_NAME[f.place] || f.place) : f.im && imWord(f) ? imWord(f) : f.kind === "boom" ? (f.n > 1 ? `폭주 ×${f.n}` : "폭주!") : `${(ST()[f.status] || {}).name || f.status} ${f.n}`;
+      (ev.fx || []).forEach((f, n) => { const side = (B().units.find(u => u.id === f.unit) || {}).side, txt = f.kind === "bleed" ? `출혈 -${f.hp}` : f.kind === "light" ? `빛 +${f.n}` : f.kind === "nextLight" ? `다음 막 빛 ${f.n > 0 ? "+" : "−"}${Math.abs(f.n)}` : f.kind === "draw" ? `책장 +${f.n}` : f.kind === "place" ? (PLACE_NAME[f.place] || f.place) : f.im && imWord(f) ? imWord(f) : partyWord(f) ? partyWord(f) : f.kind === "boom" ? (f.n > 1 ? `폭주 ×${f.n}` : "폭주!") : `${(ST()[f.status] || {}).name || f.status} ${f.n}`;
         const cls = f.kind === "bleed" ? "hp" + (side === "ally" ? " ally" : "") : "fx" + ((ST()[f.status] || {}).bad || f.kind === "hurt" || f.kind === "jolt" ? " bad" : ""); if (f.im && !skipAll) imFlash(f.im);
         if (fast || skipAll) floatNum(f.unit, txt, cls); else setTimeout(() => alive && floatNum(f.unit, txt, cls), 140 * n); });
       { const op = (ev.fx || []).find(f => f.kind === "place"); if (op && stage.setPlace) { try { await stage.setPlace(op.place, { fast, skip: skipAll, from: op.unit }); } catch (e) { console.warn(e); } if (!alive) return; renderStatus(); } }
