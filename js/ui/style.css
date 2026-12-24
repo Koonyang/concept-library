@@ -194,6 +194,11 @@ button { font: inherit; color: inherit; }
 .unit-bar .sts i.bad { background: rgba(58,20,20,.88); color: var(--enemy); }
 .unit-bar .sts i.next { opacity: .5; }
 .unit-bar .sts i b { margin-left: 2px; font-weight: 700; }
+/* 버프·디버프 키워드 = 아이콘(status-icons.js) */
+.kw { display: inline-block; width: 1.05em; height: 1.05em; vertical-align: -.14em; }
+.unit-bar .sts i:not(.gm) { position: relative; display: inline-flex; align-items: center; gap: 2px; height: 16px; padding: 0 4px 0 3px; pointer-events: auto; } .unit-bar .sts i:not(.gm)::after { content: ""; position: absolute; inset: -4px -1px -9px; }
+.unit-bar .sts i:not(.gm) b { margin: 0; font-size: 11px; color: #fff; } .unit-bar .sts .kw { width: 12px; height: 12px; }
+.card .fx .kw { margin: 0 1px 0 0; } .float-num .kw { margin-right: 3px; }
 /* 적 기믹 칩(2026-12-16): 상태 칩과 달리 금박 테. on = 진한 진홍 바탕 +N · wait = 숨 쉬듯 · off = 줄 그음 · idle = 흐리게 */
 .unit-bar .sts i.gm { color: var(--gilt-hi); background: rgba(212,176,106,.12); box-shadow: inset 0 0 0 1px rgba(212,176,106,.55); font-weight: 600; letter-spacing: .02em; }
 .unit-bar .sts i.gm::before { content: ""; display: inline-block; width: 4px; height: 4px; margin: 0 3px 1px 0; vertical-align: middle; background: currentColor; transform: rotate(45deg); }
@@ -905,7 +910,7 @@ button { font: inherit; color: inherit; }
 @keyframes im-open { from { opacity: 0; transform: translateY(18px) rotateX(24deg); } }
 #status .sub .msg { flex: none; }
 #status .ims { display: flex; flex: none; gap: 5px; } #status .ims:empty { display: none; }
-#status .ims i { pointer-events: auto; display: block; line-height: 0; border-radius: 2px; box-shadow: 0 0 0 1px var(--gilt), 0 1px 4px rgba(0,0,0,.7); } #status .ims i.stain { box-shadow: 0 0 0 1px #c2403a, 0 1px 4px rgba(0,0,0,.7); }
+#status .ims i { pointer-events: auto; display: block; line-height: 0; position: relative; border-radius: 2px; box-shadow: 0 1px 4px rgba(0,0,0,.8); } #status .ims i.stain::after { content: ""; position: absolute; inset: 0; border-radius: 2px; background: radial-gradient(95% 75% at 100% 100%, rgba(190,28,34,.95), rgba(160,22,28,.55) 50%, transparent 78%); }   /* 테두리 없음(2026-12-24 큐 양). 얼룩 면은 모서리에 번진 진홍 */
 #status .ims img { width: 17px; height: 22px; object-fit: cover; border-radius: 2px; }
 #status .ims i.fire { animation: im-fire .7s ease-out; } @keyframes im-fire { 25% { filter: brightness(2.1); transform: scale(1.3); } }
 .im-note b { display: block; font-size: 14px; margin-bottom: 4px; } .im-note p { margin: 2px 0 0; font-size: 12px; line-height: 1.5; word-break: keep-all; } .im-note .bad { color: #a3271f; }
@@ -918,7 +923,7 @@ button { font: inherit; color: inherit; }
 .im-item { display: grid; grid-template-columns: 40px 1fr; align-content: start; gap: 5px 9px; padding: 8px 9px; border-radius: var(--r); border: 1px solid var(--line); background: var(--glass-hi); text-align: left; }
 .im-item .hd { align-self: center; display: grid; gap: 2px; min-width: 0; } .im-item .hd b { font-size: 13px; font-weight: 600; } .im-item .hd small { font-size: 10.5px; line-height: 1.3; color: var(--muted); word-break: keep-all; }
 .im-item .g, .im-item .s { grid-column: 1 / -1; display: grid; gap: 1px; padding-left: 8px; border-left: 2px solid var(--gilt-dim); font-size: 11.5px; line-height: 1.4; word-break: keep-all; } .im-item .s { border-left-color: #8f2f2a; } .im-item .bad { color: #e58a7c; }
-.im-item.on { border-color: var(--gilt); box-shadow: inset 0 0 0 1px var(--gilt-dim); } .im-item.unk { grid-template-columns: 1fr; color: var(--muted); opacity: .5; letter-spacing: .1em; }
+.im-item.unk { grid-template-columns: 1fr; color: var(--muted); opacity: .5; letter-spacing: .1em; }
 @media (prefers-reduced-motion: reduce) { .im-card, #status .ims i.fire, .im-shelf.full { animation: none; } }
 
 /* ================= 도서관 탭 = 도서관 물건(2026-12-24 비주얼 리뉴얼) =================
@@ -968,8 +973,7 @@ button { font: inherit; color: inherit; }
 
 /* 사서: 사서증 + 옷장 이름표 */
 .lib-pane .lib-row { gap: 5px; }
-.lib-pane .lib-card { grid-template-columns: 26px 1fr; column-gap: 7px; align-items: center; flex: 1 1 98px; max-width: 132px; min-width: 0; padding: 6px 6px 6px 7px; color: var(--ink-text); border: 0; border-top: 5px solid #6f4a86; border-radius: 3px; background: var(--card); box-shadow: 0 3px 8px rgba(0,0,0,.45); }
-.lib-card .lib-face { grid-row: 1 / 3; width: 26px; height: 30px; box-shadow: 0 0 0 1px rgba(90,64,36,.6); }
+.lib-pane .lib-card { gap: 3px; flex: 1 1 98px; max-width: 132px; min-width: 0; padding: 6px 9px 7px; color: var(--ink-text); border: 0; border-top: 5px solid #6f4a86; border-radius: 3px; background: var(--card); box-shadow: 0 3px 8px rgba(0,0,0,.45); }
 .lib-pane .lib-card b { font-size: 12px; letter-spacing: -.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lib-pane .lib-card span { justify-self: start; font-size: 9.5px; color: #77664a; } .lib-pane .lib-card span.in { padding: 0 3px; color: #a8322a; font-weight: 700; border: 1px solid currentColor; border-radius: 2px; transform: rotate(-2deg); }
 .lib-pane .lib-card.sel { box-shadow: 0 0 0 1px #1b1219, 0 0 0 2.5px var(--gilt-hi), 0 4px 12px rgba(0,0,0,.5); }
@@ -1004,6 +1008,6 @@ button { font: inherit; color: inherit; }
 .lib-pane .im-item { color: var(--ink-text); border: 0; background: radial-gradient(52% 40% at 100% 104%, rgba(140,22,28,.34), rgba(140,22,28,.1) 62%, transparent 76%), var(--card); box-shadow: 0 3px 9px rgba(0,0,0,.45); }
 .lib-pane .im-item .hd b { font-weight: 800; color: #22190d; } .lib-pane .im-item .hd small { color: #77664a; }
 .lib-pane .im-item .g { border-left-color: #b98a3c; font-weight: 600; } .lib-pane .im-item .s { border-left-color: #a3271f; font-weight: 600; } .lib-pane .im-item .bad { color: #a3271f; }
-.lib-pane .im-item.on { box-shadow: 0 0 0 1px #1b1219, 0 0 0 2.5px var(--gilt-hi), 0 4px 12px rgba(0,0,0,.5); margin: 0; } .im-list { padding: 3px; }
+.lib-pane .im-item { position: relative; } .lib-pane .im-item.on::after { content: ""; position: absolute; top: -2px; right: 9px; width: 11px; height: 23px; background: linear-gradient(180deg, #7d1f22, #b5352f 30%, #a02a28); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%); } .lib-pane .im-item.on .hd { padding-right: 18px; }   /* 꽂은 책 = 진홍 책갈피 끈(금색 테 대신) */ .im-list { padding: 3px; }
 .lib-pane .im-item.unk { color: var(--muted); background: var(--glass-hi); opacity: .7; }
 @media (max-aspect-ratio: 1/1) { .lib-pane .gifts-wrap { grid-template-columns: 1fr; } .lib-pane[data-tab="books"] .books-wrap { grid-template-columns: 1fr; } .book-list:not(.story-list) { grid-template-columns: none; } }

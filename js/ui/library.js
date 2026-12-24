@@ -2,7 +2,7 @@
    규칙은 Game.books / deck / libs, 무대에는 지금 사서 한 명(stage.showLibrarian, 3D 담당). 장착·덱을 바꿔도 목록 스크롤은 그대로 둔다. */
 import { sfx } from "./sfx.js";
 import { coverWrap, storyLabel } from "./lore.js";
-import { libFace, slotIcon } from "./library-art.js";
+import { slotIcon } from "./library-art.js";
 import { entryDetail, rarOf, rarTag } from "./pageinfo.js";
 
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -191,7 +191,7 @@ function paneLibs(pane, ctx) {
   const keyStatLine = id => { const K = L.keyStats && L.keyStats(id); return K ? `<i class="kstat num peek">체력 ${K.hp} · 흐트러짐 ${K.st} · 속도 ${K.speed[0]}~${K.speed[1]}${K.dice !== 2 ? ` ×${K.dice}` : ""}</i>` : ""; };
   const next = L.nextAt(), have = (s.unlockedKeyIds || []).length, party = s.party || [];
   pane.innerHTML = `<div class="libs-wrap">
-    <div class="lib-row">${list.map(l => `<button type="button" class="lib-card${l.id === cur ? " sel" : ""}" data-lib="${l.id}">${libFace(l.id)}<b>${esc(l.name)}</b><span${party.includes(l.id) ? ` class="in"` : ""}>${party.includes(l.id) ? "접대 명단" : "쉬는 중"}</span></button>`).join("")}
+    <div class="lib-row">${list.map(l => `<button type="button" class="lib-card${l.id === cur ? " sel" : ""}" data-lib="${l.id}"><b>${esc(l.name)}</b><span${party.includes(l.id) ? ` class="in"` : ""}>${party.includes(l.id) ? "접대 명단" : "쉬는 중"}</span></button>`).join("")}
       ${next != null ? `<div class="lib-card locked"><b>다음 사서</b><span class="num">장서복 ${have}/${next}</span></div>` : ""}</div>
     <div class="lib-actions"><label class="lib-name"><span>이름</span><input id="lib-name" type="text" maxlength="12" enterkeyhint="done" autocomplete="off" value="${esc((list.find(l => l.id === cur) || {}).name || "")}"></label><button type="button" id="btn-party" aria-pressed="${party.includes(cur)}">${party.includes(cur) ? "접대 명단에서 빼기" : "접대에 데려가기"}</button><span class="note" id="party-note"></span></div>
     <div class="key-list" data-scroll="keys">${D.KEY_PAGES.map(k => { const own = (s.unlockedKeyIds || []).includes(k.id), on = key && key.id === k.id;

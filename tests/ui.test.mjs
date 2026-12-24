@@ -218,5 +218,10 @@ await p.setViewportSize({width:844,height:390}); await go("beccaria"); await p.w
   ok(a.n===3&&a.stain===1&&!a.q&&a.img&&!z.on&&z.ims.length===1&&/^ml-vs-dl.*stain/.test(z.ims[0])&&z.taken===1&&z.phase==="question","각인: 세 권 → 탭 한 번 → 바로 문제, 막 아래 표지",{a,z});
   const f=await p.evaluate(()=>{ const m=__studyGame.battleApi.mb; m.im.taken=[{id:"active-recall",side:"stain",star:1}]; window.__battle.render(); return Game.battle.question().type; });
   await answer(true); const fl=await p.evaluate(()=>({fire:!!document.querySelector(".ims i.fire"),tx:[...document.querySelectorAll(".float-num.fx")].map(e=>e.textContent)})); ok(fl.fire&&fl.tx.some(t=>/책장 \+1/.test(t)),"각인이 켜지면 표지 반짝 + 머리 위 글자",{fl,f}); }
+/* 상태 칩(2026-12-24): 키워드마다 아이콘 하나 + 수, 이름은 누르면 쪽지로 */
+{ await go("beccaria"); const c=await p.evaluate(()=>{ const B=Game.battle.state, ids=Object.keys(Game.battle.statusInfo), u=B.units.find(u=>u.side==="enemy"); ids.forEach((id,i)=>Game.battle.give(u.id,id,i+1)); window.__battle.render();
+    const L=[...document.querySelectorAll(`.unit-bar[data-unit="${u.id}"] .sts i:not(.gm)`)]; return {ids:ids.length,n:L.length,svg:new Set(L.map(i=>(i.querySelector("svg.kw")||{}).innerHTML)).size,txt:L.map(i=>i.textContent).join(""),bar:document.querySelector(`.unit-bar[data-unit="${u.id}"]`).getBoundingClientRect().height}; });
+  await p.click(".unit-bar.enemy .sts i.st-frag"); await p.waitForTimeout(250); const nt=await p.evaluate(()=>(document.querySelector(".peek-note")||{}).textContent||""); await p.screenshot({path:"shots/status-icons.png"});
+  ok(c.n===c.ids&&c.svg===c.ids&&/^\d+$/.test(c.txt)&&/무방비/.test(nt),"상태 칩: 아이콘이 저마다 다르고 이름은 쪽지로",{c,nt}); }
 ok(errs.length===0,"오류 없음",errs);
 console.log("fails",fails); await b.close(); server.close(); process.exit(fails?1:0);

@@ -8,6 +8,7 @@
 import { sfx } from "./sfx.js";
 const HEAVY_HIT = 0.25;   /* 한 방이 최대 체력의 이만큼이면 묵직한 소리를 겹친다(js/stage/stage.js HEAVY_HIT 와 같게) */
 import { RAR } from "./pageinfo.js";
+import { statusIcon } from "./status-icons.js";
 import { playLore, loreOn, LORE_LABEL, coverWrap } from "./lore.js";
 
 const HOLD_MS = 450;
@@ -59,8 +60,9 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
 
   /* ---------- 그리기 ---------- */
   const units = side => B().units.filter(u => !side || u.side === side);
-  /* 기믹(2026-11-23): 책장 효과를 카드 한 줄로("적중 출혈3", "반격", "감정2 +3"). 자세한 글은 책장을 놓을 때 안내줄에 */
+  /* 기믹(2026-11-23): 책장 효과를 카드 한 줄로("적중 [핏방울]3", "반격", "감정2 +3", HTML). 상태는 이름 대신 아이콘(status-icons.js). 자세한 글은 책장을 놓을 때 안내줄에 */
   const ST = () => (G.battle.statusInfo || {});
+  const kw = id => { const n = (ST()[id] || {}).name || id; return statusIcon(id, n) || esc(n); };
   function fxTag(P) {
     if (!P) return ""; const t = [];
     if (P.boundary) t.push("경계");
@@ -68,11 +70,11 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
     if (P.counter) t.push("반격"); if (P.copyOf) t.push("사본"); if (P.entrust) t.push("맡김 ½");
     if (P.power) { const w = P.power; t.push(w.when === "emotion" ? `감정${w.n} +${w.add}` : w.when === "lastFoe" ? `혼자면 +${w.add}` : w.when === "foeBleed" ? `출혈이면 +${w.add}` : `+${w.add}`); }
     for (const f of P.fx || []) { const on = { use: "", hit: "적중 ", win: "합승 ", lose: "합패 " }[f.on] || "";
-      if (f.give) t.push(`${on}${(ST()[f.give] || {}).name || f.give}${f.n || 1}${f.to === "self" ? "(나)" : ""}`); if (f.light) t.push(`${on}빛+${f.light}`); if (f.nextLight) t.push(`${on}다음 막 빛${f.nextLight > 0 ? "+" : "−"}${Math.abs(f.nextLight)}`); if (f.draw) t.push(`${on}책장+${f.draw}`); if (f.relay) t.push(`${on}합동 연타`); if (f.lend) t.push("사본 빌려줌"); }
+      if (f.give) t.push(`${on}${kw(f.give)}${f.n || 1}${f.to === "self" ? "(나)" : ""}`); if (f.light) t.push(`${on}빛+${f.light}`); if (f.nextLight) t.push(`${on}다음 막 빛${f.nextLight > 0 ? "+" : "−"}${Math.abs(f.nextLight)}`); if (f.draw) t.push(`${on}책장+${f.draw}`); if (f.relay) t.push(`${on}합동 연타`); if (f.lend) t.push("사본 빌려줌"); }
     return t.join(" · ");
   }
   const PLACE_NAME = { garden: "핏빛 정원", chance: "확률의 방" };
-  /* 상태 칩: 켜진 것은 진하게, 다음 막에 켜질 것(pending)은 흐리게 */
+  /* 상태 칩: 이름 대신 아이콘 + 수(2026-12-24), 누르면 이름·효과 쪽지. 켜진 것은 진하게, 다음 막에 켜질 것(pending)은 흐리게 */
   /* 적 기믹 칩(2026-12-16 큐 양: 기믹이 있는지도 모르겠다): 금박 테 칩, 상태마다 모양이 다름(on 진하게 +N · wait 숨 쉬듯 · off 줄 그음 · idle 흐리게). 누르면 쪽지: 조건·효과·정답이면·지금(2026-12-24) */
   const gmOf = uid => (G.battle.gimmicks ? G.battle.gimmicks(uid) : []);
   const gmAdd = uid => gmOf(uid).reduce((t, x) => t + (x.state === "on" ? x.add || 0 : 0), 0);
@@ -80,7 +82,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
   const gmNote = x => `<template class="peek-rich"><div class="gm-note"><p class="hd"><b>${esc(x.name)}</b><span class="s-${x.state}">${GM_ST[x.state] || ""}</span></p><dl>${(x.rows || []).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl></div></template>`;
   const gmChips = uid => gmOf(uid).map(x => `<i class="gm gm-${x.state}" data-gm="${x.id}" data-peek="${esc(x.name + " · " + x.text)}" data-peek-tap>${gmNote(x)}${esc(x.name)}${x.state === "on" && x.add ? `<b class="num">+${x.add}</b>` : ""}</i>`).join("");
   const statusChips = uid => { const L = [...(G.battle.marks ? G.battle.marks(uid) : []), ...(G.battle.status ? G.battle.status(uid) : [])], gm = gmChips(uid); if (!L.length && !gm) return "";
-    return `<span class="sts">${gm}${L.map(x => `<i class="st-${x.id}${x.bad ? " bad" : ""}${x.pending ? " next" : ""}" title="${esc((x.pending ? "다음 막 · " : "") + x.name + " " + x.stacks + " — " + (x.text || ""))}">${esc(x.name)}<b class="num">${x.stacks}</b></i>`).join("")}</span>`; };
+    return `<span class="sts">${gm}${L.map(x => `<i class="st-${x.id}${x.bad ? " bad" : ""}${x.pending ? " next" : ""}" data-peek="${esc(`${x.pending ? "다음 막 · " : ""}${x.name} ${x.stacks}\n${x.text || ""}${/[+−]$/.test(x.text || "") ? x.stacks : ""}`)}" data-peek-tap>${statusIcon(x.id, esc(x.name)) || esc(x.name)}<b class="num">${x.stacks}</b></i>`).join("")}</span>`; };
   /* 분신·소환된 적은 부모 줄 안에 작게(부모가 쓰러져도 남는 적은 제 줄로) */
   const kidsOf = u => units("enemy").filter(x => x.parentId === u.id && x.hp > 0);
   const isKid = u => !!u.parentId && (B().units.find(x => x.id === u.parentId) || {}).hp > 0;
@@ -112,7 +114,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
   function imShow() {
     const L = G.battle.imEvents ? G.battle.imEvents() : []; for (const id of new Set(L.map(f => f.im))) imFlash(id);
     const at = {}; for (const f of L) { const n = at[f.unit] = (at[f.unit] || 0) + 1, bad = f.kind === "hurt" || f.kind === "jolt" || (ST()[f.status] || {}).bad;
-      setTimeout(() => alive && floatNum(f.unit, imWord(f) || `${(ST()[f.status] || {}).name || ""} ${f.n}`, "fx" + (bad ? " bad" : "")), 160 * (n - 1)); }
+      setTimeout(() => alive && floatNum(f.unit, imWord(f) || `${(ST()[f.status] || {}).name || ""} ${f.n}`, "fx" + (bad ? " bad" : ""), f.status), 160 * (n - 1)); }
   }
   el.im.addEventListener("click", e => {
     const b = e.target.closest(".im-card"); if (!b || imT) return; if (!G.battle.pickImprint(+b.dataset.i)) return;
@@ -287,7 +289,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
       const dis = c.usable === false ? " disabled" : "", s = selCard === cid ? " sel" : "";
       const tag = fxTag(P);
       const many = (c.dice || []).length >= 3;   /* 주사위 3개 이상: 글자를 줄임. 기믹은 가운데 빈자리에(2026-12-12), 주사위는 맨 아래 */
-      return `<button type="button" class="card r-${P.rarity || "N"}${dis}${s}${tag ? " gimmick" : ""}${P.copyOf ? " copy" : ""}${many ? " many" : (c.dice || []).length === 1 ? " one" : ""}" data-card="${esc(cid)}" data-k="${k}" style="--o:${k - (cards.length - 1) / 2}" title="${esc(c.text)}"><span class="hd"><span class="cost">${c.cost}</span><span class="nm">${esc(c.name)}</span></span><span class="rule">${c.emotionReq ? `<span class="emo">감정 ${c.emotionReq}+</span>` : ""}</span><span class="mid">${tag ? `<em class="fx">${esc(tag)}</em>` : (c.dice || []).length === 1 ? (ko => `<span class="t-${ko}">${typeIcon(ko)}</span>`)(c.dice[0].ko || TYPE_KO[c.dice[0].type] || c.dice[0].type) : ""}</span><span class="dice">${dice}</span></button>`; }).join("");
+      return `<button type="button" class="card r-${P.rarity || "N"}${dis}${s}${tag ? " gimmick" : ""}${P.copyOf ? " copy" : ""}${many ? " many" : (c.dice || []).length === 1 ? " one" : ""}" data-card="${esc(cid)}" data-k="${k}" style="--o:${k - (cards.length - 1) / 2}" title="${esc(c.text)}"><span class="hd"><span class="cost">${c.cost}</span><span class="nm">${esc(c.name)}</span></span><span class="rule">${c.emotionReq ? `<span class="emo">감정 ${c.emotionReq}+</span>` : ""}</span><span class="mid">${tag ? `<em class="fx">${tag}</em>` : (c.dice || []).length === 1 ? (ko => `<span class="t-${ko}">${typeIcon(ko)}</span>`)(c.dice[0].ko || TYPE_KO[c.dice[0].type] || c.dice[0].type) : ""}</span><span class="dice">${dice}</span></button>`; }).join("");
   }
 
   function renderQuestion() {
@@ -604,8 +606,8 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
   el.skip.addEventListener("pointerup", () => { if (holdT) { clearTimeout(holdT); holdT = 0; fast = true; } });
   el.skip.addEventListener("pointercancel", () => { clearTimeout(holdT); holdT = 0; });
 
-  function floatNum(uid, text, cls) {
-    const p = pointOf(uid); if (!p) return; const n = document.createElement("div"); n.className = "float-num " + cls; n.textContent = text;
+  function floatNum(uid, text, cls, icon) {
+    const p = pointOf(uid); if (!p) return; const n = document.createElement("div"); n.className = "float-num " + cls; n.textContent = text; if (icon) n.insertAdjacentHTML("afterbegin", statusIcon(icon));
     n.style.left = p.x + "px"; n.style.top = Math.max(p.y - 26, 104) + "px"; root.appendChild(n); setTimeout(() => n.remove(), 950);
   }
   /* 동료에게 건넨 것(battle.js 합동 연타·맡겨 두기·빌려주기) */
@@ -646,7 +648,8 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
       /* 기믹 발동: 출혈로 잃은 체력, 걸린 상태, 얻은 빛을 머리 위에 잠깐 */
       (ev.fx || []).forEach((f, n) => { const side = (B().units.find(u => u.id === f.unit) || {}).side, txt = f.kind === "bleed" ? `출혈 -${f.hp}` : f.kind === "light" ? `빛 +${f.n}` : f.kind === "nextLight" ? `다음 막 빛 ${f.n > 0 ? "+" : "−"}${Math.abs(f.n)}` : f.kind === "draw" ? `책장 +${f.n}` : f.kind === "place" ? (PLACE_NAME[f.place] || f.place) : f.im && imWord(f) ? imWord(f) : partyWord(f) ? partyWord(f) : f.kind === "boom" ? (f.n > 1 ? `폭주 ×${f.n}` : "폭주!") : `${(ST()[f.status] || {}).name || f.status} ${f.n}`;
         const cls = f.kind === "bleed" ? "hp" + (side === "ally" ? " ally" : "") : "fx" + ((ST()[f.status] || {}).bad || f.kind === "hurt" || f.kind === "jolt" ? " bad" : ""); if (f.im && !skipAll) imFlash(f.im);
-        if (fast || skipAll) floatNum(f.unit, txt, cls); else setTimeout(() => alive && floatNum(f.unit, txt, cls), 140 * n); });
+        const ic = f.kind === "bleed" ? "bleed" : f.status;
+        if (fast || skipAll) floatNum(f.unit, txt, cls, ic); else setTimeout(() => alive && floatNum(f.unit, txt, cls, ic), 140 * n); });
       { const op = (ev.fx || []).find(f => f.kind === "place"); if (op && stage.setPlace) { try { await stage.setPlace(op.place, { fast, skip: skipAll, from: op.unit }); } catch (e) { console.warn(e); } if (!alive) return; renderStatus(); } }
       if ((ev.result && ev.result.staggered || []).length) sfx.stagger();
       if ((ev.result && ev.result.dead || []).some(id => id[0] === "e")) sfx.book();
@@ -676,7 +679,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
     const L = G.battle.gmEvents ? G.battle.gmEvents() : []; if (!L.length) return;
     const born = L.filter(f => f.kind === "spawn").map(f => B().units.find(u => u.id === f.unit)).filter(Boolean);
     if (!skipAll) for (const f of L) { const side = (B().units.find(u => u.id === f.unit) || {}).side, good = side === "ally";
-      if (f.kind === "heal") floatNum(f.unit, "+" + f.n, "fx" + (good ? "" : " bad")); else if (f.kind === "nextLight") floatNum(f.unit, `다음 막 빛 ${f.n > 0 ? "+" : "−"}${Math.abs(f.n)}`, "fx bad"); else if (f.kind === "give") { const st = ST()[f.status] || {}; floatNum(f.unit, `${st.name || f.status} ${f.n}`, "fx" + (!!st.bad === good ? " bad" : "")); } }
+      if (f.kind === "heal") floatNum(f.unit, "+" + f.n, "fx" + (good ? "" : " bad")); else if (f.kind === "nextLight") floatNum(f.unit, `다음 막 빛 ${f.n > 0 ? "+" : "−"}${Math.abs(f.n)}`, "fx bad"); else if (f.kind === "give") { const st = ST()[f.status] || {}; floatNum(f.unit, `${st.name || f.status} ${f.n}`, "fx" + (!!st.bad === good ? " bad" : ""), f.status); } }
     if (born.length && stage.addUnits) { if (!skipAll) sfx.clash(); try { await stage.addUnits(born, { fast, skip: skipAll }); } catch (e) { console.warn(e); } }
   }
   /* 아공간 막 끝(핏빛 정원 통행세): 바친 수·면제·못 바침을 머리 위에, 닫히면 꽃이 터지고 원래 무대로 */
