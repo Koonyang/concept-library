@@ -11,20 +11,22 @@ defineGuest({
       { id:"active-recall-q2", type:"mc", prompt:"다음 중 능동적 회상에 가장 가까운 활동은?", options:["백지에 기억나는 대로 써 보기","색연필로 필기를 꾸미기","강의를 다시 틀어만 보기","요약본을 그대로 베껴 쓰기"], correctIndex:0,
         why:"백지 쓰기는 보지 않고 꺼내는 활동이다. 베껴 쓰기나 다시 듣기는 자료를 보면서 하는 일이다." },
       { id:"active-recall-q3", type:"mc", prompt:"능동적 회상이 효과적인 이유는?", options:["기억에서 꺼내는 연습이 기억을 강화하기 때문","글씨를 예쁘게 쓰게 되기 때문","공부 시간이 길어지기 때문","같은 문장을 반복 필사하기 때문"], correctIndex:0,
-        why:"기억은 꺼낼 때 더 강해진다. 시간이나 글씨가 아니라 ‘꺼내는 연습’이 효과의 이유다." }
+        why:"기억은 꺼낼 때 더 강해진다. 시간이나 글씨가 아니라 ‘꺼내는 연습’이 효과의 이유다." },
+      { id:"active-recall-q4", type:"short", prompt:"자료를 덮고 기억에서 꺼내 보는 연습으로 기억을 강화하는 학습법의 이름은?", answer:"능동적 회상", accept:["능동회상","능동적회상","인출연습","인출 연습","active recall","retrieval practice"],
+        term:"용어", why:"스스로(능동적) 떠올린다(회상)는 뜻의 능동적 회상이다. 인출 연습이라고도 한다." }
     ],
     enemies:[
-      { key:"recall-echo", name:"덮인 책의 메아리", topic:"능동적 회상의 원리", leader:true, q:["active-recall-q0","active-recall-q3","active-recall-k1"] },
+      { key:"recall-echo", name:"덮인 책의 메아리", topic:"능동적 회상의 원리", leader:true, q:["active-recall-q0","active-recall-q3","active-recall-q4","active-recall-k1"] },
       { key:"recall-reread", name:"되풀이 읽기의 환영", topic:"회상과 재독 구별", q:["active-recall-q1","active-recall-q2","active-recall-k0"] }
     ]
   },
   keyQuestions: [
-    {id:"active-recall-k0",type:"mc",hard:true,prompt:"다음 중 '능동적 회상'에 해당하지 않는 것은?",
-      options:["백지에 아는 것을 써 보기","스스로 문제를 만들어 풀기","형광펜으로 핵심 문장을 표시하기","책을 덮고 핵심 개념을 설명해 보기"],correctIndex:2,
-        why:"형광펜은 자료를 보면서 표시만 할 뿐 기억에서 꺼내지 않는다. 나머지는 모두 스스로 떠올리는 활동이다."},
-    {id:"active-recall-k1",type:"short",hard:true,prompt:"자료를 덮고 기억에서 꺼내 보는 연습으로 기억을 강화하는 학습법의 이름은?",
-      answer:"능동적 회상",accept:["능동회상","능동적회상","인출연습","인출 연습","active recall","retrieval practice"],
-        term:"용어", why:"스스로(능동적) 떠올린다(회상)는 뜻의 능동적 회상이다. 인출 연습이라고도 한다."}
+    {id:"active-recall-k0",type:"mc",hard:true,prompt:"네 사람이 같은 단원을 공부했다. 능동적 회상을 한 사람은?",
+      options:["요약본을 보며 똑같이 옮겨 쓴 민수","강의를 두 번 더 들은 지아","책을 덮고 친구에게 내용을 설명한 도윤","중요한 문장을 색깔별로 칠한 서연"],correctIndex:2,
+      why:"도윤만 자료를 보지 않고 기억에서 꺼냈다. 나머지는 손과 귀는 바빠도 자료를 보거나 들으며 한 일이다."},
+    {id:"active-recall-k1",type:"mc",hard:true,prompt:"교과서를 다섯 번 읽어 다 안다고 느꼈는데, 시험에서는 떠오르지 않았다. 가장 알맞은 처방은?",
+      options:["한 번 더, 이번에는 천천히 읽는다","책을 덮고 기억나는 것을 백지에 쓴다","중요한 곳에 밑줄을 긋는다","요약본을 깨끗이 베껴 쓴다"],correctIndex:1,
+      why:"읽기는 ‘아는 느낌’만 키웠다. 시험처럼 보지 않고 꺼내는 연습을 해야 기억이 강해지고 빈틈도 보인다."}
   ],
   combat: {names:["다시 읽기의 유혹","형광펜 난사","익숙함의 착각"],bigName:"유창성의 착각",atk:"관통",alt:"참격"},
   bodies: { "recall-echo":"machine", "recall-reread":"puppet" },

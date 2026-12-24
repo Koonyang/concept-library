@@ -28,21 +28,23 @@ defineGuest({
       { id:"insult-q10", type:"ox", prompt:"출판물에 의한 명예훼손죄는 일반 명예훼손죄와 달리 비방할 목적이 있어야 성립한다.", options:["O","X"], correctIndex:0,
         why:"비방할 목적은 출판물 명예훼손에만 필요하다. 목적이 없으면 일반 명예훼손으로 내려간다." },
       { id:"insult-q11", type:"mc", prompt:"출판물로 남의 명예를 훼손했지만 비방할 목적이 없었다면?", options:["출판물에 의한 명예훼손죄가 그대로 성립한다","모욕죄가 성립한다","무죄다","일반 명예훼손죄로 본다"], correctIndex:3,
-        why:"비방할 목적이 빠지면 가중만 사라진다. 명예훼손 자체는 남아 일반 명예훼손죄가 된다." }
+        why:"비방할 목적이 빠지면 가중만 사라진다. 명예훼손 자체는 남아 일반 명예훼손죄가 된다." },
+      { id:"insult-q12", type:"short", prompt:"모욕죄처럼 피해자의 고소가 있어야 공소를 제기할 수 있는 범죄를 무엇이라 하는가?", answer:"친고죄", accept:["친고","친고 죄"],
+        term:"용어", why:"피해자의 고소가 있어야 재판에 넘길 수 있는 죄가 친고죄다. 모욕죄가 여기에 속한다." }
     ],
     enemies:[
-      { key:"insult-curser", name:"순화되지 않는 욕설", topic:"모욕적 언사·위법성", leader:true, q:["insult-q0","insult-q1","insult-q2","insult-q3","insult-k0","insult-k1"] },
+      { key:"insult-curser", name:"순화되지 않는 욕설", topic:"모욕적 언사·위법성", leader:true, q:["insult-q0","insult-q1","insult-q2","insult-q3","insult-k0","insult-q12","insult-k1"] },
       { key:"insult-crowd", name:"익명의 군중", topic:"집단 모욕·대상·합성", q:["insult-q4","insult-q5","insult-q6","insult-q7","insult-q8"] },
       { key:"insult-megaphone", name:"가중의 확성기", topic:"출판물 명예훼손", q:["insult-q9","insult-q10","insult-q11"] }
     ]
   },
   keyQuestions: [
-    {id:"insult-k0",type:"mc",hard:true,prompt:"\"자식을 범죄 방패로 쓰시다니 대~단하십니다\", \"기레기\" 같은 표현에 대한 설명으로 옳은 것은?",
-      options:["공익 목적이 인정되어 무죄다","구체적 사실을 적시했으므로 명예훼손죄다","모욕적이어서 구성요건은 성립하지만, 사회상규 범위 안이라 위법성이 없어 무죄다","모욕적이지 않아 구성요건에 해당하지 않는다"],correctIndex:2,
-        why:"표현은 모욕적이라 구성요건에 해당하지만, 사회상규 범위 안이라 위법성이 없어 무죄다. 단계를 구별한다."},
-    {id:"insult-k1",type:"short",hard:true,prompt:"모욕죄처럼 피해자의 고소가 있어야 공소를 제기할 수 있는 범죄를 무엇이라 하는가?",
-      answer:"친고죄",accept:["친고","친고 죄"],
-        term:"용어", why:"피해자의 고소가 있어야 재판에 넘길 수 있는 죄가 친고죄다. 모욕죄가 여기에 속한다."}
+    {id:"insult-k0",type:"mc",hard:true,prompt:"甲이 댓글에 기자를 ‘기레기’라고 썼지만, 사회상규를 벗어나지 않는다고 판단되었다. 무죄인 이유는?",
+      options:["모욕적이지 않아 구성요건에 해당하지 않아서","고소가 있어도 처벌할 수 없는 죄라서","모욕적이지만 위법성이 없어서","모욕적이고 위법하지만 책임이 없어서"],correctIndex:2,
+      why:"‘기레기’는 모욕적이라 구성요건에는 해당한다. 사회상규 범위 안이면 그다음 단계인 위법성이 없어 무죄다."},
+    {id:"insult-k1",type:"mc",hard:true,prompt:"甲이 회원 수백 명인 동호회를 두고 “거기 놈들 다 개새끼”라고 했다. 누구를 말하는지는 알 수 없다. 회원 乙에 대한 죄책은?",
+      options:["욕설이므로 회원 전원에 대한 모욕죄","乙이 고소하면 언제나 모욕죄","사실 적시 명예훼손죄","乙이 특정되지 않아 원칙적으로 모욕죄 불성립"],correctIndex:3,
+      why:"집단을 향한 말은 원칙적으로 구성원 각자에 대한 모욕이 아니다. 乙을 가리킨다고 알 수 있어야 성립할 수 있다."}
   ],
   /* 기믹 적 책장(2026-11-23): 적도 상태를 건다. fx·power 는 battle.js 머리 주석 */
   combat: {names:["순화 안 된 욕설","익명의 손가락질","확성기 보도"],bigName:"비방의 1면 기사",atk:"타격",alt:"참격",

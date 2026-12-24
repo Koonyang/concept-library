@@ -11,20 +11,22 @@ defineGuest({
       { id:"pomodoro-q2", type:"ox", prompt:"포모도로 집중 시간 동안에는 다른 일을 끼워 넣는 것이 좋다.", options:["O","X"], correctIndex:1,
         why:"집중 시간에는 한 가지만 한다. 다른 일은 끼워 넣지 않고 쉬는 시간으로 미룬다." },
       { id:"pomodoro-q3", type:"mc", prompt:"포모도로를 쓰는 가장 큰 목적은?", options:["집중과 휴식의 리듬을 만드는 것","하루 전체를 한 과목에만 쓰는 것","시험 범위를 줄이는 것","암기 횟수를 기록하는 것"], correctIndex:0,
-        why:"오래 버티는 것이 아니라 집중과 휴식을 번갈아 리듬을 만드는 것이 목적이다." }
+        why:"오래 버티는 것이 아니라 집중과 휴식을 번갈아 리듬을 만드는 것이 목적이다." },
+      { id:"pomodoro-q4", type:"short", prompt:"포모도로에서 집중 세트 하나가 끝날 때마다 갖는 짧은 휴식은 보통 몇 분? (숫자+분)", answer:"5분", accept:["5","오분","5min","5분간","5분정도"],
+        term:"숫자", why:"25분 집중 뒤 짧은 휴식은 5분이다. 25분은 집중 시간이다." }
     ],
     enemies:[
-      { key:"pomodoro-clockwork", name:"태엽 토마토", topic:"집중·휴식 시간", leader:true, q:["pomodoro-q0","pomodoro-q1","pomodoro-k1"] },
+      { key:"pomodoro-clockwork", name:"태엽 토마토", topic:"집중·휴식 시간", leader:true, q:["pomodoro-q0","pomodoro-q1","pomodoro-q4","pomodoro-k1"] },
       { key:"pomodoro-intruder", name:"끼어드는 알림", topic:"몰입과 목적", q:["pomodoro-q2","pomodoro-q3","pomodoro-k0"] }
     ]
   },
   keyQuestions: [
     {id:"pomodoro-k0",type:"mc",hard:true,prompt:"포모도로 집중 세트 도중 급한 메시지가 왔다. 기법에 가장 충실한 행동은?",
       options:["세트를 끝낸 뒤 쉬는 시간에 확인한다","타이머를 멈추고 1분만 답한 뒤 이어서 센다","급하면 세트를 유지한 채 틈틈이 답한다","세트를 버리고 처음부터 다시 센다"],correctIndex:0,
-        why:"집중 중에는 다른 일을 끼워 넣지 않는다. 메시지는 세트를 끝내고 5분 쉴 때 확인한다."},
-    {id:"pomodoro-k1",type:"short",hard:true,prompt:"포모도로에서 집중 세트 하나가 끝날 때마다 갖는 짧은 휴식은 보통 몇 분? (숫자+분)",
-      answer:"5분",accept:["5","오분","5min","5분간","5분정도"],
-        term:"숫자", why:"25분 집중 뒤 짧은 휴식은 5분이다. 25분은 집중 시간이다."}
+      why:"집중 중에는 다른 일을 끼워 넣지 않는다. 메시지는 세트를 끝내고 5분 쉴 때 확인한다."},
+    {id:"pomodoro-k1",type:"mc",hard:true,prompt:"지수는 세 시간을 쉬지 않고 공부하고 지쳐서 책을 덮었다. 포모도로에 맞게 고친 계획은?",
+      options:["세 시간 공부하고 한 시간 몰아서 쉰다","5분 집중하고 25분 쉬기를 되풀이한다","쉬지 않되 25분마다 과목을 바꾼다","25분 집중하고 5분 쉬기를 되풀이한다"],correctIndex:3,
+      why:"포모도로는 25분 집중과 5분 휴식이 한 세트다. 과목을 바꾸는 것은 휴식이 아니다."}
   ],
   combat: {names:["알람 울리기","쪼개기 연타","휴식 거부"],bigName:"과집중의 늪",atk:"참격",alt:"관통",bigType:"타격"},
   bodies: { "pomodoro-clockwork":"machine", "pomodoro-intruder":"machine" },

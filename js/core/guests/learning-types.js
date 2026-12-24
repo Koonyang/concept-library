@@ -41,19 +41,23 @@ defineGuest({
         alt:[ { prompt:"강화학습에서 행동의 결과로 받는 점수를 뭐라고 하나?", correctIndex:0 } ] },
       { id:"learning-types-q13", type:"ox", prompt:"요즘 거대 언어 모델은 정답을 데이터 자체에서 만들어 내는 자기지도학습이 핵심이다.", options:["O","X"], correctIndex:0,
         why:"정답을 데이터 자체에서 만들면 자기지도, 정답이 일부에만 있으면 준지도학습이다.",
-        alt:[ { prompt:"정답 붙은 데이터가 적을 때 일부만 정답을 주는 방식을 자기지도학습이라 한다.", correctIndex:1 } ] }
+        alt:[ { prompt:"정답 붙은 데이터가 적을 때 일부만 정답을 주는 방식을 자기지도학습이라 한다.", correctIndex:1 } ] },
+      { id:"learning-types-q14", type:"short", prompt:"요즘 거대 언어 모델의 핵심으로, 정답을 데이터 자체에서 만들어 내는 방식은 (    )학습이다.", answer:"자기지도", accept:["자기지도학습","자기 지도 학습","self-supervised","self-supervised learning"],
+        term:"용어", why:"사람이 붙인 정답 없이 데이터에서 스스로 정답을 만들어 배우니 자기지도학습이다." }
     ],
     enemies:[
-      { key:"learning-types-teacher", name:"정답지를 쥔 선생", topic:"지도학습: 분류와 회귀", leader:true, q:["learning-types-q0","learning-types-q1","learning-types-q2","learning-types-q3","learning-types-q4","learning-types-k0","learning-types-k1"] },
+      { key:"learning-types-teacher", name:"정답지를 쥔 선생", topic:"지도학습: 분류와 회귀", leader:true, q:["learning-types-q0","learning-types-q1","learning-types-q2","learning-types-q3","learning-types-q4","learning-types-k0","learning-types-q14","learning-types-k1"] },
       { key:"learning-types-buttons", name:"단추를 삼킨 덩어리", topic:"비지도학습: 군집화와 섞어 쓰기", model:"slime_spiky", q:["learning-types-q5","learning-types-q6","learning-types-q7","learning-types-q8","learning-types-q13"] },
       { key:"learning-types-shiba", name:"간식을 기다리는 개", topic:"강화학습: 에이전트·환경·보상", model:"shiba", q:["learning-types-q9","learning-types-q10","learning-types-q11","learning-types-q12"] }
     ]
   },
   keyQuestions: [
-    {id:"learning-types-k0",type:"mc",hard:true,prompt:"세 가지 학습이 받는 것을 바르게 짝지은 것은?",options:["지도 = 문제만 / 비지도 = 문제 + 정답 / 강화 = 행동 + 보상","지도 = 문제 + 정답 / 비지도 = 문제만 / 강화 = 행동 + 보상","지도 = 행동 + 보상 / 비지도 = 문제만 / 강화 = 문제 + 정답","지도 = 문제 + 정답 / 비지도 = 행동 + 보상 / 강화 = 문제만"],correctIndex:1,
-        why:"지도는 문제와 정답, 비지도는 문제만, 강화는 행동과 보상이다. 정답이 있는지부터 본다."},
-    {id:"learning-types-k1",type:"short",hard:true,prompt:"요즘 거대 언어 모델의 핵심으로, 정답을 데이터 자체에서 만들어 내는 방식은 (    )학습이다.",answer:"자기지도",accept:["자기지도학습","자기 지도 학습","self-supervised","self-supervised learning"],
-        term:"용어", why:"사람이 붙인 정답 없이 데이터에서 스스로 정답을 만들어 배우니 자기지도학습이다."}
+    {id:"learning-types-k0",type:"mc",hard:true,prompt:"① 내일 매출액 맞히기 ② 후기가 칭찬인지 불만인지 맞히기 ③ 정답 없이 비슷한 손님끼리 묶기. 순서대로 알맞은 것은?",
+      options:["분류 · 회귀 · 군집화","회귀 · 군집화 · 분류","회귀 · 분류 · 군집화","군집화 · 분류 · 회귀"],correctIndex:2,
+      why:"매출액은 숫자라 회귀, 칭찬/불만은 종류라 분류다. 정답 없이 묶는 것은 군집화다."},
+    {id:"learning-types-k1",type:"mc",hard:true,prompt:"글의 다음 단어를 가리고 맞히며 배운다. 사람이 정답을 붙이지 않아도 원래 글에 정답이 있다. 어떤 학습인가?",
+      options:["준지도학습","자기지도학습","강화학습","군집화"],correctIndex:1,
+      why:"가린 단어가 곧 정답이라, 정답을 데이터 자체에서 만들어 낸다. 준지도는 사람이 일부에만 정답을 붙인 경우다."}
   ],
   combat: {names:["정답지를 쥔 선생","단추를 삼킨 덩어리","간식을 기다리는 개"],bigName:"빨간 펜의 총채점",atk:"참격",alt:"타격",
     pages:[{name:"틀린 곳에 긋는 줄",dice:[{type:"참격",min:3,max:6}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."},

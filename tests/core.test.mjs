@@ -107,7 +107,7 @@ ok(JSON.stringify(st.a)===JSON.stringify(st.b)&&st.n>0,"한 교환씩 진행한 
 
 /* ---------- 주관식 채점 · 지금 문제 정보 · 빛/감정 ---------- */
 const qi=await p.evaluate(()=>{ const G=Game, o={};
-  const sq=G.data.KEY_QUESTIONS.beccaria.find(q=>q.type==="short");
+  const sq=G.data.GUEST_BY.beccaria.questions.find(q=>q.type==="short");
   o.has=typeof G.checkShort==="function";
   if(o.has) o.short=[G.checkShort(sq.answer,sq),G.checkShort(sq.accept[0],sq),G.checkShort("  BECCARIA ",sq),G.checkShort("몽테스키외",sq),G.checkShort("",sq)];
   const mk=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};

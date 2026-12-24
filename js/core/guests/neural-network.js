@@ -43,19 +43,23 @@ defineGuest({
         term:"용어", why:"입력에서 출력 쪽 순방향으로 흘러 답이 나오는 것이 순전파(forward)다." },
       { id:"neural-network-q14", type:"ox", prompt:"신경망은 학습하기 전 처음부터 알맞은 답을 내놓는다.", options:["O","X"], correctIndex:1,
         why:"처음에는 가중치와 편향이 아무 값이라 답도 엉터리다. 학습하면서 알맞게 맞춰 간다.",
-        alt:[ { prompt:"처음엔 다이얼이 아무렇게나 맞춰져 있어 신경망이 엉터리 답을 내놓는다.", correctIndex:0 } ] }
+        alt:[ { prompt:"처음엔 다이얼이 아무렇게나 맞춰져 있어 신경망이 엉터리 답을 내놓는다.", correctIndex:0 } ] },
+      { id:"neural-network-q15", type:"short", prompt:"뉴런의 계산: (입력 × 가중치)를 다 더하고 + (    )", answer:"편향", accept:["bias","편향(bias)","바이어스"],
+        term:"용어", why:"가중치를 곱해 다 더한 뒤 마지막에 더하는 숫자가 편향(bias)이다. 입력과 상관없는 기본 성향이다." }
     ],
     enemies:[
-      { key:"neural-network-neuron", name:"소풍을 셈하는 계산기", topic:"뉴런: 가중치와 편향", leader:true, model:"workshop", q:["neural-network-q0","neural-network-q1","neural-network-q2","neural-network-q3","neural-network-q4","neural-network-q6","neural-network-k1"] },
+      { key:"neural-network-neuron", name:"소풍을 셈하는 계산기", topic:"뉴런: 가중치와 편향", leader:true, model:"workshop", q:["neural-network-q0","neural-network-q1","neural-network-q2","neural-network-q3","neural-network-q4","neural-network-q6","neural-network-q15","neural-network-k1"] },
       { key:"neural-network-gate", name:"작은 소리를 자르는 문", topic:"활성화 함수: ReLU와 시그모이드", model:"gate", q:["neural-network-q7","neural-network-q8","neural-network-q9","neural-network-q10"] },
       { key:"neural-network-layers", name:"층층이 넘기는 서랍장", topic:"층과 순전파, 학습의 뜻", model:"server", q:["neural-network-q5","neural-network-q11","neural-network-q12","neural-network-q13","neural-network-q14","neural-network-k0"] }
     ]
   },
   keyQuestions: [
-    {id:"neural-network-k0",type:"mc",hard:true,prompt:"신경망에 대한 설명으로 옳은 것은?",options:["출력층은 데이터가 처음 들어오는 곳이다","활성화 함수가 없어도 층만 많으면 곡선 같은 패턴을 배운다","순전파는 답이 출력층에서 입력층으로 거꾸로 흐르는 과정이다","학습은 층 수가 아니라 가중치와 편향의 값을 맞추는 일이다"],correctIndex:3,
-        why:"학습으로 맞추는 것은 가중치와 편향이다. 데이터는 입력층으로 들어가고, 순전파는 입력에서 출력으로 흐른다."},
-    {id:"neural-network-k1",type:"short",hard:true,prompt:"뉴런의 계산: (입력 × 가중치)를 다 더하고 + (    )",answer:"편향",accept:["bias","편향(bias)","바이어스"],
-        term:"용어", why:"가중치를 곱해 다 더한 뒤 마지막에 더하는 숫자가 편향(bias)이다. 입력과 상관없는 기본 성향이다."}
+    {id:"neural-network-k0",type:"mc",hard:true,prompt:"입력이 2와 3, 가중치가 각각 4와 −1, 편향이 1이다. 활성화 함수를 거치기 전의 값은?",
+      options:["5","6","12","16"],correctIndex:1,
+      why:"(2×4) + (3×−1) = 8 − 3 = 5, 여기에 편향 1을 더해 6이다. 5는 편향을 빠뜨린 값이다."},
+    {id:"neural-network-k1",type:"mc",hard:true,prompt:"입력이 1과 2, 가중치가 각각 1과 −3, 편향이 2이고 활성화 함수는 ReLU다. 뉴런이 내보내는 값은?",
+      options:["−3","3","2","0"],correctIndex:3,
+      why:"(1×1) + (2×−3) + 2 = −3이다. ReLU는 0보다 작으면 0으로 바꾸므로 0이 나온다."}
   ],
   combat: {names:["소풍을 셈하는 계산기","작은 소리를 자르는 문","층층이 넘기는 서랍장"],bigName:"엉터리로 맞춘 다이얼",atk:"타격",alt:"관통",
     pages:[{name:"갈까, 말까",dice:[{type:"타격",min:2,max:5},{type:"방어",min:3,max:5}],fx:[{on:"win",give:"str",n:1,to:"self"}],text:"[합 승리] 다음 막 힘 1."},

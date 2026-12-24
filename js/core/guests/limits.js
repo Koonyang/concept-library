@@ -16,21 +16,23 @@ defineGuest({
       { id:"limits-q4", type:"mc", prompt:"형법 제10조에서 심신상실 상태의 행위는?", options:["벌하지 않는다","반드시 사형에 처한다","형을 더 무겁게 한다","재판 없이 풀어 준다"], correctIndex:0,
         why:"제10조에서 심신상실자는 벌하지 않는다. 형을 감경할 수 있는 쪽은 심신미약이다." },
       { id:"limits-q5", type:"mc", prompt:"형법 제10조에서 심신미약 상태의 행위는?", options:["형을 감경할 수 있다","벌하지 않는다","반드시 형을 가중한다","심신상실과 똑같이 취급한다"], correctIndex:0,
-        why:"심신미약은 능력이 약해진 상태라 형을 감경할 수 있다. 아예 벌하지 않는 것은 심신상실이다." }
+        why:"심신미약은 능력이 약해진 상태라 형을 감경할 수 있다. 아예 벌하지 않는 것은 심신상실이다." },
+      { id:"limits-q6", type:"short", prompt:"1848년 전전두엽 손상 사례로 언급된 인물의 이름은?", answer:"피니어스 게이지", accept:["피니어스게이지","게이지","phineas gage","gage","피니아스 게이지"],
+        term:"인명", why:"1848년 전전두엽을 다친 사람은 피니어스 게이지다. 억제력이 뇌와 이어진다는 사례로 쓰인다." }
     ],
     enemies:[
       { key:"limits-shadow", name:"합리의 그림자", topic:"고전주의의 한계", leader:true, q:["limits-q0","limits-q1","limits-q2"] },
-      { key:"limits-dim-lobe", name:"꺼진 이마의 등불", topic:"전전두엽과 억제", q:["limits-q3","limits-k1"] },
+      { key:"limits-dim-lobe", name:"꺼진 이마의 등불", topic:"전전두엽과 억제", q:["limits-q3","limits-q6","limits-k1"] },
       { key:"limits-article-ten", name:"제10조의 감정인", topic:"심신상실·심신미약", q:["limits-q4","limits-q5","limits-k0"] }
     ]
   },
   keyQuestions: [
-    {id:"limits-k0",type:"mc",hard:true,prompt:"형법 제10조의 내용을 바르게 짝지은 것은?",
-      options:["심신상실은 벌하지 않고, 심신미약은 형을 감경할 수 있다","심신상실은 형을 감경하고, 심신미약은 벌하지 않는다","심신상실과 심신미약 모두 벌하지 않는다","심신상실과 심신미약 모두 감경할 수 없다"],correctIndex:0,
-        why:"‘상실’은 없어진 것이라 벌하지 않고, ‘미약’은 약해진 것이라 감경할 수 있다."},
-    {id:"limits-k1",type:"short",hard:true,prompt:"1848년 전전두엽 손상 사례로 언급된 인물의 이름은?",
-      answer:"피니어스 게이지",accept:["피니어스게이지","게이지","phineas gage","gage","피니아스 게이지"],
-        term:"인명", why:"1848년 전전두엽을 다친 사람은 피니어스 게이지다. 억제력이 뇌와 이어진다는 사례로 쓰인다."}
+    {id:"limits-k0",type:"mc",hard:true,prompt:"범행 당시 甲은 심신상실, 乙은 심신미약 상태였다. 형법 제10조에 따른 결론은?",
+      options:["甲·乙 모두 벌하지 않는다","甲은 형을 감경할 수 있고, 乙은 벌하지 않는다","甲은 벌하지 않고, 乙은 형을 감경할 수 있다","甲·乙 모두 형을 감경할 수 있다"],correctIndex:2,
+      why:"‘상실’한 甲은 벌하지 않고, ‘미약’한 乙은 형을 감경할 수 있다."},
+    {id:"limits-k1",type:"mc",hard:true,prompt:"같은 형벌을 똑같이 알고 있는 두 사람 중 한 명만 계속 범죄를 저지른다. 고전주의가 이를 설명하기 어려운 까닭은?",
+      options:["모든 사람이 똑같이 합리적이라고 가정해서","형벌의 확실성을 무시해서","범죄자는 타고난다고 보아서","형벌의 목적을 복수로 보아서"],correctIndex:0,
+      why:"똑같이 합리적이라면 같은 조건에서 같은 선택을 해야 한다. 그래서 두 사람의 차이, 곧 개인차가 설명되지 않는다."}
   ],
   combat: {names:["똑같다는 가정","흐려진 판단","전전두엽의 균열"],bigName:"1848년의 충격",atk:"참격",alt:"타격",big:{name:"1848년의 충격",dice:[{type:"참격",min:5,max:8},{type:"타격",min:2,max:4}]},pages:[{name:"똑같다는 가정",dice:[{type:"참격",min:2,max:4}]},{name:"흐려진 판단",dice:[{type:"타격",min:1,max:3},{type:"참격",min:2,max:4}]},{name:"전전두엽의 균열",dice:[{type:"방어",min:3,max:6},{type:"참격",min:2,max:4}]}]},
   bodies: { "limits-shadow":"puppet", "limits-dim-lobe":"machine", "limits-article-ten":"human" },

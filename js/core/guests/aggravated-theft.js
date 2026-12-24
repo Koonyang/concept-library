@@ -41,20 +41,23 @@ defineGuest({
         why:"상습절도죄에는 주거침입이 들어 있지 않다. 그래서 흡수되지 않고 실체적 경합으로 따로 처벌한다.",
         alt:[ { prompt:"상습절도를 위한 주거침입은 상습절도죄와 실체적 경합이다.", correctIndex:0 } ] },
       { id:"aggravated-theft-q14", type:"mc", prompt:"상습절도에 관한 설명으로 옳은 것은?", options:["특수절도의 한 유형이다","형을 2배까지 가중한다","상습절도를 위한 주거침입도 따로 처벌한다","주거침입은 상습절도에 흡수된다"], correctIndex:2,
-        why:"주거침입은 상습절도에 흡수되지 않아 따로 처벌한다. 가중은 1.5배까지고 특수절도의 유형도 아니다." }
+        why:"주거침입은 상습절도에 흡수되지 않아 따로 처벌한다. 가중은 1.5배까지고 특수절도의 유형도 아니다." },
+      { id:"aggravated-theft-q15", type:"short", prompt:"상습절도를 저지르려고 주거에 침입했다면, 주거침입죄와 상습절도죄는 (    ) 관계다.", answer:"실체적 경합", accept:["실체적경합","실체적 경합범","경합범"],
+        term:"용어", why:"침입과 절도는 서로 다른 행위라 죄가 여러 개다. 흡수되지 않고 실체적 경합이 된다." }
     ],
     enemies:[
-      { key:"aggravated-theft-intruder", name:"해 진 뒤의 침입자", topic:"야간주거침입절도", leader:true, model:"cat", q:["aggravated-theft-q0","aggravated-theft-q1","aggravated-theft-q2","aggravated-theft-q3","aggravated-theft-q4","aggravated-theft-q5","aggravated-theft-q6","aggravated-theft-k0","aggravated-theft-k1"] },
+      { key:"aggravated-theft-intruder", name:"해 진 뒤의 침입자", topic:"야간주거침입절도", leader:true, model:"cat", q:["aggravated-theft-q0","aggravated-theft-q1","aggravated-theft-q2","aggravated-theft-q3","aggravated-theft-q4","aggravated-theft-q5","aggravated-theft-q6","aggravated-theft-k0","aggravated-theft-q15","aggravated-theft-k1"] },
       { key:"aggravated-theft-lookout", name:"망을 보는 공범", topic:"특수절도: 손괴·흉기·합동", model:"puppet_rogue", q:["aggravated-theft-q7","aggravated-theft-q8","aggravated-theft-q9","aggravated-theft-q10","aggravated-theft-q11"] },
       { key:"aggravated-theft-habit", name:"버릇이 된 손", topic:"상습절도", model:"zombie_grunt", q:["aggravated-theft-q12","aggravated-theft-q13","aggravated-theft-q14"] }
     ]
   },
   keyQuestions: [
-    {id:"aggravated-theft-k0",type:"mc",hard:true,prompt:"다음 중 야간주거침입절도죄나 특수절도죄가 성립하는 것은?",
-      options:["주간에 들어가 숨어 있다가 밤에 훔쳐 달아난 경우","야간에 창문과 방충망을 창틀에서 떼어 내고 들어가 훔친 경우","공범이 가까운 곳에서 대기하는 사이 훔친 경우","드라이버를 들고 들어가 훔친 경우"],correctIndex:2,
-        why:"가까이서 대기한 공범이 있으면 합동절도다. 낮에 침입, 방충망 분리, 드라이버는 모두 요건에 모자란다."},
-    {id:"aggravated-theft-k1",type:"short",hard:true,prompt:"상습절도를 저지르려고 주거에 침입했다면, 주거침입죄와 상습절도죄는 (    ) 관계다.",answer:"실체적 경합",accept:["실체적경합","실체적 경합범","경합범"],
-        term:"용어", why:"침입과 절도는 서로 다른 행위라 죄가 여러 개다. 흡수되지 않고 실체적 경합이 된다."}
+    {id:"aggravated-theft-k0",type:"mc",hard:true,prompt:"甲은 훔치려고 낮에 남의 집에 들어가 숨어 있다가 밤이 되자 노트북을 들고 나왔다. 甲의 죄책은?",
+      options:["야간주거침입절도죄","특수절도죄","절도죄만","주거침입죄와 절도죄의 경합범"],correctIndex:3,
+      why:"훔친 때가 아니라 침입한 때가 야간이어야 한다. 낮에 들어갔으니 주거침입과 절도를 각각 센다."},
+    {id:"aggravated-theft-k1",type:"mc",hard:true,prompt:"밤에 乙이 집 앞에서 대기하는 사이, 甲이 방충망을 창틀에서 떼어 내고 들어가 훔쳤다. 특수절도가 되는 이유는?",
+      options:["방충망을 떼어 낸 것이 손괴라서","가까이 대기한 乙과 합동한 절도라서","밤에 침입한 절도는 모두 특수절도라서","甲이 흉기를 휴대한 것이라서"],correctIndex:1,
+      why:"방충망은 떼어 냈을 뿐이라 손괴가 아니다. 가까이서 대기한 乙이 있어 합동절도로 특수절도가 된다."}
   ],
   combat: {names:["해 진 뒤의 문고리","망보는 눈길","버릇이 된 손놀림"],bigName:"합동의 밤",atk:"참격",alt:"관통"},
   bodies: { "aggravated-theft-intruder":"human", "aggravated-theft-lookout":"puppet", "aggravated-theft-habit":"puppet" },

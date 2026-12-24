@@ -32,21 +32,23 @@ defineGuest({
       { id:"business-dispute-q12", type:"ox", prompt:"판례: 적법한 직장폐쇄 뒤 사업장에 들어간 경우 주거침입죄가 성립한다.", options:["O","X"], correctIndex:0,
         why:"직장폐쇄가 적법하면 들어가는 것이 허용되지 않는다. 그런데도 들어가면 주거침입죄다." },
       { id:"business-dispute-q13", type:"ox", prompt:"적법한 직장폐쇄 뒤 퇴거 요청에 불응한 경우에는 주거침입죄가 성립한다.", options:["O","X"], correctIndex:1,
-        why:"나가지 않은 것은 퇴거불응죄다. 주거침입죄는 폐쇄된 사업장에 새로 들어간 경우다." }
+        why:"나가지 않은 것은 퇴거불응죄다. 주거침입죄는 폐쇄된 사업장에 새로 들어간 경우다." },
+      { id:"business-dispute-q14", type:"short", prompt:"쟁의에 대항한 적법한 직장폐쇄 뒤, 퇴거 요청에 불응하면 (    )죄, 침입하면 주거침입죄가 성립한다.", answer:"퇴거불응", accept:["퇴거불응죄","퇴거 불응","퇴거 불응죄"],
+        term:"죄명", why:"나가라는 요구에 응하지 않으면 퇴거불응죄, 새로 들어가면 주거침입죄다." }
     ],
     enemies:[
-      { key:"business-dispute-banner", name:"구호를 외치는 깃발", topic:"쟁의의 목적과 절차", leader:true, model:"banner", q:["business-dispute-q0","business-dispute-q1","business-dispute-q2","business-dispute-q3","business-dispute-k0","business-dispute-k1"] },
+      { key:"business-dispute-banner", name:"구호를 외치는 깃발", topic:"쟁의의 목적과 절차", leader:true, model:"banner", q:["business-dispute-q0","business-dispute-q1","business-dispute-q2","business-dispute-q3","business-dispute-k0","business-dispute-q14","business-dispute-k1"] },
       { key:"business-dispute-stoppage", name:"멈춰 선 작업장", topic:"성립하지 않는 쟁의와 판례의 변화", model:"workshop", q:["business-dispute-q4","business-dispute-q5","business-dispute-q6","business-dispute-q7","business-dispute-q8","business-dispute-q9","business-dispute-q10"] },
       { key:"business-dispute-gate", name:"굳게 닫힌 철문", topic:"직장폐쇄와 퇴거·침입", model:"gate", q:["business-dispute-q11","business-dispute-q12","business-dispute-q13"] }
     ]
   },
   keyQuestions: [
-    {id:"business-dispute-k0",type:"mc",hard:true,prompt:"다음 중 옳은 설명은?",
-      options:["서면 신고 의무를 지키지 않은 쟁의는 과태료와 별개로 업무방해죄도 당연히 성립한다","찬반투표를 위한 작업 중단은 업무방해죄가 성립한다","구조조정에 반대하는 목적의 쟁의는 업무방해죄가 성립한다","현재 판례는 쟁의행위를 구성요건에는 해당하지만 위법성이 조각된다고 본다"],correctIndex:2,
-        why:"구조조정 반대는 정당한 목적이 아니라 성립한다. 위법성 조각은 과거 판례이고, 현재는 구성요건 해당성을 부정한다."},
-    {id:"business-dispute-k1",type:"short",hard:true,prompt:"쟁의에 대항한 적법한 직장폐쇄 뒤, 퇴거 요청에 불응하면 (    )죄, 침입하면 주거침입죄가 성립한다.",
-      answer:"퇴거불응",accept:["퇴거불응죄","퇴거 불응","퇴거 불응죄"],
-        term:"죄명", why:"나가라는 요구에 응하지 않으면 퇴거불응죄, 새로 들어가면 주거침입죄다."}
+    {id:"business-dispute-k0",type:"mc",hard:true,prompt:"노조가 정당한 목적으로 조정신청과 찬반투표를 거쳐 쟁의했지만 서면 신고는 하지 않았다. 결론은?",
+      options:["업무방해죄는 아니고 과태료 대상이다","절차를 어겼으므로 업무방해죄다","업무방해죄와 과태료를 함께 받는다","아무 제재도 받지 않는다"],correctIndex:0,
+      why:"꼭 거쳐야 할 조정신청과 투표는 지켰다. 서면 신고 위반은 과태료로 따로 제재할 뿐 업무방해죄가 아니다."},
+    {id:"business-dispute-k1",type:"mc",hard:true,prompt:"적법한 직장폐쇄 뒤, 안에 있던 甲은 나가라는 요구를 거부했고 밖에 있던 乙은 새로 들어왔다. 죄책은?",
+      options:["甲·乙 모두 주거침입죄","甲 주거침입죄, 乙 퇴거불응죄","甲 퇴거불응죄, 乙 주거침입죄","甲·乙 모두 업무방해죄"],correctIndex:2,
+      why:"안에서 나가지 않으면 퇴거불응, 밖에서 새로 들어오면 주거침입이다. 처음 어디에 있었는지로 가른다."}
   ],
   combat: {names:["구호를 외치는 깃발","멈춰 선 작업장","굳게 닫힌 철문"],bigName:"쟁의와 폐쇄의 대치",atk:"타격",alt:"참격",
     pages:[{name:"구호를 외치는 깃발",dice:[{type:"타격",min:2,max:5}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."},

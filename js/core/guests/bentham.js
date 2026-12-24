@@ -14,21 +14,23 @@ defineGuest({
       { id:"bentham-q3", type:"mc", prompt:"파놉티콘의 특징은?", options:["원형 감옥에서 한 명의 감시자가 모든 수감자를 볼 수 있다","수감자들이 서로를 감시하는 지하 독방이다","사형을 집행하는 시설이다","죄수를 신분별로 나누어 가두는 건물이다"], correctIndex:0,
         why:"파놉티콘은 원형 감옥이라 감시자 한 명이 모든 수감자를 볼 수 있다. 수감자끼리의 감시가 아니다." },
       { id:"bentham-q4", type:"ox", prompt:"파놉티콘은 벤담이 구상한 원형 감옥이다.", options:["O","X"], correctIndex:0,
-        why:"파놉티콘은 벤담이 구상한 원형 감옥이다. 한 명이 모두를 볼 수 있는 구조가 핵심이다." }
+        why:"파놉티콘은 벤담이 구상한 원형 감옥이다. 한 명이 모두를 볼 수 있는 구조가 핵심이다." },
+      { id:"bentham-q5", type:"short", prompt:"벤담이 구상한, 한 명의 감시자가 모든 수감자를 볼 수 있는 원형 감옥의 이름은?", answer:"파놉티콘", accept:["판옵티콘","팬옵티콘","panopticon"],
+        term:"고유명사", why:"한 명이 모두를 보는 벤담의 원형 감옥이 파놉티콘(panopticon)이다." }
     ],
     enemies:[
       { key:"bentham-accountant", name:"쾌락 장부의 회계사", topic:"쾌락 계산", leader:true, q:["bentham-q2","bentham-k0"] },
       { key:"bentham-preacher", name:"최대 행복의 설교자", topic:"공리주의", q:["bentham-q0","bentham-q1"] },
-      { key:"bentham-warden", name:"원형 감옥의 간수", topic:"파놉티콘", q:["bentham-q3","bentham-q4","bentham-k1"] }
+      { key:"bentham-warden", name:"원형 감옥의 간수", topic:"파놉티콘", q:["bentham-q3","bentham-q4","bentham-q5","bentham-k1"] }
     ]
   },
   keyQuestions: [
-    {id:"bentham-k0",type:"mc",hard:true,prompt:"벤담의 쾌락 계산에 따라 범죄를 막으려면?",
-      options:["형벌의 고통이 범죄의 쾌락을 조금 넘게 한다","형벌의 고통을 범죄 쾌락의 몇 배로 키운다","형벌을 없앤다","범죄자를 신분별로 나눈다"],correctIndex:0,
-        why:"합리적인 사람은 손해면 하지 않는다. 그래서 형벌의 고통은 범죄의 쾌락을 조금만 넘으면 된다."},
-    {id:"bentham-k1",type:"short",hard:true,prompt:"벤담이 구상한, 한 명의 감시자가 모든 수감자를 볼 수 있는 원형 감옥의 이름은?",
-      answer:"파놉티콘",accept:["판옵티콘","팬옵티콘","panopticon"],
-        term:"고유명사", why:"한 명이 모두를 보는 벤담의 원형 감옥이 파놉티콘(panopticon)이다."}
+    {id:"bentham-k0",type:"mc",hard:true,prompt:"어떤 범죄로 얻는 쾌락이 10, 지금 형벌의 고통이 8이다. 벤담의 쾌락 계산에 가장 맞는 형벌의 고통은?",
+      options:["5","10","11","100"],correctIndex:2,
+      why:"고통이 쾌락을 조금 넘어야 범죄가 손해가 된다. 10이면 같을 뿐이고, 100은 필요 이상으로 가혹하다."},
+    {id:"bentham-k1",type:"mc",hard:true,prompt:"교도소장이 감시자 한 명으로 모든 수감자를 살피려 한다. 벤담의 구상에 맞는 설계는?",
+      options:["신분마다 건물을 따로 짓는다","수감자끼리 서로 감시하게 한다","지하에 독방을 늘어놓는다","둥근 건물의 방이 한곳에서 다 보이게 한다"],correctIndex:3,
+      why:"벤담의 파놉티콘은 원형 감옥이다. 방이 둥글게 놓여 감시자 한 명이 모두를 볼 수 있다."}
   ],
   combat: {names:["쾌락의 저울질","불균형한 계산","원형의 시선"],bigName:"감시탑의 외눈",atk:"관통",alt:"참격"},
   bodies: { "bentham-accountant":"machine", "bentham-preacher":"human", "bentham-warden":"human" },

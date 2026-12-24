@@ -45,18 +45,22 @@ defineGuest({
         why:"상습강도는 따로 정해진 무거운 형으로 처벌한다. 1.5배까지 가중하는 것은 상습절도다.",
         alt:[ { prompt:"상습강도는 1.5배 가중이 아니라 따로 정해진 법정형으로 처벌한다.", correctIndex:0 } ] },
       { id:"robbery-boss-q17", type:"mc", prompt:"다음 중 옳은 것은?", options:["준강도의 주체는 절도에 착수하지 않은 사람도 된다","준강도의 기수·미수는 폭행·협박을 기준으로 한다","체포를 뿌리치며 방어하다 충돌로 상해가 생기면 준강도상해다","살해한 뒤 한참 지나 새로 생긴 범의로 재물을 가져가면 살인죄와 절도죄다"], correctIndex:3,
-        why:"새로 생긴 범의라면 살인과 절도로 나뉜다. 준강도의 주체는 절도에 착수한 사람이고, 기수도 절도가 기준이다." }
+        why:"새로 생긴 범의라면 살인과 절도로 나뉜다. 준강도의 주체는 절도에 착수한 사람이고, 기수도 절도가 기준이다." },
+      { id:"robbery-boss-q18", type:"short", prompt:"강도 공범 중 1인이 살인했고 다른 공범과 살의의 공모까지 있었다면, 다른 공범도 (    )죄다.", answer:"강도살인", accept:["강도 살인","강도살인죄"],
+        term:"죄명", why:"함께 죽이려는 살의까지 공모했다면 강도살인이다. 예견할 수만 있었다면 강도치사에 그친다." }
     ],
     enemies:[
       { key:"robbery-boss-hand", name:"반항을 꺾는 붉은 손", topic:"강도·특수강도·준강도·강도살인치사·강도강간", leader:true, solo:3, model:"alien_big",
-        q:["robbery-boss-q0","robbery-boss-q1","robbery-boss-q2","robbery-boss-q3","robbery-boss-q4","robbery-boss-q5","robbery-boss-q6","robbery-boss-q7","robbery-boss-q8","robbery-boss-q9","robbery-boss-q10","robbery-boss-q11","robbery-boss-q12","robbery-boss-q13","robbery-boss-q14","robbery-boss-q15","robbery-boss-q16","robbery-boss-q17","robbery-boss-k0","robbery-boss-k1"] }
+        q:["robbery-boss-q0","robbery-boss-q1","robbery-boss-q2","robbery-boss-q3","robbery-boss-q4","robbery-boss-q5","robbery-boss-q6","robbery-boss-q7","robbery-boss-q8","robbery-boss-q9","robbery-boss-q10","robbery-boss-q11","robbery-boss-q12","robbery-boss-q13","robbery-boss-q14","robbery-boss-q15","robbery-boss-q16","robbery-boss-q17","robbery-boss-k0","robbery-boss-q18","robbery-boss-k1"] }
     ]
   },
   keyQuestions: [
-    {id:"robbery-boss-k0",type:"mc",hard:true,prompt:"죄책을 바르게 이은 것은?",options:["강간을 마친 뒤 재물을 빼앗음 — 강도강간죄","절도에 착수한 뒤 체포를 면하려 폭행함 — 준강도죄","술값을 면하려 도주하며 주인을 다치게 함 — 준강도상해죄","공범 1인의 살인을 다른 공범은 예견할 수만 있었음 — 강도살인죄"],correctIndex:1,
-        why:"절도범이 체포를 면하려 폭행하면 준강도다. 나머지는 차례로 경합범, 준강도 불성립, 강도치사다."},
-    {id:"robbery-boss-k1",type:"short",hard:true,prompt:"강도 공범 중 1인이 살인했고 다른 공범과 살의의 공모까지 있었다면, 다른 공범도 (    )죄다.",answer:"강도살인",accept:["강도 살인","강도살인죄"],
-        term:"죄명", why:"함께 죽이려는 살의까지 공모했다면 강도살인이다. 예견할 수만 있었다면 강도치사에 그친다."}
+    {id:"robbery-boss-k0",type:"mc",hard:true,prompt:"甲과 乙이 강도하던 중 甲이 피해자를 고의로 살해했다. 乙은 살해를 공모하지 않았지만 예견할 수는 있었다. 죄책은?",
+      options:["甲·乙 모두 강도살인죄","甲 강도살인죄, 乙 강도치사죄","甲 강도살인죄, 乙 강도죄","甲·乙 모두 강도치사죄"],correctIndex:1,
+      why:"살해한 甲은 강도살인이다. 乙은 살의를 공모하지 않고 예견할 수만 있었으니 강도치사다."},
+    {id:"robbery-boss-k1",type:"mc",hard:true,prompt:"甲이 빚을 면하려고 채권자 乙을 살해했다. 그러나 상속인이 차용증을 갖고 있어 빚은 그대로 남았다. 甲의 죄책은?",
+      options:["강도살인죄","강도치사죄","살인죄","준강도죄"],correctIndex:2,
+      why:"빚이 실제로 없어져야 재산상 이익을 얻은 강도살인이 된다. 빚이 그대로 남았으니 일반 살인이다."}
   ],
   combat: {names:["반항을 꺾는 붉은 손","흉기를 든 밤손님","면탈 끝의 해골"],bigName:"피로 치른 강취",atk:"타격",alt:"참격",
     pages:[{name:"억누르는 손아귀",dice:[{type:"타격",min:2,max:5}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."},

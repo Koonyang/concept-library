@@ -28,21 +28,23 @@ defineGuest({
       { id:"defamation-truth-q10", type:"ox", prompt:"적시한 사실의 중요한 부분이 사실과 맞으면, 세부에 약간의 거짓이나 오류가 있어도 허위로 보지 않는다.", options:["O","X"], correctIndex:0,
         why:"중요한 부분이 사실이면 전체를 진실로 본다. 세부가 조금 틀리거나 과장되어도 허위가 되지 않는다." },
       { id:"defamation-truth-q11", type:"ox", prompt:"제310조의 '공공의 이익'에는 사회 전반의 이익만 해당하고, 특정 사회집단의 이익은 해당하지 않는다.", options:["O","X"], correctIndex:1,
-        why:"공공의 이익은 사회 전체뿐 아니라 특정 사회집단의 이익까지 포함한다." }
+        why:"공공의 이익은 사회 전체뿐 아니라 특정 사회집단의 이익까지 포함한다." },
+      { id:"defamation-truth-q12", type:"short", prompt:"형법 제310조가 상관 명예훼손(제64조 제3항)에 유추적용되는 법률의 이름은?", answer:"군형법", accept:["군 형법","군형법 제64조 제3항","군형법64조3항","군형법 제64조"],
+        term:"법률명", why:"상관 명예훼손은 군형법 제64조 제3항이다. 여기에도 제310조가 유추적용된다." }
     ],
     enemies:[
-      { key:"defamation-advocate", name:"제310조의 변론인", topic:"310조 입증·증명", leader:true, q:["defamation-truth-q6","defamation-truth-q7","defamation-truth-q8","defamation-truth-k0","defamation-truth-k1"] },
+      { key:"defamation-advocate", name:"제310조의 변론인", topic:"310조 입증·증명", leader:true, q:["defamation-truth-q6","defamation-truth-q7","defamation-truth-q8","defamation-truth-k0","defamation-truth-q12","defamation-truth-k1"] },
       { key:"defamation-rumormonger", name:"허위의 소문꾼", topic:"허위 인식·사실 적시 판례", q:["defamation-truth-q0","defamation-truth-q1","defamation-truth-q2","defamation-truth-q3","defamation-truth-q4","defamation-truth-q5","defamation-truth-q10"] },
       { key:"defamation-accuser", name:"공익을 내건 고발자", topic:"상당한 이유·공익 범주", q:["defamation-truth-q9","defamation-truth-q11"] }
     ]
   },
   keyQuestions: [
-    {id:"defamation-truth-k0",type:"mc",hard:true,prompt:"형법 제310조의 진실성·공익성 입증에 관한 설명으로 옳은 것은?",
-      options:["검사가 엄격한 증명으로 입증해야 한다","피고인이 입증해야 하고, 자유로운 증명으로 족하다","피고인이 입증해야 하고, 엄격한 증명이 필요하다","검사가 입증하되, 자유로운 증명으로 족하다"],correctIndex:1,
-        why:"제310조는 피고인이 입증하되 자유로운 증명으로 족하다. 엄격한 증명은 허위라는 인식 쪽이다."},
-    {id:"defamation-truth-k1",type:"short",hard:true,prompt:"형법 제310조가 상관 명예훼손(제64조 제3항)에 유추적용되는 법률의 이름은?",
-      answer:"군형법",accept:["군 형법","군형법 제64조 제3항","군형법64조3항","군형법 제64조"],
-        term:"법률명", why:"상관 명예훼손은 군형법 제64조 제3항이다. 여기에도 제310조가 유추적용된다."}
+    {id:"defamation-truth-k0",type:"mc",hard:true,prompt:"甲은 임원의 비리를 사내 게시판에 알리고, 진실이며 직원 모두를 위한 글이라고 주장한다. 옳은 설명은?",
+      options:["검사가 진실이 아님을 증명해야만 처벌된다","甲이 자유로운 증명으로 입증하면 위법성이 조각된다","甲이 엄격한 증명으로 입증해야 한다","한 회사의 이익은 공공의 이익이 될 수 없다"],correctIndex:1,
+      why:"제310조의 진실성·공익성은 피고인이 자유로운 증명으로 입증한다. 특정 집단의 이익도 공공의 이익에 든다."},
+    {id:"defamation-truth-k1",type:"mc",hard:true,prompt:"병사 甲이 공익을 위해 상관의 비리를 사실대로 알렸다가 상관 명예훼손으로 기소됐다. 옳은 설명은?",
+      options:["제310조를 유추적용해 위법성이 조각될 수 있다","군형법에는 제310조를 적용할 여지가 없다","위법하지만 책임이 조각된다","진실한 사실이라 구성요건에 해당하지 않는다"],correctIndex:0,
+      why:"제310조는 군형법 제64조 제3항에도 유추적용된다. 진실한 사실도 구성요건에는 들고, 위법성에서 빠진다."}
   ],
   combat: {names:["허위의 소문","가벼운 전력 들추기","진실이라 우기기"],bigName:"입증 책임 떠넘기기",atk:"타격",alt:"참격"},
   bodies: { "defamation-advocate":"human", "defamation-rumormonger":"puppet", "defamation-accuser":"human" },

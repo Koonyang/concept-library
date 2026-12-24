@@ -74,7 +74,7 @@ for (const g of guests) {
   if (!qs.length) bad(W, "questions 없음");
   if (!ks.length) warn(W, "핵심 문항(KEY_QUESTIONS) 없음 → 마지막 mc를 핵심으로 씀");
   qs.forEach((q, i) => { if (q.id !== `${g.id}-q${i}`) bad(W, `일반 문항 ${i}번 id "${q.id}" (기대 "${g.id}-q${i}")`); });
-  ks.forEach((q, i) => { if (q.id !== `${g.id}-k${i}`) bad(W, `핵심 문항 ${i}번 id "${q.id}" (기대 "${g.id}-k${i}")`); if (!q.hard) bad(W, `${q.id} hard:true 없음`); });
+  ks.forEach((q, i) => { if (q.id !== `${g.id}-k${i}`) bad(W, `핵심 문항 ${i}번 id "${q.id}" (기대 "${g.id}-k${i}")`); if (!q.hard) bad(W, `${q.id} hard:true 없음`); if (q.type !== "mc") bad(W, `${q.id} 핵심 문제는 사례형 mc (2026-12-24). 용어를 묻는 단답은 일반 문제로`); });
   for (const q of [...qs, ...ks]) {
     const Q = `${W} ${q.id}`;
     if (!q.prompt) bad(Q, "prompt 없음");

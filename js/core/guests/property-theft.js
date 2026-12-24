@@ -74,20 +74,23 @@ defineGuest({
       { id:"property-theft-q26", type:"ox", prompt:"친족의 예금통장을 훔쳐 현금을 이체하고 신용카드를 쓴 경우 친족상도례가 적용된다.", options:["O","X"], correctIndex:1,
         why:"통장이 친족의 것이어도 이체의 피해자는 금융기관으로 본다. 피해자가 친족이 아니니 적용되지 않는다." },
       { id:"property-theft-q27", type:"mc", prompt:"친족의 예금통장을 훔쳐 현금을 이체했다. 친족상도례가 적용되지 않는 이유는?", options:["친족 관계를 알고 있어서","이체한 돈은 재물이 아니라서","피해자를 금융기관으로 보기 때문에","예금통장은 사용절도라서"], correctIndex:2,
-        why:"통장 주인이 친족이어도 이체 피해는 금융기관이 입은 것으로 본다. 그래서 친족상도례가 적용되지 않는다." }
+        why:"통장 주인이 친족이어도 이체 피해는 금융기관이 입은 것으로 본다. 그래서 친족상도례가 적용되지 않는다." },
+      { id:"property-theft-q28", type:"short", prompt:"불법영득의사 없이 남의 물건을 잠깐 쓰고 돌려놓는 것으로, 신용카드·현금카드·도장은 여기에 해당해 절도가 아니지만 예금통장은 해당하지 않는다. 이것을 무엇이라 하나?", answer:"사용절도", accept:["사용 절도"],
+        term:"용어", why:"잠깐 쓰고 돌려놓아 불법영득의사가 없는 것이 사용절도다. 예금통장은 가치가 줄어 해당하지 않는다." }
     ],
     enemies:[
-      { key:"property-theft-hand", name:"점유를 넘보는 손", topic:"절도죄: 타인의 점유와 불법영득의사", leader:true, model:"skeleton_rogue", q:["property-theft-q5","property-theft-q6","property-theft-q7","property-theft-q8","property-theft-q12","property-theft-q15","property-theft-q16","property-theft-q17","property-theft-q18","property-theft-k0","property-theft-k1"] },
+      { key:"property-theft-hand", name:"점유를 넘보는 손", topic:"절도죄: 타인의 점유와 불법영득의사", leader:true, model:"skeleton_rogue", q:["property-theft-q5","property-theft-q6","property-theft-q7","property-theft-q8","property-theft-q12","property-theft-q15","property-theft-q16","property-theft-q17","property-theft-q18","property-theft-k0","property-theft-q28","property-theft-k1"] },
       { key:"property-theft-courier", name:"맡은 짐을 삼키는 여우", topic:"점유의 타인성과 재산죄의 객체", model:"fox", q:["property-theft-q0","property-theft-q1","property-theft-q2","property-theft-q3","property-theft-q4","property-theft-q9","property-theft-q10","property-theft-q11","property-theft-q13","property-theft-q14"] },
       { key:"property-theft-kin", name:"핏줄의 자물쇠", topic:"친족상도례", model:"kinlock", q:["property-theft-q19","property-theft-q20","property-theft-q21","property-theft-q22","property-theft-q23","property-theft-q24","property-theft-q25","property-theft-q26","property-theft-q27"] }
     ]
   },
   keyQuestions: [
-    {id:"property-theft-k0",type:"mc",hard:true,prompt:"남의 현금카드를 빼앗아 현금을 인출했을 때, 인출한 현금에 대한 절도죄가 따로 성립하는지로 옳은 것은?",
-      options:["강취면 따로 성립, 갈취면 따로 성립하지 않음","강취·갈취 모두 따로 성립","강취·갈취 모두 따로 성립하지 않음","갈취면 따로 성립, 강취면 따로 성립하지 않음"],correctIndex:0,
-        why:"강취는 뜻에 반해 빼앗은 것이라 인출이 따로 절도다. 갈취는 하자 있는 승낙이 있어 공갈 하나로 본다."},
-    {id:"property-theft-k1",type:"short",hard:true,prompt:"불법영득의사 없이 남의 물건을 잠깐 쓰고 돌려놓는 것으로, 신용카드·현금카드·도장은 여기에 해당해 절도가 아니지만 예금통장은 해당하지 않는다. 이것을 무엇이라 하나?",answer:"사용절도",accept:["사용 절도"],
-        term:"용어", why:"잠깐 쓰고 돌려놓아 불법영득의사가 없는 것이 사용절도다. 예금통장은 가치가 줄어 해당하지 않는다."}
+    {id:"property-theft-k0",type:"mc",hard:true,prompt:"甲은 현금카드를 강취해, 乙은 현금카드를 갈취해 각각 현금을 뽑았다. 뽑은 현금에 대한 절도죄가 따로 성립하는 사람은?",
+      options:["甲만","乙만","甲과 乙 모두","둘 다 아님"],correctIndex:0,
+      why:"강취한 甲은 피해자의 승낙이 전혀 없어 따로 절도다. 갈취한 乙은 하자 있는 승낙이 있어 공갈 하나로 본다."},
+    {id:"property-theft-k1",type:"mc",hard:true,prompt:"甲은 친구의 신용카드를, 乙은 친구의 예금통장을 몰래 쓰고 제자리에 두었다. 카드·통장 자체에 대한 절도죄는?",
+      options:["甲만 성립","둘 다 성립","乙만 성립","둘 다 불성립"],correctIndex:2,
+      why:"카드는 써도 가치가 그대로라 사용절도다. 통장은 돈을 뽑으면 그만큼 가치가 줄어, 돌려놓아도 절도다."}
   ],
   combat: {names:["몰래 쥔 손","빼돌린 짐","남의 지배"],bigName:"불법영득의 의사",atk:"관통",alt:"참격"},
   bodies: { "property-theft-hand":"human", "property-theft-courier":"puppet", "property-theft-kin":"puppet" },

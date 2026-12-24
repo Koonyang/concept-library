@@ -47,6 +47,10 @@ async function scene(gid, setup, phase, fullHand, peek){
     await p.waitForTimeout(800); const L=await p.evaluate(()=>{ const e=document.getElementById("learn"), t=e.querySelector("p"); return {on:e.classList.contains("on"),why:t&&t.textContent===Game.battle.explain()&&t.textContent.length>0,cut:e.scrollHeight>e.clientHeight+1||t.scrollHeight>t.clientHeight+1}; });
     if(!L.on||!L.why||L.cut){ fails++; console.log("FAIL 오답 해설이 안 보이거나 잘림",L); }
     const r=await p.evaluate(measure); r.hits=r.hits.filter(h=>!(h.includes("learn")&&h.includes("arrow")));   /* 해설은 탭하면 사라지는 쪽지라 뒤의 화살표 선은 세지 않는다 */ return r; }
+  if(phase==="question"){ /* 가장 긴 문제(사례형 핵심 문제, 2026-12-24)로 바꿔 놓고 잰다 */
+    const cut=await p.evaluate(()=>{ const D=Game.data, len=q=>q.prompt.length+q.options.join("").length, q=D.WEAK_POINTS.flatMap(g=>g.questions.concat(D.KEY_QUESTIONS[g.id]||[])).filter(q=>q.type==="mc").sort((a,b)=>len(b)-len(a))[0];
+      __studyGame.battleApi.mb.cur.q={...q,options:q.options.slice()}; window.__battle.render(); const e=document.getElementById("question"); return [e,...e.querySelectorAll(".q-opt")].some(x=>x.scrollHeight>x.clientHeight+1); });
+    if(cut){ fails++; console.log("FAIL 가장 긴 문제가 잘림"); } }
   if(phase!=="question"){ /* assign·resolve 공통 준비 */ const ci=await p.evaluate(()=>Game.battle.question().correctIndex); await p.evaluate(ci=>{ const b=document.querySelector(`.q-opt[data-i="${ci}"]`); if(b) b.click(); else Game.battle.answer(true); },ci);
     if(fullHand) await p.evaluate(()=>{ const X=__studyGame.battleApi.internals(), a=Game.battle.state.units.find(u=>u.side==="ally"); X[a.id].handIds=["turn-page","margin-guard","silence","breathe","focus-line","page-echo","cover-slam","stamp-seal"]; });
     /* 첫 사서 주사위 하나에 카드를 놓아 화살표도 생기게 */

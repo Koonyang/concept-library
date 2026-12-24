@@ -14,21 +14,23 @@ defineGuest({
       { id:"beccaria-q3", type:"mc", prompt:"베카리아의 주장으로 알맞은 것은?", options:["고문과 사형에 반대했다","고문은 범죄 예방에 꼭 필요하다고 보았다","형벌은 신분에 따라 달리해야 한다고 보았다","형벌의 목적은 복수(응보)라고 보았다"], correctIndex:0,
         why:"베카리아는 고문과 사형에 반대했다. 신분에 따른 처벌과 복수는 그가 비판한 쪽이다." },
       { id:"beccaria-q4", type:"mc", prompt:"고전주의 학파가 인간을 바라본 관점으로 알맞은 것은?", options:["인간은 비용과 이익을 합리적으로 따져 행동한다","인간은 타고난 범죄 기질이 정해져 있다","인간은 신분에 따라 행동이 정해진다","인간은 충동만으로 움직인다"], correctIndex:0,
-        why:"고전주의의 인간은 비용과 이익을 따지는 합리적 존재다. 그래서 형벌로 범죄를 막을 수 있다고 본다." }
+        why:"고전주의의 인간은 비용과 이익을 따지는 합리적 존재다. 그래서 형벌로 범죄를 막을 수 있다고 본다." },
+      { id:"beccaria-q5", type:"short", prompt:"1764년 『범죄와 형벌』을 쓴 고전주의 학파의 학자 이름은?", answer:"베카리아", accept:["체사레 베카리아","체사레베카리아","베까리아","beccaria","cesare beccaria"],
+        term:"인명", why:"『범죄와 형벌』을 쓴 사람은 체사레 베카리아다. ‘최대 다수의 최대 행복’의 벤담과 구별한다." }
     ],
     enemies:[
-      { key:"beccaria-author", name:"계몽의 집필자", topic:"『범죄와 형벌』과 저자", leader:true, q:["beccaria-q0","beccaria-k1"] },
+      { key:"beccaria-author", name:"계몽의 집필자", topic:"『범죄와 형벌』과 저자", leader:true, q:["beccaria-q0","beccaria-q5","beccaria-k1"] },
       { key:"beccaria-no-revenge", name:"복수를 거두는 자", topic:"형벌의 목적·고문 반대", q:["beccaria-q2","beccaria-q3","beccaria-k0"] },
       { key:"beccaria-rack-ghost", name:"고문대의 망령", topic:"18세기 형벌·합리적 인간", q:["beccaria-q1","beccaria-q4"] }
     ]
   },
   keyQuestions: [
-    {id:"beccaria-k0",type:"mc",hard:true,prompt:"다음 중 베카리아의 입장과 가장 거리가 먼 것은?",
-      options:["형벌의 목적은 예방이다","고문과 사형에 반대한다","형벌의 목적은 복수(응보)다","인간은 비용과 이익을 따져 행동한다"],correctIndex:2,
-        why:"복수(응보)는 베카리아가 거부한 생각이다. 예방, 고문·사형 반대, 합리적 인간이 그의 입장이다."},
-    {id:"beccaria-k1",type:"short",hard:true,prompt:"1764년 『범죄와 형벌』을 쓴 고전주의 학파의 학자 이름은?",
-      answer:"베카리아",accept:["체사레 베카리아","체사레베카리아","베까리아","beccaria","cesare beccaria"],
-        term:"인명", why:"『범죄와 형벌』을 쓴 사람은 체사레 베카리아다. ‘최대 다수의 최대 행복’의 벤담과 구별한다."}
+    {id:"beccaria-k0",type:"mc",hard:true,prompt:"어느 재판관이 “지은 죄만큼 고통을 돌려줘야 한다”며 고문을 명했다. 베카리아의 반론으로 가장 알맞은 것은?",
+      options:["고문은 공개하지 않을 때만 허용된다","신분이 높은 사람은 고문을 면해야 한다","형벌은 복수가 아니라 앞으로의 범죄를 막기 위한 것이다","고문보다 사형이 더 효과적이다"],correctIndex:2,
+      why:"“돌려준다”는 말이 곧 복수(응보)다. 베카리아는 형벌의 목적을 예방으로 보고 고문과 사형에 반대했다."},
+    {id:"beccaria-k1",type:"mc",hard:true,prompt:"같은 빵을 훔쳤는데 귀족은 풀려나고 농민은 고문을 받았다. 고전주의 학파가 비판할 점은?",
+      options:["신분에 따른 차별만","신분에 따른 차별과 잔혹한 형벌 둘 다","잔혹한 형벌만","귀족에게도 고문하지 않은 점"],correctIndex:1,
+      why:"신분에 따라 달라지는 처벌과 고문 같은 잔혹한 형벌, 둘 다 고전주의가 반발한 18세기의 모습이다."}
   ],
   combat: {names:["판사의 재량","신분별 처벌","잔혹한 고문"],bigName:"고문대의 그림자",atk:"관통",alt:"참격"},
   bodies: { "beccaria-author":"human", "beccaria-no-revenge":"human", "beccaria-rack-ghost":"puppet" },

@@ -53,20 +53,23 @@ defineGuest({
       { id:"theft-boss-q21", type:"ox", prompt:"상습절도는 형을 1.5배까지 가중하고, 상습절도를 위한 주거침입은 따로 처벌한다.", options:["O","X"], correctIndex:0,
         why:"가중은 1.5배까지다. 주거침입은 상습절도에 흡수되지 않고 실체적 경합으로 따로 처벌한다." },
       { id:"theft-boss-q22", type:"mc", prompt:"다음 중 옳은 것은?", options:["형법상 점유는 민법상 점유와 같다","배달 기사가 배달 중인 음식을 빼돌리면 절도다","주간에 문을 부수고 들어가 훔치면 손괴·주거침입·절도의 경합범이다","회사 도면 정보를 출력해 가져가면 정보에 대한 절도다"], correctIndex:2,
-        why:"주간의 손괴 후 침입은 특수절도가 아니라 각각의 죄다. 형법상 점유는 사실상 지배, 배달 음식은 횡령, 정보는 재물이 아니다." }
+        why:"주간의 손괴 후 침입은 특수절도가 아니라 각각의 죄다. 형법상 점유는 사실상 지배, 배달 음식은 횡령, 정보는 재물이 아니다." },
+      { id:"theft-boss-q23", type:"short", prompt:"절도죄가 되려면 타인 소유·타인 점유의 물건이라는 것 말고도, 주관적으로 (    )가 있어야 한다.", answer:"불법영득의사", accept:["불법영득의 의사","불법 영득 의사","영득의사"],
+        term:"용어", why:"남의 물건을 내 것처럼 이용하거나 처분하려는 뜻이 불법영득의사다. 없으면 사용절도에 그칠 수 있다." }
     ],
     enemies:[
-      { key:"theft-boss-tyrant", name:"점유를 삼키는 폭군", topic:"재산죄 일반론·점유·친족상도례", leader:true, model:"trex", q:["theft-boss-q0","theft-boss-q1","theft-boss-q2","theft-boss-q3","theft-boss-q4","theft-boss-q5","theft-boss-q6","theft-boss-q7","theft-boss-k0","theft-boss-k1"] },
+      { key:"theft-boss-tyrant", name:"점유를 삼키는 폭군", topic:"재산죄 일반론·점유·친족상도례", leader:true, model:"trex", q:["theft-boss-q0","theft-boss-q1","theft-boss-q2","theft-boss-q3","theft-boss-q4","theft-boss-q5","theft-boss-q6","theft-boss-q7","theft-boss-k0","theft-boss-q23","theft-boss-k1"] },
       { key:"theft-boss-stag", name:"모래시계를 인 사슴", topic:"불법영득의사·절도의 객체·착수와 기수", model:"stag", q:["theft-boss-q8","theft-boss-q9","theft-boss-q10","theft-boss-q11","theft-boss-q12","theft-boss-q13","theft-boss-q14","theft-boss-q15"] },
       { key:"theft-boss-gang", name:"밤을 나눠 든 무리", topic:"야간주거침입·특수·상습절도", model:"skeleton_minion", q:["theft-boss-q16","theft-boss-q17","theft-boss-q18","theft-boss-q19","theft-boss-q20","theft-boss-q21","theft-boss-q22"] }
     ]
   },
   keyQuestions: [
     {id:"theft-boss-k0",type:"mc",hard:true,prompt:"절도죄가 성립하는 것끼리 묶은 것은? ① 당구장에 떨어진 남의 금반지를 가져감 ② 배달 기사가 배달 중인 음식을 빼돌림 ③ 남의 신용카드를 쓰고 제자리에 둠 ④ 수탁받은 화물의 포장을 풀고 일부를 빼냄",
-      options:["①②","①④","②③","③④"],correctIndex:1,fixed:true,
-        why:"① 반지는 당구장 주인의 점유, ④ 화물 속은 맡긴 사람의 점유라 절도다. ②는 횡령, ③은 사용절도다."},
-    {id:"theft-boss-k1",type:"short",hard:true,prompt:"절도죄가 되려면 타인 소유·타인 점유의 물건이라는 것 말고도, 주관적으로 (    )가 있어야 한다.",answer:"불법영득의사",accept:["불법영득의 의사","불법 영득 의사","영득의사"],
-        term:"용어", why:"남의 물건을 내 것처럼 이용하거나 처분하려는 뜻이 불법영득의사다. 없으면 사용절도에 그칠 수 있다."}
+      options:["①②","①④","②③","③④"],correctIndex:1,
+      why:"① 반지는 당구장 주인의 점유, ④ 화물 속은 맡긴 사람의 점유라 절도다. ②는 횡령, ③은 사용절도다."},
+    {id:"theft-boss-k1",type:"mc",hard:true,prompt:"甲은 금은방에서 착용해 보겠다며 받은 목걸이를 건 채 달아났고, 배달 기사 乙은 배달하던 음식을 빼돌렸다. 죄책은?",
+      options:["甲 사기죄, 乙 절도죄","甲 절도죄, 乙 절도죄","甲 사기죄, 乙 횡령죄","甲 절도죄, 乙 횡령죄"],correctIndex:3,
+      why:"목걸이는 걸어 보는 동안에도 금은방의 점유라 절도다. 음식은 맡아 나르는 乙의 점유라 횡령이다."}
   ],
   combat: {names:["점유를 삼키는 폭군","모래시계를 인 사슴","밤을 나눠 든 무리"],bigName:"절도죄의 대장부",atk:"관통",alt:"참격",
     pages:[{name:"남의 지배를 쥔 이빨",dice:[{type:"관통",min:2,max:5}],fx:[{on:"hit",give:"bind",n:1}],text:"[적중] 다음 막 속박 1."},

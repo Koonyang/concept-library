@@ -11,20 +11,22 @@ defineGuest({
       { id:"spaced-repetition-q2", type:"mc", prompt:"기억이 약간 희미해질 때쯤 다시 보는 이유는?", options:["조금 어려울 때 인출하는 쪽이 학습 효과가 커서","완전히 잊은 뒤에 보는 것이 항상 최고여서","같은 날 10번 반복하는 것이 가장 좋아서","복습은 적을수록 좋아서"], correctIndex:0,
         why:"살짝 희미할 때 애써 꺼내면 효과가 크다. 완전히 잊기 전, 너무 쉽지도 않을 때가 좋다." },
       { id:"spaced-repetition-q3", type:"mc", prompt:"간격 반복에 가장 가까운 계획은?", options:["1일 후, 3일 후, 1주일 후 다시 보기","오늘 밤 10번 반복하고 끝내기","시험 전날에만 모아서 보기","매주 새 단원만 공부하기"], correctIndex:0,
-        why:"1일, 3일, 1주일처럼 날을 띄워 다시 보는 계획이다. 하룻밤 10번이나 전날 몰아 보기는 간격이 없다." }
+        why:"1일, 3일, 1주일처럼 날을 띄워 다시 보는 계획이다. 하룻밤 10번이나 전날 몰아 보기는 간격이 없다." },
+      { id:"spaced-repetition-q4", type:"short", prompt:"1일 후, 3일 후, 1주일 후처럼 시간을 두고 다시 복습하는 학습법의 이름은?", answer:"간격 반복", accept:["간격반복","분산학습","분산 학습","분산복습","spaced repetition","spacedrepetition"],
+        term:"용어", why:"시간 간격을 두고 반복한다는 뜻의 간격 반복이다. 분산 학습이라고도 한다." }
     ],
     enemies:[
-      { key:"spaced-sentinel", name:"망각 곡선의 파수꾼", topic:"간격 반복의 원리", leader:true, q:["spaced-repetition-q0","spaced-repetition-q2","spaced-repetition-k1"] },
+      { key:"spaced-sentinel", name:"망각 곡선의 파수꾼", topic:"간격 반복의 원리", leader:true, q:["spaced-repetition-q0","spaced-repetition-q2","spaced-repetition-q4","spaced-repetition-k1"] },
       { key:"spaced-cram-night", name:"벼락치기의 밤", topic:"복습 간격 계획", q:["spaced-repetition-q1","spaced-repetition-q3","spaced-repetition-k0"] }
     ]
   },
   keyQuestions: [
-    {id:"spaced-repetition-k0",type:"mc",hard:true,prompt:"간격 반복에서 효과적인 복습 간격으로 가장 알맞은 것은?",
-      options:["처음에는 짧게, 점점 길게 늘린다","매일 똑같은 간격으로 유지한다","점점 짧게 줄여 나간다","시험 전날에 몰아서 한다"],correctIndex:0,
-        why:"1일 → 3일 → 1주일처럼 간격을 점점 늘린다. 기억이 단단해질수록 늦게 봐도 되기 때문이다."},
-    {id:"spaced-repetition-k1",type:"short",hard:true,prompt:"1일 후, 3일 후, 1주일 후처럼 시간을 두고 다시 복습하는 학습법의 이름은?",
-      answer:"간격 반복",accept:["간격반복","분산학습","분산 학습","분산복습","spaced repetition","spacedrepetition"],
-        term:"용어", why:"시간 간격을 두고 반복한다는 뜻의 간격 반복이다. 분산 학습이라고도 한다."}
+    {id:"spaced-repetition-k0",type:"mc",hard:true,prompt:"월요일에 배운 내용을 세 번 복습하려 한다. 간격 반복에 가장 맞는 계획은?",
+      options:["월요일 밤에 세 번","화요일, 수요일, 목요일","화요일, 목요일, 다음 주 월요일","시험 전날에 세 번"],correctIndex:2,
+      why:"1일 후, 3일 후, 1주일 후로 간격이 점점 길어진다. 화·수·목은 날은 나눴지만 간격이 늘지 않는다."},
+    {id:"spaced-repetition-k1",type:"mc",hard:true,prompt:"며칠 전 외운 단어가 조금 가물가물하다. 간격 반복의 관점에서 가장 알맞은 행동은?",
+      options:["지금 먼저 떠올려 보고 답을 확인한다","완전히 잊을 때까지 기다린다","외우기에 실패했으니 오늘 스무 번 쓴다","한 번 외웠으니 다시 보지 않는다"],correctIndex:0,
+      why:"약간 희미할 때가 다시 꺼내기 좋은 때다. 애써 떠올리는 과정이 기억을 더 단단하게 만든다."}
   ],
   combat: {names:["벼락치기 타작","줄 당기기","굳은 자세"],bigName:"몰아치기의 난타",atk:"타격",alt:"참격"},
   bodies: { "spaced-sentinel":"machine", "spaced-cram-night":"puppet" },

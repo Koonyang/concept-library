@@ -77,10 +77,12 @@ defineGuest({
         why:"실소유자와의 관계에서 명의자인 어머니는 소유자가 아니다. 아들과 함께 가져가면 절도의 공범이다." },
       { id:"theft-intent-q30", type:"ox", prompt:"판례: 양도담보권자가 담보물을 제3자에게 넘기고 그 제3자가 담보물을 가져간 경우 절도죄가 성립한다.", options:["O","X"], correctIndex:1,
         why:"밖에서 보면 담보물은 양도담보권자의 소유다. 그에게서 넘겨받은 제3자는 자기 것을 가져간 셈이라 절도가 아니다.",
-        alt:[ { prompt:"양도담보는 명의신탁과 비슷하게 보아, 대외적 관계에서는 양도담보권자에게 소유권이 있다.", correctIndex:0 } ] }
+        alt:[ { prompt:"양도담보는 명의신탁과 비슷하게 보아, 대외적 관계에서는 양도담보권자에게 소유권이 있다.", correctIndex:0 } ] },
+      { id:"theft-intent-q31", type:"short", prompt:"살해 증거를 없애려고 피해자의 물건을 가져간 경우 절도죄가 되지 않는 것은 (    )가 없기 때문이다.", answer:"불법영득의사", accept:["불법영득의 의사","불법 영득 의사","영득의사"],
+        term:"용어", why:"없애 버리려는 것이지 내 것으로 이용하려는 뜻, 곧 불법영득의사가 없다." }
     ],
     enemies:[
-      { key:"theft-intent-night", name:"밤을 재는 늑대", topic:"절도의 착수와 기수", leader:true, model:"wolf", q:["theft-intent-q8","theft-intent-q9","theft-intent-q10","theft-intent-q11","theft-intent-q12","theft-intent-q13","theft-intent-q14","theft-intent-q15","theft-intent-q16","theft-intent-k0","theft-intent-k1"] },
+      { key:"theft-intent-night", name:"밤을 재는 늑대", topic:"절도의 착수와 기수", leader:true, model:"wolf", q:["theft-intent-q8","theft-intent-q9","theft-intent-q10","theft-intent-q11","theft-intent-q12","theft-intent-q13","theft-intent-q14","theft-intent-q15","theft-intent-q16","theft-intent-k0","theft-intent-q31","theft-intent-k1"] },
       { key:"theft-intent-keeper", name:"돌려주지 않는 손", topic:"불법영득의사", model:"goblin", q:["theft-intent-q0","theft-intent-q1","theft-intent-q2","theft-intent-q3","theft-intent-q4","theft-intent-q5","theft-intent-q6","theft-intent-q7"] },
       { key:"theft-intent-nominee", name:"이름만 빌린 꼭두각시", topic:"타인 점유·타인 소유와 명의신탁", model:"puppet_mage", q:["theft-intent-q17","theft-intent-q18","theft-intent-q19","theft-intent-q20","theft-intent-q21","theft-intent-q22","theft-intent-q23","theft-intent-q24","theft-intent-q25","theft-intent-q26","theft-intent-q27","theft-intent-q28","theft-intent-q29","theft-intent-q30"] }
     ]
@@ -88,9 +90,10 @@ defineGuest({
   keyQuestions: [
     {id:"theft-intent-k0",type:"mc",hard:true,prompt:"낮에 남의 집 문을 부수고 들어가 훔칠 물건을 찾던 중 붙잡혔다. 절도의 실행의 착수 시기는?",
       options:["문을 부수기 시작한 때","문을 다 부수고 집에 들어간 때","집 안에서 물색을 시작한 때","물건을 들어 올린 때"],correctIndex:2,
-        why:"낮에는 손괴나 침입이 절도의 착수가 아니다. 들어가서 물색할 때 비로소 착수한다. 야간과 구별한다."},
-    {id:"theft-intent-k1",type:"short",hard:true,prompt:"살해 증거를 없애려고 피해자의 물건을 가져간 경우 절도죄가 되지 않는 것은 (    )가 없기 때문이다.",answer:"불법영득의사",accept:["불법영득의 의사","불법 영득 의사","영득의사"],
-        term:"용어", why:"없애 버리려는 것이지 내 것으로 이용하려는 뜻, 곧 불법영득의사가 없다."}
+      why:"낮에는 손괴나 침입이 절도의 착수가 아니다. 들어가서 물색할 때 비로소 착수한다. 야간과 구별한다."},
+    {id:"theft-intent-k1",type:"mc",hard:true,prompt:"甲이 돈을 내고 산 차를 乙 명의로 등록했다. 乙이 “등록상 내 차”라며 甲 몰래 가져갔다. 乙의 죄책은?",
+      options:["명의자라 자기 물건이므로 무죄","절도죄","점유이탈물횡령죄","사기죄"],correctIndex:1,
+      why:"명의신탁에서 둘 사이(대내)의 소유자는 돈을 낸 甲이다. 명의는 바깥 사람과의 관계에서만 앞선다."}
   ],
   combat: {names:["더듬는 손끝","돌려주지 않는 손","캐낸 입목"],bigName:"야간의 착수",atk:"관통",alt:"타격"},
   bodies: { "theft-intent-night":"human", "theft-intent-keeper":"puppet", "theft-intent-nominee":"puppet" },

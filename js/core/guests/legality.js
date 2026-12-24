@@ -12,20 +12,22 @@ defineGuest({
       { id:"legality-q2", type:"mc", prompt:"죄형법정주의와 연결되는 학자는?", options:["베카리아","벤담","피니어스 게이지","판사"], correctIndex:0,
         why:"판사의 자의적 처벌에 반대한 베카리아와 이어진다. 벤담은 공리주의와 쾌락 계산이다." },
       { id:"legality-q3", type:"mc", prompt:"다음 중 죄형법정주의에 어긋나는 상황은?", options:["법에 정해지지 않은 행위를 판사가 나중에 범죄로 처벌한다","법에 정해진 범죄를 법에 정해진 형벌로 처벌한다","형벌을 법률로 미리 정해 둔다","법률에 정해진 대로 재판한다"], correctIndex:0,
-        why:"법에 없던 행위를 판사가 나중에 범죄로 만들면 ‘미리 법률로’가 깨진다. 나머지는 모두 정해진 법을 따른 경우다." }
+        why:"법에 없던 행위를 판사가 나중에 범죄로 만들면 ‘미리 법률로’가 깨진다. 나머지는 모두 정해진 법을 따른 경우다." },
+      { id:"legality-q4", type:"short", prompt:"범죄와 형벌은 미리 법률로 정해져 있어야 한다는 원칙의 이름은?", answer:"죄형법정주의", accept:["죄형법정","죄형 법정주의"],
+        term:"용어", why:"죄와 형을 법으로 정한다는 뜻 그대로 죄형법정주의다." }
     ],
     enemies:[
-      { key:"legality-gatekeeper", name:"조문의 문지기", topic:"죄형법정주의 원칙", leader:true, q:["legality-q0","legality-q2","legality-k1"] },
+      { key:"legality-gatekeeper", name:"조문의 문지기", topic:"죄형법정주의 원칙", leader:true, q:["legality-q0","legality-q2","legality-q4","legality-k1"] },
       { key:"legality-whim-judge", name:"재량에 취한 판관", topic:"원칙에 어긋나는 처벌", q:["legality-q1","legality-q3","legality-k0"] }
     ]
   },
   keyQuestions: [
-    {id:"legality-k0",type:"mc",hard:true,prompt:"다음 중 죄형법정주의에 가장 잘 맞는 판단은?",
-      options:["법에 정해지지 않은 행위는 판사가 나쁘게 보더라도 처벌할 수 없다","판사가 사건마다 상황을 보고 형벌을 정한다","범죄가 일어난 뒤에 만든 법으로 형벌을 정한다","신분이 높은 사람은 형을 줄여 준다"],correctIndex:0,
-        why:"아무리 나쁘게 보여도 법에 없으면 처벌할 수 없다. 판사 재량, 사후의 법, 신분 차등은 모두 이 원칙에 어긋난다."},
-    {id:"legality-k1",type:"short",hard:true,prompt:"범죄와 형벌은 미리 법률로 정해져 있어야 한다는 원칙의 이름은?",
-      answer:"죄형법정주의",accept:["죄형법정","죄형 법정주의"],
-        term:"용어", why:"죄와 형을 법으로 정한다는 뜻 그대로 죄형법정주의다."}
+    {id:"legality-k0",type:"mc",hard:true,prompt:"새로운 장난이 큰 피해를 냈지만, 그때 이를 처벌하는 법률은 없었다. 죄형법정주의에 맞는 결론은?",
+      options:["처벌할 수 없고, 앞으로를 위한 법률은 만들 수 있다","피해가 크니 판사가 알맞은 벌을 정한다","법률을 새로 만들어 이번 일까지 처벌한다","법률이 없으니 형을 절반으로 줄여 처벌한다"],correctIndex:0,
+      why:"행위 전에 법률로 정해져 있어야 처벌할 수 있다. 뒤에 만든 법률은 그다음 행위부터 적용된다."},
+    {id:"legality-k1",type:"mc",hard:true,prompt:"법률은 어떤 행위의 벌을 벌금형으로만 정해 두었다. 판사가 죄질이 나쁘다며 징역 1년을 선고했다면?",
+      options:["범죄로 정해진 행위라 문제가 없다","법률에 없는 형벌이라 죄형법정주의에 어긋난다","판사의 재량이라 문제가 없다","벌금보다 효과가 커서 허용된다"],correctIndex:1,
+      why:"미리 정해야 하는 것은 범죄만이 아니다. 어떤 형벌을 받는지도 법률에 있어야 하므로 없는 형은 줄 수 없다."}
   ],
   combat: {names:["법정의 망치","빈 조항 찌르기","재량의 칼날"],bigName:"선고의 철퇴",atk:"참격",alt:"타격"},
   bodies: { "legality-gatekeeper":"human", "legality-whim-judge":"human" },

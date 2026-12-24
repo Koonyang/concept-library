@@ -14,21 +14,23 @@ defineGuest({
       { id:"deterrence-q3", type:"mc", prompt:"생활반응 같은 과학수사의 발달이 억제에 기여하는 방식은?", options:["검거 가능성(확실성)을 높인다","형벌을 더 가혹하게 만든다","재판을 신분별로 나눈다","판사의 재량을 늘린다"], correctIndex:0,
         why:"과학수사는 벌을 무겁게 하는 것이 아니라 잡힐 가능성을 높인다. 확실성을 통해 억제에 기여한다." },
       { id:"deterrence-q4", type:"ox", prompt:"살인이든 폭행이든 같은 벌이라면 한계 억제가 잘 작동한다.", options:["O","X"], correctIndex:1,
-        why:"폭행과 살인의 벌이 같으면 폭행범이 살인까지 가도 잃을 것이 없다. 벌에 차이가 있어야 한계 억제가 작동한다." }
+        why:"폭행과 살인의 벌이 같으면 폭행범이 살인까지 가도 잃을 것이 없다. 벌에 차이가 있어야 한계 억제가 작동한다." },
+      { id:"deterrence-q5", type:"short", prompt:"폭행에서 살인으로 나아가지 않도록 범죄의 무게에 비례해 처벌한다는 원리는?", answer:"한계 억제", accept:["한계억제","marginal deterrence"],
+        term:"용어", why:"더 큰 범죄로 한 걸음 더 나아가는 것을 막는 원리라 한계 억제라고 한다." }
     ],
     enemies:[
-      { key:"deterrence-brakeman", name:"한계의 제동수", topic:"한계 억제의 원리", leader:true, q:["deterrence-q0","deterrence-k1"] },
+      { key:"deterrence-brakeman", name:"한계의 제동수", topic:"한계 억제의 원리", leader:true, q:["deterrence-q0","deterrence-q5","deterrence-k1"] },
       { key:"deterrence-same-price", name:"같은 값의 유혹자", topic:"같은 벌의 함정", q:["deterrence-q1","deterrence-q4"] },
       { key:"deterrence-tracker", name:"확률의 추적자", topic:"적발 확률·과학수사", q:["deterrence-q2","deterrence-q3","deterrence-k0"] }
     ]
   },
   keyQuestions: [
-    {id:"deterrence-k0",type:"mc",hard:true,prompt:"억제 연구가 일관되게 더 효과적이라고 본 방법은?",
-      options:["잡힐 확률(확실성)을 높인다","형량을 높인다","재판을 늦춘다","판사의 재량을 넓힌다"],correctIndex:0,
-        why:"일관되게 효과적인 것은 잡힐 확률, 곧 확실성을 높이는 일이다. 형량을 높이는 효과는 그보다 약하다."},
-    {id:"deterrence-k1",type:"short",hard:true,prompt:"폭행에서 살인으로 나아가지 않도록 범죄의 무게에 비례해 처벌한다는 원리는?",
-      answer:"한계 억제",accept:["한계억제","marginal deterrence"],
-        term:"용어", why:"더 큰 범죄로 한 걸음 더 나아가는 것을 막는 원리라 한계 억제라고 한다."}
+    {id:"deterrence-k0",type:"mc",hard:true,prompt:"음주운전을 줄일 방법을 하나만 고를 수 있다. 억제 연구의 결과에 가장 맞는 선택은?",
+      options:["형량의 상한을 두 배로 올린다","적발된 사람의 신분을 따져 처벌한다","재판을 더 신중히 하려고 늦춘다","단속을 늘려 걸릴 확률을 높인다"],correctIndex:3,
+      why:"연구에서 일관되게 효과적이었던 것은 벌의 무게가 아니라 잡힐 확률, 곧 확실성이었다."},
+    {id:"deterrence-k1",type:"mc",hard:true,prompt:"어느 나라가 강도와 강도살인을 모두 사형으로 정했다. 한계 억제의 관점에서 가장 걱정되는 일은?",
+      options:["강도가 잡힐 확률이 낮아진다","강도가 피해자까지 살해해도 더 잃을 것이 없다","판사의 재량이 지나치게 커진다","강도를 처벌할 법률이 사라진다"],correctIndex:1,
+      why:"벌이 같으면 더 큰 죄로 나아가는 것을 막지 못한다. 죄의 무게만큼 벌에도 차이를 두어야 멈출 이유가 생긴다."}
   ],
   combat: {names:["폭행의 일격","벌 없는 질주","더 큰 범죄로의 도약"],bigName:"확산의 포효",atk:"관통",alt:"참격"},
   bodies: { "deterrence-brakeman":"human", "deterrence-same-price":"puppet", "deterrence-tracker":"machine" },
