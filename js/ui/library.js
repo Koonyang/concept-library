@@ -1,6 +1,7 @@
 /* 도서관: 책 · 덱 · 사서 · 기프트 (하위 탭). renderLibrary(root, stage, nav, tab)
    규칙은 Game.books / deck / libs, 무대에는 지금 사서 한 명(stage.showLibrarian, 3D 담당). 장착·덱을 바꿔도 목록 스크롤은 그대로 둔다. */
 import { sfx } from "./sfx.js";
+import { pickUp, putDown, land } from "./motion.js";
 import { coverWrap, storyLabel } from "./lore.js";
 import { slotIcon } from "./library-art.js";
 import { entryDetail, rarOf, rarTag } from "./pageinfo.js";
@@ -19,7 +20,7 @@ let openDrawer = null, sortBy = { key: "cost", dir: 1 };
 let trayAnim = false;   /* 필터 칸을 막 열었을 때만 미끄러지는 연출 */
 let newShown = new Set();   /* 이번에 덱 탭에 들어올 때 NEW 였던 책장(탭을 떠날 때까지 도장 유지) */
 let bookSel = null;
-/* 탭 바꾸기(2026-12-05 큐 양): 띡 바뀌지 않고 밑의 알약이 미끄러져 가고 내용이 그쪽에서 밀려 들어온다. 소리는 서랍 여는 소리 */
+/* 탭 바꾸기(2026-12-05 큐 양): 띡 바뀌지 않고 밑의 알약이 미끄러져 가고, 종이 한 장이 그쪽에서 넘어가며 내용이 놓인다(motion.js). 소리는 서랍 여는 소리 */
 let slideFrom = null;
 
 export function renderLibrary(root, stage, nav, tab, pick) {
@@ -33,7 +34,7 @@ export function renderLibrary(root, stage, nav, tab, pick) {
   root.innerHTML = `<header class="lobby-head"><div><h1>도서관</h1></div></header>
     <div class="lib-tabs" role="tablist"><span class="lib-pill" aria-hidden="true"></span>${tabsNow().map(([k, l]) => `<button type="button" role="tab" class="lib-tab${k === tab ? " on" : ""}${k === "deck" && hasNew ? " has-new" : ""}" data-tab="${k}" aria-selected="${k === tab}">${l}</button>`).join("")}</div>
     <section class="lib-pane" data-tab="${tab}"></section>`;
-  root.querySelector(".lib-tabs").addEventListener("click", e => { const b = e.target.closest(".lib-tab"); if (b && b.dataset.tab !== tab) { slideFrom = tab; sfx.drawer(); nav.library(b.dataset.tab, undefined, { quiet: true }); } });
+  root.querySelector(".lib-tabs").addEventListener("click", e => { const b = e.target.closest(".lib-tab"); if (b && b.dataset.tab !== tab) { slideFrom = tab; sfx.drawer(); const ix = k => TABS.findIndex(t => t[0] === k); nav.library(b.dataset.tab, undefined, { quiet: true, way: ix(b.dataset.tab) > ix(tab) ? "next" : "prev" }); } });
   slideTabs(root, tab, slideFrom); slideFrom = null;
   const pane = root.querySelector(".lib-pane");
   const libId = () => G().save.activeLibrarianId || "kyu";
@@ -154,7 +155,10 @@ function paneDeck(pane, ctx) {
         <span class="top"><b>${esc(p.name)}</b>${newShown.has(p.id) ? `<span class="new-stamp">NEW</span>` : ""}<span class="cost num"><i></i>${p.cost || 0}${p.emotion ? ` · 감정 ${p.emotion}` : ""}</span></span>
         <span class="rng">${rangesOf(p)}</span>${p.boundary ? `<span class="excl">경계 · 한 장</span>` : ""}${xk ? `<span class="excl">전용 · ${esc((D.KEY_BY && D.KEY_BY[xk] || {}).name || xk)}</span>` : ""}${p.fx || p.power || p.counter || p.entrust ? `<span class="fx">${esc(p.text || "")}</span>` : ""}<span class="own num">${k}/${lim}${gotRank.has(p.id) ? `<em class="got">획득 ${gotRank.get(p.id)}번째</em>` : ""}${k ? "<em>덱에 꽂힘</em>" : ""}${el.length ? `<em class="el">${el.map(e => esc(e.name) + " " + e.n).join(" · ")}</em>` : ""}</span></button>`; }).join("") : `<p class="empty">조건에 맞는 책장이 없어</p>`}</div></div></div>`;
   const redraw = () => keepScroll(pane, () => paneDeck(pane, ctx));
-  pane.querySelector("#deck-pool").addEventListener("click", e => { const c = e.target.closest(".pool-card"); if (!c) return; const r = G().deck.toggle(c.dataset.page); if (r.ok) sfx.tap(); redraw(); });
+  pane.querySelector("#deck-pool").addEventListener("click", e => { const c = e.target.closest(".pool-card"); if (!c) return; const id = c.dataset.page, slotOf = () => pane.querySelector(`#deck-slots .slot-card[data-page="${id}"]`), n0 = inDeck(id), f = pickUp(c), g = pickUp(slotOf());
+    const r = G().deck.toggle(id); if (r.ok) sfx.tap(); redraw(); if (!r.ok) return;
+    const n1 = G().deck.active().pageIds.filter(x => x === id).length;   /* 늘었으면 책등이 되어 더미로, 줄었으면 책등이 카드로 되돌아감 */
+    if (n1 > n0) { const s = slotOf(); if (s) s.scrollIntoView({ block: "nearest" }); putDown(f, s, { own: true }); } else if (n1 < n0) putDown(g, pane.querySelector(`#deck-pool .pool-card[data-page="${id}"]`), { quiet: true }); });
   /* 덱 더미(2026-12-12 큐 양): 짧게 누르면 장서 목록의 그 책장으로 이동, 오른쪽으로 짧게 밀면 덱에서 빼기 */
   const slots = pane.querySelector("#deck-slots"); let sw = null;
   const jumpTo = id => { let c = pane.querySelector(`#deck-pool .pool-card[data-page="${id}"]`);
@@ -203,7 +207,7 @@ function paneLibs(pane, ctx) {
   nameIn.addEventListener("change", () => { const r = L.rename(cur, nameIn.value); if (r && r.ok) { sfx.tap(); redraw(); } });
   pane.querySelector("#btn-party").addEventListener("click", () => { const r = L.toggleParty(); if (r && r.ok === false) { pane.querySelector("#party-note").textContent = "사서가 한 명은 나가야 해"; return; } sfx.tap(); redraw(); });
   pane.querySelector(".key-list").addEventListener("click", e => { const c = e.target.closest(".key-card"); if (!c || c.disabled) return;
-    if (L.equipKey(c.dataset.key)) { sfx.tap(); if (ctx.stage.showLibrarian) ctx.stage.showLibrarian(cur).then(() => ctx.stage.cheer && ctx.stage.cheer()).catch(() => {}); } redraw(); });
+    const kid = c.dataset.key, put = L.equipKey(kid); if (put) { sfx.tap(); if (ctx.stage.showLibrarian) ctx.stage.showLibrarian(cur).then(() => ctx.stage.cheer && ctx.stage.cheer()).catch(() => {}); } redraw(); const k1 = put && pane.querySelector(`.key-card[data-key="${kid}"]`); if (k1) land(k1); });
 }
 
 /* ---------- 각인(2026-12-24): 접대에 가져갈 책 6권. 위 = 꽂은 책, 아래 = 정화한 손님의 책. 탭하면 꽂고 빼기 ---------- */
@@ -213,9 +217,10 @@ function paneImprint(pane, ctx) {
   const tx = (c, cls) => `<span class="${cls}">${c.text.map(t => `<span>${esc(t)}</span>`).join("")}${c.bad.map(t => `<span class="bad">${esc(t)}</span>`).join("")}</span>`;
   pane.innerHTML = `<div class="im-wrap"><div class="im-shelf">${Array.from({ length: I.max }, (_, i) => { const c = by[on[i]]; return c ? `<button type="button" class="im-slot on" data-im="${c.id}" aria-label="${esc(c.good.name)} 빼기">${cover(c, 40, 51)}<b>${esc(c.good.name)}</b></button>` : `<span class="im-slot"></span>`; }).join("")}</div>
     <div class="im-list" data-scroll="im">${[...L].sort((a, b) => b.open - a.open).map(c => c.open ? `<button type="button" class="im-item${c.on ? " on" : ""}" data-im="${c.id}">${cover(c, 40, 51)}<span class="hd"><b>${esc(c.good.name)}</b><small>${esc(c.good.concept)}</small></span>${tx(c.good, "g")}${tx(c.stain, "s")}</button>` : `<div class="im-item unk">???</div>`).join("")}</div></div>`;
-  pane.querySelector(".im-wrap").addEventListener("click", e => { const b = e.target.closest("[data-im]"); if (!b) return; const r = I.toggle(b.dataset.im);
+  pane.querySelector(".im-wrap").addEventListener("click", e => { const b = e.target.closest("[data-im]"); if (!b) return; const id = b.dataset.im, pic = sel => pane.querySelector(`${sel}[data-im="${id}"] .cover-w`), f = [pickUp(pic(".im-slot")), pickUp(pic(".im-item"))], r = I.toggle(id);
     if (!r.ok) { const s = pane.querySelector(".im-shelf"); s.classList.remove("full"); void s.offsetWidth; s.classList.add("full"); return; }
-    sfx.tap(); keepScroll(pane, () => paneImprint(pane, ctx)); });
+    sfx.tap(); keepScroll(pane, () => paneImprint(pane, ctx));
+    if (f[0]) putDown(f[0], pic(".im-item"), { quiet: true }); else putDown(f[1], pic(".im-slot")); });
 }
 
 /* ---------- 기프트 ---------- */
@@ -240,5 +245,7 @@ function paneGifts(pane, ctx) {
       return `<button type="button" class="gift-card has-peek${on ? " on" : ""}${vivid ? " vivid" : ""}" data-gift="${g.id}">${on ? `<em class="badge">착용</em>` : ""}${slotIcon(g.slot)}<span class="sl">${g.slot}</span><b>${esc(g.name)}</b><span class="perk">${esc(giftLine(g, id))}</span><span class="tx peek">${esc(g.text || "")}</span></button>`; }).join("")
       : `<p class="empty">아직 기프트가 없어. 접대에서 이기면 가끔 떨어져.</p>`}</div></div>`;
   pane.querySelector(".gift-list").addEventListener("click", e => { const c = e.target.closest(".gift-card"); if (!c) return;
-    const r = G().libs.equipGift(c.dataset.gift); if (r.ok) { sfx.tap(); if (ctx.stage.cheer) ctx.stage.cheer(); } keepScroll(pane, () => paneGifts(pane, ctx)); });
+    const gid = c.dataset.gift, sl = (byId[gid] || {}).slot, was = eq[sl] === gid, slot = () => pane.querySelector(`.gift-side .slot[data-slot="${sl}"] .sl-ic`), card = () => pane.querySelector(`.gift-card[data-gift="${gid}"] .sl-ic`), f = pickUp(was ? slot() : card());
+    const r = G().libs.equipGift(c.dataset.gift); if (r.ok) { sfx.tap(); if (ctx.stage.cheer) ctx.stage.cheer(); } keepScroll(pane, () => paneGifts(pane, ctx));
+    if (r.ok) putDown(f, was ? card() : slot(), { quiet: was }); });
 }

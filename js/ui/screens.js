@@ -1,5 +1,6 @@
 /* 평면 화면 3개(층 고르기·손님 고르기·결과). 각 함수는 root 를 채우고 이벤트를 붙인다. 규칙은 Game, 이동은 nav 콜백. */
 import { sfx } from "./sfx.js";
+import { change } from "./motion.js";
 import { entryOf, rarOf, rarTag } from "./pageinfo.js";
 import { playLore, loreOn, LORE_LABEL, coverWrap } from "./lore.js";
 /* 제목 로고(2026-12-17): 앱 아이콘과 같은 표식(둥근 서고 + 빛) + 금박 글자, "의"는 작게 */
@@ -89,7 +90,7 @@ export function renderGuests(root, floorId, nav, openId, stage) {
       ${ready ? "" : `<p class="notice">책장이 ${D.DECK_MIN}장 이상 있어야 접대할 수 있어</p>`}
       <div class="guest-grid">${gs.map(g => g.boss ? bossCard(g, ready, fresh && fresh.id === g.id) : guestCard(g, ready)).join("")}</div>`;
     root.querySelector("#btn-back").addEventListener("click", () => nav.floors());
-    root.querySelector(".guest-grid").addEventListener("click", e => { const c = e.target.closest(".guest-card"); if (c) { view = { id: c.dataset.guest, from: null }; sfx.tap(); draw(); } });
+    root.querySelector(".guest-grid").addEventListener("click", e => { const c = e.target.closest(".guest-card"); if (c) { view = { id: c.dataset.guest, from: null }; sfx.bookmark(); change(root, "in", draw); } });
   }
   function guestCard(g, ready) {
     const b = G().books.shown(g.id), isDone = done(g);
@@ -126,10 +127,10 @@ export function renderGuests(root, floorId, nav, openId, stage) {
         <div class="gd-acts"><button type="button" id="btn-deck">덱 편성</button>
           <button type="button" id="btn-go" class="primary"${ready && open ? "" : " disabled"}>${!open ? "하위 손님 책을 모두 모으면 열려" : isDone ? "회상 시작" : "접대 시작"}</button></div>
       </div>`;
-    root.querySelector("#btn-back").addEventListener("click", () => { view = view.from ? { id: view.from, from: null } : null; draw(); });
+    root.querySelector("#btn-back").addEventListener("click", () => { view = view.from ? { id: view.from, from: null } : null; sfx.bookmark(); change(root, "out", draw); });
     root.querySelector("#btn-go").addEventListener("click", () => nav.battle(view.id));
     root.querySelector("#btn-deck").addEventListener("click", () => nav.library("deck"));
-    root.querySelectorAll(".drawer-row").forEach(r => r.addEventListener("click", () => { view = { id: r.dataset.part, from: view.id }; draw(); }));
+    root.querySelectorAll(".drawer-row").forEach(r => r.addEventListener("click", () => { view = { id: r.dataset.part, from: view.id }; sfx.bookmark(); change(root, "in", draw); }));
   }
   function draw() { view ? drawDetail() : drawList(); }
   /* 조건이 갖춰졌는데 아직 못 본 보스: 책 셋이 펼쳐져 낱장이 합쳐지고 한 권의 보스 책이 되는 연출 → 보스가 목록에 나타난다(한 번만) */

@@ -10,6 +10,7 @@ const HEAVY_HIT = 0.25;   /* 한 방이 최대 체력의 이만큼이면 묵직�
 import { RAR } from "./pageinfo.js";
 import { statusIcon } from "./status-icons.js";
 import { playLore, loreOn, LORE_LABEL, coverWrap } from "./lore.js";
+import { burnPick, pickUp, putDown, PICK_MS } from "./motion.js";
 
 const HOLD_MS = 450;
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -24,7 +25,7 @@ const TYPE_ICON = {
 };
 const typeIcon = ko => `<svg class="ti" viewBox="0 0 16 16" role="img" aria-label="${ko}"><title>${ko}</title>${TYPE_ICON[ko] || ""}</svg>`;
 
-export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
+export async function mountBattle(root, stage, guestId, { onEnd, onReady } = {}) {
   const G = window.Game, B = () => G.battle.state;
   const res = G.battle.begin(guestId);
   if (!res.ok) { root.innerHTML = `<div id="status"><span class="msg bad">${esc(res.why)}</span></div>`; return { unmount() { root.innerHTML = ""; }, error: res.why }; }
@@ -54,6 +55,7 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
   let sel = null, selCard = null, busy = false, alive = true, raf = 0, barSnap = null, msgT = 0;
 
   await stage.setUnits(B().units, guest);
+  if (onReady) onReady();   /* 무대가 섰다: 입장 연출이 걷혀도 됨(app.js) */
   /* 손님 이야기: 이 회차의 발현을 처음 만날 때 한 번(1차는 탈출·도서관 상황부터) */
   const intro = loreOn() && G.lore ? G.lore.intro(guestId) : null;
   if (intro && intro.paras.length) await playLore(root, intro.paras, { eyebrow: intro.act === 1 ? guest.concept : LORE_LABEL.rise(intro.act), cover: G.data.bookCoverSrc(guest) });
@@ -118,8 +120,9 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
   }
   el.im.addEventListener("click", e => {
     const b = e.target.closest(".im-card"); if (!b || imT) return; if (!G.battle.pickImprint(+b.dataset.i)) return;
-    sfx.drawer(); el.im.classList.add("picked"); b.classList.add("sel"); glintGifts(liveAllies().map(u => u.id));
-    imT = setTimeout(() => { imT = 0; if (!alive) return; el.im.classList.remove("picked"); render(); imShow(); }, 260);   /* 고른 책이 떠오르는 동안만 */
+    sfx.book(); sfx.burn(0.4); b.classList.add("sel"); glintGifts(liveAllies().map(u => u.id)); burnPick([...el.im.querySelectorAll(".im-card")], b);
+    /* 고른 책장은 가운데서 빛나고 나머지는 타서 흩어진 뒤, 빛이 막 아래 각인 표시로 빨려 든다(2026-12-24) */
+    imT = setTimeout(() => { imT = 0; if (!alive) return; const f = pickUp(b); render(); putDown(f, el.status.querySelector(".ims [data-im]:last-child")); imShow(); }, PICK_MS);
   });
 
   function renderBars(snap) {

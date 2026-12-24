@@ -166,6 +166,13 @@ assets/models/characters/  KayKit Adventurers 5종 + anims.glb (tools/assets/bui
 - 보스 책 합쳐짐 연출(`stage.mergeBooks({covers, boss})`, fx.js `mergeBooks`, 3.6초): 하위 책 셋이 떠올라 표지가 열리고 → 낱장이 소용돌이치며 가운데로 → 번쩍 → 보스 책. 탭 = 건너뛰기(`#merge-skip`). `debug.merge.phase`(rise·open·swirl·flash·boss), `debug.merges`.
 - 접대 화면 보스 카드: `.guest-card.boss`(잠김 `.locked` = 점선·흑백 표지·"봉인"), 합쳐진 하위 손님 카드는 `.merged`.
 
+## 7-5a. 손맛과 화면 전환 (2026-12-24, `js/ui/motion.js`)
+- 새 화면으로 옮길 땐 `change(root, kind, render)` 안에서 그린다(kind: in 깊게 · out 얕게 · next/prev 탭). 앞 화면은 `.mo-host` 섀도 DOM 으로 **옮겨져** 물러나므로 id 가 겹치지 않는다. 새 종류의 카드는 `ITEMS` 에 넣으면 차례로 들어온다. app.js `turn(화면)` 이 깊이(`DEPTH`)로 방향을 정한다.
+- 무대: `stage.snapshot()`(지금 무대 한 장) + `stage.glide(kind)`(카메라가 제자리로) 를 `stageSwap` 이 묶는다.
+- 꽂기: 다시 그리기 전 `pickUp(el)`, 뒤 `putDown(f, 칸)`. 소리는 `sfx.slot`. 누르기는 `bindPress` 하나가 모든 버튼을 맡는다(따로 안 붙여도 됨).
+- 전투 입장 `openBook` 은 전투 화면이 설 때까지(`mountBattle` 의 `onReady`, 최대 4초) 빛 속에서 기다린다. `prefers-reduced-motion` 이면 전부 꺼짐.
+- 확인: `node tools/shot.mjs motion:<tab|back|floor|im|deck|book|pick>:<ms>`.
+
 ## 7-5b. 연출 조립 세트 (2026-12-23, `js/stage/compose.js`)
 - `PAGE_RIGS[책장 id] = composeRig(표)`: 부품(`SHAPES`·Blender `geo`) + 큐(`CUES`: show move hide shatter shards wave glow flash burst light shake hold ghost cam sound)를 주사위마다(`beats`)·진 주사위(`lose`)·맺음(`finish`)에 시각표로. 등급과 상관없이 그 책장이 든 교환에서 `LEGEND_RIGS` 와 같은 자리(playDefault)로 불린다. 지금 등록된 책장은 없음(만들어 두기만).
 - 소리 큐는 무대가 `play(ev,{onCue})` 로 UI 에 알리고 `sfx.js` 이름을 낸다. 잔상(`afterimage`)은 지금 자세를 굳힌 메시.

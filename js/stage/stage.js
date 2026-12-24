@@ -78,7 +78,7 @@ const ATTACK_ANIM = { 참격: "1H_Melee_Attack_Slice_Diagonal", 관통: "1H_Mele
 
 function nullStage() {
   const done = () => Promise.resolve();
-  return { ok: false, setFloor() {}, resize() {}, orbit() {}, setPlace: done, placeToll: done, place: () => null, setUnits: done, addUnits: done, sceneEnd: done, showLibrarian: done, showLife: done, cheer: done, play: done, burnBook: done, mergeBooks: done, wrongBonk: done, emoDrop: () => 0, emoAbsorb: done, finishNow() {}, syncUnits() {}, syncEmotion() {}, setStaggered() {}, setCharging() {}, chargingIds: () => [], unitPoint: () => null, setArrows() {}, flashUnit: () => false, giftGlint: () => false, figure: () => null, timeScale: () => 1,
+  return { ok: false, snapshot: () => null, glide() {}, setFloor() {}, resize() {}, orbit() {}, setPlace: done, placeToll: done, place: () => null, setUnits: done, addUnits: done, sceneEnd: done, showLibrarian: done, showLife: done, cheer: done, play: done, burnBook: done, mergeBooks: done, wrongBonk: done, emoDrop: () => 0, emoAbsorb: done, finishNow() {}, syncUnits() {}, syncEmotion() {}, setStaggered() {}, setCharging() {}, chargingIds: () => [], unitPoint: () => null, setArrows() {}, flashUnit: () => false, giftGlint: () => false, figure: () => null, timeScale: () => 1,
     ring: () => null, onFrame() {}, dispose() {}, debug: { mood: null, props: [], frames: 0 } };
 }
 
@@ -252,14 +252,24 @@ export async function createStage(canvas) {
   }
   /* 맞은 방향으로 화면이 한 번 툭 밀렸다 돌아온다(카메라는 반대로). hold = 히트렉 동안 밀린 채로 */
   function kickCam(dx, dz, amp, hold) { camKick.x = -dx * amp; camKick.z = -dz * amp; camKick.t0 = performance.now(); camKick.hold = hold; debug.kick = Math.max(debug.kick, amp); }
+  /* 화면을 옮길 때 카메라가 제자리로 다가온다(in = 뒤에서 앞으로, out = 앞에서 뒤로). 부르기 직전 무대 사진(snapshot)이 첫 자리를 가려 준다 */
+  const drift = { z: 0, t0: 0, ms: 0 };
+  function glide(kind) { drift.z = kind === "out" ? -0.9 : 1.1; drift.t0 = performance.now(); drift.ms = 720; }
+  function driftCam() { const p = drift.ms ? (performance.now() - drift.t0) / drift.ms : 1; if (p < 1) cam.translateZ(drift.z * Math.pow(1 - p, 3)); }
+  /* 지금 무대를 한 장 찍은 2D 캔버스(못 찍으면 null) */
+  function snapshot() {
+    if (debug.contextLost || !canvas.width || !world) return null;
+    renderOut(); const k = Math.min(1, 1000 / canvas.width), c = document.createElement("canvas"); c.width = Math.round(canvas.width * k); c.height = Math.round(canvas.height * k);
+    const g = c.getContext("2d"); if (!g) return null; g.drawImage(canvas, 0, 0, c.width, c.height); return c;
+  }
   function placeCamera(now) {
     const kt = performance.now() - camKick.t0, kk = kt > 900 ? 0 : kt < 25 ? kt / 25 : Math.exp(-Math.max(0, kt - Math.max(25, camKick.hold)) / KICK_MS), kx = camKick.x * kk, kz = camKick.z * kk * 0.5;
     const fk = focus.k, P = camBase.pos, L = camBase.look;
-    if (fk < 1e-3 && orbit.place(cam, camBase, Math.sin(now / 4200) * sway)) { cam.updateMatrixWorld(); return; }
+    if (fk < 1e-3 && orbit.place(cam, camBase, Math.sin(now / 4200) * sway)) { driftCam(); cam.updateMatrixWorld(); return; }
     cam.position.set(P.x + Math.sin(now / 4200) * sway * (1 - fk) + focus.x * 0.55 * fk + kx + (Math.random() - 0.5) * camShake.amp,
       P.y + focus.dy * fk + (Math.random() - 0.5) * camShake.amp, P.z - focus.dz * fk + kz);
     cam.lookAt(L.x + (focus.x - L.x) * fk + kx, L.y + focus.ly * fk, focus.z * fk + kz);
-    cam.updateMatrixWorld();
+    driftCam(); cam.updateMatrixWorld();
   }
   resize();
   const ro = new ResizeObserver(resize); ro.observe(canvas);
@@ -1121,7 +1131,7 @@ export async function createStage(canvas) {
 
   const S = {
     ok: true, three: THREE, scene, camera: cam, renderer, debug, camShake, tickers,
-    setFloor, resize, orbit: orbit.enable, orbitNow: orbit, setPlace, placeToll, place: () => placeKind,
+    setFloor, resize, snapshot, glide, orbit: orbit.enable, orbitNow: orbit, setPlace, placeToll, place: () => placeKind,
     timeScale: () => time.scale,
     setUnits, syncEmotion, showLibrarian, showLife, lifeNow: () => ({ life, spots: lifeSpots }), cheer, unitPoint, setArrows, flashUnit, giftGlint, ring: ringInfo, figure: id => (figures.get(id) || {}).F || null, figures,
     addUnits, play, finishNow, sceneEnd, emoDrop, emoAbsorb, burnBook, mergeBooks, wrongBonk, setStaggered, setCharging, chargingIds, syncUnits, fx,

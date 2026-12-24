@@ -391,10 +391,7 @@ button { font: inherit; color: inherit; }
 .lib-pill { position: absolute; bottom: -1px; left: 0; width: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--gilt) 22%, var(--gilt) 78%, transparent); transition: transform .26s cubic-bezier(.3,.9,.3,1), width .26s cubic-bezier(.3,.9,.3,1); pointer-events: none; }
 .lib-pill::after { content: ""; position: absolute; left: 50%; top: -2px; width: 5px; height: 5px; background: var(--gilt-hi); transform: translateX(-50%) rotate(45deg); }
 .lib-pill.still { transition: none; }
-.lib-pane.slide-from-r { animation: lib-in-r .26s cubic-bezier(.3,.9,.3,1); } .lib-pane.slide-from-l { animation: lib-in-l .26s cubic-bezier(.3,.9,.3,1); }
-@keyframes lib-in-r { from { transform: translateX(36px); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes lib-in-l { from { transform: translateX(-36px); opacity: 0; } to { transform: none; opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .lib-pill { transition: none; } .lib-pane.slide-from-r, .lib-pane.slide-from-l { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .lib-pill { transition: none; } }
 .lib-pane { position: absolute; top: calc(max(14px, env(safe-area-inset-top)) + 50px); bottom: max(12px, env(safe-area-inset-bottom)); right: max(14px, env(safe-area-inset-right)); width: min(560px, 64vw); display: grid; min-height: 0; }
 /* 빈 상태: 상자 없이 무대 위에 옅은 글자 한 줄 + 금박 마름모 */
 .lib-pane .empty { align-self: center; justify-self: center; text-align: center; color: var(--muted); padding: 18px; margin: 0; font-size: 13px; letter-spacing: .04em; text-shadow: 0 1px 8px rgba(0,0,0,.95); }
@@ -906,7 +903,6 @@ button { font: inherit; color: inherit; }
 .im-card p.bad { color: #a3271f; }
 .im-card.stain { background: radial-gradient(60% 46% at 100% 100%, rgba(140,22,28,.42), rgba(140,22,28,.14) 60%, transparent 75%), radial-gradient(26% 20% at 88% 6%, rgba(140,22,28,.34), transparent 72%), var(--paper-grain), linear-gradient(176deg, #f6ecd9, #ead9bd 70%, #dfc9a8); box-shadow: 0 10px 28px rgba(0,0,0,.55), inset 0 0 0 1px rgba(140,22,28,.45); }
 .im-card:hover, .im-card:focus-visible { transform: translateY(-4px); outline: none; }
-#imprint.picked .im-card { opacity: 0; } #imprint.picked .im-card.sel { opacity: 1; transform: translateY(-16px); }
 @keyframes im-open { from { opacity: 0; transform: translateY(18px) rotateX(24deg); } }
 #status .sub .msg { flex: none; }
 #status .ims { display: flex; flex: none; gap: 5px; } #status .ims:empty { display: none; }
@@ -1011,3 +1007,32 @@ button { font: inherit; color: inherit; }
 .lib-pane .im-item { position: relative; } .lib-pane .im-item.on::after { content: ""; position: absolute; top: -2px; right: 9px; width: 11px; height: 23px; background: linear-gradient(180deg, #7d1f22, #b5352f 30%, #a02a28); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%); } .lib-pane .im-item.on .hd { padding-right: 18px; }   /* 꽂은 책 = 진홍 책갈피 끈(금색 테 대신) */ .im-list { padding: 3px; }
 .lib-pane .im-item.unk { color: var(--muted); background: var(--glass-hi); opacity: .7; }
 @media (max-aspect-ratio: 1/1) { .lib-pane .gifts-wrap { grid-template-columns: 1fr; } .lib-pane[data-tab="books"] .books-wrap { grid-template-columns: 1fr; } .book-list:not(.story-list) { grid-template-columns: none; } }
+
+/* ================= 손맛과 화면 전환(2026-12-24, js/ui/motion.js) =================
+   지나간 무대(.mo-back)는 화면 아래, 지나간 화면·날아가는 책·전투 입장(.mo-front)은 화면 위. 전투 입장(.mo-open)만 누르기를 받는다 */
+.mo-back, .mo-front, .mo-shots, .mo-turn, .mo-open, .mo-dark, .mo-light, .mo-scene { position: fixed; inset: 0; pointer-events: none; }
+.mo-back { z-index: 0; overflow: hidden; } .mo-front { z-index: 3; overflow: hidden; }
+.mo-front, .mo-front * { user-select: none; -webkit-user-select: none; }
+.mo-back canvas, .mo-shots canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mo-turn { perspective: 1300px; perspective-origin: 72% 45%; top: 64px; }   /* 패널이 놓인 오른쪽 반에서만 넘어간다(사서를 가리지 않게) */
+.mo-leaf { position: absolute; top: 0; bottom: 10px; width: 26%; will-change: transform, opacity;
+  background: linear-gradient(90deg, rgba(60,36,18,.5), rgba(60,36,18,.08) 12%, transparent 40%, rgba(60,36,18,.16)), var(--paper-grain), linear-gradient(176deg, #dccba6, #b9a47b); box-shadow: 0 0 34px rgba(0,0,0,.55); }
+.mo-leaf.r { left: 72%; transform-origin: 0 50%; border-radius: 0 4px 4px 0; } .mo-leaf.l { right: 28%; transform-origin: 100% 50%; border-radius: 4px 0 0 4px; }
+.mo-spark { position: absolute; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: var(--gilt-hi); box-shadow: 0 0 6px 1px rgba(255,206,110,.8); }
+.mo-spark.ember { background: #ffb35c; box-shadow: 0 0 7px 2px rgba(255,110,40,.75); }
+/* 타서 사라지는 책장: 아래에서 위로 가려지고 그 경계에 불빛 */
+.im-card.mo-burn { pointer-events: none; overflow: hidden; -webkit-mask-image: linear-gradient(4deg, transparent 0 46%, #000 54%); mask-image: linear-gradient(4deg, transparent 0 46%, #000 54%); -webkit-mask-size: 100% 300%; mask-size: 100% 300%; animation: mo-burn .48s ease-in both; }
+.im-card.mo-burn::after { content: ""; position: absolute; inset: 0; background: linear-gradient(4deg, #3a1206 0 47%, #ff7a2a 53%, rgba(255,190,90,.75) 56%, transparent 64%) 0 100% / 100% 300% no-repeat; animation: mo-burn-e .48s ease-in both; }
+@keyframes mo-burn { from { -webkit-mask-position: 0 0; mask-position: 0 0; } to { -webkit-mask-position: 0 100%; mask-position: 0 100%; } }
+@keyframes mo-burn-e { from { background-position: 0 0; } to { background-position: 0 100%; } }
+/* 전투 입장 */
+.mo-open { pointer-events: auto; cursor: pointer; touch-action: none; }
+.mo-dark { opacity: 0; background: radial-gradient(60% 80% at 50% 50%, rgba(24,14,16,.72), rgba(8,5,8,.96)); }
+.mo-light { opacity: 0; background: radial-gradient(75% 95% at 50% 50%, #f3e3b8, #d9b779 55%, #8a5f35); }
+.mo-scene { perspective: 1500px; }
+.mo-book { position: absolute; transform-style: preserve-3d; will-change: transform; }
+.mo-book > i { position: absolute; inset: 0; display: block; transform-origin: 0 50%; border-radius: 1px 4px 4px 1px; }
+.mo-book .pg { inset: 3px 4px 3px 0; background: linear-gradient(90deg, rgba(80,50,24,.45), transparent 16%), var(--paper-grain), linear-gradient(176deg, #fbf5e6, #ecdfc0); box-shadow: 0 0 5px rgba(50,28,12,.35); }
+.mo-book .base { box-shadow: 0 16px 44px rgba(0,0,0,.6), 0 0 60px rgba(255,206,110,.35); background: radial-gradient(70% 60% at 50% 50%, #fff6d8, transparent), linear-gradient(90deg, rgba(80,50,24,.45), transparent 16%), linear-gradient(176deg, #fbf5e6, #ecdfc0); }
+.mo-book .cv { overflow: hidden; background: var(--grain), linear-gradient(150deg, #5e2036, #2c1019); box-shadow: 0 0 0 1px rgba(212,176,106,.5); }
+.mo-book .cv img { width: 100%; height: 100%; object-fit: cover; display: block; }

@@ -10,8 +10,10 @@ import { renderLibrary } from "./library.js";
 import { renderMoon } from "./moon.js";
 import { bindPeek } from "./peek.js";
 import { playStory } from "./lore.js";
+import { bindPress, change, stageSwap, openBook, closeBook, coverRect } from "./motion.js";
 
 const G = window.Game, root = document.getElementById("ui");
+bindPress(root);   /* 닿으면 눌리고 떼면 튕김 */
 bindPeek(root);   /* 길게 눌러 쪽지(덜 중요한 글) */
 const stage = await createStage(document.getElementById("stage"));
 let battle = null, floorId = null, shownFloor = null, sub = null;   /* sub: 계시처럼 타이머가 있는 화면의 {unmount} */
@@ -101,12 +103,18 @@ function chrome(current) { mountNav(root, { current, go: k => nav[k]() }); withS
 function leaveSub() { if (sub) { sub.unmount(); sub = null; } }
 
 /* ---------- 이동 ---------- */
-function showFloor(id) { if (shownFloor === id) return; shownFloor = id; stage.setFloor(G.data.floorStage(id)); }
+/* 화면 깊이: 깊은 쪽으로 가면 다가가고(in) 얕은 쪽으로 가면 물러난다(out) */
+const DEPTH = { home: 0, floors: 1, library: 1, moon: 1, guests: 2, result: 3, battle: 4 };
+const wayTo = k => (DEPTH[k] < (DEPTH[root.dataset.screen] || 0) ? "out" : "in");
+let way = "in";
+function turn(to, fn, kind) { way = kind || wayTo(to); if (to !== "battle") closeBook(); change(root, way, fn); }
+function showFloor(id, plain) { if (shownFloor === id) return; if (!plain) stageSwap(stage, way); shownFloor = id; stage.setFloor(G.data.floorStage(id)); }
 /* 도서관 중앙 홀(2026-12-09): 첫 화면·도서관 화면 무대. 화로가 있어 소각이 화로 정화 컷신이 된다 */
-function showHall() { if (shownFloor === "@hall") return; shownFloor = "@hall"; stage.setFloor({ kind: "hall", accent: "#b9a6ff", props: [] }); }
+function showHall(tab) { if (!tab) stageSwap(stage, way); if (shownFloor === "@hall") return; shownFloor = "@hall"; stage.setFloor({ kind: "hall", accent: "#b9a6ff", props: [] }); }
 function leaveBattle() { stage.orbit(false); leaveSub(); closePause(); battleGid = null; if (battle) { battle.unmount(); battle = null; } G.battle.leave(); }
 /* 접대 중 뒤로가기(2026-12-12 큐 양): 화면을 떠나지 않고 계속하기·재도전·나가기를 고른다.
    접대에 들어갈 때 기록 한 칸을 쌓아 두고, 뒤로가기(popstate)가 오면 그 칸을 다시 쌓으며 고르기 칸을 연다. 고르기 칸에서 또 뒤로가기 = 계속하기 */
+let lastGid = null, battleSeq = 0;
 let battleGid = null, pauseEl = null;
 function armBack() { try { if (!(history.state && history.state.cl === "battle")) history.pushState({ cl: "battle" }, ""); } catch (e) {} }
 const pauseOn = () => !!(pauseEl && pauseEl.isConnected);
@@ -120,28 +128,36 @@ function openPause() {
     const gid = battleGid;
     if (k === "go") { sfx.tap(); closePause(); return; }
     if (k === "retry") { nav.battle(gid); return; }
-    if (k === "exit") { leaveBattle(); sfx.tap(); stage.setUnits([], null); nav.floor(floorId); playBgm("lobby"); } });
+    if (k === "exit") { change(root, "out", () => { closeBook(); leaveBattle(); stageSwap(stage, "out"); stage.setUnits([], null); nav.floor(floorId); }); playBgm("lobby"); } });
   root.appendChild(pauseEl);
 }
 addEventListener("popstate", () => { if (!battleGid) return; if (pauseOn()) closePause(); else openPause(); armBack(); });
 document.addEventListener("keydown", e => { if (e.key !== "Escape" || !battleGid) return; if (pauseOn()) closePause(); else openPause(); });
 const nav = {
   /* 첫 화면: 무대에 지금 사서 한 명만, 층 카드 없음(메뉴 → 접대) */
-  home() { leaveBattle(); renderHome(root); chrome("home"); playBgm("lobby"); showHall(); stage.orbit(true);   /* 밀어서 홀을 돌려 보기(2026-12-22) */
+  home() { turn("home", () => { leaveBattle(); renderHome(root); chrome("home"); playBgm("lobby"); showHall(); stage.orbit(true);   /* 밀어서 홀을 돌려 보기(2026-12-22) */
     /* 첫 화면: 가진 사서 전원이 중앙 홀에서 지낸다(2026-12-10). 지금 고른 사서가 맨 앞 */
     const act = G.save.activeLibrarianId || "kyu", ids = [act, ...G.libs.list().map(x => x.id).filter(id => id !== act)];
     if (stage.showLife) stage.showLife(ids).catch(() => {}); else if (stage.showLibrarian) stage.showLibrarian(act).catch(() => {});
-    playStory(root); },   /* 본편: 열린 장이 있으면 한 장 */
-  floors() { leaveBattle(); stage.setUnits([], null); renderFloors(root, nav); chrome("floors"); playBgm("lobby"); if (floorId) showFloor(floorId); },
+    }); playStory(root); },   /* 본편: 열린 장이 있으면 한 장 */
+  floors() { sfx.bookmark(); turn("floors", () => { leaveBattle(); if (floorId === shownFloor) stageSwap(stage, way); stage.setUnits([], null); renderFloors(root, nav); chrome("floors"); playBgm("lobby"); if (floorId) showFloor(floorId); }); },
   preview(id) { showFloor(id); },
-  floor(id) { floorId = id; try { localStorage.setItem("concept-library-floor", id); } catch (e) {} sfx.tap(); showFloor(id); renderGuests(root, id, nav, undefined, stage); chrome("floors"); },
-  library(tab, pick, o) { leaveBattle(); if (!(o && o.quiet)) sfx.tap(); showHall(); renderLibrary(root, stage, nav, tab, pick); chrome("library"); playBgm("lobby"); },   /* pick: 책 탭에서 미리 고를 손님 id */
-  moon() { leaveBattle(); sfx.tap(); stage.setUnits([], null); shownFloor = null; stage.setFloor({ kind: "observatory", accent: "#a99be0", props: ["orb", "bookpile"] });
-    sub = renderMoon(root, stage, nav, { chrome: on => { const n = root.querySelector("#nav"); if (on && !n) chrome("moon"); if (!on) { n && n.remove(); setBtn.remove(); } } }); playBgm("lobby"); },
+  floor(id) { floorId = id; try { localStorage.setItem("concept-library-floor", id); } catch (e) {} sfx.bookmark(); turn("guests", () => { showFloor(id); renderGuests(root, id, nav, undefined, stage); chrome("floors"); }); },
+  library(tab, pick, o) { if (!(o && o.quiet)) sfx.bookmark(); turn("library", () => { leaveBattle(); showHall(o && o.way); renderLibrary(root, stage, nav, tab, pick); chrome("library"); playBgm("lobby"); }, o && o.way); },   /* pick: 책 탭에서 미리 고를 손님 id */
+  moon() { sfx.bookmark(); turn("moon", () => { leaveBattle(); stageSwap(stage, way); stage.setUnits([], null); shownFloor = null; stage.setFloor({ kind: "observatory", accent: "#a99be0", props: ["orb", "bookpile"] });
+    sub = renderMoon(root, stage, nav, { chrome: on => { const n = root.querySelector("#nav"); if (on && !n) chrome("moon"); if (!on) { n && n.remove(); setBtn.remove(); } } }); playBgm("lobby"); }); },
   async battle(gid) {
-    leaveBattle(); sfx.tap(); const g = gid === G.review.id ? G.review.guest() : G.data.GUEST_BY[gid]; if (!g) return nav.floors(); if (!g.review) floorId = g.floorId; showFloor(g.floorId); battlePick = BGM.battle[Math.floor(Math.random() * BGM.battle.length)]; playBgm(bgmOf(g));
-    root.innerHTML = ""; battleGid = gid; armBack();
-    battle = await mountBattle(root, stage, gid, { onEnd: r => { closePause(); battleGid = null; battle && battle.unmount(); battle = null; renderResult(root, r, nav); playBgm("lobby"); } });
+    const g = gid === G.review.id ? G.review.guest() : G.data.GUEST_BY[gid]; if (!g) return nav.floors();
+    /* 입장(2026-12-24 큐 양): 손님 책이 날아와 펼쳐지고 그 속으로. 같은 손님을 바로 다시 하면 짧게 */
+    const again = lastGid === gid && /^(battle|result)$/.test(root.dataset.screen || ""), my = ++battleSeq; lastGid = gid;
+    const book = openBook(root, stage, { cover: g.review ? "" : new URL(G.data.bookCoverSrc(g), document.baseURI).href, from: coverRect(root), again });
+    leaveBattle(); sfx.tap(); battleGid = gid; armBack();
+    await new Promise(r => { requestAnimationFrame(() => requestAnimationFrame(r)); setTimeout(r, 90); });   /* 무거운 무대 짓기 전에 연출이 먼저 움직이기 시작하게 */
+    if (my !== battleSeq || battleGid !== gid) return;
+    if (!g.review) floorId = g.floorId; showFloor(g.floorId, true); battlePick = BGM.battle[Math.floor(Math.random() * BGM.battle.length)]; playBgm(bgmOf(g));
+    root.innerHTML = "";
+    battle = await mountBattle(root, stage, gid, { onReady: book.ready, onEnd: r => { change(root, "in", () => { closePause(); battleGid = null; battle && battle.unmount(); battle = null; renderResult(root, r, nav); }); playBgm("lobby"); } });
+    book.ready();
   },
 };
 

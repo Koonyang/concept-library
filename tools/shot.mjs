@@ -32,6 +32,7 @@
      libmove:<참격|관통|타격|방어|회피>    전투 3:3 에서 첫 사서가 첫 적 앞에서 그 종류 기본 몸동작의 때리는 순간에 멈춘 모습(가로만)
      fx:<참격|관통|타격|방어|회피>         그 종류 로우폴리 타격 이펙트를 첫 적 몸에 멈춰 세운 모습(가로만)
      hit:<참격|관통|타격>[:비율[:foe]]    실제 한 방을 가짜 시계로 돌려 맞는 순간 앞뒤 12 순간 한 장(비율 = 최대 체력 대비 피해, 기본 0.25)
+     motion:<tab|back|floor|im|deck|book|pick>:<ms>  손맛·화면 전환(js/ui/motion.js)을 ms 시점에 멈춘 모습. book = 전투 입장, pick = 전투 각인
      finisher                            최후의 일격 충격파가 퍼지는 순간(가로만)
      legend:<ms>[:fail] · legend          전설 「세 갈래의 봉인」 장치를 첫 적에 걸고 ms 시점에 멈춘 모습(가로만). legend = 9 순간 전부
      glint:<ms> · glint                 기프트 발동 빛(사서 몸 둘레 희미한 알갱이)을 ms 시점에 멈춘 모습. glint = 4 순간
@@ -460,6 +461,20 @@ async function run(scene, w, h) {
         for (let el = 0; el <= T; el += 16) { for (const q of plan) if (!q.done && q[0] <= el) { q.done = true; q[1](); }
           for (const en of [...live]) { en.el = Math.min(en.el + 16, 1e9); const k = Math.min(1, en.el / en.ms); en.step(k, 0.016, en.el); if (k >= 1) fake.kill(en); } } }, [+t, fail || ""]);
       await p.waitForTimeout(700);
+    } else if (scene.startsWith("motion:")) {   /* motion:<무엇>:<ms> 손맛·화면 전환(js/ui/motion.js)을 ms 시점에 멈춤 */
+      const [, what, ms] = scene.split(":");
+      await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
+      await p.evaluate(() => { const s = Game.save, D = Game.data; s.conqueredIds = D.WEAK_POINTS.slice(0, 9).map(g => g.id); D.WEAK_POINTS.slice(0, 6).forEach((g, i) => __studyGame.acq.addBooks(s, g.id, i + 1));
+        s.egoGifts = s.egoGifts || {}; for (const p of Object.values(D.PAGE_BY).slice(0, 30)) s.pageCounts[p.id] = 2; Game.persist(); });
+      const pre = { tab: "books", back: "gifts", im: "imprint", deck: "deck" }[what];
+      if (pre) await p.evaluate(t => __app.nav.library(t), pre); else if (what === "floor") await p.evaluate(() => __app.nav.floors()); else if (what === "book") { await p.evaluate(() => __app.nav.floor("crime")); await p.waitForTimeout(500); await p.click('.guest-card[data-guest="beccaria"]'); }
+      if (what === "pick") { await p.evaluate(() => { document.getElementById("ui").innerHTML = '<div id="imprint" class="on"></div>'; const L = Game.imprint.list().filter(c => c.open).slice(0, 3); document.getElementById("imprint").innerHTML = L.map((c, i) => `<button class="im-card"><span class="cover-w"><img src="${Game.data.bookCoverSrc(Game.data.GUEST_BY[c.id])}"></span><span class="hd"><b>${c.good.name}</b><small>${c.good.concept}</small></span><span class="tx">${c.good.text.map(t => `<p>${t}</p>`).join("")}</span></button>`).join(""); }); }
+      await p.waitForTimeout(1200);
+      await p.evaluate(async ([what, ms]) => { const M = await import("/js/ui/motion.js"), $ = q => document.querySelector(q), T = window.setTimeout; window.setTimeout = () => 0;
+        ({ tab: () => $('.lib-tab[data-tab="libs"]').click(), back: () => $('.lib-tab[data-tab="libs"]').click(), im: () => $(".im-item:not(.on):not(.unk)").click(), deck: () => $(".pool-card:not(.full)").click(), floor: () => $('.floor-card[data-floor="crime"]').click(), book: () => $("#btn-go").click(),
+          pick: () => { const L = [...document.querySelectorAll(".im-card")]; M.burnPick(L, L[2]); } })[what](); window.setTimeout = T;
+        for (const a of [...document.getAnimations(), ...$(".mo-host").shadowRoot.getAnimations()]) { a.pause(); a.currentTime = ms; } }, [what, +ms]);
+      await p.waitForTimeout(what === "book" ? 1500 : 300);
     } else if (scene === "finisher") {   /* 최후의 일격: 마지막 적을 쓰러뜨리는 한 방의 충격파가 퍼지는 순간 */
       await p.goto(BASE + "tests/stage.html"); await p.waitForFunction(() => window.__stageMod);
       await p.evaluate(async () => { Game.battle.leave(); Game.battle.begin("beccaria"); const U = Game.battle.state.units, a = U.find(u => u.side === "ally").id, e = U.find(u => u.side === "enemy").id;

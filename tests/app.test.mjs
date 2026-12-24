@@ -48,6 +48,14 @@ await p.click('.guest-card[data-guest="beccaria"]'); await p.waitForSelector(".g
 { const d=await p.evaluate(()=>{ const t=document.querySelector(".guest-detail"); return {n:Game.guestInfo("beccaria").enemies.length, txt:t.textContent, foes:t.querySelectorAll(".foes li").length, chips:[...t.querySelectorAll(".rchip")].length, battle:document.querySelector('#ui[data-screen="battle"]')!==null, go:document.getElementById("btn-go").textContent}; });
   ok(!d.battle&&d.foes===d.n&&d.chips===3&&/문항/.test(d.txt)&&/내성/.test(d.txt)&&/접대 시작/.test(d.go),"손님 선택 → 정보 탭(적 무리·내성 3종·문항), 아직 전투 아님",{foes:d.foes,chips:d.chips,go:d.go}); }
 await p.click("#btn-back"); await p.waitForSelector(".guest-grid"); await p.click('.guest-card[data-guest="beccaria"]'); await p.waitForSelector("#btn-go");
+/* 입장(2026-12-24): 책이 날아와 펼쳐지고 전투가 드러나면 겹이 사라짐, 탭 = 건너뛰기, 같은 손님 재도전은 짧게 */
+{ const T=await p.evaluate(async()=>{ const until=async f=>{ const t=performance.now(); while(!f()&&performance.now()-t<15000) await new Promise(r=>setTimeout(r,16)); return Math.round(performance.now()-t); };
+    document.getElementById("btn-go").click(); const cover=!!document.querySelector(".mo-open .cv img"); const full=await until(()=>!document.querySelector(".mo-open")), scr=document.getElementById("ui").dataset.screen;
+    await until(()=>document.querySelector("#question.on")); __app.nav.battle("beccaria"); const book=!!document.querySelector(".mo-open .mo-book"); await until(()=>!document.querySelector(".mo-open")); await until(()=>document.querySelector("#question.on"));
+    __app.nav.floor("crime"); await new Promise(r=>setTimeout(r,500)); document.querySelector('.guest-card[data-guest="beccaria"]').click(); document.getElementById("btn-go").click(); await new Promise(r=>setTimeout(r,60));
+    const box=document.querySelector(".mo-open"); box.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true})); const gone=!document.querySelector(".mo-book"); dispatchEvent(new PointerEvent("pointerup")); await until(()=>!document.querySelector(".mo-open"));
+    await until(()=>document.getElementById("ui").dataset.screen==="battle"); __app.nav.floor("crime"); await new Promise(r=>setTimeout(r,500)); document.querySelector('.guest-card[data-guest="beccaria"]').click(); return {cover,full,scr,book,gone,left:!!document.querySelector(".mo-open")}; });
+  ok(T.cover&&T.full>=700&&T.scr==="battle"&&!T.book&&T.gone&&!T.left,"전투 입장: 책이 펼쳐져 들어가고, 재도전은 책 없이 짧게, 탭하면 건너뜀",T); }
 await p.click("#btn-go");
 await p.waitForSelector('#ui[data-screen="battle"]');
 /* 2026-12-12: 접대 중 뒤로가기 → 화면 안에 계속하기·재도전·나가기(다시 뒤로가기 = 계속하기), 페이지는 떠나지 않음 */

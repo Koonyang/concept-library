@@ -134,6 +134,16 @@ const tot=await p.$eval(".gift-side .total",e=>e.textContent); ok(tot.includes(v
 await p.click('.gift-card[data-gift="legal-scroll"]');
 for(const [w,h] of [[844,390],[390,844]]){ await p.setViewportSize({width:w,height:h}); for(const t of ["books","deck","libs","gifts"]){ await lib(t); await p.waitForTimeout(250); await p.screenshot({path:join(ROOT,`shots/lib-${t}-${w}.png`)}); } }
 await p.setViewportSize({width:844,height:390});
+/* 손맛(2026-12-24, motion.js): 누르면 눌리고 떼면 돌아옴, 지나간 화면은 겹에서 치워짐, 새 화면은 바로 누를 수 있음, 꽂으면 날아가 칸에 남음, 진동 없음 */
+{ await lib("imprint"); await p.waitForTimeout(700); await p.evaluate(()=>{ window.__vib=0; navigator.vibrate=()=>{ window.__vib++; return true; }; for(const id of [...Game.save.imprints]) Game.imprint.toggle(id); __app.nav.library("imprint"); }); await p.waitForTimeout(900);
+  const b=await (await p.$(".im-item[data-im]")).boundingBox(); await p.mouse.move(b.x+20,b.y+20); await p.mouse.down(); await p.waitForTimeout(150);
+  const s0=await p.$eval(".im-item[data-im]",e=>+getComputedStyle(e).scale); await p.mouse.up(); const fly=await p.evaluate(()=>[document.querySelectorAll(".mo-front > :not(.mo-shots):not(.mo-host)").length,document.querySelectorAll(".im-slot.on").length]);
+  await p.waitForFunction(()=>!document.querySelector(".mo-front > :not(.mo-shots):not(.mo-host)"),null,{timeout:5000});
+  const s1=await p.evaluate(()=>[getComputedStyle(document.querySelector(".im-item[data-im]")).scale,getComputedStyle(document.querySelector(".im-slot.on .cover-w")).opacity]);
+  ok(s0<1&&fly[0]>=1&&fly[1]===1&&s1[0]==="none"&&s1[1]==="1","손맛: 누르면 눌리고, 고른 책이 날아가 칸에 꽂힌 뒤 겹이 비워짐",{s0,fly,s1});
+  const c=await p.evaluate(()=>{ document.querySelector('.lib-tab[data-tab="gifts"]').click(); const a=document.querySelector(".lib-pane").dataset.tab, g=document.querySelector(".mo-host").shadowRoot.querySelectorAll("#ui").length; document.querySelector('.lib-tab[data-tab="libs"]').click(); return [a,g,document.querySelector(".lib-pane").dataset.tab,document.querySelectorAll("#ui").length]; });
+  await p.waitForFunction(()=>!document.querySelector(".mo-host").shadowRoot.querySelector("#ui")&&!document.querySelector(".mo-back canvas"),null,{timeout:5000});
+  ok(c.join()==="gifts,1,libs,1"&&await p.evaluate(()=>window.__vib)===0,"화면 전환: 넘어가는 중에도 바로 다음 탭, 지나간 화면은 치워짐, 진동 없음",c); }
 /* 탭 바꾸기(2026-12-05): 알약이 새 탭 밑으로 미끄러지고, 내용은 탭 순서 방향에서 밀려 들어옴 + 서랍 소리·보스전 음악 */
 { await lib("books"); await p.click('.lib-tab[data-tab="libs"]'); await p.waitForSelector('.lib-pane[data-tab="libs"]');
   const s=await p.evaluate(async()=>{ const pill=document.querySelector(".lib-pill"), on=document.querySelector(".lib-tab.on"), pane=document.querySelector(".lib-pane");

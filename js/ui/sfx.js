@@ -62,7 +62,9 @@ export const sfx = {
   /* 책갈피 메뉴 펼치기: 작은 수첩 한 장 넘기는 소리(2026-12-09 큐 양, 기계음 같던 탭 대신) */
   bookmark() { play("bookmark") || noise(0.12, { gain: 0.18, hp: 900, lp: 5000 }); },
   /* 화로에 책 태우기: 불이 확 붙어 타닥거리는 소리(2026-12-09 큐 양, 책 펼치는 소리 대신) */
-  burn() { play("burn") || (noise(0.5, { gain: 0.3, hp: 200, lp: 3000 }), noise(0.08, { gain: 0.2, hp: 2000, lp: 8000, delay: 0.3 })); },
+  burn(gain = 1) { play("burn", { gain }) || (noise(0.5, { gain: 0.3, hp: 200, lp: 3000 }), noise(0.08, { gain: 0.2, hp: 2000, lp: 8000, delay: 0.3 })); },
+  /* 책·기프트가 칸에 꽂힐 때: 나무 타격음을 작고 높게 */
+  slot() { play("hit타격", { rate: 1.5, gain: 0.4 }) || noise(0.05, { gain: 0.16, hp: 200, lp: 1800 }); },
   book() { play("book") || (tone(523, 0.18, { gain: 0.16 }), tone(784, 0.25, { gain: 0.14, delay: 0.1 }), tone(1046, 0.35, { gain: 0.12, delay: 0.2 })); },
 };
 ["pointerdown", "keydown"].forEach(ev => document.addEventListener(ev, () => sfx.prime(), { capture: true, passive: true, once: false }));
