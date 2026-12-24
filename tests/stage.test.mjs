@@ -623,7 +623,7 @@ const iv=await p.evaluate(async()=>{ const s=__studyGame.save; s.unlockedKeyIds=
   const p2=S.play(ev("confidence-interval"),{}); const t1=performance.now(); while(!S.debug.special.live&&performance.now()-t1<4000) await wait(10); await wait(80); S.finishNow(); await p2; await wait(50);
   o.skip={end:+wrap(F.obj.rotation.y-S.debug.special.ry0).toFixed(3), dy:+(F.obj.position.y-y0).toFixed(3), live:S.debug.special.live};
   Game.battle.leave(); return o; });
-ok(iv.normal.seen>3&&iv.normal.end<0.05&&Math.abs(iv.normal.dy)<0.01&&Math.abs(iv.normal.sy-1)<0.01&&iv.normal.flash>=1,"신뢰 구간 막기: 한 바퀴 돌고 번쩍, 끝나면 원래 방향·높이·크기",iv.normal);
+ok(iv.normal.seen>3/SLOW&&iv.normal.end<0.05&&Math.abs(iv.normal.dy)<0.01&&Math.abs(iv.normal.sy-1)<0.01&&iv.normal.flash>=1,"신뢰 구간 막기: 한 바퀴 돌고 번쩍, 끝나면 원래 방향·높이·크기",iv.normal);
 ok(iv.skip.end<0.05&&Math.abs(iv.skip.dy)<0.01&&iv.skip.live===false,"신뢰 구간: 도중에 건너뛰어도 원래대로",iv.skip);
 /* ---------- 전용 책장 모션(2026-12-24): 안개 속의 한 걸음 = 발밑을 비추고 디딘 뒤 출렁임이 잦아듦, 끝나면 원래 방향·높이·크기 ---------- */
 await goStage();

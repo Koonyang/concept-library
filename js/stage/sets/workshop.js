@@ -57,9 +57,9 @@ export function build(g, K) {
    .kk("M:crate_A_big", 6.9, -5.6, { h: 0.9, ry: 0.2 }).kk("M:weaponrack", -7.2, -6.2, { h: 1.5, ry: 0.4 })
    .kk("M:wheelbarrow", 4.8, -6.6, { h: 0.8, ry: -0.6 }).kk("M:bucket_empty", -3.4, -5.0, { h: 0.45 });
   /* 조각 모델 + 바닥(dress.js) */
-  const list = [["hearth", put(K, 0, FZ + 0.72, 0, 1, 0.22)], ["anvil", put(K, 2.75, -5.3, -0.4, 1.3)], ["bellows", put(K, 2.3, -7.0, 2.2, 1.2)], ["bench", put(K, -4.6, -6.2, 0.35, 1.2)], ["bookpile", put(K, 4.2, -5.7, 0.3)], ["papers", put(K, -2.0, -5.0, 0.4, 0.9)], ["scrolls", put(K, -5.4, -5.95, 0.5, 1.2, 1.32)]], lamps = [[0, 1.2, FZ + 1.3, 0xff7a2a, 2.0]];
+  const list = [["hearth", put(K, 0, FZ + 0.72, 0, 1, 0.22)], ["anvil", put(K, 1.55, -5.9, -0.4, 1.2)], ["bellows", put(K, 2.3, -7.0, 2.2, 1.2)], ["bench", put(K, -4.6, -6.2, 0.35, 1.2)], ["bookpile", put(K, 4.2, -5.7, 0.3)], ["papers", put(K, -2.0, -5.0, 0.4, 0.9)], ["scrolls", put(K, -5.4, -5.95, 0.5, 1.2, 1.32)]], lamps = [[0, 1.2, FZ + 1.3, 0xff7a2a, 2.0]];
   for (const x of [-2.55, 2.55]) { list.push(["sconce", put(K, x, -8.75, 0, 1.2, 3.6)]); lamps.push([x, 3.8, -8.3, 0xff9a4a, 0.8]); }
-  dress(g, K, "workshop", { list, lamps, glow: 2.6, tint: { S: 0x8a5644, W: 0x6a482e }, shadows: [[2.75, -5.3, 1.6, 1.3, -0.4], [2.3, -7.0, 1.6, 1.8, 2.2], [-4.6, -6.2, 3.2, 1.6, 0.35], [4.2, -5.7, 1.2, 0.9], [0, -7.4, 4.6, 1.4, 0, 0.6]],
+  dress(g, K, "workshop", { list, lamps, glow: 2.6, tint: { S: 0x8a5644, W: 0x6a482e }, shadows: [[1.55, -5.9, 1.5, 1.2, -0.4], [2.3, -7.0, 1.6, 1.8, 2.2], [-4.6, -6.2, 3.2, 1.6, 0.35], [4.2, -5.7, 1.2, 0.9], [0, -7.4, 4.6, 1.4, 0, 0.6]],
     pools: [[0, -5.6, 3.8, 4.4, 0, [0.30, 0.11, 0.03]]] });
 
   return {
