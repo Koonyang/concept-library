@@ -23,6 +23,7 @@
      imprint · imprint-on · imprint-lib  각인: 접대 중 고르기 / 둘 고른 뒤 배치 화면 / 도서관 각인 탭
      monsters · monsters-assign          괴물 적 확인: 손님(--guest) 적에 model 을 넣고(우두머리 dragon, 나머지 slime_pink·puppet_mage·robot_large) battle·assign 과 같은 화면
      moves:<참격|관통|관통_magic|타격|방어|회피>[:lose|draw|win[:동작 id]]  사서 동작 전부를 한 장에(준비 → 닿는 순간 → 뒤따름), id 를 주면 그 동작만 8순간
+     combo:<앞 종류>+<뒤 종류>[+<셋째>]    연타(moves.js COMBOS) 한 벌마다 한 줄 11순간(가짜 시계, 교환과 같은 박자). 마법 손은 관통_magic
      pose:<클립>[@0.45]                  사서(kyu)가 그 동작(anims.glb 클립)의 그 순간(0~1)에 멈춘 모습, 옆에서(--yaw 로 돌림)
      libmove:<참격|관통|타격|방어|회피>    전투 3:3 에서 첫 사서가 첫 적 앞에서 그 종류 기본 몸동작의 때리는 순간에 멈춘 모습(가로만)
      fx:<참격|관통|타격|방어|회피>         그 종류 로우폴리 타격 이펙트를 첫 적 몸에 멈춰 세운 모습(가로만)
@@ -69,7 +70,7 @@ await new Promise(r => server.listen(0, "127.0.0.1", r)); const BASE = "http://1
 const browser = await launchBrowser(chromium, { args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist", "--enable-unsafe-swiftshader"] });
 const errs = [], saved = [];
 const SIZES = { land: [844, 390], port: [390, 844] };
-const sizesFor = s => (/^(faces|outfit:|pose:|libmove:|moves:|fx:|hit:|legend|finisher|glint)/.test(s) || SIZE === "land") ? [SIZES.land] : SIZE === "port" ? [SIZES.port] : [SIZES.land, SIZES.port];
+const sizesFor = s => (/^(faces|outfit:|pose:|libmove:|moves:|combo:|fx:|hit:|legend|finisher|glint)/.test(s) || SIZE === "land") ? [SIZES.land] : SIZE === "port" ? [SIZES.port] : [SIZES.land, SIZES.port];
 
 /* monsters 장면: 적 차례대로 이 모델(우두머리가 첫 적) — 겹침 검사 --monsters 와 같음 */
 const MONSTER_MODELS = ["dragon", "slime_pink", "puppet_mage", "robot_large"];
@@ -317,6 +318,36 @@ async function run(scene, w, h) {
       else for (const id of ids) for (const ph of [1, 2, 3]) { await p.evaluate(a => window.__pose(...a), [id, ph, kind, result]); cells.push([id, ph, (await p.screenshot({ clip: { x: 232, y: 40, width: 380, height: 310 }, type: "jpeg", quality: 85 })).toString("base64")]); }
       await p.setViewportSize({ width: 1230, height: Math.ceil(cells.length / 6) * 180 });
       await p.setContent(`<body style="margin:0;background:#111;color:#fff;font:13px sans-serif;display:grid;grid-template-columns:repeat(6,205px);grid-auto-rows:180px">` + cells.map(([id, ph, d]) => `<div><img width=203 height=164 src="data:image/jpeg;base64,${d}"><br>${ph === 1 ? id : ["", "", "닿는 순간", "뒤따름"][ph]}</div>`).join(""));
+      await p.waitForTimeout(150);
+    } else if (scene.startsWith("combo:")) {   /* combo:<앞>+<뒤>[+<셋째>] 연타 한 벌마다 한 줄. 시계를 손으로 돌려 몸·클립을 같은 순간에 멈춘다 */
+      const kinds = scene.slice(6).split("+"), magic = kinds.includes("관통_magic"), last = 900 + 280 * (kinds.length - 2);
+      await p.goto(BASE + "tests/stage.html"); await p.waitForFunction(() => window.__stageMod);
+      const rows = await p.evaluate(async ([kinds, hand]) => { const K = Game.data.KEY_PAGES[0]; K.look = { ...(K.look || {}), hand }; Game.battle.leave(); Game.battle.begin("beccaria"); const U = Game.battle.state.units, e = U.find(u => u.side === "enemy").id, a = U.find(u => u.side === "ally").id;
+        const S = await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await S.setUnits(U, Game.data.GUEST_BY.beccaria);
+        const M = await import("/js/stage/moves.js"), F = S.figure(a), E = S.figure(e), ep = E.obj.position; if (!F.body) return null;
+        U.filter(u => u.id !== a && u.id !== e).forEach(u => { const G = S.figure(u.id); if (G) G.obj.visible = false; });
+        F.obj.position.set(ep.x + Math.sign(F.obj.position.x - ep.x) * 1.25, 0, ep.z); F.obj.rotation.y = Math.atan2(ep.x - F.obj.position.x, ep.z - F.obj.position.z);
+        const T3 = S.three, mid = F.obj.getWorldPosition(new T3.Vector3()).lerp(E.obj.getWorldPosition(new T3.Vector3()), 0.4), side = Math.sign(Math.sin(F.obj.rotation.y)) || 1;
+        S.scene.onBeforeRender = (r, sc, cam) => { cam.position.set(mid.x, 1.5, mid.z + 6.2); cam.lookAt(mid.x, 0.95, mid.z); cam.updateMatrixWorld(); };
+        const up = F.update.bind(F); F.update = () => {}; let T = 0, live = [];
+        const tween = (ms, fn) => new Promise(res => live.push({ t0: T, ms, fn, res })), flush = () => new Promise(r => setTimeout(r, 0));
+        const gap = kinds.length > 2 ? 280 : 480, hits = kinds.map((_, i) => 300 + gap * i), plain = k => k.replace("_magic", ""), sets = M.COMBOS[kinds[0] + ">" + kinds[1]] || [];
+        let plan = null, at = 0;
+        window.__combo = (n) => { for (const l of live.splice(0)) l.res(); T = 0; at = 0; F._libPose = null; F._libMove = (F._libMove || 0) + 1; F.act("Idle"); up(0.5); const c = sets[n];
+          plan = [M.LIB_MOVES[kinds[0]].find(m => m.id === c.first), c, ...kinds.slice(2).map((k, i) => (M.COMBOS[kinds[i + 1] + ">" + k] || [])[n % 2])]; };
+        window.__comboTo = async t => { while (T < t) { const go = i => M.libMove(F, plain(kinds[i]), { tween, lead: hits[i] - T, move: plan[i], result: "win", side, slow: i ? 0.11 : 0 });
+            if (at === 0 && T >= 50) go(at++); else if (at && at < kinds.length && T >= hits[at - 1]) go(at++);
+            T += 10; const slow = hits.some(h => T > h && T <= h + 150) ? 0.25 : 1; up(0.01 * slow);
+            for (const l of live.slice()) { const k = Math.min(1, (T - l.t0) / l.ms); l.fn(k); if (k >= 1) { live.splice(live.indexOf(l), 1); l.res(); } } await flush(); } };
+        window.__comboIds = sets.map(c => c.id); window.requestAnimationFrame = () => 0;   /* 무대 루프는 멈추고 필요한 순간만 그린다(소프트웨어 렌더러가 느려서) */
+        const cv = S.renderer.domElement, q = cv.width / innerWidth, cut = document.createElement("canvas"); cut.width = cut.height = 270;
+        window.__comboSnap = () => { S.renderer.render(S.scene, S.camera); cut.getContext("2d").drawImage(cv, 282 * q, 60 * q, 270 * q, 270 * q, 0, 0, 270, 270); return cut.toDataURL("image/jpeg", 0.85).split(",")[1]; };
+        return window.__comboIds; }, [kinds, magic ? "wand" : "sword"]);
+      if (!rows || !rows.length) { errs.push(`${scene}: 그런 연타 없음`); return; }
+      const times = Array.from({ length: 11 }, (_, i) => i < 1 ? 200 : 300 + Math.round((last - 300) * (i - 1) / 9 / 10) * 10);
+      const cells = await p.evaluate(async times => { const out = []; for (let n = 0; n < __comboIds.length; n++) { __combo(n); for (const t of times) { await __comboTo(t); out.push([t === 200 ? __comboIds[n] : t + "ms", __comboSnap()]); } } return out; }, times);
+      await p.setViewportSize({ width: 11 * 165, height: rows.length * 185 });
+      await p.setContent(`<body style="margin:0;background:#111;color:#fff;font:13px sans-serif;display:grid;grid-template-columns:repeat(11,165px);grid-auto-rows:185px">` + cells.map(([t, d]) => `<div><img width=163 height=163 src="data:image/jpeg;base64,${d}"><br>${t}</div>`).join(""));
       await p.waitForTimeout(150);
     } else if (scene.startsWith("fx:")) {   /* fx:<참격|관통|타격|방어|회피>[:k] 그 종류 타격 이펙트(hit-fx.glb)를 첫 적 몸에 걸고 진행 k(0~1, 기본 0.25)에 멈춘 모습. swiftshader 는 느려서 실제 재생 순간을 못 잡으므로 고정 */
       const [kind, kk] = scene.slice(3).split(":"), k = kk ? +kk : 0.25;

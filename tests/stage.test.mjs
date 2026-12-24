@@ -546,15 +546,37 @@ ok(mvs.repeat&&!mvs.repeat.length,"같은 동작이 이어지지 않음",mvs.rep
 ok(mvs.cover&&mvs.cover.참격slash===5&&mvs.cover.관통pierce===4&&mvs.cover.관통magic===4&&mvs.cover.타격blunt===5&&mvs.cover.방어slash===4&&mvs.cover.회피slash===5,"보통 동작이 골고루 다 나옴",mvs.cover);
 ok(mvs.big&&mvs.noBig&&mvs.magic&&mvs.hands,"마무리는 큰 동작만·보통은 큰 동작 없음·마법 손은 쏘기·무기 갈래 지킴",mvs);
 ok(mvs.fav>=4,"사서마다 먼저 꺼내는 동작이 다름",mvs.fav);
+/* 연타(2026-12-24): 공격이 이어진 책장은 두 동작이 한 벌 */
+const cb=await p.evaluate(async()=>{ const o={bad:[],sync:[]}; try{
+  const M=await import("/js/stage/moves.js"), C=await import("/js/stage/characters.js"), L=await import("/js/stage/looks.js"); await C.loadCharacters();
+  const F=C.makeFigure(L.lookOf({side:"ally",libId:"kyu"},null,null)), b=F.body, act0=F.act, K=["참격","관통","타격"], ids=Object.values(M.COMBOS).flat().map(c=>c.id);
+  o.missing=[]; for(const x of K) for(const y of K) for(const hand of ["slash","magic"]){ const m=k=>k==="관통"&&hand==="magic"?"관통_magic":k; if((M.COMBOS[m(x)+">"+m(y)]||[]).length<2) o.missing.push(m(x)+">"+m(y)); }
+  if(new Set(ids).size!==ids.length||Object.values(M.LIB_MOVES).flat().some(m=>ids.includes(m.id))) o.bad.push(["id"]);
+  for(const [key,list] of Object.entries(M.COMBOS)){ const [k1,k2]=key.split(">"), kind=k2.replace("_magic","");
+    for(const c of list){ const first=M.LIB_MOVES[k1].find(m=>m.id===c.first); if(!first||first.big||first.hands||first.clip===c.clip||!(F.clipLen(c.clip)>c.at)){ o.bad.push(["first",c.id]); continue; }
+      for(const [lead,speed] of [[480,1],[280,1],[125,2.2]]) for(const res of ["win","lose"]){ let T=0, begin=null, far=0, jump=0, prev=null; F.act=(n,x)=>{ begin={t:T,n,...x}; }; F._libPose=first.hit;
+        await M.libMove(F,kind,{move:c,lead,speed,result:res,side:1,tween:async(ms,fn)=>{ const t0=T; for(let i=1;i<=40;i++){ T=t0+ms*i/40; fn(i/40); if(!prev) jump=b.position.distanceTo({x:first.hit[2],y:first.hit[1],z:first.hit[0]}); prev=1; const v=b.position.clone().set(0,0.62,0).applyEuler(b.rotation).add(b.position); far=Math.max(far,Math.abs(v.x),Math.abs(v.y-0.62),Math.abs(v.z)); } }});
+        if(b.position.length()+Math.abs(b.rotation.x)+Math.abs(b.rotation.y)+Math.abs(b.rotation.z)+Math.abs(b.scale.y-1)>1e-6) o.bad.push(["rest",c.id,res]); if(far>0.9) o.bad.push(["far",c.id,far]); if(jump>0.12) o.bad.push(["jump",c.id,jump]);
+        const at=begin&&(begin.at||0)+(lead-begin.t)/1000*begin.speed; if(!begin||begin.n!==c.clip||Math.abs(at-c.at)>0.06) o.sync.push([c.id,lead,at,c.at]); } } }
+  F.act=act0; const G={}, q=Array.from({length:12},()=>M.pickCombo(G,"참격","타격",{hand:"slash"}).next.id); o.kinds=new Set(q).size; o.repeat=q.some((x,i)=>i&&x===q[i-1]); o.guard=M.pickCombo(G,"참격","방어",{hand:"slash"});
+  Game.battle.leave(); Game.battle.begin("beccaria"); const U=Game.battle.state.units, a=U.find(u=>u.side==="ally").id, e=U.find(u=>u.side==="enemy").id, S=await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await S.setUnits(U,Game.data.GUEST_BY.beccaria);
+  const win=t=>({aDie:{type:t},bDie:{type:"참격"},winner:"a",aResult:"win",bResult:"lose",dmg:{unit:e,hp:1,stagger:1}}), lost=t=>({...win(t),winner:"b",aResult:"lose",bResult:"win",dmg:{unit:a,hp:1,stagger:1}});
+  const run=async steps=>{ const n=(S.debug.libMoveIds||[]).length; await S.play({kind:"clash",a:{unit:a},b:{unit:e},target:e,steps},{fast:true}); return S.debug.libMoveIds.slice(n); }, all=Object.values(M.COMBOS).flat(), is=x=>x.startsWith("combo-");
+  const two=await run([win("참격"),win("타격")]); o.pair=all.some(c=>c.first===two[0]&&c.id===two[1]); o.three=(await run([win("참격"),win("관통"),win("타격")])).map(is); o.broken=(await run([lost("참격"),win("타격")])).map(is); o.mixed=(await run([win("참격"),win("방어"),win("타격")])).map(is);
+  }catch(e){ o.err=String(e&&e.stack||e); } return o; });
+ok(!cb.err&&!cb.missing.length&&!cb.bad.length,"연타: 모든 조합에 2벌 이상, 첫 동작에서 튀지 않고 이어짐·끝나면 제자리",cb);
+ok(!cb.err&&!cb.sync.length,"연타: 이어지는 클립도 맞는 순간에 닿음",cb.sync);
+ok(cb.kinds===3&&!cb.repeat&&cb.guard===null,"연타: 번갈아 나옴, 수비 주사위와는 안 묶임",cb);
+ok(cb.pair&&JSON.stringify([cb.three,cb.broken,cb.mixed])==="[[false,true,true],[false,false],[false,false,false]]","교환: 공격이 이어지면 한 벌, 셋이면 끝까지, 앞에서 지거나 수비가 끼면 끊김",cb);
 const mvr=await p.evaluate(async()=>{ Game.battle.leave(); Game.battle.begin("beccaria"); const U=Game.battle.state.units, a=U.find(u=>u.side==="ally").id, e=U.find(u=>u.side==="enemy").id, o={};
   const M=await import("/js/stage/moves.js"), S=await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await S.setUnits(U, Game.data.GUEST_BY.beccaria);
-  const hit=t=>({aDie:{type:t},bDie:{type:"참격"},winner:"a",aResult:"win",bResult:"lose",dmg:{unit:e,hp:1,stagger:1}}), lost={aDie:{type:"참격"},bDie:{type:"참격"},winner:"b",aResult:"lose",bResult:"win",dmg:{unit:a,hp:1,stagger:1}}, big=id=>Object.values(M.LIB_MOVES).flat().find(m=>m.id===id).big===true;
+  const hit=t=>({aDie:{type:t},bDie:{type:"참격"},winner:"a",aResult:"win",bResult:"lose",dmg:{unit:e,hp:1,stagger:1}}), lost={aDie:{type:"참격"},bDie:{type:"참격"},winner:"b",aResult:"lose",bResult:"win",dmg:{unit:a,hp:1,stagger:1}}, big=id=>[...Object.values(M.LIB_MOVES),...Object.values(M.COMBOS)].flat().find(m=>m.id===id).big===true;
   const run=async(steps,x={},opt={fast:true})=>{ const n=(S.debug.libMoveIds||[]).length; await S.play({kind:"clash",a:{unit:a},b:{unit:e},target:e,steps,...x},opt); return S.debug.libMoveIds.slice(n).map(big); };
   o.two=await run([hit("참격"),hit("참격")]); o.one=await run([hit("타격")]); o.lost=await run([hit("참격"),lost]); o.kill=await run([hit("타격")],{result:{dead:[e]}});
   const b=S.figure(a).body, z=()=>+(b.position.length()+Math.abs(b.rotation.x)+Math.abs(b.rotation.y)+Math.abs(b.scale.y-1)).toFixed(3); o.rest=z();
   const e2=U.filter(u=>u.side==="enemy")[1].id, pr=S.play({kind:"clash",a:{unit:a},b:{unit:e2},target:e2,steps:[{...hit("타격"),dmg:{unit:e2,hp:1,stagger:1}},{...hit("참격"),dmg:{unit:e2,hp:1,stagger:1}}]},{}); const t0=performance.now(); let moved=0; while(performance.now()-t0<3000){ await new Promise(r=>setTimeout(r,15)); moved=Math.max(moved,z()); if(moved>0.2) break; }
   o.moved=moved>0.2; S.finishNow(); await pr; await new Promise(r=>setTimeout(r,60)); o.skip=z(); return o; });
-ok(JSON.stringify([mvr.two,mvr.one,mvr.lost,mvr.kill])==="[[false,true],[false],[false,false],[true]]","큰 동작: 여러 주사위의 마지막 이김·쓰러뜨릴 때만",mvr);
+ok(JSON.stringify([mvr.two,mvr.one,mvr.lost,mvr.kill])==="[[false,true],[false],[false,true],[true]]","큰 동작: 연타의 끝(져도 이어서 휘두르다 튕김)·쓰러뜨릴 때만",mvr);
 ok(mvr.rest===0&&mvr.moved&&mvr.skip===0,"교환 뒤·건너뛰기 뒤 사서 몸 제자리",mvr);
 /* ---------- 전용 책장 모션(2026-12-03): 등 뒤의 거울 = 뒤돌아 웅크려 등의 거울로 막기, 끝나면 원래 방향 ---------- */
 await goStage();

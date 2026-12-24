@@ -118,6 +118,105 @@ export const LIB_MOVES = {
     { id: "backflip", clip: "Dodge_Backward", at: 0.15, snap: true, wind: [0.04, -0.08, 0, 0.15, 0, 0, 0.18], hit: [-0.44, 0, 0, 0, 0, 0, 0.04], strike: 250, flip: -1, hop: 0.45 },
   ],
 };
+/* ---------- 연타(2026-12-24 큐 양): 공격 주사위가 이어진 책장은 두 동작이 한 벌 ----------
+   "앞 종류>뒤 종류" → 한 벌 여러 개. first = 첫 동작(LIB_MOVES 의 id), 나머지 = 이어지는 동작(LIB_MOVES 한 줄과 같은 형식 + 아래 둘)
+     thru: 첫 동작이 닿은 뒤 그대로 지나가는 자세(감긴 힘) → wind → hit. 그래서 제자리로 돌아오지 않고 이어진다
+     link: 다음 닿는 순간까지의 시간 중 앞 클립을 더 보여 주는 몫(기본 0.3)
+   첫 동작이 끝난 비틀림(ry)에서 이어지게 짠다. 같은 클립을 이어 쓰지 않는다(뚝 끊겨 보임). 셋 이상 이어지면 가운데는 first 없이 이어지는 동작만 쓴다 */
+export const COMBOS = {
+  "참격>참격": [
+    /* 엇갈려 베기: 옆으로 베고, 돌아간 어깨에서 반대로 내리벰 */
+    { id: "combo-cross", first: "slash", clip: "1H_Melee_Attack_Slice_Diagonal", at: 0.38, thru: [0.18, 0, 0, 0.06, 1.3, 0, 0], wind: [-0.04, 0.08, 0, -0.22, 0.75, 0.18, -0.05], hit: [0.36, -0.03, 0, 0.28, -0.85, -0.22, 0.08] },
+    /* 걷어 올려 띄우고, 따라 뛰어 내리벰 */
+    { id: "combo-rise-fall", first: "slash-rising", clip: "Dualwield_Melee_Attack_Chop", at: 0.48, thru: [0.2, 0.38, 0, -0.34, 0.6, 0, -0.12], wind: [0.06, 0.52, 0, -0.44, 0.1, 0, -0.1], hit: [0.42, -0.02, 0, 0.44, 0.2, 0, 0.16], strike: 140 },
+  ],
+  "참격>관통": [
+    /* 베고 나서 어깨를 되감아 곧게 찌름 */
+    { id: "combo-slash-thrust", first: "slash", clip: "1H_Melee_Attack_Stab", at: 0.68, thru: [0.12, 0, 0, 0.04, 1.35, 0, 0], wind: [-0.2, -0.06, 0, 0.02, 0.95, 0, 0.14], hit: [0.58, 0, 0, 0.32, -0.1, 0, -0.07] },
+    /* 내려 벤 낮은 자세 그대로 파고들어 찌름 */
+    { id: "combo-low-thrust", first: "slash-diagonal", clip: "2H_Melee_Attack_Stab", at: 0.73, thru: [0.16, -0.05, 0, 0.32, -1.1, -0.18, 0.12], wind: [-0.2, -0.1, 0, 0.26, -0.95, 0, 0.24], hit: [0.54, -0.04, 0, 0.4, 0.25, 0, 0.04] },
+  ],
+  "참격>타격": [
+    /* 한 번 베고 발로 차 버림 */
+    { id: "combo-slash-kick", first: "slash", clip: "Unarmed_Melee_Attack_Kick", at: 0.36, thru: [0.14, 0, 0, 0.04, 1.3, 0, 0], wind: [-0.08, -0.05, 0, 0.16, 0.5, 0, 0.12], hit: [0.74, 0.1, 0, -0.38, -0.05, 0, -0.06] },
+    /* 베던 힘으로 그대로 한 바퀴 돌아 차기 */
+    { id: "combo-wheel-kick", first: "slash-dash", clip: "Unarmed_Melee_Attack_Kick", at: 0.36, thru: [0.36, -0.04, 0, 0.16, 1.3, 0, 0.06], wind: [0.06, -0.06, 0, 0.12, 1.5, 0, 0.14], hit: [0.62, 0.18, 0, -0.2, 0.2, 0.14, -0.05], strike: 210, turn: 1 },
+    /* 걷어 올린 손을 머리 위에서 돌려 자루로 찍음 */
+    { id: "combo-pommel", first: "slash-rising", clip: "1H_Melee_Attack_Chop", at: 0.63, thru: [0.16, 0.34, 0, -0.32, 0.6, 0, -0.1], wind: [0.04, 0.4, 0, -0.42, 0, 0, -0.1], hit: [0.34, -0.04, 0, 0.44, 0, 0, 0.2] },
+  ],
+  "관통>참격": [
+    /* 찌른 것을 빼며 옆으로 가름 */
+    { id: "combo-draw-cut", first: "thrust", clip: "1H_Melee_Attack_Slice_Horizontal", at: 0.24, thru: [0.42, 0, 0, 0.26, -0.25, 0, -0.02], wind: [0, -0.04, 0, 0.06, -1.1, 0, 0.1], hit: [0.4, 0, 0, 0.12, 1.15, 0, 0] },
+    /* 낮게 찌르고 그대로 걷어 올림 */
+    { id: "combo-thrust-rise", first: "thrust-low", clip: "Dualwield_Melee_Attack_Slice", at: 0.7, thru: [0.36, -0.08, 0, 0.44, -0.2, 0, 0.18], wind: [0.12, -0.1, 0, 0.38, -0.55, 0, 0.24], hit: [0.34, 0.32, 0, -0.32, 0.55, 0, -0.12] },
+  ],
+  "관통>관통": [
+    /* 두 번 찌르기: 짧게, 다시 깊게 */
+    { id: "combo-double-thrust", first: "thrust", clip: "2H_Melee_Attack_Stab", at: 0.73, thru: [0.3, 0, 0, 0.16, -0.1, 0, 0], wind: [-0.26, -0.06, 0, -0.06, -0.4, 0, 0.14], hit: [0.62, -0.02, 0, 0.36, 0.1, 0, -0.06] },
+    /* 옆으로 찌르고 나사처럼 돌아 한 번 더 */
+    { id: "combo-screw", first: "thrust-side", clip: "Dualwield_Melee_Attack_Stab", at: 0.77, thru: [0.34, 0, 0, 0.1, 1.0, 0, 0], wind: [-0.1, -0.06, 0, 0.1, 1.2, 0, 0.14], hit: [0.56, 0.05, 0, 0.26, 0, 0, -0.07], strike: 200, turn: 1 },
+  ],
+  "관통>타격": [
+    /* 꽂은 채로 발로 밀어 빼냄 */
+    { id: "combo-kick-off", first: "thrust", clip: "Unarmed_Melee_Attack_Kick", at: 0.36, thru: [0.46, 0, 0, 0.3, 0, 0, 0], wind: [0.14, -0.02, 0, 0.02, -0.15, 0, 0.1], hit: [0.72, 0.1, 0, -0.42, 0.1, 0, -0.05] },
+    /* 낮게 찌르고 튀어 올라 내려찍음 */
+    { id: "combo-thrust-smash", first: "thrust-low", clip: "1H_Melee_Attack_Chop", at: 0.63, thru: [0.36, -0.08, 0, 0.36, 0.1, 0, 0.2], wind: [0.08, 0.46, 0, -0.4, 0, 0, -0.1], hit: [0.36, -0.04, 0, 0.44, 0, 0, 0.2] },
+  ],
+  "타격>참격": [
+    /* 차서 밀어내고 따라붙어 벰 */
+    { id: "combo-kick-slash", first: "kick", clip: "1H_Melee_Attack_Slice_Horizontal", at: 0.24, thru: [0.3, 0, 0, 0, 0, 0, 0.04], wind: [0, -0.04, 0, 0.06, -1.05, 0, 0.1], hit: [0.5, 0, 0, 0.16, 1.1, 0, 0] },
+    /* 내려찍은 자세에서 일어서며 걷어 올림 */
+    { id: "combo-smash-rise", first: "smash", clip: "Dualwield_Melee_Attack_Slice", at: 0.7, thru: [0.14, -0.06, 0, 0.46, -0.1, 0, 0.26], wind: [0.06, -0.1, 0, 0.36, -0.55, 0, 0.24], hit: [0.32, 0.32, 0, -0.32, 0.55, 0, -0.12] },
+  ],
+  "타격>관통": [
+    /* 주먹으로 틈을 열고 찌름 */
+    { id: "combo-punch-thrust", first: "punch", clip: "1H_Melee_Attack_Stab", at: 0.68, thru: [0.28, 0, 0, 0.14, 0.75, 0, 0], wind: [-0.18, -0.05, 0, 0.02, 0.6, 0, 0.12], hit: [0.58, 0, 0, 0.32, -0.1, 0, -0.06] },
+    /* 차서 띄우고 뛰어올라 꽂음 */
+    { id: "combo-kick-dive", first: "kick", clip: "Dualwield_Melee_Attack_Stab", at: 0.77, thru: [0.26, 0.04, 0, -0.1, 0.2, 0, 0.06], wind: [0.04, 0.46, 0, -0.24, 0, 0, -0.1], hit: [0.5, 0.04, 0, 0.52, 0, 0, 0.02], strike: 140 },
+    /* 들이받은 어깨를 풀며 낮게 꿰뚫음 */
+    { id: "combo-tackle-thrust", first: "tackle", clip: "2H_Melee_Attack_Stab", at: 0.73, thru: [0.44, 0, 0, 0.24, 1.0, 0, 0], wind: [0, -0.08, 0, 0.2, 0.9, 0, 0.2], hit: [0.56, -0.05, 0, 0.4, 0, 0, 0.04] },
+  ],
+  "타격>타격": [
+    /* 원투: 오른 주먹 다음 왼팔로 밀어침 */
+    { id: "combo-one-two", first: "punch", clip: "Block_Attack", at: 0.45, thru: [0.3, 0, 0, 0.16, 0.8, 0, 0], wind: [0.06, -0.04, 0, 0.06, 0.95, 0, 0.1], hit: [0.54, 0.02, 0, 0.28, -0.6, 0, -0.04], link: 0.2 },
+    /* 주먹 뒤에 그대로 돌아 차기 */
+    { id: "combo-punch-wheel", first: "punch", clip: "Unarmed_Melee_Attack_Kick", at: 0.36, thru: [0.24, 0, 0, 0.12, 0.9, 0, 0], wind: [0, -0.06, 0, 0.12, 1.3, 0, 0.14], hit: [0.62, 0.18, 0, -0.2, 0.2, 0.14, -0.05], strike: 210, turn: 1 },
+    /* 내려찍고, 공중제비로 한 번 더 */
+    { id: "combo-smash-flip", first: "smash", clip: "2H_Melee_Attack_Chop", at: 0.82, thru: [0.1, -0.06, 0, 0.42, 0, 0, 0.24], wind: [-0.04, -0.04, 0, 0.16, 0, 0, 0.2], hit: [0.36, -0.03, 0, 0.36, 0, 0, 0.22], strike: 240, flip: 1, hop: 0.42 },
+  ],
+  /* 책·지팡이·구슬 손: 관통은 쏘기 */
+  "참격>관통_magic": [
+    /* 베고 뒤로 뛰며 쏨 */
+    { id: "combo-slash-shot", first: "slash", clip: "Spellcast_Shoot", at: 0.28, thru: [0.12, 0, 0, 0.04, 1.3, 0, 0], wind: [0.02, -0.08, 0, 0.18, 0.7, 0, 0.18], hit: [-0.34, 0.16, 0, -0.24, 0, 0, -0.05] },
+    /* 걷어 올린 손을 그대로 들어 터뜨림 */
+    { id: "combo-rise-burst", first: "slash-rising", clip: "Spellcast_Raise", at: 0.5, thru: [0.12, 0.2, 0, -0.26, 0.6, 0, -0.06], wind: [0, -0.08, 0, 0.3, 0.1, 0, 0.18], hit: [0.08, 0.24, 0, -0.22, 0, 0, -0.12] },
+  ],
+  "관통_magic>참격": [
+    /* 쏘고 그 뒤를 쫓아 벰 */
+    { id: "combo-shot-dash", first: "cast", clip: "1H_Melee_Attack_Slice_Horizontal", at: 0.24, thru: [0.2, 0, 0, 0.1, -0.3, 0, 0.04], wind: [-0.12, -0.06, 0, 0.28, -0.9, 0, 0.14], hit: [0.56, -0.02, 0, 0.24, 1.0, 0, -0.03] },
+    /* 쏜 반동으로 물러났다가 돌아 벰 */
+    { id: "combo-recoil-spin", first: "cast-recoil", clip: "2H_Melee_Attack_Slice", at: 0.42, thru: [-0.26, 0, 0, -0.18, 0.1, 0, 0.04], wind: [-0.18, -0.07, 0, 0.14, -0.8, 0, 0.16], hit: [0.42, 0.12, 0, 0.12, 0.7, 0, -0.04], strike: 210, turn: 1 },
+  ],
+  "관통_magic>관통_magic": [
+    /* 쏘고, 두 손을 들어 한 번 더 */
+    { id: "combo-double-cast", first: "cast", clip: "Spellcast_Raise", at: 0.5, thru: [0.26, 0, 0, 0.12, 0, 0, 0], wind: [0.06, -0.1, 0, 0.32, 0, 0, 0.2], hit: [0.12, 0.24, 0, -0.24, 0, 0, -0.13] },
+    /* 던지고 한 바퀴 돌아 쏨 */
+    { id: "combo-throw-turn", first: "cast-throw", clip: "Spellcast_Shoot", at: 0.28, thru: [0.2, 0, 0, 0.24, 0.8, 0, 0.04], wind: [-0.04, -0.05, 0, 0.12, 1.1, 0, 0.14], hit: [0.22, 0.14, 0, 0.08, 0, 0, -0.06], strike: 210, turn: 1 },
+  ],
+  "관통_magic>타격": [
+    /* 쏘고 날아가 참 */
+    { id: "combo-shot-kick", first: "cast", clip: "Unarmed_Melee_Attack_Kick", at: 0.36, thru: [0.16, -0.02, 0, 0.14, 0, 0, 0.06], wind: [-0.14, -0.06, 0, 0.22, -0.3, 0, 0.18], hit: [0.8, 0.2, 0, -0.36, 0.1, 0, -0.06] },
+    /* 던지고 뛰어올라 내려찍음 */
+    { id: "combo-throw-smash", first: "cast-throw", clip: "2H_Melee_Attack_Chop", at: 0.82, thru: [0.2, -0.04, 0, 0.3, 0.3, 0, 0.12], wind: [0.04, 0.42, 0, -0.42, 0, 0, -0.1], hit: [0.4, -0.04, 0, 0.44, 0, 0, 0.2] },
+  ],
+  "타격>관통_magic": [
+    /* 차서 밀어내고 뒤로 뛰며 쏨 */
+    { id: "combo-kick-shot", first: "kick", clip: "Spellcast_Shoot", at: 0.28, thru: [0.26, 0.02, 0, -0.1, 0.2, 0, 0.04], wind: [0.06, -0.08, 0, 0.18, -0.4, 0, 0.18], hit: [-0.32, 0.16, 0, -0.24, 0, 0, -0.05] },
+    /* 주먹을 뗀 자리에 바로 던짐 */
+    { id: "combo-punch-throw", first: "punch", clip: "Throw", at: 0.75, thru: [0.24, 0, 0, 0.1, 0.7, 0, 0], wind: [-0.1, 0.04, 0, -0.34, 0.6, 0, -0.04], hit: [0.36, 0, 0, 0.38, -0.2, 0, 0.04] },
+  ],
+};
+for (const l of Object.values(COMBOS)) for (const c of l) c.big = true;   /* 연타의 끝은 마무리 동작으로 친다 */
 /* 예전 이름(테스트·화면 확인용): 종류마다 기본 동작의 클립 */
 export const LIB_CLIP = { 참격: LIB_MOVES.참격[0].clip, 관통: LIB_MOVES.관통[0].clip, 관통_magic: LIB_MOVES.관통_magic[0].clip, 타격: LIB_MOVES.타격[0].clip,
   방어: LIB_MOVES.방어[0].clip, 회피L: "Dodge_Left", 회피R: "Dodge_Right" };
@@ -143,6 +242,19 @@ export function pickMove(F, kind, o = {}) {
   st[bk] = bag; st.last = m; return m;
 }
 
+/* 연타 고르기: 이번 공격(kind)과 이어지는 공격(next)에 맞는 한 벌 → { first(LIB_MOVES 한 줄), next(이어지는 동작) }. 없으면 null.
+   o 는 pickMove 와 같고, mid = 이미 연타 중(first 는 안 쓰고 이어지는 동작만) */
+export function pickCombo(F, kind, next, o = {}) {
+  const K = k => k === "관통" && o.hand === "magic" ? "관통_magic" : k, key = K(kind) + ">" + K(next), all = COMBOS[key]; if (!all) return null;
+  const st = F._libBag || (F._libBag = {}), bk = "+" + key, rng = o.rng || Math.random, was = st["last" + bk];
+  let bag = st[bk] || [];
+  if (!bag.length) { bag = all.slice(); for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; } if (bag[0] === was) bag.push(bag.shift()); }
+  /* 방금 한 동작으로 시작하는 한 벌, 연타 중이면 지금 클립과 같은 동작은 뒤로 미룬다 */
+  const clash = c => o.mid ? st.last && st.last.clip === c.clip : st.last && st.last.id === c.first; if (clash(bag[0])) { const i = bag.findIndex(c => !clash(c)); if (i > 0) bag.unshift(...bag.splice(i, 1)); }
+  const c = bag.shift(); st[bk] = bag; st["last" + bk] = c; const first = LIB_MOVES[K(kind)].find(m => m.id === c.first);
+  if (!o.mid) st.last = first; return { first, next: c };
+}
+
 /* libMove(F, kind, ctx) ctx = { tween, lead(때리는 순간까지 ms), speed, move(LIB_MOVES 한 줄, 없으면 기본), result("block"|"evade"|"lose"|"draw"|...), side(옆걸음 부호), slow(앞 단계 슬로우로 클립이 덜 나아간 초) }
    클립의 닿는 순간(at)이 lead 에 오도록 중간부터 틀거나 느리게 튼다. 끝나면(건너뛰기 포함) body 는 0. 새 동작이 오면 앞 동작은 손을 떼고, 새 동작은 그 자세에서 이어진다 */
 export async function libMove(F, kind, ctx) {
@@ -159,13 +271,15 @@ export async function libMove(F, kind, ctx) {
   const hit = miss ? mix(P.wind, Z, 0.3) : rec ? mix(P.wind, P.hit, 0.55) : P.hit, spin = !miss && !rec && P.turn ? TAU * P.turn : 0, roll = !miss && !rec && P.flip ? TAU * P.flip : 0, hopH = roll ? P.hop || 0 : 0;
   const lead = clamp(ctx.lead ?? 300, 60, 600), strike = Math.min((miss || rec ? 110 : P.strike || 110) / sp, lead * 1.1), hold = 80 / sp, rest = 160 / sp;   /* 맞은 뒤 ≤ 0.33초: 교환 끝(맞는 순간 + 0.32×길이) 즈음 돌아옴 */
   /* 클립: 닿는 순간 맞추기 */
-  const name = P.clip || (side > 0 ? P.clipL : P.clipR), leadS = Math.max(0.05, lead / 1000 - (ctx.slow || 0)); let cs = sp > 1 ? 2.4 : 1.5, wait = 0, at = 0;
+  const name = P.clip || (side > 0 ? P.clipL : P.clipR), link = P.thru ? lead * (P.link ?? 0.3) : 0;   /* 연타: 앞 클립이 지나가는 동안 기다렸다가 */
+  const leadS = Math.max(0.05, (lead - link) / 1000 - (ctx.slow || 0) * Math.max(0, 1 - link / 150)); let cs = sp > 1 ? 2.4 : 1.5, wait = link, at = 0;
   if (P.at > leadS * cs) at = P.at - leadS * cs; else if (P.snap) wait = lead - P.at / cs * 1000; else cs = Math.max(0.6, P.at / leadS);
-  let begun = !name || (P.snap && miss); const begin = () => { if (begun || !mine()) return; begun = true; F.act(name, { once: true, speed: cs, fadeMs: 60, at }); };
+  let begun = !name || (P.snap && miss); const begin = () => { if (begun || !mine()) return; begun = true; F.act(name, { once: true, speed: cs, fadeMs: P.thru ? 90 / sp : 60, at }); };
   if (wait <= 0) begin();
   const windMs = Math.max(20, lead - strike * (P.flip > 0 && roll ? 0.92 : 0.6))   /* 앞 공중제비는 내려앉는 순간이 맞는 순간 */, curve = roll ? ease : spin ? outC : back;
   try {
-    await ctx.tween(windMs, k => { set(mix(from, P.wind, ease(k))); if (k * windMs >= wait) begin(); });   /* 준비 */
+    const t1 = 0.4, pre = P.thru ? k => k < t1 ? mix(from, P.thru, outC(k / t1)) : mix(P.thru, P.wind, ease((k - t1) / (1 - t1))) : k => mix(from, P.wind, ease(k));
+    await ctx.tween(windMs, k => { set(pre(k)); if (k * windMs >= wait) begin(); });   /* 준비 */
     await ctx.tween(strike, k => { begin(); const e = curve(k); set(mix(P.wind, hit, e), spin * e, roll * e, hopH * Math.sin(Math.PI * k)); });   /* 때림(맞는 순간쯤 끝) */
     if (rec) await ctx.tween(hold, k => set(mix(hit, rec, outC(k)))); else await ctx.tween(hold, () => set(hit));   /* 진 공격은 튕겨 나감. 한 바퀴 돈 각도는 0 과 같다 */
     const end = rec || hit; await ctx.tween(rest, k => set(mix(end, Z, ease(k))));   /* 돌아옴 */

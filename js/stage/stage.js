@@ -25,7 +25,7 @@ import { makeEnv } from "./sets/textures.js";
 import { buildProp } from "./props.js";
 import { loadCharacters, loadMonsters, makeFigure } from "./characters.js";
 import { lookOf, MAGIC_MODELS, HAND_ATTACK } from "./looks.js";
-import { SPECIAL_MOVES, libMove, pickMove } from "./moves.js";
+import { SPECIAL_MOVES, libMove, pickMove, pickCombo } from "./moves.js";
 import { createLife } from "./life.js";
 import { createOrbit } from "./orbit.js";
 import { CUSTOM_FX, registerFx, TIERS, tierRank, burst, flash, ring, fragments, dropBook, burnBook as burnBookFx, furnaceBurn, bonkBook, BONK_HIT_AT, typeFx, HIT_LEAD, loadHitFx, warmHitFx, preloadCover, giftMotes, legendFx, LEGEND_GOLD, mergeBooks as mergeBooksFx, MERGE_MS } from "./fx.js";
@@ -631,13 +631,16 @@ export async function createStage(canvas) {
     tok.moves = (tok.moves || []).concat(pr); return pr;
   }
   /* 사서 전투 몸동작(moves.js libMove): 그 단계 주사위 종류의 동작 여러 개 중 하나(pickMove). 사서가 아니거나 주사위가 없으면 false(손님은 attackClip 그대로)
-     lead = 그 단계 맞는 순간까지 남은 ms. o = {big: 마무리 한 방, slow: 앞 단계 슬로우 초}. 전용 책장 모션(막기)이 나올 단계는 건드리지 않는다 */
+     lead = 그 단계 맞는 순간까지 남은 ms. o = {big: 마무리 한 방, slow: 앞 단계 슬로우 초, next: 다음 단계}. 공격이 이어지면 두 동작이 한 벌(pickCombo, 지거나 비기면 끊김). 전용 책장 모션(막기)이 나올 단계는 건드리지 않는다 */
   function libStep(tok, f, which, st, lead, card, fast, o = {}) {
     if (!f || f.dead || !f.F.body || !st) return false;
     const kind = dieType(st, which); if (!LIB_KIND.test(kind || "")) return false;
     const res = st[which + "Result"]; if (res === "block" && SPECIAL_MOVES[card]) return true;
     const side = Math.sign(Math.sin(f.F.obj.rotation.y)) || 1, look = f.look || {};
-    const move = pickMove(f.F, kind, { hand: HAND_ATTACK[look.hand] || "slash", libId: look.libId, big: !!o.big && res !== "lose" && res !== "draw" }); f.libMove = move;
+    const hand = HAND_ATTACK[look.hand] || "slash", ok = res !== "lose" && res !== "draw", nk = o.next && dieType(o.next, which);
+    const link = f.combo; f.combo = null;   /* 앞 단계에서 정해 둔 이어지는 동작 */
+    const pair = ok && OFFENSE.test(kind) && OFFENSE.test(nk || "") ? pickCombo(f.F, kind, nk, { hand, mid: !!link }) : null; if (pair) f.combo = pair.next;
+    const move = link || (pair ? pair.first : pickMove(f.F, kind, { hand, libId: look.libId, big: !!o.big && ok })); f.libMove = move; if (link) f.F._libBag.last = link;
     (debug.libMoves = debug.libMoves || []).push(kind); (debug.libMoveIds = debug.libMoveIds || []).push(move.id);
     const pr = libMove(f.F, kind, { tween: (ms, fn) => tween(tok, ms, fn), lead, speed: fast ? 2.2 : 1, move, result: res, side, slow: o.slow }).catch(e => console.warn(e));
     tok.moves = (tok.moves || []).concat(pr); return true;
@@ -725,6 +728,7 @@ export async function createStage(canvas) {
     endJolts();
     const A = figures.get(ev.a.unit), B = ev.b ? figures.get(ev.b.unit) : null, T = figures.get(ev.target) || B;
     if (!A || !T) return;
+    for (const f of [A, B, T]) if (f) f.combo = null;
     const steps = ev.steps || [], tier = tok.tier, rank = tierRank(tier), fast = tok.fast;
     /* 한 교환 = 달려가기(~0.3) → 맞기(0.4, 단계가 여럿이면 0.8까지) → 밀려남 0.12 → 돌아오기 0.2 (×dur).
        빨리 감기는 그 합이 FAST_MS 가 되게 dur 를 줄인다 */
@@ -751,7 +755,7 @@ export async function createStage(canvas) {
     if (movers.some(m => m[0] === mover)) faceTo(anchor, to);   /* 기다리는 쪽은 다가오는 상대를 본다 */
     /* 사서는 달려가는 끝자락부터 첫 동작을 시작한다(2026-12-23): 준비 → 휘두름이 맞는 순간 전에 보이게. 교환 길이는 그대로 */
     const st0 = steps[0] || {}, cardA = ev.a && ev.a.card, cardB = ev.b && ev.b.card, begun = new Set(), pre = Math.min(hitMs, fast ? 130 : 250);
-    const open1 = (f, w, card) => { if (f && !tok.abort && !begun.has(f) && libStep(tok, f, w, st0, left(hitMs), card, fast, { big: bigStep(ev, 0, w) })) begun.add(f); };
+    const open1 = (f, w, card) => { if (f && !tok.abort && !begun.has(f) && libStep(tok, f, w, st0, left(hitMs), card, fast, { big: bigStep(ev, 0, w), next: steps[1] })) begun.add(f); };
     sleep(tok, left(hitMs - pre)).then(() => { open1(A, "a", cardA); if (ev.kind === "clash") open1(B, "b", cardB); });
     /* 카메라는 이번 합 자리로 옮겨 간다(센 책장일수록 더 가까이). 막 안에서는 다음 합 자리로 이어서 옮긴다 */
     focus.x = mid.x; focus.z = mid.z; focus.target = rank >= 2 && !fast ? 0.75 : 0.3;
@@ -819,7 +823,7 @@ export async function createStage(canvas) {
       if (st.dmg && o.onHit) { try { o.onHit(i); } catch (e) { console.warn(e); } }
       if (i < steps.length - 1) {   /* 다음 단계: 사서는 그 주사위 종류 동작을 미리 시작(맞는 순간에 맞춰) */
         const nx = steps[i + 1] || {}, lead = left(hitMs + hitSpan * (i + 1));
-        if (!tok.abort) { const so = w => ({ big: bigStep(ev, i + 1, w), slow: fast || rig ? 0 : 0.11 }); libStep(tok, A, "a", nx, lead, cardA, fast, so("a")); if (ev.kind === "clash") libStep(tok, B, "b", nx, lead, cardB, fast, so("b")); }
+        if (!tok.abort) { const so = w => ({ big: bigStep(ev, i + 1, w), next: steps[i + 2], slow: fast || rig ? 0 : 0.11 }); libStep(tok, A, "a", nx, lead, cardA, fast, so("a")); if (ev.kind === "clash") libStep(tok, B, "b", nx, lead, cardB, fast, so("b")); }
         await approach(i + 1, hitMs + hitSpan * (i + 1), 0);
       }
     }

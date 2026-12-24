@@ -180,6 +180,7 @@ assets/models/characters/  KayKit Adventurers 5종 + anims.glb (tools/assets/bui
 - `LIB_MOVES[종류]` = 동작 목록(참격 7 · 관통 6 · 마법 손의 관통 6 · 타격 7 · 막기 4 · 회피 5). **동작 추가 = 한 줄**(클립, 닿는 순간 `at`, 준비 `wind`·닿는 `hit` 자세, 회전 `turn`·공중제비 `flip`). 새 클립은 `tools/assets/build-characters.mjs` `ANIMS` 와 `tests/assets.test.mjs` 에도.
 - `pickMove`: 사서·종류마다 주머니를 섞어 하나씩 — 같은 동작이 이어지지 않고, 새 주머니의 첫 동작은 그 사서의 버릇(id 로 정해짐). 무기 갈래(`hands`)에 안 맞는 동작은 뺀다.
 - `big` 동작(회전베기·공중제비 내려찍기 등)은 마무리에만: 주사위 여러 개의 마지막 단계에서 맞히거나 그 단계로 상대를 쓰러뜨릴 때(`stage.js bigStep`).
+- **연타**(2026-12-24) `COMBOS["참격>타격"]`: 공격 주사위가 이어진 책장은 첫 동작 + 이어지는 동작이 한 벌(조합마다 2~3벌, 마법 손은 `관통_magic`). 첫 동작이 닿은 자세(`thru`)에서 제자리로 안 돌아오고 바로 다음 동작으로. 셋이면 끝까지 잇고, 앞 합에서 지거나 비기거나 수비 주사위가 끼면 끊긴다(`pickCombo`, `stage.js libStep`). 한 벌 추가 = 한 줄. 화면 확인 `node tools/shot.mjs combo:참격+타격`.
 - 공격이 합에서 지거나 비기면 휘두르다 튕긴다(`RECOIL`). 막기·회피 주사위인데 못 막/못 피하면 준비 자세만.
 - 박자: 첫 동작은 달려가는 끝자락(맞기 0.25초 전)부터 시작하고, 클립은 닿는 순간(`at`)이 맞는 순간에 오도록 중간부터 틀거나 느리게 튼다. 교환 길이는 그대로. 끝나면(건너뛰기 포함) body 는 0.
 - 전용 책장 모션이 나올 막기 단계는 하지 않는다. `debug.libMoves`(종류)·`debug.libMoveIds`(동작 id). 화면 확인 `node tools/shot.mjs moves:<종류>[:lose|draw]`(동작 전부 한 장), 클립 하나는 `pose:<클립>@0.4`.
