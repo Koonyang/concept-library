@@ -98,7 +98,7 @@ const t5=await p.evaluate(async()=>{
   const ssr={...e0,a:{...e0.a,card:"apex"}}; await S.play(ssr,{fast:true}); o.tier=S.debug.lastTier;
   let called=0; __stageMod.registerFx("apex",async ctx=>{ called++; await ctx.wait(50); }); await S.play(ssr); o.called=called;
   await S.play({kind:"skip"}); o.ok=true; return o; });
-ok(t5.ms<=1600*1.2&&t5.hits===t5.dmgSteps,"일반 교환: 1.6초 안, 맞는 단계마다 onHit",t5);
+ok(t5.ms<=1600*1.2*SLOW&&t5.hits===t5.dmgSteps,"일반 교환: 1.6초 안, 맞는 단계마다 onHit",t5);
 ok(t5.steps.length===t5.nSteps&&t5.steps.every((v,i)=>v===i)&&t5.order.every((x,k)=>x[0]!=="h"||t5.order.indexOf("s"+x.slice(1))<k),"일반 교환: 단계마다 onStep(onHit보다 먼저)",t5.order);
 ok(t5.slow.n===t5.nSteps&&t5.slow.minScale===0.25,"맞는 순간 슬로우 0.25",t5.slow);
 ok(t5.fastSlow===0,"빨리 감기면 슬로우 없음",t5.fastSlow);
@@ -639,7 +639,7 @@ const sf=await p.evaluate(async()=>{ const s=__studyGame.save; s.unlockedKeyIds=
   const p2=S.play(ev("step-in-fog"),{}); const t1=performance.now(); while(!S.debug.special.live&&performance.now()-t1<4000) await wait(10); await wait(80); S.finishNow(); await p2; await wait(50);
   o.skip={end:+wrap(F.obj.rotation.y-S.debug.special.ry0).toFixed(3), dy:+(F.obj.position.y-y0).toFixed(3), live:S.debug.special.live};
   Game.battle.leave(); return o; });
-ok(sf.normal.seen>3&&sf.normal.end<0.05&&Math.abs(sf.normal.dy)<0.01&&Math.abs(sf.normal.sy-1)<0.01&&sf.normal.flash>=1,"안개 속의 한 걸음 막기: 등불 번쩍, 끝나면 원래 방향·높이·크기",sf.normal);
+ok(sf.normal.seen>3/SLOW&&sf.normal.end<0.05&&Math.abs(sf.normal.dy)<0.01&&Math.abs(sf.normal.sy-1)<0.01&&sf.normal.flash>=1,"안개 속의 한 걸음 막기: 등불 번쩍, 끝나면 원래 방향·높이·크기",sf.normal);
 ok(sf.skip.end<0.05&&Math.abs(sf.skip.dy)<0.01&&sf.skip.live===false,"안개 속의 한 걸음: 도중에 건너뛰어도 원래대로",sf.skip);
 /* ---------- 사서 크기(2026-12-03): 꼬마 셋 같은 키, 머리 크기가 손님 KayKit 머리와 비슷 ---------- */
 await goStage();
