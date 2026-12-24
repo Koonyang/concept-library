@@ -25,6 +25,7 @@
      party                               동료에게 건네는 책장(합동 연타·맡겨 두기·빌려주기) 손패와 칩
      monsters · monsters-assign          괴물 적 확인: 손님(--guest) 적에 model 을 넣고(우두머리 dragon, 나머지 slime_pink·puppet_mage·robot_large) battle·assign 과 같은 화면
      moves:<참격|관통|관통_magic|타격|방어|회피>[:lose|draw|win[:동작 id]]  사서 동작 전부를 한 장에(준비 → 닿는 순간 → 뒤따름), id 를 주면 그 동작만 8순간
+     special:<책장 id>                   전용 책장 모션(moves.js SPECIAL_MOVES)을 가짜 시계로 돌려 12 순간 한 장
      combo:<앞 종류>+<뒤 종류>[+<셋째>]    연타(moves.js COMBOS) 한 벌마다 한 줄 11순간(가짜 시계, 교환과 같은 박자). 마법 손은 관통_magic
      pose:<클립>[@0.45]                  사서(kyu)가 그 동작(anims.glb 클립)의 그 순간(0~1)에 멈춘 모습, 옆에서(--yaw 로 돌림)
      libmove:<참격|관통|타격|방어|회피>    전투 3:3 에서 첫 사서가 첫 적 앞에서 그 종류 기본 몸동작의 때리는 순간에 멈춘 모습(가로만)
@@ -72,7 +73,7 @@ await new Promise(r => server.listen(0, "127.0.0.1", r)); const BASE = "http://1
 const browser = await launchBrowser(chromium, { args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist", "--enable-unsafe-swiftshader"] });
 const errs = [], saved = [];
 const SIZES = { land: [844, 390], port: [390, 844] };
-const sizesFor = s => (/^(faces|outfit:|pose:|libmove:|moves:|combo:|fx:|hit:|legend|finisher|glint)/.test(s) || SIZE === "land") ? [SIZES.land] : SIZE === "port" ? [SIZES.port] : [SIZES.land, SIZES.port];
+const sizesFor = s => (/^(faces|outfit:|pose:|special:|libmove:|moves:|combo:|fx:|hit:|legend|finisher|glint)/.test(s) || SIZE === "land") ? [SIZES.land] : SIZE === "port" ? [SIZES.port] : [SIZES.land, SIZES.port];
 
 /* monsters 장면: 적 차례대로 이 모델(우두머리가 첫 적) — 겹침 검사 --monsters 와 같음 */
 const MONSTER_MODELS = ["dragon", "slime_pink", "puppet_mage", "robot_large"];
@@ -329,6 +330,23 @@ async function run(scene, w, h) {
       else for (const id of ids) for (const ph of [1, 2, 3]) { await p.evaluate(a => window.__pose(...a), [id, ph, kind, result]); cells.push([id, ph, (await p.screenshot({ clip: { x: 232, y: 40, width: 380, height: 310 }, type: "jpeg", quality: 85 })).toString("base64")]); }
       await p.setViewportSize({ width: 1230, height: Math.ceil(cells.length / 6) * 180 });
       await p.setContent(`<body style="margin:0;background:#111;color:#fff;font:13px sans-serif;display:grid;grid-template-columns:repeat(6,205px);grid-auto-rows:180px">` + cells.map(([id, ph, d]) => `<div><img width=203 height=164 src="data:image/jpeg;base64,${d}"><br>${ph === 1 ? id : ["", "", "닿는 순간", "뒤따름"][ph]}</div>`).join(""));
+      await p.waitForTimeout(150);
+    } else if (scene.startsWith("special:")) {   /* special:<책장 id> 전용 책장 모션 12 순간. 짝 장서복을 입고 적을 마주 봄. tween 을 가짜 시계로 */
+      const card = scene.slice(8);
+      await p.goto(BASE + "tests/stage.html"); await p.waitForFunction(() => window.__stageMod);
+      const ok = await p.evaluate(async card => { const P = Game.data.PAGE_BY[card], A = P && Game.data.KEY_PAGES.find(k => k.id === P.exclusiveKey), M = await import("/js/stage/moves.js"); if (!A || !M.SPECIAL_MOVES[card]) return false;
+        Game.data.KEY_PAGES[0].look = JSON.parse(JSON.stringify(A.look)); Game.battle.leave(); Game.battle.begin("beccaria"); const U = Game.battle.state.units, a = U.find(u => u.side === "ally").id;
+        const S = await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await S.setUnits(U, Game.data.GUEST_BY.beccaria);
+        const F = S.figure(a), c = F.obj.getWorldPosition(new S.three.Vector3()); U.filter(u => u.id !== a).forEach(u => { const G = S.figure(u.id); if (G) G.obj.visible = false; });
+        S.scene.onBeforeRender = (r, sc, cam) => { cam.position.set(c.x + 1.2, 1.3, c.z + 3.8); cam.lookAt(c.x, 0.75, c.z); cam.updateMatrixWorld(); };
+        const up = F.update.bind(F); F.update = () => {}; let T = 0, live = []; window.__done = false; window.__flash = 0;
+        const step = dt => { up(dt / 1000); T += dt; for (const w of live.slice()) { const k = Math.min(1, (T - w.t0) / w.ms); w.fn(k); if (k >= 1) { live = live.filter(x => x !== w); w.res(); } } return new Promise(r => setTimeout(r, 0)); };
+        window.__to = async ms => { while (T < ms) await step(10); await new Promise(r => setTimeout(r, 120)); return { done: window.__done, flash: window.__flash }; };
+        M.SPECIAL_MOVES[card](F, { speed: 1, tween: (ms, fn) => new Promise(res => live.push({ t0: T, ms, fn, res })), flash: () => { window.__flash++; } }).then(() => { window.__done = true; }); return true; }, card);
+      if (!ok) { errs.push(`${scene}: 전용 모션·짝 장서복 없음`); return; }
+      const cells = []; for (let i = 0; i < 12; i++) { const t = i * 70, st = await p.evaluate(t => window.__to(t), t); cells.push([`${t}ms${st.flash ? " · 번쩍 뒤" : ""}${st.done ? " · 끝" : ""}`, (await p.screenshot({ clip: { x: 232, y: 40, width: 380, height: 310 }, type: "jpeg", quality: 85 })).toString("base64")]); }
+      await p.setViewportSize({ width: 1230, height: 360 });
+      await p.setContent(`<body style="margin:0;background:#111;color:#fff;font:13px sans-serif;display:grid;grid-template-columns:repeat(6,205px);grid-auto-rows:180px">` + cells.map(([n, d]) => `<div><img width=203 height=164 src="data:image/jpeg;base64,${d}"><br>${n}</div>`).join(""));
       await p.waitForTimeout(150);
     } else if (scene.startsWith("combo:")) {   /* combo:<앞>+<뒤>[+<셋째>] 연타 한 벌마다 한 줄. 시계를 손으로 돌려 몸·클립을 같은 순간에 멈춘다 */
       const kinds = scene.slice(6).split("+"), magic = kinds.includes("관통_magic"), last = 900 + 280 * (kinds.length - 2);

@@ -196,7 +196,7 @@ ok(JSON.stringify(cutr)==='{"wait":"wait","wrong":"on","right":"off","other":"no
 const gmr=await p.evaluate(()=>{ const G=Game, o={bad:[],n:0,ids:new Set()}; for(const g of G.data.WEAK_POINTS.filter(g=>g.gimmick)){ let seen=0; for(const ans of [null,false,true]){ G.battle.leave(); G.battle.begin(g.id); const B=G.battle.state; if(!B&&g.boss){ seen=1; break; }   /* 잠긴 보스 */ if(ans!==null) G.battle.answer(ans);
     for(const u of B.units.filter(u=>u.side==="enemy")) for(const x of G.battle.gimmicks(u.id)){ seen++; o.ids.add(x.id); const k=(x.rows||[]).map(r=>r[0]).join(); if(!/^조건,효과,정답이면(,오답이면)?,지금$/.test(k)||x.rows.some(r=>!r[1]||/undefined|NaN|null/.test(r[1]))) o.bad.push([g.id,x.id,x.rows]); } } o.n+=seen; if(!seen) o.bad.push([g.id,"없음"]); }
   G.battle.leave(); o.ids=[...o.ids].sort().join(); return o; });
-ok(!gmr.bad.length&&gmr.ids==="confuse,cut,flee,hunger,joint,memo,night,treat","적 기믹마다 조건·효과·정답이면·지금 표",gmr);
+ok(!gmr.bad.length&&gmr.ids==="confuse,cut,flee,hunger,joint,memo,night,rule-overshoot,rule-tiny-step,treat","적 기믹마다 조건·효과·정답이면·지금 표",gmr);
 /* 기믹 단계(2026-12-19 큐 양): weakness 1 정답 풀림 · 2 정답이어도 좁아진 조건(도주 25% 이하)에선 켜짐 · 3 오답이면 +1 더 */
 const gtr=await p.evaluate(()=>{ const G=Game, GU=G.data.GUEST_BY["quasi-robbery"], w0=GU.weakness;
   const run=(w,frac,correct)=>{ GU.weakness=w; G.battle.leave(); G.battle.begin("quasi-robbery"); const B=G.battle.state, e=B.units.find(u=>u.side==="enemy"&&u.key==="quasi-robbery-cornered");

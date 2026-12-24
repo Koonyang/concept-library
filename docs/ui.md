@@ -174,6 +174,7 @@ assets/models/characters/  KayKit Adventurers 5종 + anims.glb (tools/assets/bui
 ## 7-6. 전용 책장 모션 (2026-12-03, `js/stage/moves.js`)
 - `SPECIAL_MOVES[pageId] = (F, ctx) => Promise` — 그 책장으로 막을 때 `Block_Hit` 대신. `ctx = {speed, tween, flash}`, 건너뛰기·빨리 감기에도 끝나면 몸 방향·크기 원래대로. `debug.special`(n·flash·live).
 - `mirror-turn`(등 뒤의 거울, 위계와 위력 장서복 전용): 적에게 등을 돌려 웅크림 → 등의 거울 번쩍 → 정면으로.
+- `step-in-fog`(안개 속의 한 걸음, 하산 장서복 전용): 웅크려 등불로 발밑을 좌우로 비춤 → 디디며 막고 번쩍 → 출렁임이 잦아듦.
 
 ## 7-7. 사서 전투 몸동작 (2026-12-04, 다양화 2026-12-23, `js/stage/moves.js`)
 - 사서(꼬마)는 합의 **단계마다 그 주사위 종류**의 동작을 한다: KayKit 클립 + 몸 전체 움직임(`F.body`, holder→body→뼈대 사이에 낀 그룹, 사서만). 손님(적)은 예전대로 `attackClip`.
