@@ -233,11 +233,7 @@ ok(warns.length===0,"복장 데이터에 모르는 소품·부품·뼈 없음",w
 for(const [w,h] of [[844,390],[390,844]]){
   await p.setViewportSize({width:w,height:h}); await goStage();
   const bn=await p.evaluate(async([shotW])=>{ const o={}, S=await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime"));
-    /* 리뉴얼(2026-12-24): 모델이 붙었는지 + 사서가 서는 자리에 바닥에서 솟은 모델이 없는지 */
-  { const set=S.scene.getObjectByName("set:hall"), {SETS:Q}=await import("/js/stage/sets/index.js"), names=[]; o.models=["hallW","hallS","hallM","hallP","hallG"].filter(n=>set.getObjectByName(n)).length; o.hit=[];
-    const kit=await import("/js/stage/sets/kit.js"), T3=await import("three"), g=new T3.Group(), spots=Q.hall.build(g,kit.makeKit(Q.hall.T,new T3.Color(1,1,1))).spots; o.spots=spots.length;
-    for(const m of set.children) if(/^hall[WSMP]$/.test(m.name)){ const P=m.geometry.attributes.position; for(let i=0;i<P.count;i++){ const y=P.getY(i); if(y<0.12||y>1.4) continue; for(const s of spots) if(Math.hypot(P.getX(i)-s.x,P.getZ(i)-s.z)<0.4&&!names.includes(s.id)) names.push(s.id); } } o.hit=names; }
-  const cover="../"+Game.data.bookCoverSrc(Game.data.GUEST_BY.beccaria); await S.showLibrarian("kyu"); await new Promise(r=>setTimeout(r,200));
+    const cover="../"+Game.data.bookCoverSrc(Game.data.GUEST_BY.beccaria); await S.showLibrarian("kyu"); await new Promise(r=>setTimeout(r,200));
     let t=performance.now(), peak=0; const pr=S.burnBook({cover,n:3}); const iv=setInterval(()=>{ peak=Math.max(peak,(S.debug.burn&&S.debug.burn.papers)||0); },40);
     await new Promise(r=>setTimeout(r,750)); o.midPapers=S.debug.burn.papers; { const v=S.debug.burn.group.position.clone().project(S.camera); o.pos={x:+((v.x+1)/2).toFixed(3),y:+((1-v.y)/2).toFixed(3)}; }
     await pr; clearInterval(iv); o.ms=performance.now()-t; o.peak=peak; o.after=S.debug.burn.papers;
@@ -270,6 +266,10 @@ const hb=await p.evaluate(async()=>{ const o={}, S=await __stageMod.createStage(
   S.setFloor({kind:"hall",accent:"#b9a6ff",props:[]}); await S.debug.kkReady; S.renderer.info.autoReset=true; S.renderer.render(S.scene,S.camera);
   let pl=0; S.scene.traverse(x=>{ if(x.isPointLight) pl++; });
   o.set={kind:S.debug.kind,furnace:S.debug.furnace,calls:S.renderer.info.render.calls,tris:S.renderer.info.render.triangles,lights:pl,lights0:pl0,fire:!!S.scene.getObjectByName("furnaceFire")};
+  /* 리뉴얼(2026-12-24): 모델이 붙었는지 + 사서가 서는 자리에 바닥에서 솟은 모델이 없는지 */
+  { const set=S.scene.getObjectByName("set:hall"), {SETS:Q}=await import("/js/stage/sets/index.js"), names=[]; o.models=["hallW","hallS","hallM","hallP","hallG"].filter(n=>set.getObjectByName(n)).length; o.hit=[];
+    const kit=await import("/js/stage/sets/kit.js"), T3=await import("three"), g=new T3.Group(), spots=Q.hall.build(g,kit.makeKit(Q.hall.T,new T3.Color(1,1,1))).spots; o.spots=spots.length;
+    for(const m of set.children) if(/^hall[WSMP]$/.test(m.name)){ const P=m.geometry.attributes.position; for(let i=0;i<P.count;i++){ const y=P.getY(i); if(y<0.12||y>1.4) continue; for(const s of spots) if(Math.hypot(P.getX(i)-s.x,P.getZ(i)-s.z)<0.4&&!names.includes(s.id)) names.push(s.id); } } o.hit=names; }
   const cover="../"+Game.data.bookCoverSrc(Game.data.GUEST_BY.beccaria); await S.showLibrarian("kyu"); await new Promise(r=>setTimeout(r,200));
   let t=performance.now(), peak={papers:0,smudge:0,focus:0};
   const pr=S.burnBook({cover,n:2}); o.mode=S.debug.burn.mode;

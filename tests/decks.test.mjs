@@ -44,10 +44,11 @@ const tg=await p.evaluate(a=>{ Game.libs.pick("lib2"); return {r:Game.deck.toggl
 ok(!tg.r.ok&&/다른 사서/.test(tg.r.why)&&tg.room===0&&tg.el.some(e=>e.libId==="kyu"&&e.n===2),"toggle: page used up by kyu is refused for lib2",tg);
 
 // fill: 책장이 모자란 3사서 — 끝나고, 규칙을 안 어기고, 앞 사서는 6장
+const tb=Date.now(); await boot(); const base=Date.now()-tb;   // 채울 것 없는 저장으로 켠 시간 = 이 컴퓨터의 보통 켜는 시간(컴퓨터 속도를 재지 않게)
 await setLS({libV:2,activeLibrarianId:"kyu",librarians:{kyu:lib("kyu","midnight",null),lib2:lib("lib2","archivist",null),lib3:lib("lib3","novice",null)},
   unlockedKeyIds:K10,equippedKeyId:"midnight",party:["kyu","lib2","lib3"],decks:[]});
-const t0=Date.now(); await boot(); st=await state();
-ok(Date.now()-t0<5000&&!st.over.length&&st.decks.kyu.pages.length>=6&&new Set(["kyu","lib2","lib3"].map(i=>st.decks[i].id)).size===3,"fill: 3 separate decks, no page over owned, kyu ≥6",st);
+const t0=Date.now(); await boot(); const took=Date.now()-t0; st=await state();
+ok(took<base+2000&&!st.over.length&&st.decks.kyu.pages.length>=6&&new Set(["kyu","lib2","lib3"].map(i=>st.decks[i].id)).size===3,"fill: 3 separate decks, no page over owned, kyu ≥6",st);
 
 // noBorrow: 전투 덱은 그 사서 자기 덱
 const nb=await p.evaluate(()=>{ const s=__studyGame.save, d=id=>(s.decks.find(x=>x.id===s.librarians[id].deckId)||{pageIds:[]}).pageIds;
