@@ -152,7 +152,7 @@ export const COMBOS = {
   ],
   "관통>관통": [
     /* 두 번 찌르기: 짧게, 다시 깊게 */
-    { id: "combo-double-thrust", first: "thrust", clip: "2H_Melee_Attack_Stab", at: 0.73, thru: [0.3, 0, 0, 0.16, -0.1, 0, 0], wind: [-0.26, -0.06, 0, -0.06, -0.4, 0, 0.14], hit: [0.62, -0.02, 0, 0.36, 0.1, 0, -0.06] },
+    { id: "combo-double-thrust", first: "thrust", clip: "2H_Melee_Attack_Stab", at: 0.73, thru: [0.3, 0, 0, 0.16, -0.1, 0, 0], wind: [-0.26, -0.06, 0, -0.06, -0.4, 0, 0.14], hit: [0.53, -0.02, 0, 0.36, 0.1, 0, -0.06] },
     /* 옆으로 찌르고 나사처럼 돌아 한 번 더 */
     { id: "combo-screw", first: "thrust-side", clip: "Dualwield_Melee_Attack_Stab", at: 0.77, thru: [0.34, 0, 0, 0.1, 1.0, 0, 0], wind: [-0.1, -0.06, 0, 0.1, 1.2, 0, 0.14], hit: [0.56, 0.05, 0, 0.26, 0, 0, -0.07], strike: 200, turn: 1 },
   ],
