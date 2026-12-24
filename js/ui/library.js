@@ -2,6 +2,7 @@
    규칙은 Game.books / deck / libs, 무대에는 지금 사서 한 명(stage.showLibrarian, 3D 담당). 장착·덱을 바꿔도 목록 스크롤은 그대로 둔다. */
 import { sfx } from "./sfx.js";
 import { coverWrap, storyLabel } from "./lore.js";
+import { libFace, slotIcon } from "./library-art.js";
 import { entryDetail, rarOf, rarTag } from "./pageinfo.js";
 
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -64,7 +65,7 @@ function keepScroll(pane, fn) {
 let storySel = null;
 function paneStory(pane) {
   const L = G().story.book(), c = L.find(x => x.n === storySel) || L[L.length - 1];
-  pane.innerHTML = `<div class="books-wrap"><div class="book-list" data-scroll="story">${L.map(x => `<button type="button" class="book-item story-item${x === c ? " sel" : ""}" data-n="${x.n}"><span class="nm">${esc(storyLabel(x))}</span></button>`).join("")}</div>
+  pane.innerHTML = `<div class="books-wrap"><div class="book-list story-list" data-scroll="story">${L.map(x => `<button type="button" class="book-item story-item${x === c ? " sel" : ""}" data-n="${x.n}"><span class="nm">${esc(storyLabel(x))}</span></button>`).join("")}</div>
     <div class="book-detail story-text">${c.paras.map(p => `<p>${esc(p)}</p>`).join("")}</div></div>`;
   pane.querySelector(".book-list").addEventListener("click", e => { const b = e.target.closest(".story-item"); if (!b) return; storySel = +b.dataset.n; sfx.tap(); keepScroll(pane, () => paneStory(pane)); });
 }
@@ -72,13 +73,13 @@ function paneStory(pane) {
 /* ---------- 책 ---------- */
 function paneBooks(pane, ctx) {
   const B = G().books, D = G().data, held = B.held();
-  if (!held.length) { pane.innerHTML = `<p class="empty">아직 책이 없어</p>`; return; }
+  if (!held.length) { pane.innerHTML = `<div class="book-list bare" aria-hidden="true"><i></i><i></i><i></i></div><p class="empty">아직 책이 없어</p>`; return; }
   if (!bookSel || !held.some(g => g.id === bookSel)) bookSel = held[0].id;
   const g = D.GUEST_BY[bookSel], n = B.shown(g.id), pool = B.pool(g.id);
   const nameOf = e => e.k === "page" ? (D.PAGE_BY[e.id] || {}).name : (D.KEY_BY[e.id] || {}).name;
   pane.innerHTML = `<div class="books-wrap">
     <div class="book-list" data-scroll="books">${held.map(x => `<button type="button" class="book-item${x.id === bookSel ? " sel" : ""}" data-guest="${x.id}">
-      ${coverWrap(`<img src="${esc(D.bookCoverSrc(x))}" alt="" width="40" height="51">`, G().mastery(x.id))}<span class="nm">${esc(x.concept)}</span><span class="cnt num">${B.shown(x.id)}권</span></button>`).join("")}</div>
+      <span class="stand">${coverWrap(`<img src="${esc(D.bookCoverSrc(x))}" alt="" width="40" height="51">`, G().mastery(x.id))}</span><span class="plate"><span class="nm">${esc(x.concept)}</span><span class="cnt num">${B.shown(x.id)}권</span></span></button>`).join("")}</div>
     <div class="book-detail"><div class="bd-head">${coverWrap(`<img src="${esc(D.bookCoverSrc(g))}" alt="" width="72" height="91">`, G().mastery(g.id))}<div><h2>${esc(g.concept)}</h2><p class="num">${n}권 보유</p></div></div>
       <ul class="pool" data-scroll="pool">${pool.map(e => e.count < 1 ? `<li class="unk"><span class="nm">???</span></li>` : `<li class="${e.count >= e.cap ? "done" : ""}${rarOf(e) === "L" ? " legend" : ""}"><span class="k">${e.k === "page" ? "책장" : "장서복"}</span><span class="nm">${esc(nameOf(e))} ${rarTag(rarOf(e))}</span>
         <span class="num own">${e.count}/${e.cap}</span><span class="num rate">${e.count >= e.cap ? "다 모음" : Math.round(e.rate * 100) + "%"}</span></li>`).join("")}</ul>
@@ -190,7 +191,7 @@ function paneLibs(pane, ctx) {
   const keyStatLine = id => { const K = L.keyStats && L.keyStats(id); return K ? `<i class="kstat num peek">체력 ${K.hp} · 흐트러짐 ${K.st} · 속도 ${K.speed[0]}~${K.speed[1]}${K.dice !== 2 ? ` ×${K.dice}` : ""}</i>` : ""; };
   const next = L.nextAt(), have = (s.unlockedKeyIds || []).length, party = s.party || [];
   pane.innerHTML = `<div class="libs-wrap">
-    <div class="lib-row">${list.map(l => `<button type="button" class="lib-card${l.id === cur ? " sel" : ""}" data-lib="${l.id}"><b>${esc(l.name)}</b><span>${party.includes(l.id) ? "접대 명단" : "쉬는 중"}</span></button>`).join("")}
+    <div class="lib-row">${list.map(l => `<button type="button" class="lib-card${l.id === cur ? " sel" : ""}" data-lib="${l.id}">${libFace(l.id)}<b>${esc(l.name)}</b><span${party.includes(l.id) ? ` class="in"` : ""}>${party.includes(l.id) ? "접대 명단" : "쉬는 중"}</span></button>`).join("")}
       ${next != null ? `<div class="lib-card locked"><b>다음 사서</b><span class="num">장서복 ${have}/${next}</span></div>` : ""}</div>
     <div class="lib-actions"><label class="lib-name"><span>이름</span><input id="lib-name" type="text" maxlength="12" enterkeyhint="done" autocomplete="off" value="${esc((list.find(l => l.id === cur) || {}).name || "")}"></label><button type="button" id="btn-party" aria-pressed="${party.includes(cur)}">${party.includes(cur) ? "접대 명단에서 빼기" : "접대에 데려가기"}</button><span class="note" id="party-note"></span></div>
     <div class="key-list" data-scroll="keys">${D.KEY_PAGES.map(k => { const own = (s.unlockedKeyIds || []).includes(k.id), on = key && key.id === k.id;
@@ -232,11 +233,11 @@ function paneGifts(pane, ctx) {
   const lib = G().libs.list().find(l => l.id === id) || { name: "" };
   pane.innerHTML = `<div class="gifts-wrap">
     <div class="gift-side"><p class="who">${esc(lib.name)}의 기프트</p><div class="slots">${slots.map(sl => { const g = byId[eq[sl]];
-      return `<div class="slot${g ? " on" : ""}" data-slot="${sl}"><span class="sl">${sl}</span><b>${g ? esc(g.name) : "비어 있음"}</b></div>`; }).join("")}</div>
+      return `<div class="slot${g ? " on" : ""}" data-slot="${sl}">${slotIcon(sl)}<span class="sl">${sl}</span><b>${g ? esc(g.name) : "비어 있음"}</b></div>`; }).join("")}</div>
       <p class="total">${esc(giftTotalText(id, eqIds.map(x => byId[x]).filter(Boolean)))}</p>${sets ? `<ul class="sets">${sets}</ul>` : ""}</div>
     <div class="gift-list" data-scroll="gifts">${owned.length ? owned.map(gid => { const g = byId[gid]; if (!g) return ""; const on = eq[g.slot] === g.id;
       const vivid = !!g.eff && GF.giftVivid(G().save, g.guestId, id);
-      return `<button type="button" class="gift-card has-peek${on ? " on" : ""}${vivid ? " vivid" : ""}" data-gift="${g.id}">${on ? `<em class="badge">착용</em>` : ""}<span class="sl">${g.slot}</span><b>${esc(g.name)}</b><span class="perk">${esc(giftLine(g, id))}</span><span class="tx peek">${esc(g.text || "")}</span></button>`; }).join("")
+      return `<button type="button" class="gift-card has-peek${on ? " on" : ""}${vivid ? " vivid" : ""}" data-gift="${g.id}">${on ? `<em class="badge">착용</em>` : ""}${slotIcon(g.slot)}<span class="sl">${g.slot}</span><b>${esc(g.name)}</b><span class="perk">${esc(giftLine(g, id))}</span><span class="tx peek">${esc(g.text || "")}</span></button>`; }).join("")
       : `<p class="empty">아직 기프트가 없어. 접대에서 이기면 가끔 떨어져.</p>`}</div></div>`;
   pane.querySelector(".gift-list").addEventListener("click", e => { const c = e.target.closest(".gift-card"); if (!c) return;
     const r = G().libs.equipGift(c.dataset.gift); if (r.ok) { sfx.tap(); if (ctx.stage.cheer) ctx.stage.cheer(); } keepScroll(pane, () => paneGifts(pane, ctx)); });

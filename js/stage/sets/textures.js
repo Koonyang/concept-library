@@ -3,14 +3,14 @@
 import * as THREE from "three";
 
 const cache = new Map();
-function canvasTex(key, w, h, draw, o = {}) {
+export function canvasTex(key, w, h, draw, o = {}) {
   if (cache.has(key)) return cache.get(key);
   const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); draw(x, w, h);
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4;
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = o.wrap || THREE.RepeatWrapping; t.anisotropy = 4;
   if (o.color !== false) t.colorSpace = THREE.SRGBColorSpace;
   t.userData.keep = true; cache.set(key, t); return t;
 }
-function rng(seed) { let s = seed; return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
+export function rng(seed) { let s = seed; return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
 
 /* 나뭇결: 세로로 흐르는 결 + 옹이 + 판 이음 */
 export const woodTex = () => canvasTex("wood", 256, 256, (x, w, h) => {

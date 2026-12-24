@@ -7,7 +7,7 @@
    무작위·날짜를 고정해 찍으므로(shot.mjs 의 VISUAL=1) 코드를 안 바꾸면 늘 같다. 찍는 순간이 흔들리는 장면(합 연출 도중)은 넣지 않는다. */
 import { spawn } from "child_process"; import { existsSync, mkdirSync, rmSync, copyFileSync } from "fs"; import { join } from "path"; import sharp from "sharp";
 import { LIB_ROOT } from "../tests/lib/browser.mjs";
-export const SCENES = ["home", "floors", "guests", "library", "deck", "libs", "gifts", "imprint-lib", "moon", "nav", "transfer", "battle", "assign", "einfo", "gimmick", "gm-note", "imprint", "imprint-on", "review", "review-battle", "review-result"];
+export const SCENES = ["home", "floors", "guests", "library", "books", "deck", "libs", "gifts", "imprint-lib", "moon", "nav", "transfer", "battle", "assign", "einfo", "gimmick", "gm-note", "imprint", "imprint-on", "review", "review-battle", "review-result"];
 const args = process.argv.slice(2), UPDATE = args.includes("--update"), only = args.filter(a => !a.startsWith("--")), list = only.length ? only : SCENES;
 const BASE = join(LIB_ROOT, "tests/visual"), OUT = join(LIB_ROOT, "shots/visual"), W = 844, H = 390, JOBS = +(process.env.JOBS || 3);
 mkdirSync(BASE, { recursive: true }); mkdirSync(OUT, { recursive: true });

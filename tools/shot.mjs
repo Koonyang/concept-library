@@ -1,6 +1,7 @@
 /* 화면 찍기(눈으로 확인용): node tools/shot.mjs [장면 ...] [--size land|port|both] [--guest id] [--out 폴더]
    장면(여러 개 가능, 없으면 deploy):
      home · floors · library · moon     기본 화면(index.html). home = 첫 화면(무대·제목만), floors = 메뉴 → 접대
+     books                               책 탭: 손님 책 9종
      libs · gifts                        사서 탭(이름 칸·장서복) / 기프트 탭(12개 보유·6개 착용)
      compose[:id]      조립 연출(compose.js) 12 순간 한 장
      spawn             분신·소환: 갈라지는 중 / 다 선 뒤
@@ -141,6 +142,10 @@ async function run(scene, w, h) {
         for (const p of two) { Game.deck.toggle(p.id); Game.deck.toggle(p.id); } for (const p of all.filter(p => !p.starter && !two.includes(p))) if (d.pageIds.length < 20) Game.deck.toggle(p.id);
         all.forEach((p, i) => { s.pageGot = { ...(s.pageGot || {}), [p.id]: 1e12 + i }; }); s.pageNew = all.filter(p => !p.starter && (p.dice || []).some(x => x.type === "관통")).slice(0, 2).map(p => p.id); Game.persist(); window.__app.nav.library("deck"); });
       if (scene === "deck-drawer") { await p.click('.drawer[data-drawer="type"]'); await p.click('.chip[data-v="참격"]'); await p.click('.chip[data-v="관통"]'); }
+      await p.waitForTimeout(1500);
+    } else if (scene === "books") {   /* 책 탭: 손님 책 9종, 첫 책을 펼친 모습 */
+      await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
+      await p.evaluate(() => { const G = __studyGame, s = Game.save; Game.data.WEAK_POINTS.slice(0, 9).forEach((g, i) => { G.acq.addBooks(s, g.id, i % 4 + 1); }); Game.persist(); window.__app.nav.library("books"); });
       await p.waitForTimeout(1500);
     } else if (scene === "libs") {   /* 사서 탭: 사서 셋 열림, 이름 칸 */
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });

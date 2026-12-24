@@ -24,7 +24,9 @@ await p.mouse.wheel(0,-400); await p.waitForTimeout(700); const o2=await orb(); 
 ok(await p.evaluate(()=>{ const S=window.__app.stage,o=S.orbitNow,b={pos:S.camera.position.clone().set(0,2.7,8.2),look:S.camera.position.clone().set(0,1.05,0)},c=S.camera.clone(),s={...o.state}; let good=true;
   for(let d=5;d<360;d+=5) for(const el of [-0.14,0,0.5]) for(const zoom of [0.5,1]){ Object.assign(o.state,{az:d*Math.PI/180,el,zoom}); o.place(c,b); const q=c.position; if(Math.hypot(q.x,q.z-1.4)>9.3||q.z<-8.1||q.y<0.7) good=false; }
   Object.assign(o.state,s); return good; }),"어느 각도·높이·줌에서도 카메라가 벽을 뚫지 않음");
-await p.mouse.dblclick(420,200); await p.waitForTimeout(1500); const o3=await orb(); ok(o3.az===0&&o3.zoom===1&&!o3.front,"두 번 톡톡 = 정면으로",o3);
+await p.mouse.dblclick(420,200); await p.waitForTimeout(1500);
+await p.waitForFunction(()=>window.__app.stage.orbitNow.state.az===0,null,{timeout:6000}).catch(()=>{});   /* 소프트웨어 렌더러에선 프레임이 느려 마저 돌아올 때까지 기다린다 */
+const o3=await orb(); ok(o3.az===0&&o3.zoom===1&&!o3.front,"두 번 톡톡 = 정면으로",o3);
 await drag(-200,0);
 await p.click("#nav-bm"); await p.waitForSelector("#nav-drawer.open"); await p.click('.nav-item[data-go="floors"]');
 await p.waitForSelector('#ui[data-screen="floors"]');

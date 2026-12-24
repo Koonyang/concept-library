@@ -233,7 +233,11 @@ ok(warns.length===0,"복장 데이터에 모르는 소품·부품·뼈 없음",w
 for(const [w,h] of [[844,390],[390,844]]){
   await p.setViewportSize({width:w,height:h}); await goStage();
   const bn=await p.evaluate(async([shotW])=>{ const o={}, S=await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime"));
-    const cover="../"+Game.data.bookCoverSrc(Game.data.GUEST_BY.beccaria); await S.showLibrarian("kyu"); await new Promise(r=>setTimeout(r,200));
+    /* 리뉴얼(2026-12-24): 모델이 붙었는지 + 사서가 서는 자리에 바닥에서 솟은 모델이 없는지 */
+  { const set=S.scene.getObjectByName("set:hall"), {SETS:Q}=await import("/js/stage/sets/index.js"), names=[]; o.models=["hallW","hallS","hallM","hallP","hallG"].filter(n=>set.getObjectByName(n)).length; o.hit=[];
+    const kit=await import("/js/stage/sets/kit.js"), T3=await import("three"), g=new T3.Group(), spots=Q.hall.build(g,kit.makeKit(Q.hall.T,new T3.Color(1,1,1))).spots; o.spots=spots.length;
+    for(const m of set.children) if(/^hall[WSMP]$/.test(m.name)){ const P=m.geometry.attributes.position; for(let i=0;i<P.count;i++){ const y=P.getY(i); if(y<0.12||y>1.4) continue; for(const s of spots) if(Math.hypot(P.getX(i)-s.x,P.getZ(i)-s.z)<0.4&&!names.includes(s.id)) names.push(s.id); } } o.hit=names; }
+  const cover="../"+Game.data.bookCoverSrc(Game.data.GUEST_BY.beccaria); await S.showLibrarian("kyu"); await new Promise(r=>setTimeout(r,200));
     let t=performance.now(), peak=0; const pr=S.burnBook({cover,n:3}); const iv=setInterval(()=>{ peak=Math.max(peak,(S.debug.burn&&S.debug.burn.papers)||0); },40);
     await new Promise(r=>setTimeout(r,750)); o.midPapers=S.debug.burn.papers; { const v=S.debug.burn.group.position.clone().project(S.camera); o.pos={x:+((v.x+1)/2).toFixed(3),y:+((1-v.y)/2).toFixed(3)}; }
     await pr; clearInterval(iv); o.ms=performance.now()-t; o.peak=peak; o.after=S.debug.burn.papers;
@@ -281,7 +285,8 @@ const hb=await p.evaluate(async()=>{ const o={}, S=await __stageMod.createStage(
   return o; });
 ok(hb.kinds===8&&hb.hasHub&&hb.hub==="hall","중앙 홀은 층 세트 목록 밖(SET_KINDS 8종 그대로), SETS.hall 있음",hb);
 ok(hb.set.kind==="hall"&&Array.isArray(hb.set.furnace)&&hb.set.furnace.length===3&&hb.set.fire,"중앙 홀: 화로·불꽃, debug.furnace = 입구 좌표",hb.set);
-ok(hb.set.calls<=45&&hb.set.tris<=30000,"중앙 홀: 그리기 호출 ≤45, 삼각형 ≤3만",hb.set);
+ok(hb.set.calls<=45&&hb.set.tris<=50000,"중앙 홀: 그리기 호출 ≤45, 삼각형 ≤5만(2026-12-24 리뉴얼, 전투가 없는 화면이라 층 세트보다 넉넉히)",hb.set);
+ok(hb.models===5&&hb.spots===11&&hb.hit.length===0,"중앙 홀: 모델 5묶음이 붙고 사서 자리 11곳이 비어 있음",{m:hb.models,s:hb.spots,hit:hb.hit});
 ok(hb.set.lights===hb.set.lights0,"중앙 홀: 빛 수가 층 세트와 같음(셰이더 다시 안 만듦)",hb.set);
 ok(hb.mode==="furnace"&&hb.ms>=2400&&hb.ms<=4000*SLOW,"홀 소각 = 화로 컷신, 약 3초",hb);
 ok(hb.peak.focus>0.5&&hb.peak.smudge>0&&hb.peak.papers>0,"컷신 중 카메라가 화로로 다가가고 오염 입자·정화된 낱장이 보임",hb.peak);

@@ -920,3 +920,90 @@ button { font: inherit; color: inherit; }
 .im-item .g, .im-item .s { grid-column: 1 / -1; display: grid; gap: 1px; padding-left: 8px; border-left: 2px solid var(--gilt-dim); font-size: 11.5px; line-height: 1.4; word-break: keep-all; } .im-item .s { border-left-color: #8f2f2a; } .im-item .bad { color: #e58a7c; }
 .im-item.on { border-color: var(--gilt); box-shadow: inset 0 0 0 1px var(--gilt-dim); } .im-item.unk { grid-template-columns: 1fr; color: var(--muted); opacity: .5; letter-spacing: .1em; }
 @media (prefers-reduced-motion: reduce) { .im-card, #status .ims i.fire, .im-shelf.full { animation: none; } }
+
+/* ================= 도서관 탭 = 도서관 물건(2026-12-24 비주얼 리뉴얼) =================
+   책 = 나무 책꽂이 + 도서 카드 · 사서 = 사서증 + 옷장 이름표 · 기프트 = 벨벳 진열함 · 각인 = 책받침 + 종이 카드. 덱은 이미 펼친 책.
+   자리·누르는 법은 그대로 두고 겉만 바꾼다. 뒤 화로 불이 글 뒤로 비치지 않게 판은 거의 불투명하게 */
+.lib-pane {
+  --glass-hi: rgba(27, 18, 25, .97); --glass: rgba(20, 13, 19, .97);
+  --wood: linear-gradient(180deg, #6b4433, #4c2d24 55%, #3a2019); --wood-grain: repeating-linear-gradient(91deg, rgba(0,0,0,.13) 0 1px, transparent 1px 5px, rgba(255,214,160,.035) 5px 6px, transparent 6px 11px);
+  --card: var(--paper-grain), linear-gradient(176deg, #f8f0de, #efe4ca 70%, #e6d7b8);
+  --brass-line: linear-gradient(90deg, #8d6a36, #e8c987 30%, #b48a48 60%, #8d6a36);
+  --corner: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' fill='none' stroke='%23c9a35c'%3E%3Cpath d='M20 4.500H40M20 55.500H40M4.500 20V40M55.500 20V40' stroke-width='1'/%3E%3Cg id='c'%3E%3Cpath d='M20 4.500H12L4.500 12V20M20 8.500H14L8.500 14V20' stroke-width='1'/%3E%3Cpath d='m4 1 3 3-3 3-3-3Z' fill='%23e3c17a' stroke='none'/%3E%3C/g%3E%3Cuse href='%23c' transform='translate(60) scale(-1 1)'/%3E%3Cuse href='%23c' transform='translate(0 60) scale(1 -1)'/%3E%3Cuse href='%23c' transform='translate(60 60) scale(-1)'/%3E%3C/svg%3E");
+}
+.lib-pane .book-detail { position: relative; }
+.lib-pane .book-detail::after { content: ""; position: absolute; inset: 2px; border: 18px solid transparent; border-image: var(--corner) 20 stretch; pointer-events: none; }
+
+/* 탭 글자 뒤 옅은 어둠: 화로 불·달이 뒤에서 움직여도 읽힘 */
+.lib-tabs::before { content: ""; position: absolute; z-index: -1; inset: -14px -46px -3px; pointer-events: none; background: linear-gradient(90deg, transparent, rgba(12,7,14,.8) 14%, rgba(12,7,14,.8) 86%, transparent); }
+.lib-tab { color: #c3b497; }
+.lib-pane .lib-name input { color: var(--ink-text); background: var(--card); border-color: rgba(90,64,36,.6); box-shadow: inset 0 1px 3px rgba(60,40,20,.35); } .lib-pane .lib-name { color: #d8c8aa; text-shadow: 0 1px 5px #000; }
+
+/* 책: 두 권씩 서 있는 책꽂이 */
+.lib-pane[data-tab="books"] .books-wrap { grid-template-columns: 196px 1fr; }
+.book-list:not(.story-list) { grid-template-columns: 1fr 1fr; gap: 0; padding: 0 7px; border-radius: 3px; scrollbar-width: none; background: linear-gradient(90deg, #5a372a 0 6px, rgba(0,0,0,.55) 6px 9px, transparent 9px calc(100% - 9px), rgba(0,0,0,.55) calc(100% - 9px) calc(100% - 6px), #5a372a calc(100% - 6px)), linear-gradient(180deg, #1b1017, #251720); box-shadow: 0 6px 18px rgba(0,0,0,.45), inset 0 0 0 1px rgba(201,154,82,.22); }
+.book-list:not(.story-list)::-webkit-scrollbar { display: none; }
+.book-list:not(.story-list) .book-item { display: grid; grid-template-columns: 1fr; gap: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; text-align: center; min-width: 0; }
+.book-item .stand { display: grid; justify-items: center; align-items: end; height: 66px; padding: 0 4px; background: radial-gradient(70% 60% at 50% 100%, rgba(0,0,0,.5), transparent); }
+.book-item .stand .cover-w { transition: transform .18s cubic-bezier(.2,.8,.3,1); transform-origin: 50% 100%; }
+.book-list:not(.story-list) .book-item img { display: block; width: 41px; height: 53px; border-radius: 1px 3px 3px 1px; box-shadow: 3px 0 0 -1px #d9c9a2, 4px 1px 0 -1px #6b5535, 6px 2px 7px rgba(0,0,0,.65); }
+.book-item .plate { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px; height: 24px; padding: 0 7px; background: var(--wood-grain), var(--wood); box-shadow: inset 0 1px 0 rgba(255,214,160,.3), 0 3px 5px rgba(0,0,0,.5); }
+.book-list:not(.story-list) .book-item .nm { font-size: 10.5px; text-align: left; color: #f1e2c4; } .book-item .plate .cnt { font-size: 10.5px; color: #f0c77e; }
+.book-list:not(.story-list) .book-item.sel { box-shadow: none; background: radial-gradient(60% 55% at 50% 45%, rgba(240,199,126,.3), transparent); }
+.book-item.sel .stand .cover-w { transform: translateY(-4px) scale(1.06); } .book-item.sel .stand img { outline: 1px solid var(--gilt-hi); outline-offset: 1px; }
+.book-item.sel .plate .nm { color: var(--gilt-hi); font-weight: 700; }
+.book-list.bare { grid-area: 1 / 1; grid-template-columns: 1fr; grid-template-rows: 1fr 1fr 1fr; align-content: stretch; opacity: .92; }
+.book-list.bare i { border-bottom: 13px solid #4c2d24; box-shadow: inset 0 -1px 0 #7d5340, 0 3px 6px rgba(0,0,0,.5); }
+.book-list.bare + .empty { grid-area: 1 / 1; position: relative; z-index: 1; color: #e6d8ba; }
+/* 도서 카드(종이) */
+.lib-pane .book-detail { padding: 12px 15px; color: var(--ink-text); background: var(--card); border: 0; border-radius: 3px; box-shadow: 0 8px 22px rgba(0,0,0,.5), 0 1px 0 #fff8 inset; }
+.lib-pane .bd-head { padding-bottom: 8px; border-bottom: 1px solid rgba(160,59,44,.55); box-shadow: 0 2px 0 -1px rgba(160,59,44,.25); }
+.lib-pane .bd-head h2 { color: #22190d; } .lib-pane .bd-head p { color: #8a5a14; font-weight: 700; }
+.lib-pane .pool { gap: 0; scrollbar-width: thin; scrollbar-color: #b8a782 transparent; }
+.lib-pane .pool li { padding: 5px 4px; border-radius: 0; background: none; border-bottom: 1px solid rgba(107,93,71,.25); }
+.lib-pane .pool .nm { font-weight: 600; } .lib-pane .pool .k, .lib-pane .pool .own, .lib-pane .pool li.unk { color: #77664a; } .lib-pane .pool .rate { color: #8a5a14; font-weight: 700; } .lib-pane .pool li.done { opacity: .6; }
+.lib-pane .pool .rar { color: #77664a; } .lib-pane .pool .rar.r-R { color: #2b6a8c; } .lib-pane .pool .rar.r-SR { color: #5f48ab; } .lib-pane .pool .rar.r-SSR { color: #8c2fae; } .lib-pane .pool .rar.r-L { color: #8a6400; }
+.lib-pane .book-detail .primary { color: #ffe9c4; border-color: #5f1b26 !important; background: var(--grain), linear-gradient(180deg, #9a3341, #6e2230) !important; }
+.lib-pane .story-text p { color: #3a3122; }
+
+/* 사서: 사서증 + 옷장 이름표 */
+.lib-pane .lib-row { gap: 5px; }
+.lib-pane .lib-card { grid-template-columns: 26px 1fr; column-gap: 7px; align-items: center; flex: 1 1 98px; max-width: 132px; min-width: 0; padding: 6px 6px 6px 7px; color: var(--ink-text); border: 0; border-top: 5px solid #6f4a86; border-radius: 3px; background: var(--card); box-shadow: 0 3px 8px rgba(0,0,0,.45); }
+.lib-card .lib-face { grid-row: 1 / 3; width: 26px; height: 30px; box-shadow: 0 0 0 1px rgba(90,64,36,.6); }
+.lib-pane .lib-card b { font-size: 12px; letter-spacing: -.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lib-pane .lib-card span { justify-self: start; font-size: 9.5px; color: #77664a; } .lib-pane .lib-card span.in { padding: 0 3px; color: #a8322a; font-weight: 700; border: 1px solid currentColor; border-radius: 2px; transform: rotate(-2deg); }
+.lib-pane .lib-card.sel { box-shadow: 0 0 0 1px #1b1219, 0 0 0 2.5px var(--gilt-hi), 0 4px 12px rgba(0,0,0,.5); }
+.lib-pane .lib-card.locked { display: grid; grid-template-columns: 1fr; color: var(--muted); border: 1px dashed var(--line); background: var(--glass-hi); opacity: .8; } .lib-pane .lib-card.locked span { color: var(--muted); }
+.key-card { --cl: #8c7f73; }
+.key-card.r-R { --cl: #3f7fa6; } .key-card.r-SR { --cl: #7459bd; } .key-card.r-SSR { --cl: #a13aba; } .key-card.r-L { --cl: #d3a21c; }
+.lib-pane .key-card { padding-left: 29px; }
+.key-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 18px; border-radius: 3px 0 0 3px; background: repeating-linear-gradient(0deg, rgba(0,0,0,.16) 0 1px, transparent 1px 3px), linear-gradient(90deg, color-mix(in srgb, var(--cl) 55%, #000), var(--cl) 45%, color-mix(in srgb, var(--cl) 70%, #000)); border-right: 1px dashed rgba(255,240,210,.4); }
+.key-card::after { content: ""; position: absolute; left: 5px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff0c4, #c99a4c 45%, #6d4a1e); box-shadow: 0 1px 2px rgba(0,0,0,.6); }
+.key-card.locked::before { filter: grayscale(1) brightness(.6); }
+
+/* 기프트: 벨벳 진열함 + 부위 그림 이름표 */
+.sl-ic { width: 20px; height: 20px; }
+.lib-pane .gift-side { padding: 11px 12px; border: 0; background: var(--grain), radial-gradient(120% 70% at 50% 0, #5e2036, #37121f 75%); box-shadow: 0 0 0 4px #4c2d24, 0 0 0 5px rgba(201,154,82,.45), 0 8px 20px rgba(0,0,0,.5); margin: 5px; }
+.lib-pane .gifts-wrap { grid-template-columns: 216px 1fr; }
+.lib-pane .slot { grid-template-columns: minmax(0, 1fr) 17px; align-items: center; padding: 3px 6px 4px; border: 0; border-radius: 3px; background: rgba(12,2,8,.42); box-shadow: inset 0 2px 5px rgba(0,0,0,.6), inset 0 0 0 1px rgba(0,0,0,.25); }
+.slot .sl-ic { grid-area: 1 / 2; width: 17px; height: 17px; color: rgba(240,215,156,.28); } .slot .sl { grid-area: 1 / 1; color: #c0a08c; } .slot b { grid-area: 2 / 1 / 3 / 3; }
+.lib-pane .slot.on { background: rgba(12,2,8,.3); box-shadow: inset 0 2px 5px rgba(0,0,0,.5), inset 0 0 0 1px rgba(226,186,112,.5); } .slot.on .sl-ic { color: #ffdf9c; filter: drop-shadow(0 0 4px rgba(255,200,110,.6)); }
+.lib-pane .slot b { color: #b39a8d; } .lib-pane .slot.on b { color: #f7ead0; }
+.lib-pane .gift-card { grid-template-columns: 34px minmax(0, 1fr); column-gap: 10px; align-items: center; padding-left: 9px; }
+.gift-card .sl-ic { grid-column: 1; grid-row: 1 / 6; align-self: center; width: 32px; height: 32px; padding: 5px; box-sizing: border-box; color: var(--gilt); border: 1px solid var(--line); border-radius: 50%; background: radial-gradient(circle at 50% 35%, #4d1b2e, #210a14); }
+.gift-card > :not(.sl-ic):not(.badge) { grid-column: 2; } .gift-card.on .sl-ic, .gift-card.vivid .sl-ic { color: #ffe0a0; border-color: var(--gilt); }
+
+/* 각인: 놋쇠 칸막이 책받침 + 종이 카드(얼룩 = 번진 진홍 잉크) */
+.lib-pane .im-shelf { gap: 0; padding: 8px 8px 0; border: 0; border-radius: 3px; background: linear-gradient(180deg, transparent calc(100% - 25px), rgba(0,0,0,.35) calc(100% - 25px), transparent calc(100% - 20px)), linear-gradient(180deg, #1c1118, #2a1a22); box-shadow: 0 0 0 4px #4c2d24, 0 0 0 5px rgba(201,154,82,.4), 0 8px 18px rgba(0,0,0,.45); margin: 5px 5px 0; }
+.lib-pane .im-slot { height: 78px; gap: 0; grid-template-rows: 53px 25px; padding: 0; border-right: 2px solid; border-image: linear-gradient(180deg, transparent 6%, #8d6a36 12%, #e8c987 40%, #8d6a36 66%, transparent 67%) 1; }
+.lib-pane .im-slot:last-child { border-right-color: transparent; border-image: none; }
+.lib-pane span.im-slot { border-top: 0; border-left: 0; border-bottom: 0; border-radius: 0; opacity: 1; box-sizing: border-box; } .lib-pane span.im-slot::before { content: ""; justify-self: center; align-self: end; width: 34px; height: 44px; border: 1px dashed rgba(212,176,106,.35); border-bottom: 0; }
+.lib-pane .im-slot::after { content: ""; grid-area: 2 / 1; align-self: stretch; justify-self: stretch; margin-right: -2px; background: var(--wood-grain), var(--wood); box-shadow: inset 0 1px 0 rgba(255,214,160,.35); }
+.lib-pane .im-slot b { grid-area: 2 / 1; z-index: 1; align-self: center; max-width: calc(100% - 6px); font-size: 10.5px; color: #f6e2b6; } .im-slot .cover-w { align-self: end; }
+.lib-pane .im-slot img { display: block; box-shadow: 3px 0 0 -1px #d9c9a2, 5px 1px 6px rgba(0,0,0,.6); }
+.lib-pane .im-item { color: var(--ink-text); border: 0; background: radial-gradient(52% 40% at 100% 104%, rgba(140,22,28,.34), rgba(140,22,28,.1) 62%, transparent 76%), var(--card); box-shadow: 0 3px 9px rgba(0,0,0,.45); }
+.lib-pane .im-item .hd b { font-weight: 800; color: #22190d; } .lib-pane .im-item .hd small { color: #77664a; }
+.lib-pane .im-item .g { border-left-color: #b98a3c; font-weight: 600; } .lib-pane .im-item .s { border-left-color: #a3271f; font-weight: 600; } .lib-pane .im-item .bad { color: #a3271f; }
+.lib-pane .im-item.on { box-shadow: 0 0 0 1px #1b1219, 0 0 0 2.5px var(--gilt-hi), 0 4px 12px rgba(0,0,0,.5); margin: 0; } .im-list { padding: 3px; }
+.lib-pane .im-item.unk { color: var(--muted); background: var(--glass-hi); opacity: .7; }
+@media (max-aspect-ratio: 1/1) { .lib-pane .gifts-wrap { grid-template-columns: 1fr; } .lib-pane[data-tab="books"] .books-wrap { grid-template-columns: 1fr; } .book-list:not(.story-list) { grid-template-columns: none; } }

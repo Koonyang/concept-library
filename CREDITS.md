@@ -35,6 +35,11 @@ No Library of Ruina / Project Moon assets are included.
 - Made with: Blender 5 파이썬 스크립트 `tools/assets/blender/legend-seal.py`(봉인 띠·자물쇠·세 갈래 바닥 문양), meshopt 압축 `tools/assets/pack.mjs`
 - Used for: 전설 책장 「세 갈래의 봉인」 무대 연출 (`assets/models/fx/legend-seal.glb`, `js/stage/legend.js`)
 
+## 개념의 서고 자작 — 중앙 홀 무대 모델 (hall.glb)
+- License: 이 저장소의 자작 에셋(외부 에셋 아님)
+- Made with: Blender 5 파이썬 스크립트 `tools/assets/blender/hall-set.py`(화로·난간·사다리·지구본·촛대·두루마리·액자·책 수레 등), meshopt 압축 `tools/assets/pack.mjs`
+- Used for: 첫 화면·도서관 화면의 중앙 홀 (`assets/models/sets/hall.glb`, `js/stage/sets/hall-models.js`)
+
 ## 개념의 서고 자작 — 아공간 「핏빛 정원」 무대 모델 (blood-garden.glb)
 - License: 이 저장소의 자작 에셋(외부 에셋 아님)
 - Made with: Blender 5 파이썬 스크립트 `tools/assets/blender/garden-set.py`(피가 넘치는 세 층 분수·가시덩굴 아치·장미 덤불·바닥 가시·장미·꽃잎), meshopt 압축 `tools/assets/pack.mjs`

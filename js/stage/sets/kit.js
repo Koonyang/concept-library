@@ -85,7 +85,7 @@ export function makeKit(T, accent, o = {}) {
   const palette = [...T.books, accent.getHex()].map(c => new THREE.Color(c));
   const shelfCol = new THREE.Color(T.shelf), trimCol = shelfCol.clone().multiplyScalar(1.35);
   const K = {
-    T, accent, R, P, G, W, S, M, C, books, palette, env: o.env || null, kkList: [], subs: [], bare: !!o.bare,
+    T, accent, R, P, G, W, S, M, C, books, palette, env: o.env || null, kkList: [], subs: [], gaps: [], waits: [], bare: !!o.bare,
     /* 따로 켜고 끄는 구역: 묶음 g 에 자기 kit 를 하나 더 준다(finish 가 같이 마무리) */
     sub(g) { const k = makeKit(T, accent, { env: o.env, seed: 4241, bare: true }); K.subs.push({ K: k, g }); return k; },
     /* KayKit 소품 자리: K.kk("D:barrel_large", x, z, { h, ry, y, s }) — kaykit.js 참고 */
@@ -106,7 +106,13 @@ export function makeKit(T, accent, o = {}) {
       L(0, 0.1, 0.05, w + 0.15, 0.2, d + 0.12, tc);                         /* 받침 */
       const fill = o.fill == null ? 1 : o.fill;
       for (let r = 0; r < rows; r++) { let bx = -w / 2 + 0.15;
-        while (bx < w / 2 - 0.22) { const bw = 0.08 + R() * 0.11, bh = rowH * (0.55 + R() * 0.3), c = palette[Math.floor(R() * palette.length)];
+        while (bx < w / 2 - 0.22) {
+          /* deco(중앙 홀): 눕혀 쌓은 책 · 소품 자리(K.gaps 에 놓는 행렬) · 빈틈 */
+          if (o.deco && bx < w / 2 - 0.68) { const q = R(), y0 = 0.25 + r * rowH;
+            if (q < 0.045) { let y = y0; for (let i = 0, n = 2 + Math.floor(R() * 3); i < n; i++) { const th = 0.08 + R() * 0.05, L = 0.4 + R() * 0.1; books.push({ m: new THREE.Matrix4().multiplyMatrices(m, mtx([bx + 0.27 + (R() - 0.5) * 0.05, y + th / 2, 0.03], [0, (R() - 0.5) * 0.2, Math.PI / 2], [th, L, 1])), c: palette[Math.floor(R() * palette.length)] }); y += th + 0.004; } bx += 0.56; continue; }
+            if (q < 0.085) { K.gaps.push(new THREE.Matrix4().multiplyMatrices(m, mtx([bx + 0.27, y0, 0.06]))); bx += 0.56; continue; }
+            if (q < 0.1) { bx += 0.12 + R() * 0.12; continue; } }
+          const bw = 0.08 + R() * 0.11, bh = rowH * (0.55 + R() * 0.3), c = palette[Math.floor(R() * palette.length)];
           if (R() < fill) { const lean = R() < 0.1 ? (R() - 0.5) * 0.45 : 0;
             books.push({ m: new THREE.Matrix4().multiplyMatrices(m, mtx([bx + bw / 2, 0.25 + r * rowH + bh / 2, 0.02], [0, 0, lean], [bw, bh, Math.min(1, d / 0.5)])), c }); }
           bx += bw + 0.012; } }
@@ -183,6 +189,7 @@ export function finish(K, g) {
   if (K.books.length) { const b = bookMesh(K.books, K.env); b.receiveShadow = true; g.add(b); }
   if (!K.bare) { footlights(g, K.T, K.shape || "oct"); spotPool(g, K.T); }   /* bare: 덧붙인 구역(중앙 홀 앞쪽) — 단·조명은 본 세트에 이미 있음 */
   K.kkReady = K.kkList.length ? attachKK(g, K.kkList, K.env) : Promise.resolve();
+  if (K.waits.length) K.kkReady = Promise.all([K.kkReady, ...K.waits]);   /* 세트가 따로 받는 모델 */
   if (K.subs.length) { for (const s of K.subs) finish(s.K, s.g); K.kkReady = Promise.all([K.kkReady, ...K.subs.map(s => s.K.kkReady)]); }
 }
 /* 책: 앞(+z)=책등(아틀라스 4칸 중 하나, 금박 띠), 위·아래=종이 단면(물들지 않음), 옆=가죽 */
