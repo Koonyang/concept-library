@@ -5,11 +5,16 @@ defineGuest({
     sourceNote:"범죄학의 기초 2강 · 고전주의 학파 (11/12)",
     explanation:"제러미 벤담은 공리주의자로, '최대 다수의 최대 행복'을 내세웠습니다. 형벌의 고통이 범죄의 쾌락을 조금만 넘으면 범죄를 막을 수 있다고 보았고, 이것이 쾌락 계산입니다. 파놉티콘은 벤담이 구상한 원형 감옥으로, 한 명의 감시자가 모든 수감자를 볼 수 있습니다.",
     questions:[
-      { id:"bentham-q0", type:"mc", prompt:"제러미 벤담의 사상적 입장은?", options:["공리주의","실증주의","낭만주의","신비주의"], correctIndex:0 },
-      { id:"bentham-q1", type:"mc", prompt:"'최대 다수의 최대 행복'을 내세운 사람은?", options:["벤담","베카리아","피니어스 게이지","판사"], correctIndex:0 },
-      { id:"bentham-q2", type:"mc", prompt:"벤담의 쾌락 계산에서 형벌의 고통은 범죄의 쾌락보다 어느 정도면 되는가?", options:["조금만 넘으면 된다","훨씬 커야 한다","정확히 같아야 한다","고려할 필요가 없다"], correctIndex:0 },
-      { id:"bentham-q3", type:"mc", prompt:"파놉티콘의 특징은?", options:["원형 감옥에서 한 명의 감시자가 모든 수감자를 볼 수 있다","수감자들이 서로를 감시하는 지하 독방이다","사형을 집행하는 시설이다","죄수를 신분별로 나누어 가두는 건물이다"], correctIndex:0 },
-      { id:"bentham-q4", type:"ox", prompt:"파놉티콘은 벤담이 구상한 원형 감옥이다.", options:["O","X"], correctIndex:0 }
+      { id:"bentham-q0", type:"mc", prompt:"제러미 벤담의 사상적 입장은?", options:["공리주의","실증주의","낭만주의","신비주의"], correctIndex:0,
+        why:"벤담은 행복의 총량을 늘리는 것이 옳다고 보는 공리주의자다. 실증주의는 고전주의 다음에 나온다." },
+      { id:"bentham-q1", type:"mc", prompt:"'최대 다수의 최대 행복'을 내세운 사람은?", options:["벤담","베카리아","피니어스 게이지","판사"], correctIndex:0,
+        why:"‘최대 다수의 최대 행복’은 공리주의자 벤담의 말이다. 베카리아는 『범죄와 형벌』의 저자다." },
+      { id:"bentham-q2", type:"mc", prompt:"벤담의 쾌락 계산에서 형벌의 고통은 범죄의 쾌락보다 어느 정도면 되는가?", options:["조금만 넘으면 된다","훨씬 커야 한다","정확히 같아야 한다","고려할 필요가 없다"], correctIndex:0,
+        why:"고통이 쾌락을 조금만 넘어도 범죄는 손해 보는 선택이 된다. 그 이상으로 벌을 키울 필요는 없다." },
+      { id:"bentham-q3", type:"mc", prompt:"파놉티콘의 특징은?", options:["원형 감옥에서 한 명의 감시자가 모든 수감자를 볼 수 있다","수감자들이 서로를 감시하는 지하 독방이다","사형을 집행하는 시설이다","죄수를 신분별로 나누어 가두는 건물이다"], correctIndex:0,
+        why:"파놉티콘은 원형 감옥이라 감시자 한 명이 모든 수감자를 볼 수 있다. 수감자끼리의 감시가 아니다." },
+      { id:"bentham-q4", type:"ox", prompt:"파놉티콘은 벤담이 구상한 원형 감옥이다.", options:["O","X"], correctIndex:0,
+        why:"파놉티콘은 벤담이 구상한 원형 감옥이다. 한 명이 모두를 볼 수 있는 구조가 핵심이다." }
     ],
     enemies:[
       { key:"bentham-accountant", name:"쾌락 장부의 회계사", topic:"쾌락 계산", leader:true, q:["bentham-q2","bentham-k0"] },
@@ -19,9 +24,11 @@ defineGuest({
   },
   keyQuestions: [
     {id:"bentham-k0",type:"mc",hard:true,prompt:"벤담의 쾌락 계산에 따라 범죄를 막으려면?",
-      options:["형벌의 고통이 범죄의 쾌락을 조금 넘게 한다","형벌의 고통을 범죄 쾌락의 몇 배로 키운다","형벌을 없앤다","범죄자를 신분별로 나눈다"],correctIndex:0},
+      options:["형벌의 고통이 범죄의 쾌락을 조금 넘게 한다","형벌의 고통을 범죄 쾌락의 몇 배로 키운다","형벌을 없앤다","범죄자를 신분별로 나눈다"],correctIndex:0,
+        why:"합리적인 사람은 손해면 하지 않는다. 그래서 형벌의 고통은 범죄의 쾌락을 조금만 넘으면 된다."},
     {id:"bentham-k1",type:"short",hard:true,prompt:"벤담이 구상한, 한 명의 감시자가 모든 수감자를 볼 수 있는 원형 감옥의 이름은?",
-      answer:"파놉티콘",accept:["판옵티콘","팬옵티콘","panopticon"]}
+      answer:"파놉티콘",accept:["판옵티콘","팬옵티콘","panopticon"],
+        term:"고유명사", why:"한 명이 모두를 보는 벤담의 원형 감옥이 파놉티콘(panopticon)이다."}
   ],
   combat: {names:["쾌락의 저울질","불균형한 계산","원형의 시선"],bigName:"감시탑의 외눈",atk:"관통",alt:"참격"},
   bodies: { "bentham-accountant":"machine", "bentham-preacher":"human", "bentham-warden":"human" },

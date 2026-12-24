@@ -201,7 +201,9 @@ OUTFITS["truth-robe"] = {
 |---|---|---|
 | `"mc"` | `prompt`, `options`(4지선다), `correctIndex` | 보기 인덱스 |
 | `"ox"` | `prompt`, `options:["O","X"]`, `correctIndex` | `0`이 O, `1`이 X |
-| `"short"` | `prompt`, `answer`, `accept`(동의어 배열, 선택) | `checkShort()` — 공백·문장부호·대소문자 무시, `answer`와 `accept` 허용 |
+| `"short"` | `prompt`, `answer`, `accept`(동의어 배열, 선택) | `checkShort()` — 공백·문장부호·대소문자 무시, `answer`와 `accept` 허용. 뜻이 같은 다른 말은 못 알아본다 → 이름이 하나로 굳은 답만, `term`(인명·고유명사·법률명·죄명·용어·숫자) 필수 |
+
+모든 문제에 `why`(그 문제 하나의 해설, 85자까지)를 붙입니다. 틀리면 전투 화면에 내 답·정답과 함께 나옵니다(`Game.battle.explain()`). 바꿔 쓴 판에 안 맞으면 `alt` 에 `why` 를 따로 적습니다.
 
 **판례 O/X 표**에서는 O = 유죄 / 피고인에게 불리, X = 무죄(불성립·조각) / 피고인에게 유리로 씁니다.
 
@@ -221,7 +223,7 @@ OUTFITS["truth-robe"] = {
 ```js
 {id:"defamation-truth-k1", type:"short", hard:true,
  prompt:"형법 제310조가 상관 명예훼손(제64조 제3항)에 유추적용되는 법률의 이름은?",
- answer:"군형법",
+ answer:"군형법", term:"법률명", why:"상관 명예훼손은 군형법 제64조 제3항이다. 여기에도 제310조가 유추적용된다.",
  accept:["군 형법","군형법 제64조 제3항","군형법64조3항","군형법 제64조"]}
 ```
 

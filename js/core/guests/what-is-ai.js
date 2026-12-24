@@ -7,22 +7,34 @@ defineGuest({
     enemyHpMul:0.8,   /* 쉬움(1) 손님인데 문제가 14개라 적 체력이 커서 낮춤 (2026-12-19 시뮬 70%·사서 3명) */
     gimmick:{ confuse:{ pair:["what-is-ai-learner","what-is-ai-rulebook"], heal:0.1 } },   /* 헷갈림 쌍(2026-12-19): 규칙 기반 ↔ 학습 기반 */
     questions:[
-      { id:"what-is-ai-q0", type:"mc", prompt:"AI(인공지능)를 가장 잘 설명한 것은?", options:["사람이 머리 써서 하던 일을 기계가 하게 만든 기술 전체","사람처럼 생각하고 말하는 로봇 한 종류","외국어를 번역하는 프로그램","계산을 아주 빠르게 하는 기계"], correctIndex:0 },
-      { id:"what-is-ai-q1", type:"short", prompt:"\"만약 A면 B\"를 사람이 일일이 적어 주는 방식은 (    ) 기반이다.", answer:"규칙", accept:["규칙 기반","규칙기반"] },
+      { id:"what-is-ai-q0", type:"mc", prompt:"AI(인공지능)를 가장 잘 설명한 것은?", options:["사람이 머리 써서 하던 일을 기계가 하게 만든 기술 전체","사람처럼 생각하고 말하는 로봇 한 종류","외국어를 번역하는 프로그램","계산을 아주 빠르게 하는 기계"], correctIndex:0,
+        why:"AI는 알아보기·말하기·판단처럼 머리 쓰는 일을 기계가 하게 한 기술 전체다. 로봇이나 번역기는 그중 일부다." },
+      { id:"what-is-ai-q1", type:"mc", prompt:"“만약 A면 B”를 사람이 일일이 적어 주는 방식은?", options:["규칙 기반","학습 기반","강한 AI","컴퓨팅"], correctIndex:0,
+        why:"사람이 규칙을 적어 주면 규칙 기반, 예시를 보고 스스로 찾으면 학습 기반이다." },
       { id:"what-is-ai-q2", type:"ox", prompt:"자판기는 학습 기반 방식의 예다.", options:["O","X"], correctIndex:1,
+        why:"자판기는 사람이 정한 대로만 움직인다. 스스로 배우는 것이 없으니 규칙 기반이다.",
         alt:[ { prompt:"자판기는 규칙 기반 방식의 예다.", correctIndex:0 } ] },
-      { id:"what-is-ai-q3", type:"mc", prompt:"고양이 사진 1만 장을 보여 주자 컴퓨터가 '뾰족한 귀+수염+동그란 눈' 패턴을 스스로 잡았다. 어떤 방식인가?", options:["규칙 기반","학습 기반","강한 AI","컴퓨팅"], correctIndex:1 },
+      { id:"what-is-ai-q3", type:"mc", prompt:"고양이 사진 1만 장을 보여 주자 컴퓨터가 '뾰족한 귀+수염+동그란 눈' 패턴을 스스로 잡았다. 어떤 방식인가?", options:["규칙 기반","학습 기반","강한 AI","컴퓨팅"], correctIndex:1,
+        why:"사람이 패턴을 알려 주지 않았는데 예시에서 스스로 찾았다. 그것이 학습 기반이다." },
       { id:"what-is-ai-q4", type:"ox", prompt:"요즘 AI는 거의 다 예시를 보고 스스로 규칙을 찾는 학습 기반 방식이다.", options:["O","X"], correctIndex:0,
+        why:"옛날에는 사람이 규칙을 적었지만, 요즘 AI는 거의 다 예시에서 스스로 규칙을 찾는다.",
         alt:[ { prompt:"요즘 AI는 거의 다 사람이 규칙을 일일이 적어 주는 규칙 기반 방식이다.", correctIndex:1 } ] },
       { id:"what-is-ai-q5", type:"ox", prompt:"번역기와 바둑 AI는 강한 AI다.", options:["O","X"], correctIndex:1,
+        why:"바둑이나 번역, 한 가지만 잘하면 약한 AI다. 사람보다 잘해도 강한 AI가 되지는 않는다.",
         alt:[ { prompt:"번역기와 바둑 AI는 약한 AI다.", correctIndex:0 } ] },
-      { id:"what-is-ai-q6", type:"mc", prompt:"강한 AI(범용 AI, AGI)에 대한 설명으로 옳은 것은?", options:["바둑 AI가 나오면서 이미 완성되었다","한 가지 일만 아주 잘하는 AI다","사람처럼 뭐든 해내는 AI로, 아직 목표 단계다","규칙 기반 AI를 부르는 다른 이름이다"], correctIndex:2 },
-      { id:"what-is-ai-q7", type:"ox", prompt:"지금 우리가 쓰는 AI는 전부 약한 AI(좁은 AI)다.", options:["O","X"], correctIndex:0 },
+      { id:"what-is-ai-q6", type:"mc", prompt:"강한 AI(범용 AI, AGI)에 대한 설명으로 옳은 것은?", options:["바둑 AI가 나오면서 이미 완성되었다","한 가지 일만 아주 잘하는 AI다","사람처럼 뭐든 해내는 AI로, 아직 목표 단계다","규칙 기반 AI를 부르는 다른 이름이다"], correctIndex:2,
+        why:"강한 AI는 사람처럼 무엇이든 해내는 AI다. 바둑 AI는 한 가지만 하는 약한 AI이고, 강한 AI는 아직 없다." },
+      { id:"what-is-ai-q7", type:"ox", prompt:"지금 우리가 쓰는 AI는 전부 약한 AI(좁은 AI)다.", options:["O","X"], correctIndex:0,
+        why:"지금 AI는 저마다 정해진 일을 잘하는 약한 AI다. 무엇이든 해내는 강한 AI는 아직 목표다." },
       { id:"what-is-ai-q8", type:"mc", prompt:"AI의 3요소를 '교재 / 공부 방법 / 체력'에 짝지을 때, '공부 방법'에 해당하는 것은?", options:["데이터","알고리즘","컴퓨팅(GPU)","약한 AI"], correctIndex:1,
+        why:"교재는 데이터, 공부 방법은 알고리즘, 체력은 컴퓨팅(GPU)이다.",
         alt:[ { prompt:"AI의 3요소를 '교재 / 공부 방법 / 체력'에 짝지을 때, '교재'에 해당하는 것은?", correctIndex:0 } ] },
-      { id:"what-is-ai-q9", type:"ox", prompt:"AI의 3요소 중 하나만 뛰어나면, 나머지가 부족해도 성능이 잘 나온다.", options:["O","X"], correctIndex:1 },
-      { id:"what-is-ai-q10", type:"ox", prompt:"지금 AI는 '이런 입력엔 이런 출력이 많았다'는 통계적 패턴을 아주 정교하게 쓰는 것이다.", options:["O","X"], correctIndex:0 },
+      { id:"what-is-ai-q9", type:"ox", prompt:"AI의 3요소 중 하나만 뛰어나면, 나머지가 부족해도 성능이 잘 나온다.", options:["O","X"], correctIndex:1,
+        why:"교재·방법·체력 가운데 하나만 모자라도 공부가 안 되는 것과 같다. 셋이 다 있어야 한다." },
+      { id:"what-is-ai-q10", type:"ox", prompt:"지금 AI는 '이런 입력엔 이런 출력이 많았다'는 통계적 패턴을 아주 정교하게 쓰는 것이다.", options:["O","X"], correctIndex:0,
+        why:"AI는 데이터에 많이 나온 패턴을 바탕으로 답을 만든다. 그래서 그럴듯하지만 틀릴 수 있다." },
       { id:"what-is-ai-q11", type:"ox", prompt:"지금 AI가 하는 일이 사람의 '이해'와 같은지는 학자들 사이에서도 의견이 갈린다.", options:["O","X"], correctIndex:0,
+        why:"패턴을 쓴다는 것은 분명하지만, 그것이 사람의 ‘이해’와 같은지는 아직 결론이 없다.",
         alt:[ { prompt:"지금 AI가 사람처럼 '이해'한다는 데에 학자들의 결론은 이미 났다.", correctIndex:1 } ] }
     ],
     enemies:[
@@ -33,8 +45,11 @@ defineGuest({
   },
   keyQuestions: [
     {id:"what-is-ai-k0",type:"mc",hard:true,prompt:"AI에 대한 설명으로 옳은 것은?",
-      options:["바둑 AI처럼 한 분야에서 사람보다 잘하면 강한 AI다","규칙 기반 방식은 예시를 많이 보여 줄수록 스스로 규칙을 찾는다","요즘 AI는 대부분 예시에서 스스로 배우며, 지금 쓰는 AI는 전부 약한 AI다","지금 AI는 통계적 패턴을 쓰기 때문에 틀리는 일이 없다"],correctIndex:2},
-    {id:"what-is-ai-k1",type:"short",hard:true,prompt:"AI의 3요소: 교재 = 데이터, 공부 방법 = 알고리즘, 체력 = (    )",answer:"컴퓨팅",accept:["GPU","컴퓨팅(GPU)","컴퓨팅 파워","컴퓨팅파워"]}
+      options:["바둑 AI처럼 한 분야에서 사람보다 잘하면 강한 AI다","규칙 기반 방식은 예시를 많이 보여 줄수록 스스로 규칙을 찾는다","요즘 AI는 대부분 예시에서 스스로 배우며, 지금 쓰는 AI는 전부 약한 AI다","지금 AI는 통계적 패턴을 쓰기 때문에 틀리는 일이 없다"],correctIndex:2,
+        why:"요즘 AI는 예시에서 배우고 모두 약한 AI다. 한 분야만 잘하면 약한 AI이고, 통계적 패턴이라 틀릴 수 있다."},
+    {id:"what-is-ai-k1",type:"mc",hard:true,prompt:"AI의 3요소를 바르게 빗댄 것은?",
+      options:["데이터 = 체력, 알고리즘 = 교재, 컴퓨팅 = 공부 방법","데이터 = 공부 방법, 알고리즘 = 체력, 컴퓨팅 = 교재","데이터 = 교재, 알고리즘 = 체력, 컴퓨팅 = 공부 방법","데이터 = 교재, 알고리즘 = 공부 방법, 컴퓨팅 = 체력"],correctIndex:3,
+      why:"교재는 데이터, 공부 방법은 알고리즘, 계산할 체력은 컴퓨팅(GPU)이다."}
   ],
   /* AI란 무엇인가(2026-12-19): 헷갈림 쌍 — 규칙 기반(자판기) ↔ 학습 기반(만 장을 본 눈), 한쪽 문제를 틀리면 다른 쪽 회복 */
   combat: {names:["만 장을 본 눈","일일이 적힌 자판기","한 판만 아는 기계"],bigName:"그럴듯한 오답",atk:"관통",alt:"타격",

@@ -381,7 +381,7 @@ function mbStartScene(){
   mbEmit("onSceneStart",{scene:B.scene});
 }
 /* 막 문제 꾸리기 (2026-12-02 큐 양: 다회차에도 같은 문제를 덜 겪게)
-   - 바꿔 쓴 판 q.alt=[{prompt, options?, correctIndex?, answer?, accept?}, …] 이 있으면 원래 판과 함께 그중 하나를 고른다(id·채점 기록은 같은 문제).
+   - 바꿔 쓴 판 q.alt=[{prompt, options?, correctIndex?, answer?, accept?, why?}, …] 이 있으면 원래 판과 함께 그중 하나를 고른다(id·채점 기록은 같은 문제).
    - 일반 객관식은 매번 보기를 섞는다. 핵심 문제는 전처럼 재방문 접대에서만. q.fixed===true 면 섞지 않는다(보기 순서에 뜻이 있을 때) */
 function mbQVariant(q,rng){
   const alts=Array.isArray(q.alt)?q.alt.filter(a=>a&&typeof a==="object"):[];
@@ -487,7 +487,7 @@ function mbAnswer(correct){
   save.conceptStats={...save.conceptStats,[guest.id]:{correct:ps.correct+(correct?1:0),total:ps.total+1}};
   save.questionsAnswered++;
   if(correct) for(const u of mbLive("ally")) mbCoin(u,MB.EMO.quiz,true);
-  mb.log.push(correct?`${B.scene}막 문제 정답 — 이번 막 내 주사위가 커지고 손님 주사위가 작아진다`:`${B.scene}막 문제 오답 — 해설 · ${guest.explanation}`);
+  mb.log.push(correct?`${B.scene}막 문제 정답 — 이번 막 내 주사위가 커지고 손님 주사위가 작아진다`:`${B.scene}막 문제 오답 — 해설 · ${mb.cur.q.why||""}`);
   B.phase="assign";
   mbConfuse(correct); mbHunger(correct);
   if(mbNightAdd({side:"enemy"})) mb.log.push(`${B.scene}막은 밤 — 손님 주사위가 커진다.`);

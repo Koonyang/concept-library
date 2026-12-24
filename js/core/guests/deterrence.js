@@ -5,11 +5,16 @@ defineGuest({
     sourceNote:"범죄학의 기초 2강 · 고전주의 학파 (11/12)",
     explanation:"한계 억제는 범죄의 무게에 비례해 처벌해야 범죄자가 더 큰 범죄로 나아가지 않는다는 생각입니다(예: 폭행에서 살인으로). 억제 연구에서는 형벌을 엄하게 하는 것보다 잡힐 확률, 곧 확실성을 높이는 것이 일관되게 더 효과적이었습니다. 생활반응 같은 과학수사의 발달은 검거 가능성을 높여 억제에 기여할 수 있고, CSI 효과는 토론 주제입니다.",
     questions:[
-      { id:"deterrence-q0", type:"mc", prompt:"한계 억제의 내용으로 알맞은 것은?", options:["범죄의 무게에 비례해 처벌해 더 큰 범죄로 나아가지 않게 한다","모든 범죄를 같은 형벌로 처벌한다","가벼운 범죄일수록 더 무겁게 처벌한다","형벌을 비밀로 한다"], correctIndex:0 },
-      { id:"deterrence-q1", type:"mc", prompt:"한계 억제가 막으려는 상황의 예로 알맞은 것은?", options:["폭행을 저지른 사람이 살인으로 나아가는 것","신분에 따라 처벌이 달라지는 것","법이 없는데 처벌받는 것","감시자가 한 명뿐인 것"], correctIndex:0 },
-      { id:"deterrence-q2", type:"mc", prompt:"억제 연구가 일관되게 보여 준 것은?", options:["잡힐 확률(확실성)을 높이는 것이 형벌을 엄하게 하는 것보다 효과적이다","형벌을 엄하게 하는 것이 가장 효과적이다","확실성과 엄격성의 효과는 같다","신속성만 효과가 있다"], correctIndex:0 },
-      { id:"deterrence-q3", type:"mc", prompt:"생활반응 같은 과학수사의 발달이 억제에 기여하는 방식은?", options:["검거 가능성(확실성)을 높인다","형벌을 더 가혹하게 만든다","재판을 신분별로 나눈다","판사의 재량을 늘린다"], correctIndex:0 },
-      { id:"deterrence-q4", type:"ox", prompt:"살인이든 폭행이든 같은 벌이라면 한계 억제가 잘 작동한다.", options:["O","X"], correctIndex:1 }
+      { id:"deterrence-q0", type:"mc", prompt:"한계 억제의 내용으로 알맞은 것은?", options:["범죄의 무게에 비례해 처벌해 더 큰 범죄로 나아가지 않게 한다","모든 범죄를 같은 형벌로 처벌한다","가벼운 범죄일수록 더 무겁게 처벌한다","형벌을 비밀로 한다"], correctIndex:0,
+        why:"벌이 죄의 무게에 비례하면, 이미 죄를 지은 사람도 더 큰 죄로 넘어가면 손해라서 멈출 이유가 생긴다." },
+      { id:"deterrence-q1", type:"mc", prompt:"한계 억제가 막으려는 상황의 예로 알맞은 것은?", options:["폭행을 저지른 사람이 살인으로 나아가는 것","신분에 따라 처벌이 달라지는 것","법이 없는데 처벌받는 것","감시자가 한 명뿐인 것"], correctIndex:0,
+        why:"한계 억제는 이미 폭행한 사람이 살인까지 나아가지 않게 막는 것이다. 더 큰 죄에 더 큰 벌이 있어야 한다." },
+      { id:"deterrence-q2", type:"mc", prompt:"억제 연구가 일관되게 보여 준 것은?", options:["잡힐 확률(확실성)을 높이는 것이 형벌을 엄하게 하는 것보다 효과적이다","형벌을 엄하게 하는 것이 가장 효과적이다","확실성과 엄격성의 효과는 같다","신속성만 효과가 있다"], correctIndex:0,
+        why:"연구에서는 벌의 무게보다 잡힐 확률이 일관되게 더 효과가 컸다. 엄격성보다 확실성이다." },
+      { id:"deterrence-q3", type:"mc", prompt:"생활반응 같은 과학수사의 발달이 억제에 기여하는 방식은?", options:["검거 가능성(확실성)을 높인다","형벌을 더 가혹하게 만든다","재판을 신분별로 나눈다","판사의 재량을 늘린다"], correctIndex:0,
+        why:"과학수사는 벌을 무겁게 하는 것이 아니라 잡힐 가능성을 높인다. 확실성을 통해 억제에 기여한다." },
+      { id:"deterrence-q4", type:"ox", prompt:"살인이든 폭행이든 같은 벌이라면 한계 억제가 잘 작동한다.", options:["O","X"], correctIndex:1,
+        why:"폭행과 살인의 벌이 같으면 폭행범이 살인까지 가도 잃을 것이 없다. 벌에 차이가 있어야 한계 억제가 작동한다." }
     ],
     enemies:[
       { key:"deterrence-brakeman", name:"한계의 제동수", topic:"한계 억제의 원리", leader:true, q:["deterrence-q0","deterrence-k1"] },
@@ -19,9 +24,11 @@ defineGuest({
   },
   keyQuestions: [
     {id:"deterrence-k0",type:"mc",hard:true,prompt:"억제 연구가 일관되게 더 효과적이라고 본 방법은?",
-      options:["잡힐 확률(확실성)을 높인다","형량을 높인다","재판을 늦춘다","판사의 재량을 넓힌다"],correctIndex:0},
+      options:["잡힐 확률(확실성)을 높인다","형량을 높인다","재판을 늦춘다","판사의 재량을 넓힌다"],correctIndex:0,
+        why:"일관되게 효과적인 것은 잡힐 확률, 곧 확실성을 높이는 일이다. 형량을 높이는 효과는 그보다 약하다."},
     {id:"deterrence-k1",type:"short",hard:true,prompt:"폭행에서 살인으로 나아가지 않도록 범죄의 무게에 비례해 처벌한다는 원리는?",
-      answer:"한계 억제",accept:["한계억제","marginal deterrence"]}
+      answer:"한계 억제",accept:["한계억제","marginal deterrence"],
+        term:"용어", why:"더 큰 범죄로 한 걸음 더 나아가는 것을 막는 원리라 한계 억제라고 한다."}
   ],
   combat: {names:["폭행의 일격","벌 없는 질주","더 큰 범죄로의 도약"],bigName:"확산의 포효",atk:"관통",alt:"참격"},
   bodies: { "deterrence-brakeman":"human", "deterrence-same-price":"puppet", "deterrence-tracker":"machine" },

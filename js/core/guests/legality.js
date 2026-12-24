@@ -5,10 +5,14 @@ defineGuest({
     sourceNote:"범죄학의 기초 2강 · 고전주의 학파 (11/12)",
     explanation:"죄형법정주의는 어떤 행위가 범죄인지, 그리고 어떤 형벌을 받는지가 미리 법률로 정해져 있어야 한다는 원칙으로, 베카리아와 연결됩니다.",
     questions:[
-      { id:"legality-q0", type:"mc", prompt:"죄형법정주의의 내용으로 알맞은 것은?", options:["범죄와 형벌은 미리 법률로 정해져 있어야 한다","판사가 사건마다 형벌을 정한다","범죄가 일어난 뒤에 법을 만들어 처벌할 수 있다","신분에 따라 형벌이 달라진다"], correctIndex:0 },
-      { id:"legality-q1", type:"ox", prompt:"죄형법정주의에서는 판사가 사건마다 재량으로 형벌을 정한다.", options:["O","X"], correctIndex:1 },
-      { id:"legality-q2", type:"mc", prompt:"죄형법정주의와 연결되는 학자는?", options:["베카리아","벤담","피니어스 게이지","판사"], correctIndex:0 },
-      { id:"legality-q3", type:"mc", prompt:"다음 중 죄형법정주의에 어긋나는 상황은?", options:["법에 정해지지 않은 행위를 판사가 나중에 범죄로 처벌한다","법에 정해진 범죄를 법에 정해진 형벌로 처벌한다","형벌을 법률로 미리 정해 둔다","법률에 정해진 대로 재판한다"], correctIndex:0 }
+      { id:"legality-q0", type:"mc", prompt:"죄형법정주의의 내용으로 알맞은 것은?", options:["범죄와 형벌은 미리 법률로 정해져 있어야 한다","판사가 사건마다 형벌을 정한다","범죄가 일어난 뒤에 법을 만들어 처벌할 수 있다","신분에 따라 형벌이 달라진다"], correctIndex:0,
+        why:"무엇이 범죄이고 어떤 벌을 받는지 미리 법률로 정해 두어야 한다는 원칙이다. 나중에 만든 법으로는 안 된다." },
+      { id:"legality-q1", type:"ox", prompt:"죄형법정주의에서는 판사가 사건마다 재량으로 형벌을 정한다.", options:["O","X"], correctIndex:1,
+        why:"죄형법정주의에서 형벌은 미리 법률로 정해져 있다. 사건마다 판사 마음대로 정하는 것은 이 원칙이 막는 일이다." },
+      { id:"legality-q2", type:"mc", prompt:"죄형법정주의와 연결되는 학자는?", options:["베카리아","벤담","피니어스 게이지","판사"], correctIndex:0,
+        why:"판사의 자의적 처벌에 반대한 베카리아와 이어진다. 벤담은 공리주의와 쾌락 계산이다." },
+      { id:"legality-q3", type:"mc", prompt:"다음 중 죄형법정주의에 어긋나는 상황은?", options:["법에 정해지지 않은 행위를 판사가 나중에 범죄로 처벌한다","법에 정해진 범죄를 법에 정해진 형벌로 처벌한다","형벌을 법률로 미리 정해 둔다","법률에 정해진 대로 재판한다"], correctIndex:0,
+        why:"법에 없던 행위를 판사가 나중에 범죄로 만들면 ‘미리 법률로’가 깨진다. 나머지는 모두 정해진 법을 따른 경우다." }
     ],
     enemies:[
       { key:"legality-gatekeeper", name:"조문의 문지기", topic:"죄형법정주의 원칙", leader:true, q:["legality-q0","legality-q2","legality-k1"] },
@@ -17,9 +21,11 @@ defineGuest({
   },
   keyQuestions: [
     {id:"legality-k0",type:"mc",hard:true,prompt:"다음 중 죄형법정주의에 가장 잘 맞는 판단은?",
-      options:["법에 정해지지 않은 행위는 판사가 나쁘게 보더라도 처벌할 수 없다","판사가 사건마다 상황을 보고 형벌을 정한다","범죄가 일어난 뒤에 만든 법으로 형벌을 정한다","신분이 높은 사람은 형을 줄여 준다"],correctIndex:0},
+      options:["법에 정해지지 않은 행위는 판사가 나쁘게 보더라도 처벌할 수 없다","판사가 사건마다 상황을 보고 형벌을 정한다","범죄가 일어난 뒤에 만든 법으로 형벌을 정한다","신분이 높은 사람은 형을 줄여 준다"],correctIndex:0,
+        why:"아무리 나쁘게 보여도 법에 없으면 처벌할 수 없다. 판사 재량, 사후의 법, 신분 차등은 모두 이 원칙에 어긋난다."},
     {id:"legality-k1",type:"short",hard:true,prompt:"범죄와 형벌은 미리 법률로 정해져 있어야 한다는 원칙의 이름은?",
-      answer:"죄형법정주의",accept:["죄형법정","죄형 법정주의"]}
+      answer:"죄형법정주의",accept:["죄형법정","죄형 법정주의"],
+        term:"용어", why:"죄와 형을 법으로 정한다는 뜻 그대로 죄형법정주의다."}
   ],
   combat: {names:["법정의 망치","빈 조항 찌르기","재량의 칼날"],bigName:"선고의 철퇴",atk:"참격",alt:"타격"},
   bodies: { "legality-gatekeeper":"human", "legality-whim-judge":"human" },

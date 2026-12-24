@@ -5,11 +5,16 @@ defineGuest({
     sourceNote:"범죄학의 기초 2강 · 고전주의 학파 (11/12)",
     explanation:"베카리아는 형벌의 엄격함(가혹함)보다 확실성(반드시 처벌받는다), 신속성(빠르게 처벌받는다), 비례성(범죄의 무게에 맞는 처벌)이 더 중요하다고 보았습니다. 단속 없이 과태료를 1억 원으로 정해도 위반은 계속되지만, 5만 원이라도 매번 단속하면 위반하지 않게 되는 것이 확실성과 신속성의 예입니다.",
     questions:[
-      { id:"three-conditions-q0", type:"mc", prompt:"베카리아가 형벌에서 중요하다고 본 세 가지 조건은?", options:["확실성·신속성·비례성","엄격성·잔혹성·공개성","신분·재량·관습","확실성·엄격성·보복성"], correctIndex:0 },
-      { id:"three-conditions-q1", type:"mc", prompt:"베카리아에 따르면 억제 효과에서 더 중요한 것은?", options:["확실성·신속성·비례성","형벌의 엄격함(가혹함)","판사의 재량","범죄자의 신분"], correctIndex:0 },
-      { id:"three-conditions-q2", type:"ox", prompt:"형벌이 가혹하기만 하면 확실성·신속성·비례성이 없어도 억제 효과가 가장 크다.", options:["O","X"], correctIndex:1 },
-      { id:"three-conditions-q3", type:"mc", prompt:"단속이 없는 상태에서 과태료를 1억 원으로 정해도 위반이 계속되는 사례가 보여 주는 것은?", options:["처벌받을 확실성이 없으면 무거운 처벌도 억제하지 못한다","과태료는 무거울수록 항상 효과적이다","신속성은 억제와 관계가 없다","비례성이 높아서 위반이 계속된다"], correctIndex:0 },
-      { id:"three-conditions-q4", type:"mc", prompt:"5만 원이어도 매번 단속하면 위반하지 않게 되는 사례에 가장 가까운 조건은?", options:["확실성과 신속성","엄격성","신분에 따른 차등","판사의 재량"], correctIndex:0 }
+      { id:"three-conditions-q0", type:"mc", prompt:"베카리아가 형벌에서 중요하다고 본 세 가지 조건은?", options:["확실성·신속성·비례성","엄격성·잔혹성·공개성","신분·재량·관습","확실성·엄격성·보복성"], correctIndex:0,
+        why:"반드시(확실성), 빠르게(신속성), 죄의 무게에 맞게(비례성) 처벌하는 것이 세 조건이다. 엄격성은 들어가지 않는다." },
+      { id:"three-conditions-q1", type:"mc", prompt:"베카리아에 따르면 억제 효과에서 더 중요한 것은?", options:["확실성·신속성·비례성","형벌의 엄격함(가혹함)","판사의 재량","범죄자의 신분"], correctIndex:0,
+        why:"베카리아는 얼마나 가혹한지보다 확실하고 빠르고 비례에 맞는지가 범죄를 더 잘 막는다고 보았다." },
+      { id:"three-conditions-q2", type:"ox", prompt:"형벌이 가혹하기만 하면 확실성·신속성·비례성이 없어도 억제 효과가 가장 크다.", options:["O","X"], correctIndex:1,
+        why:"가혹해도 잡히지 않으면 겁나지 않는다. 억제는 엄격함보다 확실성·신속성·비례성에서 나온다." },
+      { id:"three-conditions-q3", type:"mc", prompt:"단속이 없는 상태에서 과태료를 1억 원으로 정해도 위반이 계속되는 사례가 보여 주는 것은?", options:["처벌받을 확실성이 없으면 무거운 처벌도 억제하지 못한다","과태료는 무거울수록 항상 효과적이다","신속성은 억제와 관계가 없다","비례성이 높아서 위반이 계속된다"], correctIndex:0,
+        why:"단속이 없으면 1억 원도 낼 일이 없는 돈이다. 처벌받을 확실성이 없으면 무거운 벌도 힘이 없다." },
+      { id:"three-conditions-q4", type:"mc", prompt:"5만 원이어도 매번 단속하면 위반하지 않게 되는 사례에 가장 가까운 조건은?", options:["확실성과 신속성","엄격성","신분에 따른 차등","판사의 재량"], correctIndex:0,
+        why:"매번 단속하면 어길 때마다 곧바로 걸린다. 액수가 작아도 확실하고 신속해서 위반이 줄어든다." }
     ],
     enemies:[
       { key:"tc-scale-knight", name:"세 겹 저울의 기사", topic:"확실성·신속성·비례성", leader:true, q:["three-conditions-q0","three-conditions-k1"] },
@@ -19,9 +24,11 @@ defineGuest({
   },
   keyQuestions: [
     {id:"three-conditions-k0",type:"mc",hard:true,prompt:"억제 효과를 높이려는 방안으로 베카리아의 주장에 가장 잘 맞는 것은?",
-      options:["형량을 두 배로 올린다","적발과 처벌이 확실하고 신속하게 이뤄지게 한다","판사의 재량을 넓힌다","공개적으로 고문한다"],correctIndex:1},
+      options:["형량을 두 배로 올린다","적발과 처벌이 확실하고 신속하게 이뤄지게 한다","판사의 재량을 넓힌다","공개적으로 고문한다"],correctIndex:1,
+        why:"베카리아라면 형량을 올리기보다 반드시, 빨리 처벌받게 한다. 형량 두 배는 엄격성만 높이는 방안이다."},
     {id:"three-conditions-k1",type:"short",hard:true,prompt:"형벌이 범죄의 무게에 맞아야 한다는 조건을 무엇이라 하는가? (○○성)",
-      answer:"비례성",accept:["비례","비례의 원칙","비례원칙","proportionality"]}
+      answer:"비례성",accept:["비례","비례의 원칙","비례원칙","proportionality"],
+        term:"용어", why:"죄의 무게와 벌의 무게를 맞추는 것이 비례성이다. 확실성은 ‘반드시’, 신속성은 ‘빠르게’다."}
   ],
   combat: {names:["느려터진 재판","엄벌의 허상","단속 없는 과태료"],bigName:"일억 원의 허풍",atk:"참격",alt:"타격"},
   bodies: { "tc-scale-knight":"human", "tc-harshness":"puppet", "tc-fine-collector":"machine" },

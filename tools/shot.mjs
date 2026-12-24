@@ -13,6 +13,7 @@
      emo · emo-in                        감정 빛: 한 막을 다 치른 뒤 바닥에 빛이 깔린 모습 / 흡수가 시작되고 EMO_MS(기본 250)ms 뒤
      gm-note · purified · gdetail               적 기믹 칩을 눌러 쪽지가 뜬 모습 / 정화 결과 카드(--guest)
      gm                                  적 기믹 칩: 준강도 손님(--guest 무시), 우두머리 체력 절반 아래 + 오답 → 도주 +1 칩·주사위 표시
+     wrong                               오답 직후: 해설 상자(그 손님에서 정답+해설이 가장 긴 객관식으로 바꿔 틀림)
      hand8                               손패 8장 + 연속 3 + 적 주사위 정보창(가장 붐비는 배치 화면)
      gimmick                             기믹: 모욕죄 손님(--guest 무시), 손패를 기믹 책장으로, 상태 칩(출혈·신속 등), 반격 책장 하나 놓음
      einfo                               적 주사위 하나를 누른 모습(정보창 + 그 주사위의 대상 선만 실선)
@@ -202,7 +203,7 @@ async function run(scene, w, h) {
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
       if (scene !== "home") await p.evaluate(s => window.__app.nav[s](), scene);
       await p.waitForTimeout(1500);
-    } else if (["battle", "assign", "aim", "einfo", "hold", "gimmick", "resolve", "verdict", "monsters", "monsters-assign", "big", "emo", "emo-in", "gm", "gm-note", "garden", "hand8"].includes(scene)) {
+    } else if (["battle", "assign", "aim", "einfo", "hold", "gimmick", "resolve", "verdict", "monsters", "monsters-assign", "big", "emo", "emo-in", "gm", "gm-note", "garden", "hand8", "wrong"].includes(scene)) {
       await p.goto(BASE + "tests/battle.html?guest=" + (scene === "gimmick" ? "insult" : scene === "gm" || (scene === "gm-note" && GUEST === "beccaria") ? "quasi-robbery" : GUEST)); await p.waitForFunction(() => window.__ready, null, { timeout: 30000 });
       await p.evaluate(party3);
       if (scene.startsWith("monsters")) await p.evaluate(([gid, ms]) => { ms.forEach((m, i) => { const e = Game.data.GUEST_BY[gid].enemies[i]; if (e) e.model = m; }); }, [GUEST, MONSTER_MODELS]);
@@ -210,6 +211,11 @@ async function run(scene, w, h) {
       await p.waitForSelector("#question.on");
       if (scene === "gm-note") {   /* 적 기믹 칩을 눌러 표 쪽지가 뜬 모습(--guest) */
         await p.evaluate(async () => (await import("/js/ui/peek.js")).bindPeek(document.getElementById("ui"))); await p.waitForTimeout(400); const bb = await (await p.$(".gm")).boundingBox(); await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.waitForTimeout(500);
+      } else if (scene === "wrong") {
+        await p.evaluate(() => { const m = __studyGame.battleApi.mb, len = q => 2 * Math.max(...q.options.map(o => o.length)) + (q.why || "").length;
+          const q = Game.data.GUEST_BY[m.guest.id].questions.concat(Game.data.KEY_QUESTIONS[m.guest.id] || []).filter(q => q.type === "mc").sort((a, b) => len(b) - len(a))[0];
+          m.cur.q = { ...q, options: q.options.slice() }; window.__battle.render(); const bad = [...q.options.keys()].filter(i => i !== q.correctIndex).sort((a, b) => q.options[b].length - q.options[a].length)[0]; document.querySelector(`.q-opt[data-i="${bad}"]`).click(); });
+        await p.waitForTimeout(3000);
       } else if (scene === "gm") {   /* 우두머리 체력을 절반 아래로 → 오답 */
         await p.evaluate(() => { const e = Game.battle.state.units.find(u => u.side === "enemy" && u.leader); const X = __studyGame.battleApi.internals()[e.id]; X.cu.hp = e.hp = Math.floor(e.maxHp * 0.4); window.__battle.render(); });
         const ci = await p.evaluate(() => Game.battle.question().correctIndex);

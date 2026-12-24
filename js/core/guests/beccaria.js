@@ -5,11 +5,16 @@ defineGuest({
     sourceNote:"범죄학의 기초 2강 · 범죄학의 탄생 (11/12)",
     explanation:"18세기 유럽에서는 판사의 재량과 신분에 따른 처벌, 고문 같은 잔혹한 형벌이 흔했고, 고전주의 학파는 이에 대한 반발로 나왔습니다. 체사레 베카리아는 1764년 『범죄와 형벌』에서 인간이 비용과 이익을 합리적으로 따진다고 보았고, 형벌의 목적은 복수가 아니라 예방이라며 고문과 사형에 반대했습니다.",
     questions:[
-      { id:"beccaria-q0", type:"mc", prompt:"베카리아가 1764년에 펴낸 책의 제목은?", options:["『범죄와 형벌』","『감시와 처벌』","『국부론』","『사회계약론』"], correctIndex:0 },
-      { id:"beccaria-q1", type:"mc", prompt:"18세기 유럽 형벌의 모습으로 알맞은 것은?", options:["판사의 재량과 신분에 따른 처벌, 고문 같은 잔혹한 형벌이 흔했다","모든 사람이 똑같은 법정형으로 처벌받았다","범죄와 형벌이 법률로 미리 엄격히 정해져 있었다","고문은 거의 쓰이지 않았다"], correctIndex:0 },
-      { id:"beccaria-q2", type:"ox", prompt:"베카리아는 형벌의 목적이 복수가 아니라 예방이라고 보았다.", options:["O","X"], correctIndex:0 },
-      { id:"beccaria-q3", type:"mc", prompt:"베카리아의 주장으로 알맞은 것은?", options:["고문과 사형에 반대했다","고문은 범죄 예방에 꼭 필요하다고 보았다","형벌은 신분에 따라 달리해야 한다고 보았다","형벌의 목적은 복수(응보)라고 보았다"], correctIndex:0 },
-      { id:"beccaria-q4", type:"mc", prompt:"고전주의 학파가 인간을 바라본 관점으로 알맞은 것은?", options:["인간은 비용과 이익을 합리적으로 따져 행동한다","인간은 타고난 범죄 기질이 정해져 있다","인간은 신분에 따라 행동이 정해진다","인간은 충동만으로 움직인다"], correctIndex:0 }
+      { id:"beccaria-q0", type:"mc", prompt:"베카리아가 1764년에 펴낸 책의 제목은?", options:["『범죄와 형벌』","『감시와 처벌』","『국부론』","『사회계약론』"], correctIndex:0,
+        why:"베카리아의 책은 『범죄와 형벌』(1764)이다. 이 책으로 고문과 사형에 반대했다." },
+      { id:"beccaria-q1", type:"mc", prompt:"18세기 유럽 형벌의 모습으로 알맞은 것은?", options:["판사의 재량과 신분에 따른 처벌, 고문 같은 잔혹한 형벌이 흔했다","모든 사람이 똑같은 법정형으로 처벌받았다","범죄와 형벌이 법률로 미리 엄격히 정해져 있었다","고문은 거의 쓰이지 않았다"], correctIndex:0,
+        why:"당시에는 판사 마음대로, 신분에 따라 벌이 달랐고 고문도 흔했다. 고전주의는 여기에 반발해 나왔다." },
+      { id:"beccaria-q2", type:"ox", prompt:"베카리아는 형벌의 목적이 복수가 아니라 예방이라고 보았다.", options:["O","X"], correctIndex:0,
+        why:"베카리아에게 형벌은 지난 죄를 갚는 복수가 아니라, 앞으로의 범죄를 막는 예방 수단이다." },
+      { id:"beccaria-q3", type:"mc", prompt:"베카리아의 주장으로 알맞은 것은?", options:["고문과 사형에 반대했다","고문은 범죄 예방에 꼭 필요하다고 보았다","형벌은 신분에 따라 달리해야 한다고 보았다","형벌의 목적은 복수(응보)라고 보았다"], correctIndex:0,
+        why:"베카리아는 고문과 사형에 반대했다. 신분에 따른 처벌과 복수는 그가 비판한 쪽이다." },
+      { id:"beccaria-q4", type:"mc", prompt:"고전주의 학파가 인간을 바라본 관점으로 알맞은 것은?", options:["인간은 비용과 이익을 합리적으로 따져 행동한다","인간은 타고난 범죄 기질이 정해져 있다","인간은 신분에 따라 행동이 정해진다","인간은 충동만으로 움직인다"], correctIndex:0,
+        why:"고전주의의 인간은 비용과 이익을 따지는 합리적 존재다. 그래서 형벌로 범죄를 막을 수 있다고 본다." }
     ],
     enemies:[
       { key:"beccaria-author", name:"계몽의 집필자", topic:"『범죄와 형벌』과 저자", leader:true, q:["beccaria-q0","beccaria-k1"] },
@@ -19,9 +24,11 @@ defineGuest({
   },
   keyQuestions: [
     {id:"beccaria-k0",type:"mc",hard:true,prompt:"다음 중 베카리아의 입장과 가장 거리가 먼 것은?",
-      options:["형벌의 목적은 예방이다","고문과 사형에 반대한다","형벌의 목적은 복수(응보)다","인간은 비용과 이익을 따져 행동한다"],correctIndex:2},
+      options:["형벌의 목적은 예방이다","고문과 사형에 반대한다","형벌의 목적은 복수(응보)다","인간은 비용과 이익을 따져 행동한다"],correctIndex:2,
+        why:"복수(응보)는 베카리아가 거부한 생각이다. 예방, 고문·사형 반대, 합리적 인간이 그의 입장이다."},
     {id:"beccaria-k1",type:"short",hard:true,prompt:"1764년 『범죄와 형벌』을 쓴 고전주의 학파의 학자 이름은?",
-      answer:"베카리아",accept:["체사레 베카리아","체사레베카리아","베까리아","beccaria","cesare beccaria"]}
+      answer:"베카리아",accept:["체사레 베카리아","체사레베카리아","베까리아","beccaria","cesare beccaria"],
+        term:"인명", why:"『범죄와 형벌』을 쓴 사람은 체사레 베카리아다. ‘최대 다수의 최대 행복’의 벤담과 구별한다."}
   ],
   combat: {names:["판사의 재량","신분별 처벌","잔혹한 고문"],bigName:"고문대의 그림자",atk:"관통",alt:"참격"},
   bodies: { "beccaria-author":"human", "beccaria-no-revenge":"human", "beccaria-rack-ghost":"puppet" },

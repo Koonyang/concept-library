@@ -78,8 +78,8 @@ function floorStage(floorId){
 }
 /* ---------- 문제·빛 읽기 (화면용) ---------- */
 /* 문제 단계일 때만: 지금 문제, 그 문제를 낸 적 유닛 id, 핵심 문제 여부. 아니면 null */
-/* 방금 푼 문제의 해설(복습이면 그 문제의 원래 손님 것) */
-function battleExplain(){ const g=mb&&quizGuest(mb.guest,mb.battle.question.id); return g?g.explanation:""; }
+/* 방금 푼 문제 하나의 짧은 해설(q.why, 2026-12-24). 손님 전체 해설(explanation)은 손님 정보·결과에서만 쓴다 */
+function battleExplain(){ return (mb&&mb.cur&&mb.cur.q.why)||""; }
 function battleQuestionInfo(){
   const B=mb&&mb.battle; if(!B||B.phase!=="question"||!mb.cur||!B.question) return null;
   return {q:mb.cur.q,fromUnit:B.question.fromUnit,isKey:!!mb.cur.isKey};

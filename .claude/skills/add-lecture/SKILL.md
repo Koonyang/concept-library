@@ -20,7 +20,7 @@ description: 큐 양이 준 인강·강의 노트(텍스트, 사진, PDF)를 읽
 ## 1. 노트 → 설계 (코드 쓰기 전에 머릿속으로)
 - 손님 1명 = 강의 하나(또는 약한 개념 하나). `weakness`: 쉬움 1 / 보통 2 / 어려움 3.
 - 소주제 2–3개를 뽑는다 → 적 1명씩. 가장 중요한 소주제가 **우두머리**(첫 칸, `leader:true`).
-- 문제: 일반 8–12개(`-q0`부터) + 핵심 2개(`-k0` mc, `-k1` short, `hard:true`). 적 체력이 맡은 문제 수에 비례하니 적끼리 2–7개로 나눈다.
+- 문제: 일반 8–12개(`-q0`부터) + 핵심 2개(`-k0` mc, `-k1` short 또는 mc(4절 단답 규칙), `hard:true`). 적 체력이 맡은 문제 수에 비례하니 적끼리 2–7개로 나눈다.
 - 이름 짓기: 손님 `concept`는 개념 이름 그대로. 적·책장·장서복·기프트 이름은 개념을 의인화한 짧은 한국어("허위의 소문꾼", "상당한 이유").
 - 사서 책장 수치는 아래 **1-1 세기 예산**으로 먼저 정한다(검사에서 걸린 뒤 고치는 게 아니라 설계할 때부터).
 - 기믹은 아래 **1-2 기믹 고르기**로 정한다(주사위 + 상태 하나만 반복하지 않게).
@@ -108,9 +108,9 @@ description: 큐 양이 준 인강·강의 노트(텍스트, 사진, PDF)를 읽
   sourceNote:"<과목> · <단원> (MM/DD)",
   explanation:"<손님 시트 해설 2–4문장>",
   questions:[
-    { id:"<guest>-q0", type:"mc", prompt:"…", options:["…","…","…","…"], correctIndex:0 },
-    { id:"<guest>-q1", type:"ox", prompt:"…", options:["O","X"], correctIndex:1 },
-    { id:"<guest>-q2", type:"short", prompt:"…", answer:"…", accept:["…"] }
+    { id:"<guest>-q0", type:"mc", prompt:"…", options:["…","…","…","…"], correctIndex:0, why:"…" },
+    { id:"<guest>-q1", type:"ox", prompt:"…", options:["O","X"], correctIndex:1, why:"…" },
+    { id:"<guest>-q2", type:"short", prompt:"…", answer:"…", accept:["…"], term:"용어", why:"…" }
   ],
   enemies:[
     { key:"<guest>-<who>", name:"…", topic:"<소주제>", leader:true, q:["<guest>-q0","<guest>-k0","<guest>-k1"] },
@@ -120,8 +120,8 @@ description: 큐 양이 준 인강·강의 노트(텍스트, 사진, PDF)를 읽
 
 // 3) KEY_QUESTIONS
 "<guest>":[
-  {id:"<guest>-k0",type:"mc",hard:true,prompt:"…",options:["…","…","…","…"],correctIndex:2},
-  {id:"<guest>-k1",type:"short",hard:true,prompt:"…",answer:"…",accept:["띄어쓰기 다른 표기","약칭"]}
+  {id:"<guest>-k0",type:"mc",hard:true,prompt:"…",options:["…","…","…","…"],correctIndex:2,why:"…"},
+  {id:"<guest>-k1",type:"short",hard:true,prompt:"…",answer:"…",accept:["띄어쓰기 다른 표기","약칭"],term:"용어",why:"…"}
 ],
 
 // 4) GUEST_COMBAT — names 3개(약→강), bigName은 핵심 문제와 묶인 큰 공격. atk/alt: 참격 관통 타격
@@ -156,6 +156,8 @@ description: 큐 양이 준 인강·강의 노트(텍스트, 사진, PDF)를 읽
 - **판례 O/X**: O = 유죄·성립(피고인에게 불리), X = 무죄·불성립·조각(유리). 프롬프트를 `판례: `로 시작.
 - 판례가 아닌 O/X는 문장이 맞으면 O. O와 X를 섞는다(한쪽으로 몰리면 검사가 경고).
 - mc 보기 4개, 오답 보기는 노트에 나오는 헷갈리는 개념으로. 정답 위치(`correctIndex`)를 섞는다.
+- **문제마다 `why`**(2026-12-24, 필수, 85자까지): 이 문제 하나의 해설. 정답인 이유 + 헷갈리는 것과의 차이. 문제 문장을 되풀이하거나 손님 `explanation` 을 옮기지 않는다. `alt` 판에서 읽어도 맞는 말로 쓴다("O다"·"이 문장은" 금지). 안 맞으면 alt 에 `why` 를 따로 적는다.
+- **short 는 이름이 하나로 굳은 답만**(2026-12-24): 채점은 `answer`·`accept` 와 글자를 견줄 뿐 뜻을 모른다. 쓰기 전에 "뜻이 같은 다른 말을 쓰면 억울한가?"를 묻고, 그렇다면(훔침·절취, 저항·반항, 진짜로·실제로) 객관식으로 낸다. 되는 것만 `term:"인명|고유명사|법률명|죄명|용어|숫자"` 를 적는다(없으면 검사 ✗).
 - short `accept`에는 띄어쓰기·조문 번호 붙인 표기·약칭을 넣는다(공백·문장부호·대소문자는 자동 무시).
 - 노트에 없는 사실로 문제를 만들지 않는다.
 - **바꿔 쓴 판 `alt`**(2026-12-02, 다회차용): 일반 O/X는 문장을 뒤집은 판(답도 뒤집기), 객관식은 반대로 묻거나 오답 보기를 바꾼 판을 **하나씩** 붙인다(가능한 것만, 억지로 만들지 않는다). 형식은 `docs/content.md` 5절 "문제 섞기와 바꿔 쓴 판". 보기 순서에 뜻이 있는 객관식은 `fixed:true`(일반 객관식 보기는 매번 섞임).

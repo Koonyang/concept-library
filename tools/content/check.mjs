@@ -27,6 +27,10 @@ const EXCL_BEFORE = new Set(["reading-room","midnight","archivist","classical-ro
 const MOVES_SRC = readFileSync(join(root, "js/stage/moves.js"), "utf8");
 const exclRoll = id => { let h = 2166136261; for (const c of id) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0; return h % 5 === 0; };   /* 20% */
 
+/* 문제마다 짧은 해설 why(2026-12-24). 화면에서 한눈에 읽히는 길이까지만 */
+const WHY_MAX = 85;
+/* 단답은 부르는 이름이 하나로 굳은 것만(2026-12-24). 무엇의 이름인지 term 에 적는다. 적을 수 없으면 객관식·O/X 로 낸다 */
+const TERM = ["인명", "고유명사", "법률명", "죄명", "용어", "숫자"];
 const errs = [], warns = [];
 const bad = (where, msg) => errs.push(`✗ ${where}: ${msg}`);
 const warn = (where, msg) => warns.push(`△ ${where}: ${msg}`);
@@ -74,6 +78,9 @@ for (const g of guests) {
   for (const q of [...qs, ...ks]) {
     const Q = `${W} ${q.id}`;
     if (!q.prompt) bad(Q, "prompt 없음");
+    if (!q.why) bad(Q, "why 없음 (이 문제 하나의 해설. 손님 전체 해설로 대신하지 않는다)"); else if (q.why.length > WHY_MAX) bad(Q, `why ${q.why.length}자 > ${WHY_MAX}`);
+    if (q.why && g.explanation.includes(q.why)) warn(Q, "why 가 손님 해설 글을 그대로 옮긴 것");
+    for (const v of [q, ...(Array.isArray(q.alt) ? q.alt.map(a => ({ ...q, ...a })) : [])]) if (v.type === "short" && !TERM.includes(v.term)) bad(Q, `단답인데 term 없음(${TERM.join("|")}). 다른 말로도 맞는 답이면 객관식으로`);
     if (q.type === "mc") { if (!Array.isArray(q.options) || q.options.length !== 4) bad(Q, "mc 보기는 4개"); if (!(q.correctIndex >= 0 && q.correctIndex < (q.options || []).length)) bad(Q, `correctIndex ${q.correctIndex}`); if (new Set(q.options).size !== (q.options || []).length) bad(Q, "보기 중복"); }
     else if (q.type === "ox") { if (JSON.stringify(q.options) !== '["O","X"]') bad(Q, 'ox options는 ["O","X"]'); if (![0, 1].includes(q.correctIndex)) bad(Q, "ox correctIndex 0(O)|1(X)"); }
     else if (q.type === "short") { if (!q.answer) bad(Q, "short answer 없음"); else { if (!D.checkShort(q.answer, q)) bad(Q, "answer가 checkShort를 통과 못 함"); (q.accept || []).forEach(a => D.checkShort(a, q) || bad(Q, `accept "${a}" 통과 못 함`)); } }

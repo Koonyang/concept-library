@@ -40,6 +40,13 @@ async function scene(gid, setup, phase, fullHand, peek){
   await p.evaluate(async()=>{ window.__battle.unmount(); Game.battle.leave(); window.__battle=await window.__mount(); });
   await p.waitForSelector("#question.on");
   const nU=await p.evaluate(()=>Game.battle.state.units.length); if(setup===party3&&nU!==6) { fails++; console.log("FAIL 3:3 이 아님",nU); }
+  if(phase==="wrong"){ /* 오답 직후(2026-12-24): 모든 손님 문제 중 내 답+정답+해설이 가장 긴 것으로 바꿔 틀린다 */
+    await p.evaluate(()=>{ const D=Game.data, all=D.WEAK_POINTS.flatMap(g=>g.questions.concat(D.KEY_QUESTIONS[g.id]||[])).filter(q=>q.type==="mc");
+      const worst=q=>[...q.options.keys()].filter(i=>i!==q.correctIndex).sort((a,b)=>q.options[b].length-q.options[a].length)[0], len=q=>q.options[worst(q)].length+q.options[q.correctIndex].length+q.why.length;
+      const q=all.sort((a,b)=>len(b)-len(a))[0]; __studyGame.battleApi.mb.cur.q={...q,options:q.options.slice()}; window.__battle.render(); document.querySelector(`.q-opt[data-i="${worst(q)}"]`).click(); });
+    await p.waitForTimeout(800); const L=await p.evaluate(()=>{ const e=document.getElementById("learn"), t=e.querySelector("p"); return {on:e.classList.contains("on"),why:t&&t.textContent===Game.battle.explain()&&t.textContent.length>0,cut:e.scrollHeight>e.clientHeight+1||t.scrollHeight>t.clientHeight+1}; });
+    if(!L.on||!L.why||L.cut){ fails++; console.log("FAIL 오답 해설이 안 보이거나 잘림",L); }
+    const r=await p.evaluate(measure); r.hits=r.hits.filter(h=>!(h.includes("learn")&&h.includes("arrow")));   /* 해설은 탭하면 사라지는 쪽지라 뒤의 화살표 선은 세지 않는다 */ return r; }
   if(phase!=="question"){ /* assign·resolve 공통 준비 */ const ci=await p.evaluate(()=>Game.battle.question().correctIndex); await p.evaluate(ci=>{ const b=document.querySelector(`.q-opt[data-i="${ci}"]`); if(b) b.click(); else Game.battle.answer(true); },ci);
     if(fullHand) await p.evaluate(()=>{ const X=__studyGame.battleApi.internals(), a=Game.battle.state.units.find(u=>u.side==="ally"); X[a.id].handIds=["turn-page","margin-guard","silence","breathe","focus-line","page-echo","cover-slam","stamp-seal"]; });
     /* 첫 사서 주사위 하나에 카드를 놓아 화살표도 생기게 */
@@ -56,10 +63,10 @@ async function scene(gid, setup, phase, fullHand, peek){
   await p.waitForTimeout(500); return p.evaluate(measure);
 }
 let total=0;
-for(const [w,h] of [[844,390]]) for(const [pn,setup] of [["1:3",solo],["3:3",party3]]) for(const [ph,full] of [["question",false],["assign",false],["assign-hand8",true],["assign-peek",false],["resolve",false]]){
+for(const [w,h] of [[844,390]]) for(const [pn,setup] of [["1:3",solo],["3:3",party3]]) for(const [ph,full] of [["question",false],["wrong",false],["assign",false],["assign-hand8",true],["assign-peek",false],["resolve",false]]){
   if(pn==="1:3"&&ph==="assign-hand8") continue;
   await p.setViewportSize({width:w,height:h});
-  const r=await scene("beccaria",setup,ph==="resolve"?"resolve":ph.startsWith("assign")?"assign":"question",full,ph==="assign-peek");
+  const r=await scene("beccaria",setup,ph==="resolve"||ph==="wrong"?ph:ph.startsWith("assign")?"assign":"question",full,ph==="assign-peek");
   total+=r.hits.length; console.log(`${r.hits.length?"FAIL":"PASS"} ${w}x${h} ${pn} ${ph}: overlaps ${r.hits.length} (상자 ${r.n})`+(r.hits.length?" — "+r.hits.slice(0,6).join(", "):""));
   if(r.hits.length) await p.screenshot({path:join(ROOT,`shots/overlap/${w}-${pn.replace(":","v")}-${ph}.png`)});
 }

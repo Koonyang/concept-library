@@ -309,13 +309,13 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
     const q = G.battle.question();
     G.battle.answer(correct);
     glintGifts(G.battle.giftPings());
-    el.learn.classList.remove("on", "open");
+    el.learn.classList.remove("on");
     if (correct) { sfx.correct(); setMsg("정답", "good", 2000); }
     else {
       sfx.wrong(); setMsg("오답", "bad", 2000);
       if (stage.wrongBonk) stage.wrongBonk().catch(() => {});   /* 사서 머리에 책이 떨어지고 화면이 짧게 흔들림(옛 결정) */
       const ans = q.type === "short" ? q.answer : (q.options || [])[q.correctIndex];
-      el.learn.innerHTML = `<b>정답 · ${esc(ans)}${typed ? ` <span style="color:var(--muted);font-weight:400">(내 답 · ${esc(typed)})</span>` : ""}</b><p>${esc(G.battle.explain())}</p>`;
+      el.learn.innerHTML = `${typed ? `<span class="mine">내 답 · ${esc(typed)}</span>` : ""}<b>정답 · ${esc(ans)}</b><p>${esc(G.battle.explain())}</p>`;
       el.learn.classList.add("on");
     }
     const heal = B().question && B().question.heal; if (heal) setTimeout(() => alive && floatNum(heal.unit, "+" + heal.hp, "fx"), 300);   /* 헷갈림 쌍: 짝 적이 회복 */
@@ -324,13 +324,13 @@ export async function mountBattle(root, stage, guestId, { onEnd } = {}) {
   el.q.addEventListener("click", e => {
     const b = e.target.closest(".q-opt"); if (!b) return;
     const q = G.battle.question(), i = +b.dataset.i, ok = i === q.correctIndex;
-    b.classList.add(ok ? "ok" : "no"); submit(ok);
+    b.classList.add(ok ? "ok" : "no"); submit(ok, true, q.type === "mc" ? q.options[i] : "");
   });
   el.q.addEventListener("submit", e => {
     e.preventDefault(); const q = G.battle.question(), v = $("#q-short").value.trim(); if (!v) return;
     const check = G.checkShort || window.checkShort; submit(!!check(v, q), true, v);
   });
-  el.learn.addEventListener("click", () => el.learn.classList.toggle("open"));
+  el.learn.addEventListener("click", () => el.learn.classList.remove("on"));   /* 다 읽었으면 탭해서 치운다 */
 
   /* ---------- 합 표시: 양쪽 책장 판이 각 캐릭터 옆(세로는 머리 위)을 따라다님. 내 쪽은 늘 왼쪽 ----------
      단계마다(stage onStep) 숫자 공개 + 튀어 오름, 이긴 판 .hit · 피해 받은 판 .hurt 번쩍임 */

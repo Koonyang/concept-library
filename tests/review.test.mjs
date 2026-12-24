@@ -28,11 +28,11 @@ ok(r.n === 12 && Object.values(r.c).every(n => n <= 4) && Object.keys(r.c).lengt
 /* 한 판: 전부 정답으로 이김 → 책 1권, 원래 손님 앞으로 기록, 다음엔 급한 문제가 줄어듦 */
 r = J(`const before=reviewInfo().due, qs0=JSON.stringify(save.mastery||{}), books0=totalBooks(save), b=Game.battle.begin("review"), st=Game.battle.state, asked=[], gids=[];
   const skins=st.units.filter(u=>u.side==="enemy").map(u=>!!u.skin&&!!u.name); let guard=0, expl=0;
-  while(!Game.battle.outcome&&guard++<12){ asked.push(st.question.id); const src=REVIEW_SRC[st.question.id]; gids.push(src); Game.battle.answer(guard%5!==0); if(Game.battle.explain()===GUEST_BY[src].explanation) expl++; for(const u of st.units){ u.hp=u.maxHp=999; const c=mb.x[u.id].cu; c.hp=c.hpMax=999; c.st=c.stMax=999; } Game.battle.resolve(); if(guard<12&&st.question.id===asked[asked.length-1]) return {stuck:asked}; }
+  while(!Game.battle.outcome&&guard++<12){ asked.push(st.question.id); const src=REVIEW_SRC[st.question.id]; gids.push(src); Game.battle.answer(guard%5!==0); if(Game.battle.explain()&&Game.battle.explain()===mb.cur.q.why&&mb.cur.q.id===st.question.id) expl++; for(const u of st.units){ u.hp=u.maxHp=999; const c=mb.x[u.id].cu; c.hp=c.hpMax=999; c.st=c.stMax=999; } Game.battle.resolve(); if(guard<12&&st.question.id===asked[asked.length-1]) return {stuck:asked}; }
   mb.outcome="win"; mbFinish(); const res=Game.battle.settle(); Game.battle.leave(); const after=reviewInfo();
   Game.battle.begin("review"); mb.outcome="win"; mbFinish(); const res2=Game.battle.settle(); Game.battle.leave();
   return {ok:b.ok,skins,asked:asked.length,uniq:new Set(asked).size,mix:gids.slice(0,4),expl,before,after:after.due,res,book2:res2.bookGain,books:totalBooks(save)-books0,mastery:JSON.stringify(save.mastery||{})===qs0,conq:save.conqueredIds.includes("review"),stat:!!save.recallStats.review,wrongDue:asked.filter((q,i)=>(i+1)%5===0).every(q=>save.qmem[q].b===0)};`);
-ok(r.ok && r.skins.every(Boolean) && r.uniq === r.asked && r.expl === r.asked && new Set(r.mix).size >= 2, "문제가 손님 섞여 나오고 해설은 원래 손님 것", r);
+ok(r.ok && r.skins.every(Boolean) && r.uniq === r.asked && r.expl === r.asked && new Set(r.mix).size >= 2, "문제가 손님 섞여 나오고 해설은 그 문제 것", r);
 ok(r.before - r.after === 10 && r.wrongDue, "맞힌 만큼 오늘 복습이 줄고 틀린 것은 남음", { before: r.before, after: r.after });
 ok(r.res.review && r.res.bookGain === 1 && r.book2 === 0 && r.books === 1, "책은 하루 첫 승리에 한 권", { res: r.res, book2: r.book2 });
 ok(r.mastery && !r.conq && !r.stat, "숙달 별·정복 목록은 그대로");
