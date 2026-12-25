@@ -53,7 +53,7 @@ if (filters.length) files = files.filter((f) => filters.some((x) => f.includes(x
 const TIMES = join(LOGS, "times.json");
 let times = {}; try { times = JSON.parse(readFileSync(TIMES, "utf8")); } catch (e) {}
 files.sort((a, b) => (times[b] ?? 1e9) - (times[a] ?? 1e9));
-const JOBS = Math.max(1, +(process.env.JOBS || 3));   /* 3D(swiftshader) 테스트는 무거워 너무 많이 돌리면 타이밍 검사가 흔들린다. 4코어에서 3 = 약 7분(2026-12-25, stage 혼자 7분이라 그보다 짧아지지 않음), 흔들리면 JOBS=2 */
+const JOBS = Math.max(1, +(process.env.JOBS || 3));   /* 3D(swiftshader) 테스트는 무거워 너무 많이 돌리면 타이밍 검사가 흔들린다. 4코어에서 3 = 약 5분 15초(2026-12-25, 무대 검사는 stage·stage-fx 둘로 나눔), 흔들리면 JOBS=2 */
 const TIMEOUT = 1000 * +(process.env.TEST_TIMEOUT || 900);
 
 function run(f) {
