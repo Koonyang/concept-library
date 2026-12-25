@@ -96,6 +96,7 @@ assets/models/characters/  KayKit Adventurers 5종 + anims.glb (tools/assets/bui
 - 오프라인 캐시 `sw.js`: https 에서만 등록(로컬·자동 테스트는 `?sw=1` 일 때만). 코드는 네트워크 먼저, `assets/` 는 build 와 상관없이 두고 새 build 에서 처음 쓸 때 "바뀌었나?"만 물음(304 면 저장한 것), `vendor/`·폰트는 계속 보관, 소리는 손대지 않음.
 - `tests/battle.html?guest=<id>`: 전투만 띄우는 페이지. `tests/stage.html`: 무대만 띄우는 페이지.
 - 겹침 검사 `node tests/overlap-check.mjs`: 844×390·390×844 × (사서 1:적 3, 3:3) × (문제, 배정, 손패 8장, 전황 누름, 개막 중). 바닥 더미 줄·수정구슬도 전투 UI로 센다. 겹치면 `shots/overlap/`에 스크린샷.
+- 그림을 안 보는 테스트는 `launchBrowser(chromium,{noDraw:true,…})`(2026-12-25): 무대 논리는 그대로 돌고 WebGL 그리기 호출만 빈 동작. 진짜로 그리는 것은 `stage`·`overlap-check`·`perf`·`tools/shot.mjs`·`npm run visual`. `DRAW=1` 이면 전부 그린다. 한 `evaluate` 안에서 수만 판을 돌리면 `joinSaves:true`(저장이 쌓여 메모리 12GB). 전투에 들어간 뒤 누르는 검사는 입장 연출(`.mo-open`)이 사라진 뒤에 누른다.
 - Chromium은 `--use-gl=swiftshader`로 3D를 그린다(느리다). 배포 전 844×390·390×844 스크린샷을 직접 본다.
 
 ## 7. 역할 (2026-11-18 큐 양 결정)

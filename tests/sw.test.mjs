@@ -10,7 +10,7 @@ const MIME={".html":"text/html; charset=utf-8",".css":"text/css",".js":"text/jav
 const hits={};   /* 파일별 전체 응답·304 횟수(GitHub Pages 처럼 ETag 를 준다) */
 const server=createServer((q,r)=>{const u=decodeURIComponent((q.url||"/").split("?")[0]);const a=normalize(join(ROOT,u==="/"?"/index.html":u));if(!a.startsWith(ROOT)||!existsSync(a)){r.writeHead(404);return r.end();}const st=statSync(a),tag='"'+st.size+"-"+st.mtimeMs+'"';hits[u]=hits[u]||{full:0,n304:0};if(q.headers["if-none-match"]===tag){hits[u].n304++;r.writeHead(304,{etag:tag});return r.end();}hits[u].full++;r.writeHead(200,{"content-type":MIME[extname(a)]||"application/octet-stream",etag:tag});r.end(readFileSync(a));});
 await new Promise(r=>server.listen(0,"127.0.0.1",r)); const BASE="http://127.0.0.1:"+server.address().port+"/";
-const b=await launchBrowser(chromium,{args:["--no-sandbox","--use-gl=swiftshader","--enable-webgl","--ignore-gpu-blocklist"]});
+const b=await launchBrowser(chromium,{noDraw:true,args:["--no-sandbox","--use-gl=swiftshader","--enable-webgl","--ignore-gpu-blocklist"]});
 let fails=0; const ok=(c,n,o)=>{if(!c)fails++;console.log(c?"PASS":"FAIL",n,o===undefined?"":JSON.stringify(o).slice(0,700));};
 
 /* 1) 기본: 자동 테스트(webdriver)·http 에서는 등록 안 됨 */

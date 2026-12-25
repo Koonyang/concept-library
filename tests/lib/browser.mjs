@@ -23,7 +23,38 @@ export function chromePath() {
   return CANDIDATES.find((p) => existsSync(p)) || null;
 }
 
-export async function launchBrowser(chromium, opts = {}) {
+/* 무대는 돌리되 픽셀만 안 그리기(2026-12-25 큐 양): 그래픽 카드가 없는 여기선 3D 를 CPU 로 그려 테스트가 느리다.
+   무대 논리(캐릭터 위치·연출 시간·debug 값)는 그대로 두고 WebGL 그리기 호출만 빈 동작으로 바꾼다. 게임 코드는 모른다.
+   그림 자체를 보는 stage·overlap-check·perf·tools/shot.mjs 는 쓰지 않는다. DRAW=1 이면 모두 원래대로 그린다. */
+function stubDraw() {
+  window.__noDraw = true;
+  for (const C of [window.WebGLRenderingContext, window.WebGL2RenderingContext]) if (C)
+    for (const k of ["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced", "drawRangeElements", "clear"])
+      if (k in C.prototype) C.prototype[k] = function () {};
+}
+/* 저장 모으기: 한 번의 evaluate 안에서 수만 판을 쉬지 않고 돌리면(mbdata) 판마다 한 localStorage 저장이 브라우저로 못 넘어가고 쌓여
+   메모리를 12GB 넘게 쓴다(2026-12-25 확인, 게임에선 틈틈이 쉬므로 안 생김). 같은 키는 마지막 값만 들고 있다가 틈이 나면 한 번에 쓴다. 읽기는 늘 최신 값. */
+function joinSaves() {
+  const P = Storage.prototype, { setItem, getItem, removeItem, clear } = P, wait = new Map(); let timer = 0;
+  const flush = () => { clearTimeout(timer); timer = 0; for (const [k, v] of wait) setItem.call(localStorage, k, v); wait.clear(); };
+  P.setItem = function (k, v) { if (this !== localStorage) return setItem.call(this, k, v); wait.set(String(k), String(v)); if (!timer) timer = setTimeout(flush, 0); };
+  P.getItem = function (k) { return this === localStorage && wait.has(String(k)) ? wait.get(String(k)) : getItem.call(this, k); };
+  P.removeItem = function (k) { if (this === localStorage) wait.delete(String(k)); return removeItem.call(this, k); };
+  P.clear = function () { if (this === localStorage) wait.clear(); return clear.call(this); };
+  addEventListener("pagehide", flush);
+}
+function withScripts(b, scripts) {
+  const newContext = b.newContext.bind(b);
+  b.newContext = async (o) => { const c = await newContext(o); for (const s of scripts) await c.addInitScript(s); return c; };
+  b.newPage = async () => { throw new Error("noDraw·joinSaves 브라우저는 newContext().newPage() 로 연다"); };
+  return b;
+}
+
+export async function launchBrowser(chromium, { noDraw = false, joinSaves: join = false, ...opts } = {}) {
+  const b = await launch(chromium, opts), scripts = [noDraw && !process.env.DRAW && stubDraw, join && joinSaves].filter(Boolean);
+  return scripts.length ? withScripts(b, scripts) : b;
+}
+async function launch(chromium, opts) {
   const exe = chromePath();
   if (exe) return chromium.launch({ ...opts, executablePath: exe });
   try { return await chromium.launch({ ...opts, channel: "chrome" }); }

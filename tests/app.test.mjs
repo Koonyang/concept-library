@@ -8,7 +8,7 @@ const ROOT=LIB_ROOT;
 const MIME={".json":"application/json",".html":"text/html; charset=utf-8",".css":"text/css",".js":"text/javascript",".woff2":"font/woff2",".png":"image/png",".jpg":"image/jpeg",".svg":"image/svg+xml",".webp":"image/webp",".mp3":"audio/mpeg"};
 const server=createServer((q,r)=>{const u=decodeURIComponent((q.url||"/").split("?")[0]);const a=normalize(join(ROOT,u==="/"?"/index.html":u));if(!a.startsWith(ROOT)||!existsSync(a)){r.writeHead(404);return r.end();}r.writeHead(200,{"content-type":MIME[extname(a)]||"application/octet-stream"});r.end(readFileSync(a));});
 await new Promise(r=>server.listen(0,"127.0.0.1",r)); const BASE="http://127.0.0.1:"+server.address().port+"/";
-const b=await launchBrowser(chromium,{args:["--no-sandbox","--use-gl=swiftshader","--enable-webgl","--ignore-gpu-blocklist"]});
+const b=await launchBrowser(chromium,{noDraw:true,args:["--no-sandbox","--use-gl=swiftshader","--enable-webgl","--ignore-gpu-blocklist"]});
 let fails=0; const ok=(c,n,o)=>{if(!c)fails++;console.log(c?"PASS":"FAIL",n,o===undefined?"":JSON.stringify(o).slice(0,700));};
 const p=await (await b.newContext({viewport:{width:844,height:390}})).newPage(); const errs=[]; p.on("pageerror",e=>errs.push(e.message+(process.env.STK?e.stack:""))); p.on("console",m=>{if(m.type()==="error")errs.push(m.text());});
 await p.goto(BASE); await p.evaluate(()=>localStorage.clear()); await p.goto(BASE);
@@ -40,7 +40,7 @@ await p.click('#btn-back');
 await p.waitForSelector('#ui[data-screen="floors"]');
 await p.click('.floor-card[data-floor="crime"]');
 await p.waitForSelector('#ui[data-screen="guests"]');
-const nGuests=await p.$$eval(".guest-card",e=>e.length);
+const nGuests=await p.evaluate(()=>document.querySelectorAll("#ui .guest-card").length);   /* 물러나는 앞 화면(섀도 DOM)의 카드는 세지 않는다 */
 ok(nGuests===6,"범죄학 층 손님 6명",{nGuests});
 ok(await p.evaluate(()=>window.__app.stage.debug.kind)==="archive","범죄학 층 → 등불 문서고");
 /* 2026-12-02: 손님을 누르면 바로 시작하지 않고 정보 탭(적 무리·문항·내성·보상) → [접대 시작] */
@@ -67,7 +67,8 @@ await p.waitForSelector('#ui[data-screen="battle"]');
   ok(!(await p.$("#pause-menu"))&&!!(await p.$('#ui[data-screen="battle"]')),"다시 뒤로가기 = 계속하기");
   await back(); await p.waitForSelector("#pause-menu"); await p.click('#pause-menu [data-k="go"]');
   ok(!(await p.$("#pause-menu"))&&!!(await p.$("#question.on")),"[계속하기] → 그대로 이어서");
-  await back(); await p.waitForSelector("#pause-menu"); await p.click('#pause-menu [data-k="retry"]'); await p.waitForSelector("#question.on",{timeout:30000});
+  await back(); await p.waitForSelector("#pause-menu"); await p.click('#pause-menu [data-k="retry"]');
+  await p.waitForFunction(()=>Game.battle.state&&document.querySelector("#question.on")&&!document.querySelector(".mo-open"),null,{timeout:30000});   /* 앞 전투의 문제판이 아니라 새 전투가 선 뒤 */
   ok(!(await p.$("#pause-menu"))&&await p.evaluate(()=>Game.battle.state.scene===1&&Game.battle.state.units.every(u=>u.hp===u.maxHp)),"[재도전] → 같은 손님 처음부터"); }
 /* 흐름 시험이라 이기는 판으로: 새 저장은 사서 1명이고 2026-12-09부터 사서 1명은 그냥 어렵다(Ruina 정렬) → 적 체력을 낮춘다 */
 await p.evaluate(()=>{ const A=__studyGame.battleApi, X=A.internals(); for(const u of A.mb.battle.units) if(u.side==="enemy"){ X[u.id].cu.hp=2; u.hp=2; } });
@@ -133,7 +134,7 @@ ok(errs.length===0,"오류 없음",errs);
     return {leak:P.filter(e=>e.count<1&&t.includes(nm(e))).map(nm),shown:P.filter(e=>e.count>0).every(e=>t.includes(nm(e))),unk:(t.match(/\?\?\?/g)||[]).length,want:P.filter(e=>e.count<1).length,bg:getComputedStyle(document.querySelector(".guest-detail")).backgroundColor}; });
   ok(!r.leak.length&&r.shown&&r.unk===r.want&&/0\.9\d*\)$/.test(r.bg),"손님 정보 보상: 못 얻은 것은 ???",r); }
 /* 적 기믹 칩을 누르면 표 쪽지: 화면 안에 다 들어오고, 다른 곳을 누르면 닫힘(2026-12-24) */
-{ await p.evaluate(()=>window.__app.nav.battle("aggravated-theft")); await p.waitForSelector("#hud-bars .gm",{timeout:30000}); await p.waitForTimeout(600);
+{ await p.evaluate(()=>window.__app.nav.battle("aggravated-theft")); await p.waitForSelector("#hud-bars .gm",{timeout:30000}); await p.waitForFunction(()=>!document.querySelector(".mo-open"),null,{timeout:10000}); await p.waitForTimeout(600);   /* 입장 연출이 끝나야 탭이 칩에 닿는다 */
   const bb=await (await p.$("#hud-bars .gm")).boundingBox(); await p.mouse.click(bb.x+bb.width/2,bb.y+bb.height/2); await p.waitForTimeout(2200);
   const r=await p.evaluate(()=>{ const n=document.querySelector(".peek-note.rich"); if(!n) return null; const b=n.getBoundingClientRect(); return {dt:[...n.querySelectorAll("dt")].map(x=>x.textContent).join(),in:b.left>=0&&b.top>=0&&b.right<=innerWidth&&b.bottom<=innerHeight,over:n.scrollWidth>n.clientWidth+1}; });
   ok(r&&/^조건,효과,정답이면,(오답이면,)?지금$/.test(r.dt)&&r.in&&!r.over,"기믹 칩을 누르면 조건·효과·정답이면·지금 쪽지",r);
@@ -207,7 +208,8 @@ ok(errs.length===0,"오류 없음",errs);
   ok(!off.lore&&off.seen===0,"자동 테스트(webdriver)에서는 이야기를 안 틀고 본 것으로도 안 침",off);
   await p.goto(BASE+"?lore=1"); await p.waitForFunction(()=>window.__app,null,{timeout:30000});
   await p.evaluate(()=>{ const s=Game.save; s.loreSeen={}; s.conqueredIds=s.conqueredIds.filter(x=>x!=="beccaria"); delete (s.mastery||{}).beccaria; Game.persist(); window.__app.nav.battle("beccaria"); });
-  await p.waitForSelector("#lore .lore-text",{timeout:30000}); await p.waitForTimeout(500);
+  await p.waitForSelector("#lore .lore-text",{timeout:30000});
+  await p.waitForFunction(()=>!document.querySelector(".mo-open"),null,{timeout:10000}); await p.waitForTimeout(500);   /* 책 펼침 연출 중의 탭은 연출 건너뛰기라 이야기까지 안 간다 */
   const t0=await p.textContent("#lore .lore-text"); const box=await (await p.$("#lore")).boundingBox();
   await p.mouse.click(box.x+box.width/2,box.y+box.height/2); await p.waitForTimeout(150); const t1=await p.textContent("#lore .lore-text");
   /* 길게 누르기는 문제 보기가 뜰 아래쪽에서: 뗄 때 그 보기가 눌리면 안 됨(2026-12-12) */

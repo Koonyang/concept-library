@@ -35,7 +35,7 @@ python3 -m http.server 8000   # 저장소 루트에서. 그다음 http://localho
   (`battleApi`, `engine`, `data`, `gifts`, `libs`, `moon` …).
 
 ## 테스트
-- 작업 중 `node tests/run.mjs --changed`(바뀐 파일에 맞는 것만), 배포 전엔 전부(`npm test`, 약 5분 반). 배포 전 화면은 `npm run visual`(기준 사진과 달라진 화면만), 작업 중 화면 확인은 `node tools/shot.mjs <장면>` → `shots/shot/*.png` Read(일회용 Playwright 스크립트 금지).
+- 작업 중 `node tests/run.mjs --changed`(바뀐 파일에 맞는 것만), 배포 전엔 전부(`npm test`, 약 7분). 배포 전 화면은 `npm run visual`(기준 사진과 달라진 화면만), 작업 중 화면 확인은 `node tools/shot.mjs <장면>` → `shots/shot/*.png` Read(일회용 Playwright 스크립트 금지).
 - 겹침 검사 `tests/overlap-check.mjs`: 전투 UI끼리 겹침 0건이어야 배포. 무대·캐릭터는 세지 않음.
 - 그 밖의 명령(검수·시뮬·플레이 기록·에셋·sw 캐시·three.js 스킬)은 **`docs/tools.md`** — 필요할 때만 읽는다.
 
