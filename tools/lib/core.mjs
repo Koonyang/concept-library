@@ -8,12 +8,13 @@ export function guestFileGaps() {
   const have = readdirSync(join(ROOT, "js/core/guests")).map(f => "js/core/guests/" + f), on = coreScripts().filter(f => f.startsWith("js/core/guests/"));
   return { notLoaded: have.filter(f => !on.includes(f)), missing: on.filter(f => !have.includes(f)) };
 }
-export function loadCore(extra = {}, more = []) {
+/* before: {"js/core/data.js": "코드"} 그 파일을 싣기 직전에 돌릴 코드(시험용 손님 끼우기) */
+export function loadCore(extra = {}, more = [], before = {}) {
   const store = {};
   const ctx = { console, Math, Date, JSON,
     localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } },
     document: { addEventListener() {}, querySelector() { return null; } }, ...extra };
   ctx.window = ctx; ctx.self = ctx; vm.createContext(ctx);
-  for (const f of [...more, ...coreScripts()]) vm.runInContext(readFileSync(join(ROOT, f), "utf8"), ctx, { filename: f });
+  for (const f of [...more, ...coreScripts()]) { if (before[f]) vm.runInContext(before[f], ctx); vm.runInContext(readFileSync(join(ROOT, f), "utf8"), ctx, { filename: f }); }
   return { ctx, run: code => vm.runInContext(code, ctx) };
 }

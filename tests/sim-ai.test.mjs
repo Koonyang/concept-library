@@ -1,5 +1,5 @@
 /* 시뮬 AI(tools/sim/ai.js)가 모든 손님을 상대로 멈추지 않고 두고, 간이 AI보다 약하지 않은지. 브라우저 없이.
-   새 책장·상태를 넣었는데 여기서 "모르는 상태"로 멈추면 tools/sim/ai.js 의 W 에 값을 넣는다. */
+   새 효과의 값은 js/core/effects.js 표의 sim 칸. */
 import { readFileSync } from "fs"; import { join } from "path"; import { ROOT, loadCore } from "../tools/lib/core.mjs";
 let fails = 0; const ok = (c, n, o) => { if (!c) fails++; console.log(c ? "PASS" : "FAIL", n, o === undefined ? "" : JSON.stringify(o).slice(0, 700)); };
 const { run } = loadCore(); run(readFileSync(join(ROOT, "tools/sim/ai.js"), "utf8"));

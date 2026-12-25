@@ -1,0 +1,41 @@
+# 자동 검사(2026-12-25): 작업 브랜치에 올리면 GitHub 기계 네 대가 테스트를 나눠 돌린다.
+# 모두 초록이어야 main(=라이브)에 합친다 → .claude/skills/deploy/SKILL.md
+name: 검사
+on:
+  push:
+    branches: ["claude/**"]
+    paths-ignore: ["docs/**", "**.md", ".claude/**", "legacy/**"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: "무대", args: "stage.test" }
+          - { name: "무대 연출", args: "stage-fx" }
+          - { name: "겹침", args: "overlap-check" }
+          - { name: "규칙·화면", args: "--not stage,overlap", content: true }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/cache@v4
+        id: mods
+        with: { path: node_modules, key: "mods-${{ runner.os }}-${{ hashFiles('package.json') }}" }
+      - if: steps.mods.outputs.cache-hit != 'true'
+        run: npm install --no-audit --no-fund --no-package-lock
+      - if: matrix.content
+        run: npm run check:content
+      - run: node tests/run.mjs ${{ matrix.args }}
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: "logs-${{ strategy.job-index }}", path: shots, retention-days: 7, if-no-files-found: ignore }

@@ -1,5 +1,6 @@
 /* 테스트 전부: node tests/run.mjs [이름 일부 ...]
    바뀐 파일에 맞는 것만: node tests/run.mjs --changed [기준, 기본 origin/main] (커밋 안 한 변경 포함), --dry 면 고르기만 하고 안 돌림
+   몇 개 빼고: node tests/run.mjs --not stage,overlap (GitHub 자동 검사가 여러 기계에 나눌 때)
    tests/*.test.mjs 와 tests/overlap-check.mjs(겹침 검사, 10화면)를 병렬로 돌리고 요약. 지난번 오래 걸린 것부터 시작(shots/test-logs/times.json).
    환경변수: LIB_ROOT(기본 저장소 맨 위), CHROME_PATH, JOBS(동시 실행 수, 기본 3), TEST_TIMEOUT(초, 기본 900),
             NO_OVERLAP=1(겹침 검사 빼기). 로그는 shots/test-logs/<이름>.log, 스크린샷은 shots/ (git 에 안 올림) */
@@ -44,11 +45,13 @@ function changedFilters(base) {
   return want.has("*") ? [] : want.size ? [...want] : null;
 }
 let filters = process.argv.slice(2).filter(a => a !== "--dry");
+const ni = filters.indexOf("--not"), SKIP = ni >= 0 ? filters.splice(ni, 2)[1].split(",") : [];   /* --not stage,overlap: 그 이름이 든 것 빼고 */
 const ci = filters.indexOf("--changed");
 if (ci >= 0) { const base = filters[ci + 1] && !filters[ci + 1].startsWith("-") ? filters[ci + 1] : "origin/main"; filters = changedFilters(base); if (!filters) process.exit(0); }
 let files = readdirSync(TESTS).filter((f) => f.endsWith(".test.mjs")).sort();
 if (!process.env.NO_OVERLAP && existsSync(join(TESTS, "overlap-check.mjs"))) files.unshift("overlap-check.mjs");
 if (filters.length) files = files.filter((f) => filters.some((x) => f.includes(x)));
+if (SKIP.length) files = files.filter((f) => !SKIP.some((x) => f.includes(x)));
 /* 오래 걸리는 것부터 시작(지난번 걸린 시간 기준, 처음 보는 테스트는 맨 앞) — 느린 것이 끝에 혼자 남지 않게 */
 const TIMES = join(LOGS, "times.json");
 let times = {}; try { times = JSON.parse(readFileSync(TIMES, "utf8")); } catch (e) {}
