@@ -86,7 +86,7 @@ ok(!mvs.err&&mvs.n&&mvs.n.참격>=7&&mvs.n.관통>=6&&mvs.n.관통_magic>=6&&mvs
 ok(mvs.bad&&!mvs.bad.length,"모든 동작: 클립 있음·서로 다름·끝나면 제자리·너무 멀리 안 감·지면 덜 나아감",mvs.bad);
 ok(mvs.sync&&!mvs.sync.length,"클립의 닿는 순간이 맞는 순간과 같음(±0.06초)",mvs.sync);
 ok(mvs.repeat&&!mvs.repeat.length,"같은 동작이 이어지지 않음",mvs.repeat);
-ok(mvs.cover&&mvs.cover.참격slash===5&&mvs.cover.관통pierce===4&&mvs.cover.관통magic===4&&mvs.cover.타격blunt===5&&mvs.cover.방어slash===4&&mvs.cover.회피slash===5,"보통 동작이 골고루 다 나옴",mvs.cover);
+ok(mvs.cover&&mvs.cover.참격slash===7&&mvs.cover.관통pierce===6&&mvs.cover.관통magic===6&&mvs.cover.타격blunt===7&&mvs.cover.방어slash===6&&mvs.cover.회피slash===7,"보통 동작이 골고루 다 나옴",mvs.cover);
 ok(mvs.big&&mvs.noBig&&mvs.magic&&mvs.hands,"마무리는 큰 동작만·보통은 큰 동작 없음·마법 손은 쏘기·무기 갈래 지킴",mvs);
 ok(mvs.fav>=4,"사서마다 먼저 꺼내는 동작이 다름",mvs.fav);
 /* 연타(2026-12-24): 공격이 이어진 책장은 두 동작이 한 벌 */
@@ -227,7 +227,7 @@ const th=await p.evaluate(async()=>{ const S=await __stageMod.createStage(docume
   o.dearBump=[]; S.scene.getObjectByName("world").traverse(x=>{ for(const m of [].concat(x.material||[])) if(m.bumpMap&&(!m.bumpScale||!/cheapBump/.test(m.customProgramCacheKey()))) o.dearBump.push(x.name); });
   return o; });
 ok(th.reNew===0,"가 본 무대로 돌아갈 때 셰이더를 다시 만들지 않음",th.reNew); ok(!th.dearBump.length,"무대 요철은 cheapBump 만",th.dearBump);
-ok(th.kinds.length===8,"세트 8종",th.kinds);
+ok(th.kinds.length===10,"세트 10종",th.kinds);
 for(const k of th.kinds){ const t=th.sets[k];
   ok(t.kind===k&&t.set&&!t.curtains&&t.foot>=12&&t.pool&&t.books>=60,`${k}: 세트·풋라이트·핀 조명·책, 커튼 없음`,t);
   ok(t.calls<=45&&t.tris<=30000,`${k}: 그리기 호출 ≤45, 삼각형 ≤3만(KayKit 소품 포함)`,t);

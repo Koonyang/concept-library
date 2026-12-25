@@ -4,6 +4,7 @@
 import * as THREE from "three";
 import { glowMat } from "./legend.js";
 import { SHAPES } from "./compose.js";
+import { actOf, statusAct } from "./status-act.js";
 
 export const AURA_MAX = 3;
 const TAU = Math.PI * 2, solid = (color, metalness = 0.2) => new THREE.MeshStandardMaterial({ color, metalness, roughness: 0.45, flatShading: true, emissive: new THREE.Color(color).multiplyScalar(0.35) });
@@ -31,6 +32,7 @@ export const AURA = {
 };
 const ORDER = Object.keys(AURA), pool = {};
 const kit = id => pool[id] || (pool[id] = (() => { const geo = AURA[id].geo(), mat = AURA[id].mat(); geo.userData.keep = true; return { geo, mat }; })());
+export const auraKit = kit;
 /* 셰이더를 미리 데울 때 쓸 메시(fx warmFx) */
 export const warmAuras = to => { for (const id of ORDER) { const k = kit(id), m = new THREE.Mesh(k.geo, k.mat.clone()); m.scale.setScalar(0.01); to.add(m); } };
 
@@ -57,5 +59,8 @@ export function install(hub) {
       for (let i = L.sets.length - 1; i >= 0; i--) { const s = L.sets[i]; s.k = Math.max(0, Math.min(1, s.k + (s.out ? -dt : dt) / 0.35)); if (s.out && s.k <= 0) { s.list.forEach(m => L.g.remove(m)); L.sets.splice(i, 1); continue; }
         s.list.forEach((m, j) => { AURA[s.id].at(t, j, s.list.length, H, R, m); m.scale.multiplyScalar(Math.max(0.001, s.k)); }); }
       if (!L.sets.length) drops(id); } });
+  /* 상태가 일을 하는 순간(status-act.js). f = 규칙 이벤트 {unit, kind, status, n, from}. 없는 종류·사라진 유닛은 아무 일도 없음 */
+  hub.statusAct = (f, { fast = false } = {}) => { const kind = actOf(f), at = id => { const x = hub.figures.get(id); return x && x.F.obj.visible ? { pos: () => x.F.obj.position, h: x.F.height * x.F.obj.scale.y } : null; }, to = at(f.unit); if (!kind || !to) return false;
+    statusAct(hub.fx, kind, { to, from: at(f.from), status: f.status, n: f.n || f.hp || 1, fast }); (hub.debug.acts = hub.debug.acts || []).push(kind); return true; };
   Object.assign(hub, { syncStatus });
 }

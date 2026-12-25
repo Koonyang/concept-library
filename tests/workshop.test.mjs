@@ -35,6 +35,13 @@ const a = await p.evaluate(async () => { Game.battle.leave(); Game.battle.begin(
   u.status = []; e.status = []; S.syncStatus(U); { const f = S.debug.frames; for (let i = 0; i < 80 && (groups().length || S.debug.frames < f + 2); i++) await wait(100); } o.off = groups().length; S.dispose(); return o; });
 ok(a.none === 0 && a.groups === 2 && a.on[0][1].length === 3 && a.on[1][1].join() === "bind6" && a.small, "상태가 몸 곁에 보임: 걸린 것만, 셋까지", a);
 ok(a.off === 0 && !a.fresh.length, "풀리면 사라지고 새 셰이더 없음", a);
+/* 상태가 일을 하는 순간(status-act.js): 종류마다 1초 안에 끝나고 남는 것 없음, 그냥 걸린 것·없는 유닛은 없음 */
+const act = await p.evaluate(async () => { const T = await import("three"), M = await import("/js/stage/status-act.js"), pos = new T.Vector3(1, 0, 2), from = new T.Vector3(-3, 0, 1), o = { bad: [], none: [M.actOf({ kind: "give", unit: "a" }), M.actOf({ kind: "light", unit: "a" })] };
+  for (const k of M.ACT_KINDS) for (const st of ["burn", "bleed", "str"]) { let e; const mats = new Set(), fx = { add(obj, ms, step, done) { return e = { obj, ms, step, done }; } }; M.statusAct(fx, k, { to: { pos: () => pos, h: 1.7 }, from: { pos: () => from, h: 1.4 }, status: st, n: 4 });
+    let shown = 0, bad = false; for (let i = 0; i <= 40; i++) { e.step(i / 40, 0.016, e.ms * i / 40); const on = e.obj.children.filter(c => c.visible); shown = Math.max(shown, on.length); e.obj.updateMatrixWorld(true); for (const c of on) { mats.add(c.material); const w = c.getWorldPosition(new T.Vector3()); if (![w.x, w.y, w.z, c.scale.x].every(Number.isFinite) || w.y < -0.05 || w.y > 3) bad = true; } }
+    const left = Math.max(...e.obj.children.filter(c => c.visible).map(c => (c.material.opacity ?? 1) * c.scale.x), 0); if (e.ms > 1000 || !shown || bad || left > 0.06) o.bad.push([k, st, e.ms, shown, bad, left]); e.done(); }
+  return o; });
+ok(!act.bad.length && act.none.every(x => x === null), "상태가 일을 하는 순간: 9종 모두 1초 안에 나타났다 사라짐", act);
 /* 쓰러짐 = 몸이 책장으로 풀려 떨어지는 책에 모임, 감정 단계 오름 = 단계 수만큼 조각(unravel.js) */
 const un = await p.evaluate(async () => { const T = await import("three"), M = await import("/js/stage/unravel.js"), o = {}, mk = () => ({ add(obj, ms, step, done) { const e = { obj, ms }; step(0, 0, 0); e.to = el => { step(Math.min(1, el / ms), 0.016, el); if (el >= ms) done(); }; return e; } });
   const run = (book) => { const body = new T.Object3D(); body.scale.setScalar(1.2); body.position.set(1, 0, 2); const e = M.unravel(mk(), { body, pos: body.position.clone(), h: 1.8, book, ms: 900 }), r = { shown: 0, top: 0, wide: 0 };

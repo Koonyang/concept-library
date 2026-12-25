@@ -70,6 +70,11 @@ No Library of Ruina / Project Moon assets are included.
 - Made with: Blender 5 파이썬 스크립트 `tools/assets/blender/monster-banner.py`·`monster-kinlock.py`·`monster-checkpoint.py`·`monster-workshop.py`·`monster-gate.py`(보스 변형 `boss`), 공용 도구 `mkit.py`, 뼈와 동작 9개씩. meshopt 압축 `tools/assets/pack.mjs` (`npm run assets:made`)
 - Used for: 적 모델 `banner`·`kinlock`·`checkpoint`·`workshop`·`gate_boss` (`assets/models/monsters/`, `js/stage/monsters.js`)
 
+## 자작 적 모델 26종 (작업장, 2026-12-25)
+- License: 이 저장소의 자작 에셋(외부 에셋 아님)
+- Made with: Blender 5 파이썬 스크립트 `tools/assets/blender/monster-<이름>.py`(공용 도구 `mkit.py`·`facekit.py`), meshopt 압축 (`npm run assets:made <id>`)
+- Used for: 적 모델 `scales dictionary watcher hourglass candelabra gramophone inkpot jackbox vending mirror grandclock typewriter safe gavel chessking umbrella owl bookmoth crane neuron glassknight lantern signpost angler dicebeast loco` (`assets/models/monsters/`)
+
 ## 개념의 서고 자작 — 둥근 꼬마 사서 (Chibi.glb)
 - License: 이 저장소의 자작 에셋(외부 에셋 아님)
 - Made with: Blender 5 파이썬 스크립트 `tools/assets/chibi/` (`npm run assets:chibi`). 뼈대 구조·이름은 KayKit Adventurers 1.0의 Rig_Medium(CC0)을 따라 같은 동작(`anims.glb`)을 쓴다.
@@ -78,7 +83,7 @@ No Library of Ruina / Project Moon assets are included.
 ## Kay Lousberg — KayKit Character Pack: Adventurers 1.0
 - License: CC0 1.0 Universal
 - URL: https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0 (also https://kaylousberg.itch.io/kaykit-adventurers)
-- Used for: 3D characters and animations (`assets/models/characters/`, built by `tools/assets/build-characters.mjs`: animations split into `anims.glb`, textures 256×256). License text: `assets/models/LICENSE-KayKit.txt`
+- Used for: 3D characters and animations (`assets/models/characters/`, built by `tools/assets/build-characters.mjs`: animations split into `anims.glb`, textures kept at original size). License text: `assets/models/LICENSE-KayKit.txt`
 
 ## Kay Lousberg — KayKit Dungeon Remastered · Furniture Bits · Halloween Bits · Restaurant Bits · Medieval Hexagon Pack (1.0)
 - License: CC0 1.0 Universal
@@ -128,15 +133,8 @@ No Library of Ruina / Project Moon assets are included.
 - The SIL OFL 1.1 text is at https://openfontlicense.org/open-font-license-official-text/
 
 Attribution is not required by CC0, but it is gratefully given. Pretendard and Space Grotesk are included under the OFL 1.1 (fonts are not sold by themselves; no Reserved Font Name is modified).
-
-## ElevenLabs — generated sound effects
-- Files: `assets/audio/sfx/*.mp3` (prompts in `tools/sfx/prompts.json`)
-- Generated with ElevenLabs Sound Effects (https://elevenlabs.io). Use follows the ElevenLabs Terms of Service for the account's plan; on the free plan, personal/non-commercial use with attribution to ElevenLabs.
-
-## 큐 양 제공 음원
-- Files: `assets/audio/bgm.mp3`, `assets/audio/bgm-reception.mp3`·`bgm-reception-1.mp3`·`bgm-reception-2.mp3`(접대, 셋 중 무작위), `assets/audio/bgm-boss.mp3`(보스전, "velvet and blade")
-- 게임 주인(큐 양)이 직접 제공한 음원. 이 게임 안에서만 쓴다.
-
-## 큐 양 제공 책 표지
-- Files: `assets/books/book-1.webp` … `book-35.webp`
-- 게임 주인(큐 양)이 직접 제공한 책 그림 시트에서 잘라 냄(9~35는 2026-12-16, 배경 제거 + 앞표지 원근 보정). 이 게임 안에서만 쓴다.
+- 효과음 (assets/audio/sfx/*.mp3): ElevenLabs Sound Effects로 생성(https://elevenlabs.io). 종이·나무 등 도서관 소리(정답은 핑거스냅, 도서관 탭은 나무 서랍 여는 소리 drawer, 책갈피 메뉴는 수첩 넘기는 소리 bookmark, 화로 소각은 불붙는 소리 burn, 타격음은 참격 hit-slash·관통 hit-pierce·타격 hit-blunt 두 개씩과 큰 한 방 hit-heavy). 프롬프트는 `tools/sfx/prompts.json`, 다시 만들기 `npm run sfx`.
+- BGM (assets/audio/bgm.mp3): 사용자 제공 음원, 태그 없음 (re-encoded 128kbps, loop crossfade).
+- 접대 BGM (assets/audio/bgm-reception.mp3, bgm-reception-1.mp3, bgm-reception-2.mp3, 셋 중 무작위): 큐 양 제공 음원 "turning the heavy page", "tiptoeing between the folios", "the midnight script" (끝 무음을 잘라 반복, 128kbps; 뒤 두 곡은 2026-12-16 추가).
+- 보스전 BGM (assets/audio/bgm-boss.mp3): 큐 양 제공 음원 "velvet and blade" (끝 무음을 잘라 반복, 128kbps, 2026-12-05).
+- 손님 책 표지 (assets/books/book-1.webp … book-35.webp): 큐 양 제공 (owner-provided covers). 9~35는 2026-12-16 큐 양이 준 책 시트 두 장에서 배경을 지우고(rembg isnet-general-use) 앞표지를 원근 보정해 잘라 냄.

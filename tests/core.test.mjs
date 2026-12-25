@@ -90,7 +90,7 @@ const DEF={kind:"archive",accent:"#d9a35a",props:["candles","bookpile"]};
 ok(JSON.stringify(fs.crime)===JSON.stringify({kind:"archive",accent:"#d9a35a",props:["scales","candles"]}),"floorStage(crime) 처음 값(등불 문서고)",fs.crime);
 ok(fs.memory.kind==="clock"&&fs.cog==="observatory"&&fs.law==="court","층 세트: 기억=시계·인지=천문·형법=법정",fs);
 ok(fs.names.every(n=>typeof n==="string"&&n.length>1),"세트마다 이름(층 카드에 보임)",fs.names);
-ok(fs.kinds.length===8&&["court","archive","clock","observatory","crypt","greenhouse","workshop","scriptorium"].every(k=>fs.kinds.includes(k)),"세트 8종",fs.kinds);
+ok(fs.kinds.length===10&&["court","archive","clock","observatory","crypt","greenhouse","workshop","scriptorium","station","aquarium"].every(k=>fs.kinds.includes(k)),"세트 10종",fs.kinds);
 ok(JSON.stringify(fs.none)===JSON.stringify(DEF)&&JSON.stringify(fs.missing)===JSON.stringify(DEF),"없는 층·stage 없는 층은 기본값",fs);
 ok(fs.legacyMood.kind==="clock"&&fs.badKind.kind==="archive","옛 mood 만 있으면 moon→시계, 모르는 kind→문서고",fs);
 ok(fs.partial.kind==="crypt"&&fs.partial.accent===DEF.accent&&JSON.stringify(fs.partial.props)===JSON.stringify(DEF.props),"일부만 있으면 빈 칸만 기본값",fs.partial);

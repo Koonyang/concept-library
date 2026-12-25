@@ -3,6 +3,7 @@
      home · floors · library · moon     기본 화면(index.html). home = 첫 화면(무대·제목만), floors = 메뉴 → 접대
      books                               책 탭: 손님 책 9종
      libs · gifts                        사서 탭(이름 칸·장서복) / 기프트 탭(12개 보유·6개 착용)
+     acts[:종류+종류]   상태가 일을 하는 순간(status-act.js) 종류마다 8 순간
      aura              상태 표시(status-aura.js)가 몸에 붙은 모습 4 순간
      unravel[:ally] · levelup[:단계[:neg]]  쓰러짐(책장으로 풀림) / 감정 단계 오름 12 순간 한 장
      compose[:id]      조립 연출(compose.js) 12 순간 한 장
@@ -47,7 +48,7 @@
      story · story-book                  본편: 첫 화면에서 서장 첫 문단 / 도서관 [기록] 탭(전부 본 상태)
      faces                               다섯 모델 얼굴 가까이(정면·비스듬히·옆), 실제 게임과 같은 입 메우기 적용
      garden                              아공간 핏빛 정원: 첫 사서가 정원 책장을 내고 한 막을 치른 뒤(무대 정원·적 발밑 장미·상태판)
-     set:<kind> · sets                   무대 세트 하나(전투 3:3, UI 숨김) / 세트 8종 전부. kind: court archive clock observatory crypt greenhouse workshop scriptorium
+     set:<kind> · sets                   무대 세트 하나(전투 3:3, UI 숨김) / 세트 10종 전부. kind: court archive clock observatory crypt greenhouse workshop scriptorium station aquarium
      orbit[:도[:높이[:줌]]]              첫 화면을 돌려 본 모습(기본 180도)
      life[:초]                           첫 화면 중앙 홀 일상(장서복 전부 해금 → 사서 4명), 초(기본 2) 뒤
      burnk:<k>[:권수[:등급,…]]           화로 소각 컷신을 진행도 k(0~1)에 세워 두고 찍음. k 를 쉼표로 여러 개 주면 한 장(burn-sheet.png)으로
@@ -67,7 +68,7 @@ const LIBS_N = opt("libs", "0");
 const CLOSE = args.includes("--close") && !!args.splice(args.indexOf("--close"), 1);
 const SCALE = +opt("scale", "1"), YAW = +opt("yaw", "0"), SIZE = opt("size", "land"), GUEST = opt("guest", "beccaria"), LIB = opt("lib", "kyu"), FLOOR = opt("floor", "crime"), OUT = join(LIB_ROOT, opt("out", "shots/shot"));
 let scenes = args.filter(a => !a.startsWith("--")); if (!scenes.length) scenes = ["deploy"];
-const SET_KINDS = ["court", "archive", "clock", "observatory", "crypt", "greenhouse", "workshop", "scriptorium"];
+const SET_KINDS = ["court", "archive", "clock", "observatory", "crypt", "greenhouse", "workshop", "scriptorium", "station", "aquarium"];
 scenes = scenes.flatMap(s => s === "legend" ? [150, 400, 520, 1000, 1500, 1700, 1950, 2400, 2800].map(t => "legend:" + t) : s === "legendn" ? [150, 380, 500, 800, 1080, 1300, 1500, 1900, 2400].map(t => "legendn:" + t) : s === "glint" ? [150, 350, 600, 900].map(t => "glint:" + t) : s === "deploy" ? ["home", "floors", "library", "moon", "battle", "assign", "resolve"] : s === "sets" ? SET_KINDS.map(k => "set:" + k) : [s]);
 mkdirSync(OUT, { recursive: true });
 
@@ -78,7 +79,7 @@ await new Promise(r => server.listen(0, "127.0.0.1", r)); const BASE = "http://1
 const browser = await launchBrowser(chromium, { args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist", "--enable-unsafe-swiftshader"] });
 const errs = [], saved = [];
 const SIZES = { land: [844, 390], port: [390, 844] };
-const sizesFor = s => (/^(faces|outfit:|pose:|special:|libmove:|moves:|combo:|fx:|hit:|legend|finisher|glint|burnk)/.test(s) || SIZE === "land") ? [SIZES.land] : SIZE === "port" ? [SIZES.port] : [SIZES.land, SIZES.port];
+const sizesFor = s => (/^(acts|faces|outfit:|pose:|special:|libmove:|moves:|combo:|fx:|hit:|legend|finisher|glint|burnk)/.test(s) || SIZE === "land") ? [SIZES.land] : SIZE === "port" ? [SIZES.port] : [SIZES.land, SIZES.port];
 
 /* monsters 장면: 적 차례대로 이 모델(우두머리가 첫 적) — 겹침 검사 --monsters 와 같음 */
 const MONSTER_MODELS = ["dragon", "slime_pink", "puppet_mage", "robot_large"];
@@ -458,6 +459,16 @@ async function run(scene, w, h) {
       const cx = await p.evaluate(() => window.__cx); let el = 0;
       for (const t of times) { while (el < t) { const d = Math.min(16, t - el); await p.clock.runFor(d); el += d; } cells.push([t + "ms", (await p.screenshot({ clip: { x: Math.max(0, Math.min(444, (dead ? (foe ? 60 : 400) : cx - 200))), y: 40, width: 400, height: 290 } })).toString("base64")]); }
       await p.clock.resume(); await p.setContent(`<body style="margin:0;background:#111;display:grid;grid-template-columns:repeat(4,1fr);gap:2px;font:11px sans-serif;color:#fff">${cells.map(([t, b]) => `<div style="position:relative"><img style="width:100%;display:block" src="data:image/png;base64,${b}"><span style="position:absolute;left:4px;top:3px">${t}</span></div>`).join("")}`); await p.setViewportSize({ width: 1400, height: 770 }); await p.waitForTimeout(150);
+    } else if (scene.startsWith("acts")) {   /* acts[:종류+종류…] 상태가 일을 하는 순간(status-act.js): 종류마다 한 줄 8 순간(가짜 시계) */
+      const cells = [], times = [40, 130, 230, 330, 430, 540, 650, 760]; await p.goto(BASE + "tests/stage.html"); await p.waitForFunction(() => window.__stageMod);
+      await p.evaluate(async () => { Game.battle.leave(); Game.battle.begin("beccaria"); const U = Game.battle.state.units, S = window.__S = await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await S.setUnits(U, Game.data.GUEST_BY.beccaria); });
+      await p.waitForTimeout(500); await p.clock.install(); await p.clock.pauseAt(Date.now() + 3600e3);
+      const kinds = scene.includes(":") ? scene.split(":")[1].split("+") : ["give", "detonate", "cleanse", "cover", "marked", "focused", "heal", "calm", "burn"], st = { give: "bleed", detonate: "burn", cleanse: "bind", cover: "barrier" };
+      for (const kd of kinds) { let el = 0; const x = await p.evaluate(([kind, status]) => { const U = Game.battle.state.units, e = U.find(u => u.side === "enemy"), a = U.find(u => u.side === "ally"), on = kind === "give" || kind === "detonate" || kind === "burn" || kind === "marked" ? e : a; U.forEach(u => { __S.figure(u.id).obj.visible = u === e || u === a; });
+          __S.statusAct({ unit: on.id, kind, status, n: 4, from: kind === "give" ? a.id : undefined }); const q = __S.figure(on.id).obj.position.clone(); q.y = 0.8; q.project(__S.camera); return [(q.x + 1) / 2 * innerWidth, (1 - q.y) / 2 * innerHeight]; }, [kd, st[kd]]);
+        const wide = kd === "give", w = wide ? 420 : 170, h = wide ? 380 : 154, clip = { x: Math.max(0, Math.min(844 - w, wide ? 200 : x[0] - w / 2)), y: Math.max(0, Math.min(390 - h, wide ? 0 : x[1] - h / 2)), width: w, height: h };
+        for (const t of times) { while (el < t) { const d = Math.min(55, t - el); await p.clock.runFor(d); el += d; } cells.push([`${kd} ${t}`, (await p.screenshot({ clip, type: "jpeg", quality: 88 })).toString("base64")]); } await p.clock.fastForward(900); await p.clock.runFor(30); }
+      await p.clock.resume(); await p.setContent(`<body style="margin:0;background:#111;display:grid;grid-template-columns:repeat(8,1fr);gap:2px;font:11px sans-serif;color:#fff">${cells.map(([t, b]) => `<div style="position:relative"><img style="width:100%;display:block" src="data:image/jpeg;base64,${b}"><span style="position:absolute;left:4px;top:3px">${t}</span></div>`).join("")}`); await p.setViewportSize({ width: 1500, height: Math.ceil(cells.length / 8) * 171 }); await p.waitForTimeout(150);
     } else if (scene === "aura") {   /* 상태가 몸에 붙은 모습: 첫 적·사서 셋에 나눠 걸고 여섯 순간 */
       const cells = []; await p.goto(BASE + "tests/stage.html"); await p.waitForFunction(() => window.__stageMod);
       await p.evaluate(async () => { Game.battle.leave(); Game.battle.begin("beccaria"); const U = Game.battle.state.units, S = window.__S = await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await S.setUnits(U, Game.data.GUEST_BY.beccaria);

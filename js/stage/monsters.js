@@ -46,6 +46,7 @@ const TABLE = {
   vending: q("object", 1.65), mirror: q("object", 1.7), grandclock: q("object", 1.9), typewriter: q("object", 1.45),
   safe: q("object", 1.6), gavel: q("object", 1.65), chessking: q("object", 1.8), umbrella: q("object", 1.75),
   owl: q("animal", 1.75), bookmoth: q("animal", 1.4), crane: q("animal", 1.45), neuron: q("monster", 1.6),
+  glassknight: q("object", 1.9), lantern: q("object", 1.5), signpost: q("object", 1.7), angler: q("monster", 1.5), dicebeast: q("object", 1.45), loco: q("object", 1.5),
   /* 꼭두각시: 파일 없이 코드로 만든다(js/stage/puppet.js). base = 바탕 사람 모델(KayKit) 또는 해골 */
   puppet_knight: q("puppet", 1.75, { puppet: { base: "Knight" } }), puppet_barbarian: q("puppet", 1.75, { puppet: { base: "Barbarian" } }),
   puppet_mage: q("puppet", 1.75, { puppet: { base: "Mage" } }), puppet_rogue: q("puppet", 1.75, { puppet: { base: "Rogue" } }),

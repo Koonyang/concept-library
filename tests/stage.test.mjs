@@ -268,7 +268,7 @@ const hb=await p.evaluate(async()=>{ const o={}, S=await __stageMod.createStage(
   for(let i=0;i<4;i++){ await S.burnBook({cover,n:i+1,fast:true}); await new Promise(r=>setTimeout(r,60)); } o.b=count();
   S.setFloor(Game.data.floorStage("crime")); const p3=S.burnBook({cover,n:1,fast:true}); o.floorMode=S.debug.burn.mode; await p3; o.floorFurnace=S.debug.furnace;
   return o; });
-ok(hb.kinds===8&&hb.hasHub&&hb.hub==="hall","중앙 홀은 층 세트 목록 밖(SET_KINDS 8종 그대로), SETS.hall 있음",hb);
+ok(hb.kinds===10&&hb.hasHub&&hb.hub==="hall","중앙 홀은 층 세트 목록 밖(SET_KINDS 10종), SETS.hall 있음",hb);
 ok(hb.set.kind==="hall"&&Array.isArray(hb.set.furnace)&&hb.set.furnace.length===3&&hb.set.fire,"중앙 홀: 화로·불꽃, debug.furnace = 입구 좌표",hb.set);
 ok(hb.set.calls<=45&&hb.set.tris<=50000,"중앙 홀: 그리기 호출 ≤45, 삼각형 ≤5만(2026-12-24 리뉴얼, 전투가 없는 화면이라 층 세트보다 넉넉히)",hb.set);
 ok(hb.models===5&&hb.spots===11&&hb.hit.length===0,"중앙 홀: 모델 5묶음이 붙고 사서 자리 11곳이 비어 있음",{m:hb.models,s:hb.spots,hit:hb.hit});
@@ -370,7 +370,7 @@ const mf=await p.evaluate(async()=>{ const o={};
   }catch(e){ o.err=String(e&&e.stack||e); }
   return o; });
 ok(!mf.err,"몬스터 모듈 로드",mf.err);
-ok(mf.n===91&&mf.np===6&&!(mf.badH||[]).length&&!(mf.badKind||[]).length,"MONSTERS 91종(자작 28 포함), 키 ≤ 1.9, 분류 정상",mf);
+ok(mf.n===97&&mf.np===6&&!(mf.badH||[]).length&&!(mf.badKind||[]).length,"MONSTERS 97종(자작 34 포함), 키 ≤ 1.9, 분류 정상",mf);
 ok(mf.ready&&mf.ready.every(Boolean),"loadMonsters 뒤 monsterReady",mf.ready);
 const M_maxW=mf.maxW||{};
 ok(mf.fig&&Object.values(mf.fig).every(f=>!f.ph&&f.mon&&Math.abs(f.h-f.H)<0.06&&f.H<=f.want+0.01&&f.w<=(M_maxW[f.mon]||1.9)+0.01),"몬스터 figure: 실제 키 = F.height ≤ 표 키, 폭 ≤ 상한",mf.fig);

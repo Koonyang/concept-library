@@ -10,7 +10,7 @@ import { extname, join, normalize } from "path";
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".glb": "model/gltf-binary" };
 const server = createServer((q, r) => { const u = decodeURIComponent((q.url || "/").split("?")[0]); const a = normalize(join(LIB_ROOT, u)); if (!a.startsWith(LIB_ROOT) || !existsSync(a)) { r.writeHead(404); return r.end(); } r.writeHead(200, { "content-type": MIME[extname(a)] || "application/octet-stream" }); r.end(readFileSync(a)); });
 await new Promise(r => server.listen(0, "127.0.0.1", r)); const BASE = "http://127.0.0.1:" + server.address().port + "/";
-const kinds = process.argv.slice(2).length ? process.argv.slice(2) : ["hall", "court", "archive", "clock", "observatory", "crypt", "greenhouse", "workshop", "scriptorium"];
+const kinds = process.argv.slice(2).length ? process.argv.slice(2) : ["hall", "court", "archive", "clock", "observatory", "crypt", "greenhouse", "workshop", "scriptorium", "station", "aquarium"];
 const b = await launchBrowser(chromium, { args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist", "--enable-unsafe-swiftshader"] });
 const rows = [];
 for (const kind of kinds) {

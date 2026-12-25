@@ -15,6 +15,7 @@
 - 내 공부로 하기 손님의 세기: `npm run sim:own`(약 30초, 소주제 수 `TOPICS=1~3`). 난이도마다 기존 손님 평균과 견줘 벗어나면 종료 코드 1 → `js/core/own/build.js` 의 `OWN_KIT` 을 고친다.
 - 화면 비교: `npm run visual`(주요 화면을 `tests/visual/` 기준 사진과 비교, 달라진 화면만 `shots/visual/diff.png`). 일부러 바꾼 화면은 diff 를 본 뒤 `npm run visual -- --update <화면…>`. 새 화면은 `tools/shot.mjs` 에 장면을 넣고 `tools/visual.mjs` `SCENES` 에 이름 추가.
 - 책장 연출 조립 확인: `node tools/shot.mjs compose:<책장 id>`(12 순간 한 장).
+- 적 모델 만들면서 보기: `node tools/assets/sheet.mjs <id …> [--out 이름]` → `shots/shot/sheet-<이름>.png`(앞·비스듬·옆 + 동작 7순간). 무대 순간: `shot.mjs aura`·`unravel[:ally]`·`levelup[:단계[:neg]]`·`moves:<종류>`. 셋 넘게 한꺼번에 띄우면 브라우저가 멈춘다(4코어).
 - 큐 양 플레이 기록: 큐 양이 붙여넣은 기록(설정 → [플레이 기록] → 복사)을 파일로 저장해 `npm run playlog -- <파일>`. 한 문제 = 한 행 CSV 는 `CSV=1`(Axiom 절). 실제 정답률로 시뮬 비교는 `ACC=0.8 GUESTS=<id> npm run sim`.
 - 겹침 검사 `tests/overlap-check.mjs`(새 UI 기준): 전투 UI끼리(주사위·체력/흐트러짐 막대·화살표·손패·[개막]·상태판·문제) 겹침은 0건이어야 하고, 하나라도 있으면 배포하지 않는다. 무대·캐릭터는 배경층이라 세지 않는다. 배포 전 844×390·390×844 스크린샷을 직접 눈으로 본다.
 - 캐릭터 에셋 다시 만들기: `npm run assets:characters`(KayKit 원본을 받아 줄임).

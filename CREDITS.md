@@ -70,6 +70,11 @@ No Library of Ruina / Project Moon assets are included.
 - Made with: Blender 5 파이썬 스크립트 `tools/assets/blender/monster-banner.py`·`monster-kinlock.py`·`monster-checkpoint.py`·`monster-workshop.py`·`monster-gate.py`(보스 변형 `boss`), 공용 도구 `mkit.py`, 뼈와 동작 9개씩. meshopt 압축 `tools/assets/pack.mjs` (`npm run assets:made`)
 - Used for: 적 모델 `banner`·`kinlock`·`checkpoint`·`workshop`·`gate_boss` (`assets/models/monsters/`, `js/stage/monsters.js`)
 
+## 자작 적 모델 26종 (작업장, 2026-12-25)
+- License: 이 저장소의 자작 에셋(외부 에셋 아님)
+- Made with: Blender 5 파이썬 스크립트 `tools/assets/blender/monster-<이름>.py`(공용 도구 `mkit.py`·`facekit.py`), meshopt 압축 (`npm run assets:made <id>`)
+- Used for: 적 모델 `scales dictionary watcher hourglass candelabra gramophone inkpot jackbox vending mirror grandclock typewriter safe gavel chessking umbrella owl bookmoth crane neuron glassknight lantern signpost angler dicebeast loco` (`assets/models/monsters/`)
+
 ## 개념의 서고 자작 — 둥근 꼬마 사서 (Chibi.glb)
 - License: 이 저장소의 자작 에셋(외부 에셋 아님)
 - Made with: Blender 5 파이썬 스크립트 `tools/assets/chibi/` (`npm run assets:chibi`). 뼈대 구조·이름은 KayKit Adventurers 1.0의 Rig_Medium(CC0)을 따라 같은 동작(`anims.glb`)을 쓴다.

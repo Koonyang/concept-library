@@ -17,6 +17,7 @@ export const MADE = {
   candelabra: ["candelabra"], gramophone: ["gramophone"], inkpot: ["inkpot"], jackbox: ["jackbox"],
   safe: ["safe"], gavel: ["gavel"], chessking: ["chessking"], umbrella: ["umbrella"],
   owl: ["owl"], bookmoth: ["bookmoth"], crane: ["crane"], neuron: ["neuron"],
+  glassknight: ["glassknight"], lantern: ["lantern"], signpost: ["signpost"], angler: ["angler"], dicebeast: ["dicebeast"], loco: ["loco"],
   vending: ["vending"], mirror: ["mirror"], grandclock: ["grandclock"], typewriter: ["typewriter"],
 };
 const want = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(MADE);

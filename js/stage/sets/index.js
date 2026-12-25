@@ -8,12 +8,14 @@ import * as crypt from "./crypt.js";
 import * as greenhouse from "./greenhouse.js";
 import * as workshop from "./workshop.js";
 import * as scriptorium from "./scriptorium.js";
+import * as station from "./station.js";
+import * as aquarium from "./aquarium.js";
 import * as hall from "./hall.js";
 import * as garden from "./garden.js";
 import * as chance from "./chance.js";
 
-const NAMES = { court: "법정 서고", archive: "등불 문서고", clock: "시계 기록실", observatory: "천문 열람실", crypt: "지하 서고", greenhouse: "온실 서고", workshop: "기계 공방", scriptorium: "필사실" };
-const MODS = { archive, court, clock, observatory, crypt, greenhouse, workshop, scriptorium };
+const NAMES = { court: "법정 서고", archive: "등불 문서고", clock: "시계 기록실", observatory: "천문 열람실", crypt: "지하 서고", greenhouse: "온실 서고", workshop: "기계 공방", scriptorium: "필사실", station: "막차 대합실", aquarium: "수조 서고" };
+const MODS = { archive, court, clock, observatory, crypt, greenhouse, workshop, scriptorium, station, aquarium };
 export const SET_KINDS = Object.keys(NAMES);
 export const DEFAULT_KIND = "archive";
 export const SETS = Object.fromEntries(SET_KINDS.map(k => { const m = MODS[k] || archive; return [k, { name: NAMES[k], T: m.T, build: m.build }]; }));

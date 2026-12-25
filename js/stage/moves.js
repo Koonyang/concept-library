@@ -64,10 +64,16 @@ export const LIB_MOVES = {
     { id: "slash-wide", clip: "2H_Melee_Attack_Slice", at: 0.42, wind: [-0.12, -0.03, 0, 0.05, -1.05, 0, 0.06], hit: [0.24, 0, 0, 0.1, 0.9, 0, 0], hands: ["slash", "blunt"] },
     /* 스치며 베기: 낮게 파고들어 벤다 */
     { id: "slash-dash", clip: "1H_Melee_Attack_Slice_Horizontal", at: 0.24, wind: [-0.22, -0.05, 0, 0.3, -0.5, 0, 0.12], hit: [0.52, -0.03, 0, 0.28, 0.85, 0, -0.04] },
+    /* 역수 베기: 반대 어깨에 감아 붙였다가 등을 보이며 긋는다 */
+    { id: "slash-reverse", clip: "Dualwield_Melee_Attack_Slice", at: 0.7, wind: [-0.1, 0.02, 0, -0.08, 0.95, -0.12, 0.02], hit: [0.26, -0.04, 0, 0.18, -1.05, 0.14, 0.04] },
+    /* 미끄러지며 발목 베기: 옆으로 누워 파고든다 */
+    { id: "slash-slide", clip: "1H_Melee_Attack_Slice_Diagonal", at: 0.38, wind: [-0.24, -0.02, -0.1, 0.05, 0.4, 0.2, 0.08], hit: [0.46, -0.1, 0.06, 0.12, -0.5, -0.38, 0.2] },
     /* 회전베기: 뛰어오르며 한 바퀴 */
     { id: "slash-spin", clip: "2H_Melee_Attack_Slice", at: 0.42, wind: [-0.12, -0.06, 0, 0.12, -0.9, 0, 0.14], hit: [0.3, 0.16, 0, 0.1, 0.7, 0, -0.04], strike: 210, turn: 1, big: true },
     /* 뛰어들어 가르기: 높이 떠서 쌍으로 내리벰 */
     { id: "slash-leap", clip: "Dualwield_Melee_Attack_Chop", at: 0.48, wind: [-0.1, 0.46, 0, -0.4, -0.35, 0, -0.1], hit: [0.4, -0.02, 0, 0.42, 0.35, 0, 0.14], strike: 150, big: true },
+    /* 두 바퀴 회오리: 낮게 감아 팽이처럼 파고든다 */
+    { id: "slash-whirl", clip: "1H_Melee_Attack_Slice_Horizontal", at: 0.24, wind: [-0.2, -0.1, 0, 0.2, -1.1, 0, 0.22], hit: [0.44, 0.02, 0, 0.16, 0.6, 0, 0], strike: 270, turn: 2, big: true },
   ],
   관통: [
     /* 찌르기: 낮게 웅크렸다가 앞으로 쭉 */
@@ -78,10 +84,16 @@ export const LIB_MOVES = {
     { id: "thrust-low", clip: "2H_Melee_Attack_Stab", at: 0.73, wind: [-0.24, -0.08, 0, 0.18, -0.35, 0, 0.2], hit: [0.42, -0.06, 0, 0.42, 0.1, 0, 0.08] },
     /* 던지듯 찌르기: 뒤로 젖혔다가 온몸으로 */
     { id: "thrust-javelin", clip: "Throw", at: 0.75, wind: [-0.16, 0.06, 0, -0.42, -0.4, 0, -0.06], hit: [0.34, 0.02, 0, 0.45, 0.35, 0, 0] },
+    /* 두 걸음 찌르기: 반걸음 멈칫했다가 깊게 */
+    { id: "thrust-lunge", clip: "2H_Melee_Attack_Stab", at: 0.73, wind: [0.08, 0.05, 0, -0.2, 0.3, 0, -0.06], hit: [0.55, -0.1, 0, 0.3, -0.15, 0, 0.14], strike: 130 },
+    /* 비스듬히 올려 찌르기: 무릎을 굽혔다 위로 */
+    { id: "thrust-upper", clip: "1H_Melee_Attack_Stab", at: 0.68, wind: [-0.08, -0.1, 0, 0.36, -0.3, 0, 0.24], hit: [0.34, 0.2, 0, -0.32, 0.2, 0, -0.12] },
     /* 뛰어 꽂기: 위에서 아래로 */
     { id: "thrust-dive", clip: "Dualwield_Melee_Attack_Stab", at: 0.77, wind: [-0.12, 0.42, 0, -0.2, 0, 0, -0.1], hit: [0.46, 0.04, 0, 0.55, 0, 0, 0.02], strike: 140, big: true },
     /* 돌아 꿰뚫기: 나사처럼 돌며 돌진 */
     { id: "thrust-spin", clip: "1H_Melee_Attack_Stab", at: 0.68, wind: [-0.26, -0.06, 0, 0.1, -0.5, 0, 0.16], hit: [0.58, 0.04, 0, 0.22, 0, 0, -0.08], strike: 200, turn: 1, big: true },
+    /* 공중제비로 넘어가며 꽂기 */
+    { id: "thrust-flip", clip: "Dualwield_Melee_Attack_Stab", at: 0.77, wind: [-0.2, 0.06, 0, -0.1, 0, 0, 0.14], hit: [0.44, 0, 0, 0.4, 0, 0, 0.12], strike: 240, flip: 1, hop: 0.46, big: true },
   ],
   /* 책·지팡이·구슬의 관통: 붙어서 찌르지 않고 쏜다(쏜 반동으로 뒤로 밀림) */
   관통_magic: [
@@ -89,8 +101,14 @@ export const LIB_MOVES = {
     { id: "cast-recoil", clip: "Spellcast_Shoot", at: 0.28, wind: [0.08, -0.04, 0, 0.16, -0.5, 0, 0.08], hit: [-0.2, 0.05, 0, -0.26, 0.1, 0, -0.03] },
     { id: "cast-raise", clip: "Spellcast_Raise", at: 0.5, wind: [0, -0.08, 0, 0.28, 0, 0, 0.16], hit: [0.06, 0.2, 0, -0.2, 0, 0, -0.12] },
     { id: "cast-throw", clip: "Throw", at: 0.75, wind: [-0.14, 0.04, 0, -0.34, -0.45, 0, -0.04], hit: [0.26, 0, 0, 0.36, 0.4, 0, 0.04] },
+    /* 옆으로 미끄러지며 쏘기 */
+    { id: "cast-side", clip: "Spellcast_Shoot", at: 0.28, wind: [-0.02, -0.04, -0.3, 0.06, -0.35, 0.18, 0.08], hit: [0.08, 0, 0.26, 0.12, 0.3, -0.16, 0] },
+    /* 한쪽 무릎 꿇고 조준해 쏘기 */
+    { id: "cast-kneel", clip: "Spellcast_Shoot", at: 0.28, wind: [0.02, -0.1, 0, 0.22, 0.3, 0, 0.28], hit: [-0.1, -0.08, 0, -0.08, 0.2, 0, 0.16] },
     { id: "cast-turn", clip: "Spellcast_Shoot", at: 0.28, wind: [-0.06, -0.05, 0, 0.1, -0.6, 0, 0.12], hit: [0.18, 0.14, 0, 0.06, 0, 0, -0.06], strike: 210, turn: 1, big: true },
     { id: "cast-leap", clip: "Spellcast_Shoot", at: 0.28, wind: [-0.1, 0.4, 0, -0.18, 0, 0, -0.08], hit: [-0.14, 0.34, 0, -0.3, 0, 0, -0.04], strike: 130, big: true },
+    /* 뒤로 공중제비를 돌며 쏘기 */
+    { id: "cast-flip", clip: "Spellcast_Shoot", at: 0.28, wind: [0.1, -0.08, 0, 0.12, 0, 0, 0.2], hit: [-0.3, 0.02, 0, -0.1, 0, 0, 0], strike: 250, flip: -1, hop: 0.48, big: true },
   ],
   타격: [
     /* 내려찍기: 뛰어올라 젖혔다가 납작 */
@@ -103,10 +121,16 @@ export const LIB_MOVES = {
     { id: "punch", clip: "Unarmed_Melee_Attack_Punch_A", at: 0.48, wind: [-0.12, -0.04, 0, 0.05, -0.7, 0, 0.1], hit: [0.36, 0, 0, 0.2, 0.55, 0, -0.03] },
     /* 몸통 박치기: 어깨로 들이받음 */
     { id: "tackle", clip: "Block_Attack", at: 0.45, wind: [-0.28, -0.05, 0, 0.1, -0.2, 0, 0.12], hit: [0.55, 0.02, 0, 0.34, 0.75, 0, -0.05] },
+    /* 팔꿈치: 반 바퀴 비튼 어깨로 짧게 */
+    { id: "elbow", clip: "Unarmed_Melee_Attack_Punch_A", at: 0.48, wind: [-0.04, -0.06, 0, 0.14, 0.8, 0, 0.12], hit: [0.4, 0.03, 0, 0.1, -0.7, -0.14, -0.02] },
+    /* 무릎 찍기: 짧게 뛰어올라 앞으로 */
+    { id: "knee", clip: "Unarmed_Melee_Attack_Kick", at: 0.36, wind: [-0.14, -0.08, 0, 0.2, 0, 0, 0.18], hit: [0.44, 0.24, 0, -0.1, 0.15, 0, -0.08] },
     /* 공중제비 내려찍기 */
     { id: "smash-flip", clip: "2H_Melee_Attack_Chop", at: 0.82, wind: [-0.18, 0.12, 0, 0.1, 0, 0, 0.1], hit: [0.3, -0.03, 0, 0.35, 0, 0, 0.22], strike: 240, flip: 1, hop: 0.42, big: true },
     /* 돌려차기 */
     { id: "kick-spin", clip: "Unarmed_Melee_Attack_Kick", at: 0.36, wind: [-0.08, -0.05, 0, 0.12, -0.6, 0, 0.12], hit: [0.36, 0.14, 0, -0.18, 0.2, 0.12, -0.05], strike: 210, turn: 1, big: true },
+    /* 하늘에서 떨어지기: 높이 떠 멈췄다가 온몸으로 */
+    { id: "smash-meteor", clip: "2H_Melee_Attack_Chop", at: 0.82, wind: [-0.06, 0.62, 0, -0.5, 0, 0, -0.12], hit: [0.26, -0.05, 0, 0.5, 0, 0, 0.3], strike: 130, big: true },
   ],
   방어: [
     /* 웅크려 버티다 맞는 순간 뒤로 밀림 */
@@ -117,6 +141,10 @@ export const LIB_MOVES = {
     { id: "guard-low", clip: "Blocking", at: 0.3, wind: [0, -0.06, 0, 0.2, 0.2, 0, 0.2], hit: [-0.08, -0.08, 0, 0.26, 0.2, 0, 0.3] },
     /* 비껴 막기: 어깨로 흘려 돌림 */
     { id: "guard-deflect", clip: "Block", at: 0.35, wind: [-0.02, -0.03, 0, 0.08, -0.7, 0, 0.06], hit: [-0.1, 0, 0.14, -0.06, 0.8, -0.16, 0.04] },
+    /* 어깨로 받아 내기: 앞으로 기울여 무게로 버틴다 */
+    { id: "guard-brace", clip: "Block", at: 0.35, wind: [0.06, -0.03, 0, 0.28, 0.45, 0, 0.08], hit: [-0.12, -0.05, 0, 0.36, 0.5, 0, 0.16] },
+    /* 돌려 흘리기: 한 바퀴 돌며 받아 넘김 */
+    { id: "guard-roll", clip: "Block", at: 0.35, wind: [-0.02, -0.04, 0, 0.1, -0.5, 0, 0.1], hit: [-0.12, 0, 0.1, 0, 0, -0.08, 0.02], strike: 210, turn: 1 },
   ],
   회피: [
     /* 옆걸음: 낮게 준비했다가 옆으로 몸을 날림 */
@@ -129,6 +157,10 @@ export const LIB_MOVES = {
     { id: "pivot", clipL: "Dodge_Left", clipR: "Dodge_Right", at: 0.15, snap: true, wind: [0, -0.05, 0, 0.06, -0.4, 0, 0.08], hit: [0.1, 0.05, 0.42, 0, 0, 0.12, 0], strike: 200, turn: 1 },
     /* 뒤공중제비 */
     { id: "backflip", clip: "Dodge_Backward", at: 0.15, snap: true, wind: [0.04, -0.08, 0, 0.15, 0, 0, 0.18], hit: [-0.44, 0, 0, 0, 0, 0, 0.04], strike: 250, flip: -1, hop: 0.45 },
+    /* 뒤로 젖히기: 발은 붙이고 허리만 */
+    { id: "limbo", clip: "Dodge_Backward", at: 0.15, snap: true, wind: [0.04, -0.03, 0, 0.14, 0, 0, 0.08], hit: [0.1, 0.03, 0, -0.32, 0.1, 0, 0.05] },
+    /* 뛰어넘기: 제자리에서 높이 떠 다리를 접음 */
+    { id: "hop-over", clip: "Dodge_Forward", at: 0.2, snap: true, wind: [0, -0.1, 0, 0.1, 0, 0, 0.24], hit: [-0.1, 0.5, 0, 0.22, 0.3, 0, -0.12], strike: 170 },
   ],
 };
 /* ---------- 연타(2026-12-24 큐 양): 공격 주사위가 이어진 책장은 두 동작이 한 벌 ----------
@@ -142,6 +174,8 @@ export const COMBOS = {
     { id: "combo-cross", first: "slash", clip: "1H_Melee_Attack_Slice_Diagonal", at: 0.38, thru: [0.18, 0, 0, 0.06, 1.3, 0, 0], wind: [-0.04, 0.08, 0, -0.22, 0.75, 0.18, -0.05], hit: [0.36, -0.03, 0, 0.28, -0.85, -0.22, 0.08] },
     /* 걷어 올려 띄우고, 따라 뛰어 내리벰 */
     { id: "combo-rise-fall", first: "slash-rising", clip: "Dualwield_Melee_Attack_Chop", at: 0.48, thru: [0.2, 0.38, 0, -0.34, 0.6, 0, -0.12], wind: [0.06, 0.52, 0, -0.44, 0.1, 0, -0.1], hit: [0.42, -0.02, 0, 0.44, 0.2, 0, 0.16], strike: 140 },
+    /* 역수로 긋고, 등진 자리에서 크게 돌아 벰 */
+    { id: "combo-reverse-wheel", first: "slash-reverse", clip: "2H_Melee_Attack_Slice", at: 0.42, thru: [0.2, 0, 0, 0.1, -1.4, 0.06, 0.02], wind: [-0.02, 0.06, 0, 0, -1.5, 0, 0.06], hit: [0.36, 0.04, 0, 0.14, 0.8, 0, 0.02], strike: 160 },
   ],
   "참격>관통": [
     /* 베고 나서 어깨를 되감아 곧게 찌름 */
@@ -168,6 +202,8 @@ export const COMBOS = {
     { id: "combo-double-thrust", first: "thrust", clip: "2H_Melee_Attack_Stab", at: 0.73, thru: [0.3, 0, 0, 0.16, -0.1, 0, 0], wind: [-0.26, -0.06, 0, -0.06, -0.4, 0, 0.14], hit: [0.53, -0.02, 0, 0.36, 0.1, 0, -0.06] },
     /* 옆으로 찌르고 나사처럼 돌아 한 번 더 */
     { id: "combo-screw", first: "thrust-side", clip: "Dualwield_Melee_Attack_Stab", at: 0.77, thru: [0.34, 0, 0, 0.1, 1.0, 0, 0], wind: [-0.1, -0.06, 0, 0.1, 1.2, 0, 0.14], hit: [0.56, 0.05, 0, 0.26, 0, 0, -0.07], strike: 200, turn: 1 },
+    /* 올려 찔러 띄우고, 위에서 꽂음 */
+    { id: "combo-up-down", first: "thrust-upper", clip: "Dualwield_Melee_Attack_Stab", at: 0.77, thru: [0.24, 0.34, 0, -0.36, 0.1, 0, -0.1], wind: [0.02, 0.5, 0, -0.26, 0, 0, -0.1], hit: [0.48, 0, 0, 0.55, 0, 0, 0.08], strike: 140 },
   ],
   "관통>타격": [
     /* 꽂은 채로 발로 밀어 빼냄 */
@@ -196,6 +232,8 @@ export const COMBOS = {
     { id: "combo-punch-wheel", first: "punch", clip: "Unarmed_Melee_Attack_Kick", at: 0.36, thru: [0.24, 0, 0, 0.12, 0.9, 0, 0], wind: [0, -0.06, 0, 0.12, 1.3, 0, 0.14], hit: [0.62, 0.18, 0, -0.2, 0.2, 0.14, -0.05], strike: 210, turn: 1 },
     /* 내려찍고, 공중제비로 한 번 더 */
     { id: "combo-smash-flip", first: "smash", clip: "2H_Melee_Attack_Chop", at: 0.82, thru: [0.1, -0.06, 0, 0.42, 0, 0, 0.24], wind: [-0.04, -0.04, 0, 0.16, 0, 0, 0.2], hit: [0.36, -0.03, 0, 0.36, 0, 0, 0.22], strike: 240, flip: 1, hop: 0.42 },
+    /* 팔꿈치로 밀고, 되감아 정면을 찍음 */
+    { id: "combo-elbow-smash", first: "elbow", clip: "1H_Melee_Attack_Chop", at: 0.63, thru: [0.24, 0, 0, 0.06, -0.95, -0.08, 0.02], wind: [0, 0.36, 0, -0.38, -0.3, 0, -0.08], hit: [0.36, -0.03, 0, 0.42, 0, 0, 0.18], strike: 130 },
   ],
   /* 책·지팡이·구슬 손: 관통은 쏘기 */
   "참격>관통_magic": [

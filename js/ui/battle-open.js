@@ -56,7 +56,8 @@ export function installOpen(hub) {
       (ev.fx || []).forEach((f, n) => { const side = (hub.B().units.find(u => u.id === f.unit) || {}).side, txt = f.kind === "bleed" ? `출혈 -${f.hp}` : f.kind === "light" ? `빛 +${f.n}` : f.kind === "nextLight" ? `다음 막 빛 ${f.n > 0 ? "+" : "−"}${Math.abs(f.n)}` : f.kind === "draw" ? `책장 +${f.n}` : f.kind === "place" ? (hub.PLACE_NAME[f.place] || f.place) : f.im && hub.imWord(f) ? hub.imWord(f) : partyWord(f) ? partyWord(f) : stWord(f) ? stWord(f) : f.kind === "boom" ? (f.n > 1 ? `폭주 ×${f.n}` : "폭주!") : `${(hub.ST()[f.status] || {}).name || f.status} ${f.n}`;
         const cls = f.kind === "bleed" || f.kind === "detonate" ? "hp" + (side === "ally" ? " ally" : "") : "fx" + (stWord(f) ? (stBad(f) ? " bad" : "") : (hub.ST()[f.status] || {}).bad || f.kind === "hurt" || f.kind === "jolt" ? " bad" : ""); if (f.im && !hub.skipAll) hub.imFlash(f.im);
         const ic = f.kind === "bleed" ? "bleed" : f.status;
-        if (hub.fast || hub.skipAll) floatNum(f.unit, txt, cls, ic); else setTimeout(() => hub.alive && floatNum(f.unit, txt, cls, ic), 140 * n); });
+        const show = () => { floatNum(f.unit, txt, cls, ic); if (!hub.skipAll && hub.stage.statusAct) hub.stage.statusAct(f, { fast: hub.fast }); };
+        if (hub.fast || hub.skipAll) show(); else setTimeout(() => hub.alive && show(), 140 * n); });
       { const op = (ev.fx || []).find(f => f.kind === "place"); if (op && hub.stage.setPlace) { try { await hub.stage.setPlace(op.place, { fast: hub.fast, skip: hub.skipAll, from: op.unit }); } catch (e) { console.warn(e); } if (!hub.alive) return; hub.renderStatus(); } }
       if ((ev.result && ev.result.staggered || []).length) sfx.stagger();
       if ((ev.result && ev.result.dead || []).some(id => id[0] === "e")) sfx.book();
@@ -85,7 +86,7 @@ export function installOpen(hub) {
   async function gimmickEnd() {
     const L = hub.G.battle.gmEvents ? hub.G.battle.gmEvents() : []; if (!L.length) return;
     const born = L.filter(f => f.kind === "spawn").map(f => hub.B().units.find(u => u.id === f.unit)).filter(Boolean);
-    if (!hub.skipAll) for (const f of L) { const side = (hub.B().units.find(u => u.id === f.unit) || {}).side, good = side === "ally";
+    if (!hub.skipAll) for (const f of L) { const side = (hub.B().units.find(u => u.id === f.unit) || {}).side, good = side === "ally"; if (hub.stage.statusAct) hub.stage.statusAct(f, { fast: hub.fast });
       if (f.kind === "heal") floatNum(f.unit, "+" + f.n, "fx" + (good ? "" : " bad")); else if (f.kind === "burn") floatNum(f.unit, `-${f.hp}`, "hp" + (good ? " ally" : ""), "burn"); else if (f.kind === "draw") floatNum(f.unit, `다음 막 책장 ${f.n > 0 ? "+" : "−"}${Math.abs(f.n)}`, "fx bad"); else if (stWord(f)) floatNum(f.unit, stWord(f), "fx" + (good ? "" : " bad"), f.status); else if (f.kind === "nextLight") floatNum(f.unit, `다음 막 빛 ${f.n > 0 ? "+" : "−"}${Math.abs(f.n)}`, "fx bad"); else if (f.kind === "give") { const st = hub.ST()[f.status] || {}; floatNum(f.unit, `${st.name || f.status} ${f.n}`, "fx" + (!!st.bad === good ? " bad" : ""), f.status); } }
     if (born.length && hub.stage.addUnits) { if (!hub.skipAll) sfx.clash(); try { await hub.stage.addUnits(born, { fast: hub.fast, skip: hub.skipAll }); } catch (e) { console.warn(e); } }
   }

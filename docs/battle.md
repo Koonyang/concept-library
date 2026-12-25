@@ -75,6 +75,8 @@
   - 시뮬(정답률 40%·사서 3·손님 6·1500판, 7장 덱에 2장씩): 기본 책장 65.9% · R 견줄 책장 76.8% · SR 견줄 책장 69.7% → 합동 연타 69.3 · 빌려주기 73.8 · 맡겨 두기 61.9(책장 +1 없음) → **67.6(책장 +1)**.
   - `ev.fx` 에 `relay·lend·entrust·claim`, 답 뒤 `Game.battle.partyFx()` 에 `open·gone`. 칩은 `Game.battle.marks(uid)`, 손패의 +N 은 `cardInfo.dice[].plus`.
 - 상태 `u.status=[{id,stacks,pending}]`(최대 10): 출혈 `bleed`(바로, 공격 주사위를 굴릴 때마다 그만큼 체력 −, 1/3 감소, 막 끝 1/3 감소) · 다음 막에 켜지는 것: 마비 `para`(주사위 n개 최솟값) · 힘 `str`/허약 `feeble`(공격 주사위 ±) · 보호 `prot`/무방비 `frag`(맞을 때 체력 피해 ±, `hitUnit` 의 `m.flat`) · 신속 `haste`/속박 `bind`(속도 주사위 ±, 최소 1).
+- **막이 바뀌어도 남는 상태 넷**(2026-12-25 작업장): 화상 `burn`(막 끝에 그 수만큼 체력 −, 절반으로, 쓰러뜨리지 않음 — `mbBurnTick`) · 덮개 `barrier`(맞을 때 체력 대신 깎임 — `mbBarrierOpen/Close`) · 표식 `mark`(이 상대를 노린 다음 공격 주사위 하나 +n, 쓰면 사라짐) · 집중 `focus`(4가 되면 다음 책장 주사위가 모두 최댓값). 정화 `cleanse` 는 나쁜 상태(`bad:true`)만 지운다.
+- **새 책장 효과**(2026-12-25): `heal:n` · `calm:n`(흐트러짐 회복) · `cleanse:n종` · `shift:true`(내 나쁜 상태를 상대에게) · `spread:"burn"`(다른 적에게 절반) · `detonate:"burn",k`(없애고 수×k 피해) · `steal:true`. 조건부 위력 `foeBad·hurt·combo·barrier·outnumbered`. 주사위 성질 `dice[].rise:n`(이 교환에서 이길수록 +n) · `dice[].carry:true`(앞 눈이 최솟값). 기존 책장은 쓰지 않는다. 내 공부로 하기 새 손님(`kit:2`)만 쓴다.
 - 교환 이벤트에 `ev.fx=[{unit,kind:"bleed",hp}|{unit,kind:"give",status,n}|{unit,kind:"light",n}|{unit,kind:"nextLight",n}|{unit,kind:"draw",n}]`. API: `Game.battle.status(uid)`, `statusInfo`, `give(uid,id,n)`, `isCounter(uid,i)`, `cardInfo` 의 `counter`·`gimmick`.
 
 ### 각인 (2026-12-24, `js/core/imprint.js`)
@@ -86,7 +88,7 @@
 
 ### 적 기믹 부품 (2026-12-23, `js/core/gimmick.js`)
 손님 파일의 `gimmick:{ rules:[{id, name, key?, when, do, answer?, once?}] }` 만 적으면 엔진·상태판 칩·쪽지 글·시뮬 AI·데이터 검사가 모두 따라온다(코드 없이). 형식·예시는 파일 머리말.
-- 조건 `GM_WHEN` 15가지(막 주기, 체력, 다른 적 수, 쓰러진 적, 노려진 주사위 수, 노려지지 않음, 주사위 종류, 가벼운 책장, 남긴 빛, 연속 정답·오답, 제 문제, 감정, 상태) × 효과 `GM_DO` 5가지(주사위 +n, 회복, 상태 주기, 다음 막 빛 빼앗기, 분신·소환).
+- 조건 `GM_WHEN` 20가지(막 주기, 체력, 다른 적 수, 쓰러진 적, 노려진 주사위 수, 노려지지 않음, 주사위 종류, 가벼운 책장, 남긴 빛, 연속 정답·오답, 제 문제, 감정, 상태) × 효과 `GM_DO` 10가지(주사위 +n, 회복, 상태 주기, 다음 막 빛 빼앗기, 분신·소환 + 2026-12-25 흐트러짐 회복·나쁜 상태 털기·다른 적 고치기·손패 줄이기·상태 옮기기).
 - 기본은 지금 기믹들과 같다: 맞히면 풀림, 난이도 2↑ 는 좁은 조건이면 안 풀림, 3 은 오답이면 +1. `answer:"any"|"wrong"` 으로 바꾼다. 주사위 말고는 막 끝에 발동(`Game.battle.gmEvents()`).
 - 새 종류는 표에 한 줄 → `tests/gimmick.test.mjs` 가 모든 조합을 돌린다. 
 - 이름 있는 기믹 8종(밤·합동·도주·데이터 굶주림·신호 자르기·외우기·간식·헷갈림)은 같은 파일의 `GM_KINDS` 한 칸씩(2026-12-25 에 옮김, 수치·동작 그대로). 접대 내내 남는 값이나 교환 순간이 필요한 새 기믹만 여기 더한다.
