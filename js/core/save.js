@@ -70,7 +70,7 @@ function sourcesOf(kind,id){
 function acqAudit(){
   const orphans=[];
   COMBAT_PAGES.forEach(p=>{ if(!p.starter&&!sourcesOf("page",p.id).length) orphans.push("page:"+p.id); });
-  KEY_PAGES.forEach(k=>{ if(k.id!=="novice"&&!sourcesOf("key",k.id).length) orphans.push("key:"+k.id); });
+  KEY_PAGES.forEach(k=>{ if(k.id!=="novice"&&!OWN_START_KEYS.includes(k.id)&&!sourcesOf("key",k.id).length) orphans.push("key:"+k.id); });
   const bad=[];
   Object.entries(BOOK_POOLS).forEach(([gid,l])=>{ if(!GUEST_BY[gid]) bad.push("guest:"+gid); l.forEach(e=>{ if(!(e.k==="page"?PAGE_BY[e.id]:KEY_BY[e.id])) bad.push(gid+":"+e.id); }); });
   return {orphans,bad,ok:!orphans.length&&!bad.length};
@@ -91,16 +91,17 @@ function migrateAcq(s,r){
 }
 /* ---------- state ---------- */
 function defaultSave(){
+  const start=["lib2","lib3"].slice(0,OWN_START_KEYS.length);   /* 내 서고: 사서 셋으로 시작 */
   return {
     hp:COMBAT.playerStartHp, saveV:2,
     questionsAnswered:0, ownedIds:[],
     equipped:{책갈피:null,장식:null,깃펜:null,동반자:null,서고:null,호칭:null},
     conqueredIds:[], conceptStats:{}, receptionsWon:0,
     books:{}, bookCounts:{}, pageCounts:{}, bookPity:{}, acqV:2, pageGot:{}, pageNew:[],
-    unlockedPageIds:[...STARTER_PAGES], unlockedKeyIds:["novice"], equippedKeyId:"novice",
+    unlockedPageIds:[...STARTER_PAGES], unlockedKeyIds:["novice",...OWN_START_KEYS], equippedKeyId:"novice",
     muted:false, sfxMuted:false, bgmMuted:true,
     decks:[], activeDeckId:"deck-1",
-    librarians:{[LIB_DEFAULT_ID]:mkLibrarian(LIB_DEFAULT_ID,"큐 양")}, activeLibrarianId:LIB_DEFAULT_ID, libV:2, party:[LIB_DEFAULT_ID],
+    librarians:{[LIB_DEFAULT_ID]:mkLibrarian(LIB_DEFAULT_ID,"큐 양"),...Object.fromEntries(start.map((id,i)=>[id,{...mkLibrarian(id,LIB_NAMES[id]),keyPage:OWN_START_KEYS[i]}]))}, activeLibrarianId:LIB_DEFAULT_ID, libV:2, party:[LIB_DEFAULT_ID,...start],
     recallStats:{}, mastery:{}, bossMerged:{}, loreSeen:{}, missed:{},
     moon:null, moonChunk:0, moonShards:[],
     playLog:[], story:cleanStory(), imprints:[]

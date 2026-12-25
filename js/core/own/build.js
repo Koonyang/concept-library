@@ -5,8 +5,8 @@ const ownHash=s=>{ let h=2166136261; for(const c of String(s)) h=Math.imul(h^c.c
 const ownNum=s=>parseInt(ownHash(s),36), ownPick=(list,s)=>list[ownNum(s)%list.length];
 const OD=(type,min,max)=>({type,min,max}), OF=(on,give,n,self)=>({on,give,n,...(self?{to:"self"}:{})});
 /* 책장 글: 효과에서 저절로 */
-const OWN_ON={use:"사용 시",hit:"적중",win:"합 승리",lose:"합 패배"}, OWN_ST={bleed:"출혈",para:"마비",str:"힘",feeble:"허약",prot:"보호",frag:"무방비",haste:"신속",bind:"속박"};
-const ownFxText=p=>[...(p.fx||[]).map(f=>`[${OWN_ON[f.on]}] ${f.draw?`다음 막 책장 +${f.draw}`:`${f.give==="bleed"?"":"다음 막 "}${OWN_ST[f.give]} ${f.n}`}.`),...(p.power?[p.power.when==="emotion"?`감정 ${p.power.n} 이상이면 주사위 +${p.power.add}.`:`출혈인 적에게 주사위 +${p.power.add}.`]:[])].join(" ")||"군더더기 없이 내려친다.";
+const OWN_WHEN={use:"사용 시",hit:"적중",win:"합 승리",lose:"합 패배"}, OWN_ST={bleed:"출혈",para:"마비",str:"힘",feeble:"허약",prot:"보호",frag:"무방비",haste:"신속",bind:"속박"};
+const ownFxText=p=>[...(p.fx||[]).map(f=>`[${OWN_WHEN[f.on]}] ${f.draw?`다음 막 책장 +${f.draw}`:`${f.give==="bleed"?"":"다음 막 "}${OWN_ST[f.give]} ${f.n}`}.`),...(p.power?[p.power.when==="emotion"?`감정 ${p.power.n} 이상이면 주사위 +${p.power.add}.`:`출혈인 적에게 주사위 +${p.power.add}.`]:[])].join(" ")||"군더더기 없이 내려친다.";
 /* 개념 모양 → 적 기믹 · 적 책장 셋과 큰 공격 · 사서 책장 셋(빛1감정0 · 빛2감정1 · 빛2감정2) · 기프트 효과 셋 · 각인 */
 const OWN_KIT={
   stages:{ gm:{name:"다음 단계",when:{every:3},do:{dice:1}},
@@ -19,7 +19,7 @@ const OWN_KIT={
     pages:[{dice:[OD("방어",4,8)]},{dice:[OD("방어",2,4),OD("타격",3,4)],fx:[OF("win","prot",1,1)]},{dice:[OD("회피",3,6),OD("관통",3,5)],fx:[OF("win","prot",1,1)]}],
     gifts:[["wrong","prot"],["lose","calm"],["key","light"]],
     imprint:{good:[{on:"hurt",do:"prot",k:[3,4]}],stain:[{on:"hurt",do:"prot",k:[5,6]}],bad:[{on:"hurt",do:"jolt",k:[3,2]}]} },
-  pair:{ gm:{name:"닮은 얼굴",when:{own:true},do:{dice:1}},
+  pair:{ gm:{name:"닮은 얼굴",when:{own:true,every:2},do:{dice:1}},
     foe:[{dice:[OD("참격",2,4),OD("타격",2,4)],fx:[OF("hit","feeble",1)]},{dice:[OD("회피",3,5),OD("관통",2,5)]},{dice:[OD("참격",3,6)],fx:[OF("win","frag",1)]}], big:{dice:[OD("참격",6,10),OD("타격",3,6)],fx:[OF("hit","feeble",1)]},
     pages:[{dice:[OD("회피",3,6)],fx:[{on:"win",draw:1}]},{dice:[OD("관통",5,8)],fx:[OF("hit","feeble",1)]},{dice:[OD("참격",3,5),OD("타격",3,4)],fx:[OF("hit","feeble",1)]}],
     gifts:[["key","draw"],["win","calm"],["wrong","heal"]],
@@ -55,7 +55,8 @@ function ownBuild(e){
   topics.forEach((t,i)=>t.questions.forEach((q,j)=>{ mine[i].splice(j,0,"q"+questions.length); questions.push(ownQ(q,`${id}-q${questions.length}`)); }));
   const mob=ownNum(at("mob")), models=topics.map((t,i)=>i?OWN_MOB[(mob+i*4)%OWN_MOB.length]:ownPick(OWN_LEAD,at("lead"))), key=ownPick(OWN_KEYS,at("key")), s0=ownNum(at("slot")), slots=["머리","눈","얼굴","목","가슴","손","등","발"];
   const page=(p,i)=>{ const q={id:`${id}-p${i}`,name:g.cards[i].name,cost:i?2:1,emotion:i,dice:p.dice.map(d=>({...d})),...(p.fx?{fx:p.fx.map(f=>({...f}))}:{}),...(p.power?{power:{...p.power}}:{}),rarity:i===2?"SR":"R",floorId,subject,sourceGuest:id,flavor:g.cards[i].flavor}; q.text=ownFxText(q); return q; };
-  const foe=(p,name)=>{ const q={name,...JSON.parse(JSON.stringify(p))}; if(q.fx) q.text=ownFxText(q); return q; };
+  const many=topics.length>2;   /* 적이 셋이면 때리는 손도 셋이라 공격 주사위 최댓값 −1 (sim:own TOPICS=3) */
+  const foe=(p,name)=>{ const q={name,...JSON.parse(JSON.stringify(p))}; if(many) for(const d of q.dice) if(!["방어","회피"].includes(d.type)) d.max--; if(q.fx) q.text=ownFxText(q); return q; };
   return { guest:{id,floorId,concept:g.concept,subject,weakness:g.level,archetype:ownPick(["knight","scholar","beast","puppet","fixer","mage"],at("arch")),palette:ownPick(["amber","steel","violet","rust","verdant","bone","crimson","teal"],at("pal")),accessory:ownPick(["lantern","chain","hourglass","quill","mirror","watch","banner","gear","cage","orb"],at("acc")),
       book:1+ownNum(at("book"))%35,sourceNote:subject,explanation:g.summary,questions,gimmick:{rules:[{id:"own-"+shape,...JSON.parse(JSON.stringify(K.gm))}]},
       enemies:topics.map((t,i)=>({key:`${id}-e${i}`,name:t.enemy,topic:t.name,...(i?{}:{leader:true}),model:models[i],q:mine[i].map(x=>`${id}-${x}`)}))},

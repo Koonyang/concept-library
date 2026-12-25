@@ -3,7 +3,7 @@
 /* 무대 세트 8종(js/stage/sets/index.js SET_KINDS 와 같게). 법정·등불 문서고·시계 기록실·천문 열람실·지하 서고·온실·기계 공방·필사실 */
 const FLOOR_KINDS=["court","archive","clock","observatory","crypt","greenhouse","workshop","scriptorium"];
 const FLOOR_KIND_NAME={court:"법정 서고",archive:"등불 문서고",clock:"시계 기록실",observatory:"천문 열람실",crypt:"지하 서고",greenhouse:"온실 서고",workshop:"기계 공방",scriptorium:"필사실"};
-const FLOORS = typeof OWN_FLOORS!=="undefined"&&OWN_FLOORS ? OWN_FLOORS : [   /* 내 서고(js/core/own/)면 그 층들 */
+const FLOORS = OWN_FLOORS ? OWN_FLOORS : [   /* 내 서고(js/core/own/)면 그 층들 */
   { id:"crime", name:"범죄학의 층", subject:"범죄학의 기초", motto:"처벌은 복수가 아니라 예방이라는 오래된 문장들.", stage:{ kind:"archive", accent:"#d9a35a", props:["scales","candles"] } },
   { id:"memory", name:"기억의 층 · 예시", subject:"학습법 (예시)", motto:"잊힐 때까지 기다리는 책장.", stage:{ kind:"clock", accent:"#7fc8e8", props:["hourglass","bookpile"] } },
   { id:"cognition", name:"인지의 층 · 예시", subject:"학습법 (예시)", motto:"알고 있는지, 아직 모르는지를 보는 창.", stage:{ kind:"observatory", accent:"#a99be0", props:["globe","clock"] } },
@@ -102,7 +102,7 @@ const COMBAT_PAGES = [
   {id:"apex",name:"개념의 정점",cost:3,emotion:4,dice:[{type:"참격",min:8,max:12}],text:"감정을 담아 한 줄에 마침표를 찍는다.",rarity:"SSR",floorId:"cognition",subject:"학습법 (예시)",sourceGuest:"metacognition",
     flavor:"아는 것과 아는 척을 가려낼 때, 비로소 개념은 정점에 선다."},
   ...gatherGuests("pages")
-];
+].filter(p=>!OWN_ON||p.starter||p.id.startsWith("own-"));   /* 내 서고엔 공용 가운데 기본 책장만 */
 
 /* look: 3D 복장(선택, docs/ui.md 9절). 사서는 자작 꼬마(2026-12-03) — 얼굴·머리카락은 사서마다 그대로, 장서복이 옷·모자·손 물건을 정한다.
    top(옷: Mage 로브 · Knight 갑옷 · Rogue 가벼운 옷 · Barbarian 외투), hand(book 기본·wand·staff·orb·sword·knife·axe·lantern),
@@ -113,7 +113,7 @@ const KEY_PAGES = [
   {id:"midnight",name:"심야 사서",text:"밤을 허비하지 않는 자세. 감정 단계 1로 시작.",perk:"emotion",stats:{hp:65,st:26,speed:[2,5]},coat:2,look:{outfit:"Midnight",hat:"Night",hand:"wand",top:"Mage",cloth:"#6b5ce0",body:"#4a4a8a",hide:["hat","cape"],show:["Mage_Cape"],props:[{name:"orb",bone:"hand.l",scale:0.3}]}},
   {id:"archivist",name:"소장관의 망토",text:"서고를 지키는 자의 옷. 매 턴 빛 회복 +1.",perk:"recover",stats:{hp:65,st:26,speed:[2,5]},coat:3,look:{outfit:"Archivist",hand:"sword",top:"Knight",cloth:"#d0463a",body:"#8a3a3a",hide:["hat","cape"],show:["Knight_Cape"]}},
   ...gatherGuests("keyPages")
-];
+].filter(k=>!OWN_ON||k.id==="novice"||OWN_START_KEYS.includes(k.id)||k.id.startsWith("own-"));
 
 /* 책 소각 풀 — 모든 비기본 책장/핵심 책장은 최소 한 손님의 책에서 나온다 (acqAudit가 검사) */
 const BOOK_POOLS = gatherGuestMap("pool");
@@ -155,7 +155,7 @@ const KEY_BY = Object.fromEntries(KEY_PAGES.map(p=>[p.id,p]));
 const ITEM_BY = Object.fromEntries(COSMETIC_ITEMS.map(p=>[p.id,p]));
 const GUEST_BY = Object.fromEntries(WEAK_POINTS.map(p=>[p.id,p]));
 
-const SAVE_KEY = "concept-library-game-v1";
+const SAVE_KEY = OWN_ON ? OWN_SAVE : "concept-library-game-v1";
 /* ---------- helpers ---------- */
 
 const clamp = (n,a,b)=>Math.max(a,Math.min(b,n));
@@ -178,7 +178,7 @@ function mkLibrarian(id,name){ return {id,name,keyPage:null,deckId:null,gifts:{o
    save.party = 접대에 나가는 사서 id 순서 (slot 0..2). */
 const LIB_MAX=12;   /* 사서 id 를 미리 만들어 두는 수(lib2…lib12). 장서복이 더 늘면 이 수만 올린다 */
 const LIB_ORDER=[LIB_DEFAULT_ID,...Array.from({length:LIB_MAX-1},(_,i)=>"lib"+(i+2))];
-const LIB_UNLOCK_AT=LIB_ORDER.map((_,i)=>i<3?i*5:10+15*(i-2));
+const LIB_UNLOCK_AT=LIB_ORDER.map((_,i)=>i<3?(OWN_ON?0:i*5):10+15*(i-2));
 /* 기본 이름. 이름은 사서마다 마음대로 바꾼다(2026-12-03 큐 양) — save.librarians[id].name. 옛 기본 이름 "큐 양"은 새 기본 이름으로 */
 const LIB_ORDINALS=["첫","두","세","네","다섯","여섯","일곱","여덟","아홉","열","열한","열두","열세","열네","열다섯"];
 const LIB_NAMES=Object.fromEntries(LIB_ORDER.map((id,i)=>[id,(LIB_ORDINALS[i]||String(i+1))+" 번째 사서"]));

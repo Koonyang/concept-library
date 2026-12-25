@@ -57,7 +57,7 @@
 |---|---|---|---|
 | stages | 단계·절차 | `every:3` | `dice:1` |
 | exception | 원칙과 예외 | `ignored:true` | `give:{st:"prot",n:1}` |
-| pair | 헷갈리는 짝 | `own:true` | `dice:1` |
+| pair | 헷갈리는 짝 | `own:true, every:2` (늘 켜지면 어려운 손님이 너무 세서, 시뮬로 맞춤) | `dice:1` |
 | build | 쌓이는 것 | `emotion:1` | `dice:1` |
 | cause | 원인과 결과 | `hpBelow:0.5` | `give:{st:"str",n:1}` |
 | list | 나열·분류 | `pals:1` | `dice:1` |

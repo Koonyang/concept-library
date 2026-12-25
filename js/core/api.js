@@ -198,7 +198,7 @@ function loreBook(gid){
 /* ---------- 본편(2026-12-22): assets/data/story.js 의 STORY. 앞 장을 봤고, 열리는 날(from, 서울 오전 6시 기준)이 됐고, 앞 장을 본 뒤 숙달 별이 stars 만큼 늘면 다음 장.
    STORY_FREE 부터는 별 조건이 없다. 남은 별이 모자라면 남은 만큼만 요구한다. save.story={seen:[장 번호],starsAt:앞 장을 본 때의 별 합,finaleWon} ---------- */
 const STORY_FREE="2027-04-01";
-const storyList=()=>typeof STORY!=="undefined"&&Array.isArray(STORY)?STORY:[];
+const storyList=()=>!OWN_ON&&typeof STORY!=="undefined"&&Array.isArray(STORY)?STORY:[];
 const starTotal=()=>WEAK_POINTS.reduce((t,g)=>t+masteryOf(g.id).stars,0);
 function storyNext(day){
   const S=cleanStory(save.story), c=storyList().find(x=>!S.seen.includes(x.n)); if(!c) return null;
@@ -215,6 +215,7 @@ const Game={
   data:{FLOORS,WEAK_POINTS,GUEST_BY,COMBAT_PAGES,PAGE_BY,KEY_PAGES,KEY_BY,EGO_GIFTS,EGO_BY,KEY_QUESTIONS,BOOK_POOLS,COSMETIC_ITEMS,
     floorStage,FLOOR_KINDS,FLOOR_KIND_NAME,DECK_MIN,DECK_MAX,DECK_MAX_COPIES,HAND_MAX,PARTY_MAX,TIER,TIER_ORDER,ATK_TYPES,BOOK_COVER_N,bookCoverIndex,bookCoverSrc},
   mastery:gid=>masteryOf(gid),
+  own:OwnCore,   /* 내 공부로 하기(js/core/own/) */
   lore:{intro:loreIntro,seal:loreSeal,book:loreBook,has:gid=>!!loreOf(gid)},
   story:{next:storyNext,seen:storySeen,book:storyBook,chapter:n=>storyList().find(c=>c.n===n)||null},   /* 본편 */
   guestInfo,

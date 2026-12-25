@@ -40,5 +40,32 @@ ok(fix(good) === "" && fix(edit(o => { delete o.guests[0].topics[0].questions[1]
   const one = files.find((f, i) => ent[i].g.shape === "list" && ent[i].g.topics.length === 1); ok(one.guest.gimmick.rules[0].when.every === 3, "적이 하나면 나열 대신 단계 기믹");
   ok(files.every(f => f.guest.enemies[0].leader && new Set(f.guest.enemies.map(e => e.model)).size === f.guest.enemies.length && f.guest.enemies[0].q.length >= f.guest.enemies.at(-1).q.length), "우두머리 하나, 모델 안 겹침");
 }
+/* 3. 내 서고: 저장·갈아 끼우기. S = 브라우저 저장소 흉내(새로고침 = 같은 S 로 다시 싣기) */
+{ const KYU = "concept-library-game-v1", OWN = "concept-library-own-v1", OSAVE = "concept-library-own-save-v1", MODE = "concept-library-mode";
+  const boot = (S, o = {}) => { const c = loadCore({ localStorage: { getItem: k => { if (o.dead) throw new Error("x"); return S[k] ?? null; }, setItem: (k, v) => { if (o.dead || o.full) throw new Error("quota"); S[k] = String(v); }, removeItem: k => { delete S[k]; } }, location: { search: o.search || "" } });
+    c.add = t => { c.ctx.__t = t; return JSON.parse(c.run("JSON.stringify(Game.own.add(Game.own.preview(__t)))")); }; c.j = x => JSON.parse(c.run(`JSON.stringify(${x})`)); return c; };
+  { const S = {}, c = boot(S); ok(c.j("save.party").length === 1 && !c.run("OWN_ON") && c.run("WEAK_POINTS[0].id") === "beccaria" && c.run("SAVE_KEY") === KYU && c.run("FLOORS.length") === 5 && !c.add(good).ok, "보통 때는 큐 양 서고 그대로");
+    c.run("persist()"); const kyu = S[KYU]; c.run("Game.own.enter()"); ok(S[MODE] === "own", "내 서고로 바꾸기");
+    let o = boot(S); ok(o.run("OWN_ON") && !o.j("Game.own.list()").length && o.run("WEAK_POINTS.length+FLOORS.length") === 0, "손님 0명으로도 실림");
+    const r1 = o.add(good), r2 = o.add(good); ok(r1.ok && r1.added === 3 && !r1.updated && r2.added === 0 && r2.updated === 3 && o.j("Game.own.list()").length === 3, "더하기, 같은 답을 또 넣으면 바꿔 넣기", [r1, r2]);
+    o = boot(S); const st = o.j(`{g:WEAK_POINTS.map(g=>g.id),f:FLOORS.length,p:COMBAT_PAGES.filter(p=>!p.starter).map(p=>p.id),k:KEY_PAGES.map(k=>k.id),a:acqAudit(),n:Game.libs.list()[0].name,s:storyList().length}`);
+    ok(st.g.length === 3 && st.f === 1 && st.p.length === 9 && st.p.every(x => x.startsWith("own-")) && st.k.length === 6 && st.a.ok && !st.n.includes("큐") && !st.s, "다시 실으면 내 손님·층·책장만", st);
+    ok(o.j("save.party").length === 3 && o.j("save.party.map(id=>libDeckIds(id).length)").every(n => n >= 6) && new Set(o.j("save.party.map(id=>save.librarians[id].keyPage)")).size === 3, "처음부터 사서 셋이 저마다 덱·장서복을 갖춤");
+    const gid = st.g[0]; o.ctx.__g = gid; o.run(readFileSync(join(ROOT, "tools/sim/ai.js"), "utf8"));
+    o.run(`beginBattle(__g); for(let n=0;n<40&&!mb.outcome;n++){ mbAnswer(true); SimAI.act(); mbResolve(); if(!mb.outcome) mbStartScene(); } mb.outcome="win"; mbFinish(); battleSettle(); battleLeave(); burnBooks(__g,1); persist();`);
+    const pages = o.j("save.pageCounts"); ok(o.j("save.conqueredIds").includes(gid) && S[KYU] === kyu, "이겨도 큐 양 저장은 그대로");
+    const more = edit(x => { x.guests = [x.guests[0]]; x.guests[0].concept = "호흡"; x.subject = "생명과학"; }); o.add(more); o = boot(S);
+    ok(o.run("FLOORS.length") === 2 && o.j("save.conqueredIds").includes(gid) && same(o.j("save.pageCounts"), pages) && o.j("Game.own.list()").find(x => x.id === gid).won, "손님을 더해도 진행이 남음");
+    { const m = o.j("Object.keys(qmemAll(save))"); o.add(edit(x => { x.guests[0].topics[0].questions[0].q = "효소가 하는 일은 무엇인가?"; })); const m2 = o.j("Object.keys(qmemAll(save))"); ok(m.some(q => q.startsWith(gid)) && !m2.some(q => q.startsWith(gid)), "문제가 바뀐 손님은 문제 기억만 새로", [m.length, m2.length]); }
+    const txt = o.run("Game.own.exportText()"), S2 = { [MODE]: "own" }, q = boot(S2); const r3 = q.add(txt), L = c => c.j("Game.own.list().map(x=>[x.id,x.concept,x.subject,x.questions])"); ok(r3.added === 4 && same(L(q), L(o)), "내보낸 파일을 다른 곳에서 가져오기(과목 둘)", r3);
+    o.ctx.__g = gid; ok(o.j("Game.own.remove(__g)").ok && o.j("Game.own.list()").length === 3, "하나 지우기");
+    ok(o.j("Game.own.clear()").ok && !(OWN in S) && !(OSAVE in S), "모두 지우기"); o.run("persist()"); ok(!(OSAVE in S) && S[KYU] === kyu, "지운 뒤 저장이 되살아나지 않음, 큐 양 저장 그대로");
+    o.run("Game.own.leave()"); o = boot(S); ok(!o.run("OWN_ON") && o.run("WEAK_POINTS.length") === 31, "돌아가기"); }
+  { const o = boot({}, { search: "?own=1" }); ok(o.run("OWN_ON"), "?own=1 주소"); }
+  { const S = { [MODE]: "own" }, o = boot(S, { full: true }), r = o.add(good); ok(!r.ok && /저장/.test(r.why) && !o.j("Game.own.list()").length, "저장이 가득 참", r); }
+  { const o = boot({}, { dead: true }); ok(o.run("WEAK_POINTS.length") === 31, "저장이 막혀도 켜짐"); const e = boot({}, { dead: true, search: "?own=1" }); ok(!e.add(good).ok, "저장이 막힌 내 서고는 만들었다고 하지 않음"); }
+  for (const bad of ["{oops", "[]", '{"guests":[null,{"id":"own-x"},{"id":5,"g":{}}]}']) { const o = boot({ [MODE]: "own", [OWN]: bad }); ok(!o.j("Game.own.list()").length, "깨진 저장 " + bad.slice(0, 12)); }
+  { const S = { [MODE]: "own" }, o = boot(S), pack = k => edit(x => { x.guests = Array.from({ length: 5 }, (_, i) => ({ ...x.guests[0], concept: `효소 ${k}-${i}` })); }); for (let k = 0; k < 6; k++) o.add(pack(k)); const r = o.add(pack(9)); ok(o.j("Game.own.list()").length === 30 && !r.ok && /30/.test(r.why), "30명까지", r); }
+}
 /* 끝 */
 console.log("fails", fails); process.exit(fails ? 1 : 0);
