@@ -90,7 +90,7 @@ function paneBooks(pane, ctx) {
   const burn = async times => {
     if (burning) return;
     const r = B.burn(g.id, times); if (!r.ok) return;
-    burning = true; sfx.burn();
+    burning = true; const hall = ctx.stage.burnBook && ctx.stage.ok !== false && ctx.stage.debug && ctx.stage.debug.furnace; if (hall) sfx.book(); else sfx.burn();   /* 화로 컷신은 불 속으로 뛰어들 때 불소리 */
     /* 연출: 중앙 홀 화로 정화 컷신(3D 무대, 동안 패널은 물러남). 화면을 누르면 바로 결과로 */
     if (ctx.stage.burnBook) {
       ctx.root.classList.add("burning");
@@ -98,7 +98,7 @@ function paneBooks(pane, ctx) {
       skip.addEventListener("pointerdown", () => ctx.stage.finishNow && ctx.stage.finishNow());
       ctx.root.appendChild(skip);
       const cover = new URL(D.bookCoverSrc(g), document.baseURI).href;
-      try { await ctx.stage.burnBook({ cover, n: r.n }); } catch (e) { console.warn("[library] 소각 연출 오류", e); }
+      try { await ctx.stage.burnBook({ cover, n: r.n, pages: r.cards.flatMap(c => Array(c.n).fill(rarOf(c))), onCue: c => c === "burn" ? sfx.burn() : sfx.correct() }); } catch (e) { console.warn("[library] 소각 연출 오류", e); }
       skip.remove(); ctx.root.classList.remove("burning");
     } else if (ctx.stage.cheer) ctx.stage.cheer();
     burning = false;

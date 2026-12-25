@@ -258,7 +258,7 @@ await p.setViewportSize({width:844,height:390});
 await goStage("?nogl");
 const bng=await p.evaluate(async()=>{ const S=await __stageMod.createStage(document.getElementById("stage")); const t=performance.now(); await S.burnBook({cover:null,n:2}); return {ok:S.ok,ms:performance.now()-t}; });
 ok(bng.ok===false&&bng.ms<50,"WebGL 없으면 burnBook 즉시 끝",bng);
-/* ---------- 중앙 홀 화로 정화 컷신(2026-12-09): 홀에선 화로로, 층 무대에선 허공 그대로 ---------- */
+/* ---------- 중앙 홀 화로 소각 컷신(2026-12-25 불 속으로): 홀에선 화로 속으로, 층 무대에선 허공 그대로 ---------- */
 await p.setViewportSize({width:844,height:390}); await goStage();
 const hb=await p.evaluate(async()=>{ const o={}, S=await __stageMod.createStage(document.getElementById("stage"));
   const {SET_KINDS,SETS,HUB_KIND}=await import("/js/stage/sets/index.js"); o.kinds=SET_KINDS.length; o.hub=HUB_KIND; o.hasHub=!!SETS.hall&&!SET_KINDS.includes("hall");
@@ -271,13 +271,13 @@ const hb=await p.evaluate(async()=>{ const o={}, S=await __stageMod.createStage(
     const kit=await import("/js/stage/sets/kit.js"), T3=await import("three"), g=new T3.Group(), spots=Q.hall.build(g,kit.makeKit(Q.hall.T,new T3.Color(1,1,1))).spots; o.spots=spots.length;
     for(const m of set.children) if(/^hall[WSMP]$/.test(m.name)){ const P=m.geometry.attributes.position; for(let i=0;i<P.count;i++){ const y=P.getY(i); if(y<0.12||y>1.4) continue; for(const s of spots) if(Math.hypot(P.getX(i)-s.x,P.getZ(i)-s.z)<0.4&&!names.includes(s.id)) names.push(s.id); } } o.hit=names; }
   const cover="../"+Game.data.bookCoverSrc(Game.data.GUEST_BY.beccaria); await S.showLibrarian("kyu"); await new Promise(r=>setTimeout(r,200));
-  let t=performance.now(), peak={papers:0,smudge:0,focus:0};
-  const pr=S.burnBook({cover,n:2}); o.mode=S.debug.burn.mode;
-  const iv=setInterval(()=>{ const b=S.debug.burn; peak.papers=Math.max(peak.papers,b.papers||0); peak.smudge=Math.max(peak.smudge,b.smudge||0); peak.focus=Math.max(peak.focus,S.debug.focusK||0); },40);
-  await pr; clearInterval(iv); o.ms=performance.now()-t; o.peak=peak; o.after={papers:S.debug.burn.papers,smudge:S.debug.burn.smudge};
+  let t=performance.now(), peak={papers:0,smudge:0,focus:0,inside:0}; o.cues=[]; o.warmErr=S.debug.warmErr||null; const prog0=S.renderer.info.programs.length;
+  const pr=S.burnBook({cover,n:2,pages:["N","SSR"],onCue:c=>o.cues.push(c)}); o.total=S.debug.burn.total; o.best=S.debug.burn.best; o.mode=S.debug.burn.mode;
+  const iv=setInterval(()=>{ const b=S.debug.burn; peak.papers=Math.max(peak.papers,b.papers||0); peak.smudge=Math.max(peak.smudge,b.smudge||0); peak.focus=Math.max(peak.focus,S.debug.focusK||0); peak.inside=Math.max(peak.inside,b.inside||0); },40);
+  await pr; clearInterval(iv); o.ms=performance.now()-t; o.newProg=S.renderer.info.programs.length-prog0; o.peak=peak; o.after={papers:S.debug.burn.papers,smudge:S.debug.burn.smudge};
   await new Promise(r=>setTimeout(r,500)); o.focusAfter=S.debug.focusK;
   t=performance.now(); await S.burnBook({cover,n:1,fast:true}); o.fastMs=performance.now()-t;
-  t=performance.now(); const p2=S.burnBook({cover,n:5}); let tf=0; setTimeout(()=>{ tf=performance.now(); S.finishNow(); },200); await p2; o.skipMs=performance.now()-tf; o.focusSkip=S.debug.focusK;
+  t=performance.now(); const p2=S.burnBook({cover,n:9,pages:Array(9).fill("R")}); o.cap=S.debug.burn.total; let tf=0; setTimeout(()=>{ tf=performance.now(); S.finishNow(); },200); await p2; o.skipMs=performance.now()-tf; o.focusSkip=S.debug.focusK;
   const count=()=>({g:S.renderer.info.memory.geometries,t:S.renderer.info.memory.textures,k:S.tickers.size});
   await new Promise(r=>setTimeout(r,100)); o.a=count();
   for(let i=0;i<4;i++){ await S.burnBook({cover,n:i+1,fast:true}); await new Promise(r=>setTimeout(r,60)); } o.b=count();
@@ -288,8 +288,10 @@ ok(hb.set.kind==="hall"&&Array.isArray(hb.set.furnace)&&hb.set.furnace.length===
 ok(hb.set.calls<=45&&hb.set.tris<=50000,"중앙 홀: 그리기 호출 ≤45, 삼각형 ≤5만(2026-12-24 리뉴얼, 전투가 없는 화면이라 층 세트보다 넉넉히)",hb.set);
 ok(hb.models===5&&hb.spots===11&&hb.hit.length===0,"중앙 홀: 모델 5묶음이 붙고 사서 자리 11곳이 비어 있음",{m:hb.models,s:hb.spots,hit:hb.hit});
 ok(hb.set.lights===hb.set.lights0,"중앙 홀: 빛 수가 층 세트와 같음(셰이더 다시 안 만듦)",hb.set);
-ok(hb.mode==="furnace"&&hb.ms>=2400&&hb.ms<=4000*SLOW,"홀 소각 = 화로 컷신, 약 3초",hb);
-ok(hb.peak.focus>0.5&&hb.peak.smudge>0&&hb.peak.papers>0,"컷신 중 카메라가 화로로 다가가고 오염 입자·정화된 낱장이 보임",hb.peak);
+ok(hb.mode==="furnace"&&hb.ms>=4300&&hb.ms<=5600*SLOW,"홀 소각 = 화로 컷신, 약 4.8초",hb);
+ok(hb.peak.focus>0.5&&hb.peak.smudge>0&&hb.peak.papers===2&&hb.peak.inside>0.9,"컷신 중 카메라가 화로로 다가가 불 속에 들어가고(장막이 다 덮음) 불티·얻은 책장 수만큼 책장이 보임",hb.peak);
+ok(hb.total===2&&hb.best==="SSR"&&hb.cap===5&&hb.cues.join()==="burn,pages","화로 컷신: 책장은 얻은 만큼(최대 5장), 소리 자리 두 번(불 속·책장)",hb);
+ok(!hb.warmErr&&hb.newProg===0,"화로 컷신 셰이더는 미리 데워 둠(도중에 새로 안 만듦)",{e:hb.warmErr,n:hb.newProg});
 ok(hb.after.papers===0&&hb.after.smudge===0&&hb.focusAfter<0.05,"끝나면 낱장·오염 0, 카메라 제자리",hb);
 ok(hb.fastMs<=900*SLOW,"화로 컷신 fast: 0.9초 안",hb);
 ok(hb.skipMs<=300&&hb.focusSkip===0,"화로 컷신 finishNow: 0.3초 안에 끝나고 카메라 바로 제자리",hb);

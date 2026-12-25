@@ -47,7 +47,7 @@
      set:<kind> · sets                   무대 세트 하나(전투 3:3, UI 숨김) / 세트 8종 전부. kind: court archive clock observatory crypt greenhouse workshop scriptorium
      orbit[:도[:높이[:줌]]]              첫 화면을 돌려 본 모습(기본 180도)
      life[:초]                           첫 화면 중앙 홀 일상(장서복 전부 해금 → 사서 4명), 초(기본 2) 뒤
-     burnk:<k>                           화로 정화 컷신을 20초로 늘려 진행도 k(0~1)에서 찍음
+     burnk:<k>[:권수[:등급,…]]           화로 소각 컷신을 진행도 k(0~1)에 세워 두고 찍음. k 를 쉼표로 여러 개 주면 한 장(burn-sheet.png)으로
      burn[:ms]                           도서관 책 탭에서 1권 소각 → ms(기본 1500) 뒤 중앙 홀 화로 정화 컷신 한 순간
      deploy                              = home floors library moon battle assign resolve (배포 전 확인용)
    크기: land=844×390(기본, 2026-12-04 가로 전용), port=390×844, both. --scale 2 = 2배 해상도(폰과 같은 선명도). faces·outfit 은 land 만.
@@ -75,7 +75,7 @@ await new Promise(r => server.listen(0, "127.0.0.1", r)); const BASE = "http://1
 const browser = await launchBrowser(chromium, { args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist", "--enable-unsafe-swiftshader"] });
 const errs = [], saved = [];
 const SIZES = { land: [844, 390], port: [390, 844] };
-const sizesFor = s => (/^(faces|outfit:|pose:|special:|libmove:|moves:|combo:|fx:|hit:|legend|finisher|glint)/.test(s) || SIZE === "land") ? [SIZES.land] : SIZE === "port" ? [SIZES.port] : [SIZES.land, SIZES.port];
+const sizesFor = s => (/^(faces|outfit:|pose:|special:|libmove:|moves:|combo:|fx:|hit:|legend|finisher|glint|burnk)/.test(s) || SIZE === "land") ? [SIZES.land] : SIZE === "port" ? [SIZES.port] : [SIZES.land, SIZES.port];
 
 /* monsters 장면: 적 차례대로 이 모델(우두머리가 첫 적) — 겹침 검사 --monsters 와 같음 */
 const MONSTER_MODELS = ["dragon", "slime_pink", "puppet_mage", "robot_large"];
@@ -162,12 +162,19 @@ async function run(scene, w, h) {
       await p.evaluate(() => { const G = __studyGame, s = G.save; s.unlockedKeyIds = G.data.KEY_PAGES.map(k => k.id); G.libs.sync(s); Game.persist(); window.__app.nav.home(); });
       if (+LIBS_N > 0) { await p.waitForTimeout(1500); await p.evaluate(n => window.__app.stage.showLife(window.__studyGame.libs.ORDER.slice(0, n)), +LIBS_N); }
       await p.waitForTimeout(1000 * +(scene.split(":")[1] || 2));
-    } else if (scene.startsWith("burnk:")) {   /* burnk:<0~1> 화로 정화 컷신을 20초로 늘려 그 진행도(k)에서 찍음 */
+    } else if (scene.startsWith("burnk:")) {   /* burnk:<0~1>[:권수[:등급,등급]] 화로 소각 컷신을 그 진행도(k)에 세워 두고 찍음 */
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
       await p.evaluate(() => { const G = __studyGame; G.acq.addBooks(G.save, "pomodoro", 2); Game.persist(); window.__app.nav.library("books", "pomodoro"); });
       await p.waitForTimeout(2500);
-      await p.evaluate(() => { document.getElementById("ui").classList.add("burning"); const D = Game.data; window.__app.stage.burnBook({ cover: new URL(D.bookCoverSrc(D.GUEST_BY.pomodoro), document.baseURI).href, n: 1, ms: 20000 }); });
-      await p.waitForTimeout(20000 * +scene.split(":")[1]);
+      await p.evaluate(([K, N, P]) => { document.getElementById("ui").classList.add("burning"); const D = Game.data; window.__app.stage.burnBook({ cover: new URL(D.bookCoverSrc(D.GUEST_BY.pomodoro), document.baseURI).href, n: +N || 1, pages: P ? P.split(",") : ["R"], seek: () => window.__burnK ?? +K.split(",")[0] }); }, scene.split(":").slice(1));
+      const ks = scene.split(":")[1].split(","), parts = [];
+      const settle = () => p.evaluate(() => new Promise(r => { let i = 0; const f = () => ++i > 3 ? r() : requestAnimationFrame(f); f(); }));
+      await p.waitForTimeout(400);
+      if (ks.length > 1) {   /* 여러 순간: 페이지를 한 번만 열고 이어 찍어 한 장(burn-sheet.png, 두 줄씩)으로 붙인다 */
+        for (const k of ks) { await p.evaluate(k => { window.__burnK = +k; }, k); await settle(); parts.push(await p.screenshot({ scale: "css" })); }
+        const sharp = (await import("sharp")).default, C = 3, gap = 4;
+        await sharp({ create: { width: C * (w + gap), height: Math.ceil(parts.length / C) * (h + gap), channels: 3, background: "#000" } }).composite(parts.map((input, i) => ({ input, left: i % C * (w + gap), top: Math.floor(i / C) * (h + gap) }))).png().toFile("shots/shot/burn-sheet.png"); }
+      else await settle();
     } else if (scene.startsWith("burn")) {   /* burn[:ms] 도서관 책 탭에서 1권 소각 → ms 뒤(기본 1500) 화로 정화 컷신 한 순간 */
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
       await p.evaluate(() => { const G = __studyGame; G.acq.addBooks(G.save, "pomodoro", 2); Game.persist(); window.__app.nav.library("books", "pomodoro"); });

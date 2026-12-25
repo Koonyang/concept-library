@@ -9,7 +9,7 @@
      S.cheer()              서 있는 사서가 Cheer 한 번 → Promise
      S.giftGlint(unitId)    기프트 발동: 그 사서 몸에 희미한 빛 알갱이가 1.1초 떠올랐다 사라짐(겹치면 하나) → true/false
      S.mergeBooks({covers:[url…], boss:url, fast}) 보스 책 합쳐짐: 하위 책 셋이 펼쳐지고 낱장이 소용돌이쳐 한 권의 보스 책이 됨(3.6초, fast 1.1초) → Promise
-     S.burnBook({cover, n, fast}) 도서관 책 소각: 사서 앞에서 책이 빛나다 낱장으로 흩날리며 사라짐(1.4초, fast 0.4초) → Promise
+     S.burnBook({cover, n, fast}) 도서관 책 소각: 사서 앞에서 책이 빛나다 낱장으로 흩날리며 사라짐(1.4초, fast 0.4초). 중앙 홀이면 화로 컷신 "불 속으로"(burncut.js, 4.8초, pages·onCue) → Promise
      S.wrongBonk(ids?)      오답: 살아 있는 사서(ids, 없으면 전부) 머리에 작은 책이 떨어져 콩 → 움찔·짧은 흔들림(0.6초) → Promise
      S.emoDrop(id, pos, neg, {fast})  감정 코인 pos·neg 개만큼 그 캐릭터 발치에 빛이 떨어져 머묾(고리는 흡수 때까지 그대로) → 떨군 빛 수
      S.emoAbsorb({fast, skip})  막 끝: 바닥 빛이 각자 발밑 고리로 빨려 듦(하나마다 고리 한 조각) → Promise (js/stage/emolight.js)
@@ -28,7 +28,8 @@ import { lookOf, MAGIC_MODELS, HAND_ATTACK } from "./looks.js";
 import { SPECIAL_MOVES, libMove, pickMove, pickCombo } from "./moves.js";
 import { createLife } from "./life.js";
 import { createOrbit } from "./orbit.js";
-import { CUSTOM_FX, registerFx, TIERS, tierRank, burst, flash, ring, fragments, dropBook, burnBook as burnBookFx, furnaceBurn, bonkBook, BONK_HIT_AT, typeFx, HIT_LEAD, loadHitFx, warmHitFx, preloadCover, giftMotes, legendFx, LEGEND_GOLD, mergeBooks as mergeBooksFx, MERGE_MS } from "./fx.js";
+import { CUSTOM_FX, registerFx, TIERS, tierRank, burst, flash, ring, fragments, dropBook, burnBook as burnBookFx, bonkBook, BONK_HIT_AT, typeFx, HIT_LEAD, loadHitFx, warmHitFx, preloadCover, giftMotes, legendFx, LEGEND_GOLD, mergeBooks as mergeBooksFx, MERGE_MS } from "./fx.js";
+import { furnaceCut, BEAT as BURN_BEAT } from "./burncut.js";
 import { createEmoLights } from "./emolight.js";
 import { LEGEND_RIGS, SEAL_BEAT_MS, loadLegendModels, sealRig, nightRig } from "./legend.js";
 import { PAGE_RIGS, afterimage } from "./compose.js";
@@ -69,7 +70,7 @@ export const KNOCK_MIN = 0.1, KNOCK_MAX = 0.42, KNOCK_MS = 190, KNOCK_FAST_MS = 
 const HIT_POSE_S = 0.1;   /* 멈추기 전에 피격 동작을 이만큼 미리 돌려 맞은 자세로 멈춘다 */
 /* 도서관 책 소각 연출 시간(ms) */
 export const BURN_MS = 1400, BURN_FAST_MS = 400;
-export const BURN_HALL_MS = 3400, BURN_HALL_FAST_MS = 600;   /* 중앙 홀 화로 정화 컷신(2026-12-09) */
+export const BURN_HALL_MS = 4800, BURN_HALL_FAST_MS = 600, BURN_LEGEND_MS = 700;   /* 중앙 홀 화로 컷신(2026-12-25 불 속으로), 전설이 나오면 고요가 더 긴 시간 */
 /* 오답 연출 시간(ms): 책이 떨어져 맞고 튕겨 사라질 때까지 */
 export const BONK_MS = 600;
 export const MON_WAIT_MS = 2500;
@@ -716,6 +717,7 @@ export async function createStage(canvas) {
       sealRig(fake, { obj: new THREE.Object3D(), height: 1.6 }).group.traverse(n => { n.visible = true; });   /* 전설 봉인 디졸브 재질 */
       nightRig(fake, { obj: new THREE.Object3D(), height: 1.6 }).group.traverse(n => { n.visible = true; });   /* 「밤에 들어 올린 것」 달·손·보석·밤 웅덩이 */
       burst(fake, far, 0xffffff, 2); flash(fake, far, 0xffffff); ring(fake, far, 0xffffff); fragments(fake, far, [0xffffff], 2); dropBook(fake, far, dummyCover, 0xffffff); bonkBook(fake, far); giftMotes(fake, null); emo.warm(warm);   /* 감정 빛 방울·물결 */
+      if (furnace) { const B = furnaceCut(fake, cam, { cover: dummyCover, n: 1 }); B.set(0.45); B.group.traverse(n => { n.visible = true; }); }   /* 화로 소각 컷신 */
       warm.add(new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.1), new THREE.MeshBasicMaterial({ map: chargeTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })));   /* 큰 일격 경고 기운 */
       warm.traverse(n => { if (n.material) [].concat(n.material).forEach(m => { m.colorWrite = false; m.depthWrite = false; }); if (n.isMesh) n.frustumCulled = false; });
       renderer.compile(scene, cam); renderer.render(scene, cam);
@@ -987,25 +989,27 @@ export async function createStage(canvas) {
     finally { B.end(); if (burnTok === tok) burnTok = null; B.info.papers = 0; }
     cheer();
   }
-  /* 화로 정화 컷신(2026-12-09 큐 양 B안, 12-10 카메라 완만히·책 디졸브·불티): 카메라가 화로 앞으로 천천히 다가감 → 책이 화로로 → 불길이 치솟고 오염이 타 없어짐
-     → 정화된 낱장이 카메라 쪽으로 → 카메라 복귀. 3.4초(fast 0.6초), finishNow 로 바로 끝 */
+  /* 화로 소각 컷신(2026-12-25 큐 양 C안 "불 속으로", burncut.js): 책이 떠오르고 카메라가 점점 빨리 화로로 → 불 속 → 탐 → 고요 → 정화된 책장 → 홀.
+     불 장막이 화면을 다 덮은 사이에 카메라를 제자리로 돌려 둔다. o.pages 얻은 것 등급들, o.onCue("burn"|"pages") 소리 자리, o.seek() 화면 확인용(진행도를 밖에서 정함) */
   async function burnFurnace(o) {
     const tok = burnTok = { abort: false, fast: !!o.fast, waits: new Set() }, F = furnace;
     const mouth = new THREE.Vector3(...F.mouth);
-    const pull = { dz: Math.max(3.4, camBase.pos.z - mouth.z - 7.2), dy: mouth.y + 1.0 - camBase.pos.y, ly: mouth.y + 0.75 - camBase.look.y };   /* 화로 앞 7.2m: 불꽃·고리까지 화면에 다 들어오게 */
-    const toward = new THREE.Vector3(camBase.pos.x, camBase.pos.y + pull.dy, camBase.pos.z - pull.dz);
-    const from = mouth.clone().add(new THREE.Vector3(-3.0, 0.5, 3.2));   /* 사서 쪽(왼쪽 앞)에서 날아든다: 카메라가 다가간 뒤 화면 왼쪽 아래에서 들어오게 */
-    const B = furnaceBurn(fx, from, mouth, toward, o.cover || null, 0xffc890, o.n || 1);
+    const pull = { dz: Math.max(3.4, camBase.pos.z - mouth.z - 2.6), dy: mouth.y + 0.5 - camBase.pos.y, ly: mouth.y + 0.7 - camBase.look.y };
+    const B = furnaceCut(fx, cam, o);
     debug.burn = B.info; debug.burns = (debug.burns || 0) + 1;
     Object.assign(focus, { x: mouth.x, z: mouth.z }, pull); focus.target = 0; focus.hold = true;
-    const sm = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
-    const ease = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * x * (x * (x * 6 - 15) + 10);   /* 스무더스텝: 천천히 출발해 완만히 붙고 부드럽게 멈춤(2026-12-10) */
-    try { await tween(tok, tok.fast ? BURN_HALL_FAST_MS : (o.ms || BURN_HALL_MS), k => {   /* o.ms: 화면 확인용 느린 재생(tools/shot.mjs burnk) */ B.set(k); F.surge(sm((k - 0.4) / 0.14) * (1 - sm((k - 0.8) / 0.16)));
-      focus.k = ease(k / 0.36) * (1 - ease((k - 0.82) / 0.18)); }); }
-    finally { B.end(); F.surge(0); focus.target = 0; focus.hold = false; if (tok.abort || tok.fast || focus.k < 0.02) { focus.k = 0; debug.focusK = 0; }
-      if (burnTok === tok) burnTok = null; B.info.papers = 0; B.info.smudge = 0; }
-    if (!tok.abort && !tok.fast) await new Promise(r => setTimeout(r, 120));
-    if (focus.target === 0) Object.assign(focus, FOCUS0);
+    const sm = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x), cues = [["burn", BURN_BEAT.rise], ["pages", BURN_BEAT.hush]];
+    const hold = !tok.fast && B.info.best === "L" ? BURN_LEGEND_MS : 0, ms = tok.fast ? BURN_HALL_FAST_MS : BURN_HALL_MS + hold, h0 = BURN_BEAT.hush * BURN_HALL_MS;
+    const step = k => {
+      B.set(k); F.surge(sm(k / BURN_BEAT.dive) * (1 - sm((k - BURN_BEAT.open) / 0.09)));
+      focus.k = k < BURN_BEAT.burn ? Math.pow(Math.min(1, k / 0.25), 2.4) : 0;   /* 천천히 출발해 점점 빨리 뛰어든다 */
+      while (cues.length && k >= cues[0][1]) { const [n] = cues.shift(); if (o.onCue && !tok.fast) try { o.onCue(n); } catch (e) { console.warn(e); } }
+    };
+    try { await tween(tok, o.seek ? 1e9 : ms, k => {
+      if (o.seek) return step(o.seek());
+      const t = k * ms; step(tok.abort || !hold || t < h0 ? Math.min(1, t / (ms - hold)) : t < h0 + hold ? BURN_BEAT.hush : (t - hold) / (ms - hold)); }); }
+    finally { B.end(); F.surge(0); focus.target = 0; focus.hold = false; focus.k = 0; debug.focusK = 0; Object.assign(focus, FOCUS0);
+      if (burnTok === tok) burnTok = null; }
     cheer();
   }
   /* ---------- 보스 책 합쳐짐 (접대 화면) ---------- */
