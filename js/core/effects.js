@@ -1,0 +1,150 @@
+/* 개념의 서고 — 상태와 책장 효과 부품(2026-12-25, 화면 없음). data.js·engine.js 다음, battle.js 앞에 싣는다.
+   효과 한 종류 = 아래 표의 한 칸. 엔진(resolve.js)·책장 짧은 표시(pageTags)·책장 세기 검수(tools/content/page-power.mjs)·시뮬 AI(tools/sim/ai.js)·데이터 검사(check:content)가
+   모두 이 표를 읽으므로, 새 효과는 여기 한 칸만 더하면 된다. (주사위를 안 굴리거나 순서를 바꾸는 반격·맡겨 두기·아공간의 규칙 자체는 표 밖: assign.js·resolve.js·place.js) */
+/* ---------- 상태와 책장 필드(2026-11-23 큐 양: 라오루·림버스처럼 숫자놀이만이 아닌 책장) ----------
+   상태 u.status=[{id,stacks,pending}]. pending 은 "다음 막부터"(막이 시작할 때 켜지고 그 막이 끝나면 사라짐). now 인 상태(출혈)는 바로 켜지고 남는다.
+   책장(사서 COMBAT_PAGES·적 GUEST_COMBAT pages/big) 필드:
+     fx:[{on:"use"|"win"|"lose"|"hit", give:상태id, n, to:"foe"|"self"} | {on, light:n}] | {on, nextLight:±n} | {on, draw:n}  — 교환 하나가 끝난 뒤 발동
+        use=이 책장 주사위를 굴림 · win/lose=합에서 이김/짐 · hit=상대에게 체력 피해를 줌
+     power:{when:"emotion"(n 이상)|"lastFoe"(살아 있는 상대가 하나)|"foeBleed"(상대에게 출혈), n, add}  — 조건이 맞으면 이 책장 주사위 모두 +add
+     counter:true  — 반격 책장(사서만): 대상을 정하지 않는다. 이 사서를 일방 공격하는 상대가 있을 때만 맞선다(남은 회피처럼, 회피 주사위면 이기는 동안 계속)
+     동료에게 건네는 책장(2026-12-24, 사서만. 동료가 없으면 아무 일도 없다):
+     fx {on:"hit", relay:true}  — 합동 연타: 다음 순서 동료가 같은 적을 치면 내 마지막 공격 주사위(굴린 값 절반, 올림)가 그 책장 끝에 붙는다. 붙은 주사위는 다시 안 넘어감
+     fx {on:"use", lend:true}   — 빌려주기: 손패가 가장 적은 동료에게 덮인 사본. 다음 막 문제를 맞히면 그 막 손패로(「id~copy」, data.js), 틀리면 사라짐
+     entrust:{cap}              — 맡겨 두기: 대상 없이 제 순서에 첫 주사위를 굴려 값의 절반(올림, 최대 cap)을 맡긴다. 같은 종류 공격 주사위를 먼저 굴리는 동료가 찾아감. 다음 막 끝까지, 한 번에 하나. fx 는 [사용 시] draw 만 */
+/* worth = 책장 세기 1중첩 값(2026-12-20 실측: 사서 3명·정답률 70%, 손님마다 1000판, 막마다 걸어 순 체력 차이를 "사서 공격 주사위 하나 +1"과 견줌. 힘 0.98·허약 0.92. 출혈은 bleedWorth)
+   sim = 시뮬 AI 가 보는 1중첩 값(체력 점수): foe 상대에게 걸 때, self 나에게 걸 때 */
+const MB_STATUS={
+  bleed:{name:"출혈",now:true,bad:true,text:"공격 주사위를 굴릴 때마다 그 수만큼 체력을 잃고, 수가 1/3 줄어든다",worth:0.5,sim:{foe:1.5,self:-1.5}},
+  para:{name:"마비",bad:true,text:"이번 막, 그 수만큼의 주사위가 최솟값으로 굴러간다",worth:1.5,sim:{foe:2.6,self:-2.6}},
+  str:{name:"힘",text:"이번 막, 공격 주사위 값 +",worth:1,sim:{foe:-2,self:2.4}},
+  feeble:{name:"허약",bad:true,text:"이번 막, 공격 주사위 값 −",worth:1,sim:{foe:1.7,self:-2}},
+  prot:{name:"보호",text:"이번 막, 맞을 때마다 받는 체력 피해 −",worth:1,sim:{foe:-1.6,self:1.6}},
+  frag:{name:"무방비",bad:true,text:"이번 막, 맞을 때마다 받는 체력 피해 +",worth:1,sim:{foe:1.9,self:-1.8}},
+  haste:{name:"신속",text:"이번 막, 속도 주사위 +",worth:0.6,sim:{foe:-.7,self:.8}},
+  bind:{name:"속박",bad:true,text:"이번 막, 속도 주사위 −",worth:0.6,sim:{foe:.7,self:-.7}}
+};
+const MB_STATUS_CAP=10;
+function mbSt(u,id){ let n=0; for(const s of (u&&u.status)||[]) if(s.id===id&&!s.pending) n+=s.stacks; return n; }
+function mbGive(u,id,n){
+  if(!u||u.hp<=0||!MB_STATUS[id]||!(n>0)) return 0; u.status=u.status||[];
+  const pending=!MB_STATUS[id].now, e=u.status.find(s=>s.id===id&&!!s.pending===pending);
+  if(e) e.stacks=Math.min(MB_STATUS_CAP,e.stacks+n); else u.status.push({id,stacks:Math.min(MB_STATUS_CAP,n),pending});
+  return n;
+}
+/* 막 시작: 지난 막에 켜져 있던 것(출혈 말고)은 끝나고, 기다리던 것이 켜진다 */
+function mbStatusStart(u){ const out=[];
+  for(const s of u.status||[]){ if(s.pending){ const e=out.find(x=>x.id===s.id); if(e) e.stacks=Math.min(MB_STATUS_CAP,e.stacks+s.stacks); else out.push({id:s.id,stacks:s.stacks,pending:false}); }
+    else if(MB_STATUS[s.id]&&MB_STATUS[s.id].now&&s.stacks>0){ const e=out.find(x=>x.id===s.id); if(e) e.stacks+=s.stacks; else out.push({...s}); } }
+  u.status=out; if(mb&&mb.x[u.id]) mb.x[u.id].paraLeft=mbSt(u,"para"); }
+/* 막 끝: 출혈은 1/3 줄어든다(공격하지 않아도 저절로 아물지 않게, 하지만 끝없이 남지는 않게) */
+function mbStatusEnd(u){ for(const s of u.status||[]) if(s.id==="bleed"&&!s.pending) s.stacks=Math.floor(s.stacks*2/3); u.status=(u.status||[]).filter(s=>s.stacks>0); }
+
+/* ---------- 책장 효과 종류. fx 한 줄 f 에 이 이름의 칸이 있으면 그 효과 ----------
+   run(C,f)    교환이 끝난 뒤 발동. C={u 낸 쪽, foe 상대, page, steps, R, out 화면에 띄울 것 [{unit,kind,…}]}
+   foe:true    적 책장도 쓸 수 있음(없으면 사서만)
+   tag(f,on,kw) 손패의 짧은 글. on = "적중 " 같은 앞말, kw(상태 id) = 상태 아이콘
+   worth(f,p)  책장 세기 단위(공격 주사위 값 1 = 1). 발동 확률은 밖에서 곱한다
+   sim(f,c)    시뮬 AI 가 보는 이득(체력 점수). c={u,foe,X,pv,ally,foeDies,mates 산 동료 수,LIGHT 빛 1,DRAW 책장 1장} */
+const FX_ON={ use:{tag:"",p:1}, hit:{tag:"적중 ",p:.6}, win:{tag:"합승 ",p:.5}, lose:{tag:"합패 ",p:.5} };   /* p = 발동 확률 어림 */
+const LIGHT_WORTH=2, DRAW_WORTH=1.5;   /* 빛 1 = 비용 1 = 예산 2 · 다음 막 책장 1장 */
+/* 출혈 n을 한 번에 줄 때 중첩당 값. 1은 막 끝 ⌊×2/3⌋에 0이 돼 그 막 안에 상대가 공격하지 않으면 사라진다.
+   실측 중첩당(막 시작에 건 경우 ~ 막 끝 감소를 먼저 겪은 경우): 1 → 0.33~0, 2 → 0.57~0.44, 3 → 0.68~0.56. 그 가운데 값 */
+const bleedWorth=n=>n<=1?.25:n===2?.5:.6;
+const PAGE_FX={
+  give:{ foe:true,
+    run(C,f){ const who=f.to==="self"?C.u:C.foe, pv=C.u.side==="ally"&&mb.x[C.u.id].passive, plus=(pv&&pv.bleedPlus&&f.give==="bleed"&&who!==C.u)?pv.bleedPlus:0, n=mbGive(who,f.give,(f.n||1)+plus); if(n) C.out.push({unit:who.id,kind:"give",status:f.give,n}); },
+    tag:(f,on,kw)=>`${on}${kw(f.give)}${f.n||1}${f.to==="self"?"(나)":""}`,
+    worth:f=>(f.give==="bleed"?bleedWorth(f.n||1):MB_STATUS[f.give].worth)*(f.n||1),
+    sim(f,c){ const self=f.to==="self", S=MB_STATUS[f.give], who=self?c.u:c.foe, room=MB_STATUS_CAP-((who.status||[]).filter(s=>s.id===f.give).reduce((a,s)=>a+s.stacks,0));
+      const n=Math.min(room,(f.n||1)+(c.pv&&c.pv.bleedPlus&&f.give==="bleed"&&!self?c.pv.bleedPlus:0)), later=!self&&(c.foeDies||(!S.now&&mb.x[c.foe.id].cu.stag===2));
+      return later?0:n*S.sim[self?"self":"foe"]*(self?1:Math.min(1.6,.6+.4*(c.foe.dice||[]).length)); } },
+  light:{
+    run(C,f){ const u=C.u, b=u.light; u.light=Math.min(u.maxLight,u.light+f.light); if(u.light>b) C.out.push({unit:u.id,kind:"light",n:u.light-b}); },
+    tag:(f,on)=>`${on}빛+${f.light}`, worth:f=>f.light*LIGHT_WORTH, sim:(f,c)=>f.light*c.LIGHT },
+  nextLight:{   /* 다음 막 빛 ±n (빛 카드 2026-12-05) */
+    run(C,f){ mb.x[C.u.id].pendingLight+=f.nextLight; C.out.push({unit:C.u.id,kind:"nextLight",n:f.nextLight}); },
+    tag:(f,on)=>`${on}다음 막 빛${f.nextLight>0?"+":"−"}${Math.abs(f.nextLight)}`, worth:f=>f.nextLight*LIGHT_WORTH, sim:(f,c)=>f.nextLight*(c.u.light+COMBAT.lightPerTurn>=c.u.maxLight+1?.3:1)*c.LIGHT },
+  draw:{   /* 다음 막 책장 n장 더 */
+    run(C,f){ mb.x[C.u.id].pendingDraw+=f.draw; C.out.push({unit:C.u.id,kind:"draw",n:f.draw}); },
+    tag:(f,on)=>`${on}책장+${f.draw}`, worth:f=>f.draw*DRAW_WORTH, sim:(f,c)=>f.draw*(c.X.handIds.length>=6?.3:1)*c.DRAW },
+  place:{   /* 아공간(place.js). 이미 열려 있으면 아무 일도 없다 */
+    run(C,f){ if(mb.place) return; mbPlaceOpen(f.place,C.u,C.page); C.out.push({unit:C.u.id,kind:"place",place:f.place}); },
+    tag:()=>"", worth:()=>1, sim:()=>mb.place?0:12 },
+  relay:{   /* 합동 연타. 세기: 절반 값 + 덤 주사위 1.5 를, 같은 적·다음 순서일 때(약 0.5) */
+    run(C){ mbRelay(C.R,C.u,C.foe,C.page,C.steps,C.out); },
+    tag:(f,on)=>`${on}합동 연타`, worth:(f,p)=>{ const d=p.dice[p.dice.length-1]; return ((d.min+d.max)/4+1.5)*.5; }, sim:(f,c)=>c.mates&&!c.foeDies?2:0 },
+  lend:{   /* 빌려주기. 세기: 책장 1장 × 정답률 0.7 */
+    run(C){ mbLend(C.u,C.page,C.out); },
+    tag:()=>"사본 빌려줌", worth:()=>DRAW_WORTH*.7, sim:(f,c)=>c.mates?1.5:0 }
+};
+const FX_KINDS=Object.keys(PAGE_FX);
+/* 교환 하나가 끝난 뒤 이 쪽 책장의 효과. when = {use,hit,win,lose} 참·거짓 */
+function mbFireFx(C,when){ const ally=C.u.side==="ally"; for(const f of C.page.fx) if(when[f.on]) for(const k of FX_KINDS) if(f[k]&&(ally||PAGE_FX[k].foe)) PAGE_FX[k].run(C,f); }
+
+/* ---------- 조건부 위력 power:{when, n?, add}: 조건이 맞으면 이 책장 주사위 모두 +add. p = 조건이 서는 비율 어림(책장 세기용) ---------- */
+const PAGE_POWER={
+  emotion:{ on:(w,u)=>(u.emotion||0)>=(w.n||1), p:.5, tag:w=>`감정${w.n} +${w.add}` },
+  lastFoe:{ on:(w,u)=>mbLive(u.side==="ally"?"enemy":"ally").length===1, p:.35, tag:w=>`혼자면 +${w.add}` },
+  foeBleed:{ on:(w,u,foe)=>!!foe&&mbSt(foe,"bleed")>0, p:.35, tag:w=>`출혈이면 +${w.add}` }
+};
+function mbPowerOn(pw,u,foe){ const W=pw&&PAGE_POWER[pw.when]; return !!W&&W.on(pw,u,foe); }
+
+/* 손패의 짧은 글 목록(화면이 · 로 잇는다) */
+function pageTags(P,kw){ if(!P) return []; const t=[];
+  if(P.boundary) t.push("경계"); if((P.dice||[]).some(d=>d.boom)) t.push("폭주"); if(P.counter) t.push("반격"); if(P.copyOf) t.push("사본"); if(P.entrust) t.push("맡김 ½");
+  if(P.power) t.push(PAGE_POWER[P.power.when].tag(P.power));
+  for(const f of P.fx||[]) for(const k of FX_KINDS) if(f[k]){ const s=PAGE_FX[k].tag(f,(FX_ON[f.on]||{tag:""}).tag,kw); if(s) t.push(s); }
+  return t; }
+/* 효과의 세기(발동 확률까지) · 조건부 위력의 세기 — tools/content/page-power.mjs */
+const pageFxWorth=P=>(P.fx||[]).reduce((t,f)=>t+FX_KINDS.reduce((s,k)=>s+(f[k]?PAGE_FX[k].worth(f,P):0),0)*FX_ON[f.on].p,0);
+const pagePowerWorth=P=>P.power?(P.power.add||0)*(P.dice||[]).length*PAGE_POWER[P.power.when].p:0;
+/* 데이터 검사(check:content): 사서·적 책장 하나의 잘못된 곳 */
+function pageFxErrors(P,ally){ const E=[];
+  for(const f of P.fx||[]){ const ks=FX_KINDS.filter(k=>f[k]); if(!FX_ON[f.on]) E.push(`fx.on "${f.on}" (${Object.keys(FX_ON).join("|")})`); if(ks.length!==1) E.push(`fx 한 줄엔 효과 하나(${FX_KINDS.join("|")}): ${JSON.stringify(f)}`);
+    const odd=Object.keys(f).filter(k=>!["on","n","to",...FX_KINDS].includes(k)); if(odd.length) E.push(`fx 모르는 칸 ${odd.join(",")}`);
+    if(f.give&&!MB_STATUS[f.give]) E.push(`모르는 상태 "${f.give}"`); if(!ally) ks.filter(k=>!PAGE_FX[k].foe).forEach(k=>E.push(`${k} 는 사서 책장만`)); }
+  if(P.power&&!PAGE_POWER[P.power.when]) E.push(`power.when "${P.power.when}" (${Object.keys(PAGE_POWER).join("|")})`);
+  return E; }
+
+/* ---------- 동료에게 건네는 책장(2026-12-24) ---------- */
+/* me 말고 다음에 움직일 동료와 그가 맞설 적 {u,i,foe}. 합은 적 주사위 차례에 풀릴 수도 있다 */
+function mbNextAlly(R,me){
+  for(let k=R.k;k<R.acts.length;k++){ const x=R.acts[k], t=x.d.target; if(!t||R.done.has(x.u.id+":"+x.i)) continue;
+    const o=mbUnit(t.unit); if(!o||mb.x[x.u.id].cu.stag>0||mb.x[x.u.id].cu.hp<=0) continue;
+    let r=null; if(x.u.side==="ally") r={u:x.u,i:x.i,foe:o}; else if(t.die!=null&&mbIsClash(x.u.id,x.i)&&!R.done.has(o.id+":"+t.die)) r={u:o,i:t.die,foe:x.u};
+    if(r&&r.u!==me&&mb.x[r.u.id].cu.hp>0&&mb.x[r.u.id].cu.stag===0) return r; }
+  return null;
+}
+/* 합동 연타: 다음 동료가 같은 적을 치면 마지막 공격 주사위의 절반을 그 책장 끝에 붙인다 */
+function mbRelay(R,u,foe,page,steps,fxOut){
+  if(mb.x[foe.id].cu.hp<=0) return;
+  const last=steps.filter(s=>s.pd&&isAttack(s.pd.type)&&s.pIdx<page.dice.length).pop(), nx=last&&mbNextAlly(R,u); if(!nx||nx.foe!==foe) return;
+  const n=Math.ceil(last.pd.roll/2); mb.x[nx.u.id].relay[nx.i]={type:last.pd.type,min:n,max:n,relay:u.id};
+  fxOut.push({unit:nx.u.id,kind:"relay",type:last.pd.type,n,from:u.id});
+}
+/* 빌려주기: 손패가 가장 적은 동료에게 덮인 사본 → 다음 막 답에서 펼쳐지거나 사라짐 */
+function mbLend(u,page,fxOut){
+  const copy=page.id+"~copy", size=o=>mb.x[o.id].handIds.length+mb.x[o.id].lentIn.length;
+  const to=mbLive("ally").filter(o=>o!==u).sort((a,b)=>size(a)-size(b)||a.slot-b.slot)[0]; if(!to||!PAGE_BY[copy]) return;
+  mb.x[to.id].lentIn.push(copy); fxOut.push({unit:to.id,kind:"lend",n:1,from:u.id});
+}
+function mbLendOpen(correct){
+  mb.partyFx=[];
+  for(const u of mbSide("ally")){ const X=mb.x[u.id], L=X.lentIn; X.lentIn=[]; if(!L.length||u.hp<=0) continue;
+    if(correct) X.handIds.push(...L); mb.partyFx.push({unit:u.id,kind:correct?"open":"gone",n:L.length}); }
+}
+/* 맡겨 두기: 공격하지 않고 첫 주사위 값의 절반을 맡긴다. 이미 맡긴 것이 있으면 새것으로 바뀐다 */
+function mbEntrust(a,page){
+  const B=mb.battle, u=a.u, X=mb.x[u.id], q=mbQState(), d=page.dice[0], fx=[];
+  if(mbLive("ally").some(o=>o!==u)){
+    const [lo,hi]=playerDieRange(d,q.correct,q.isKey,u.emotion||0,X.mods&&X.mods.dieMin), cb=mbComboBonus(), roll=randInt(mb.rng,lo+cb,hi+cb), n=Math.min(page.entrust.cap,Math.ceil(roll/2));
+    mb.entrust={from:u.id,type:d.type,n,scene:B.scene,die:null}; fx.push({unit:u.id,kind:"entrust",type:d.type,n,roll});
+    for(const f of page.fx||[]) if(f.on==="use"&&f.draw){ X.pendingDraw+=f.draw; fx.push({unit:u.id,kind:"draw",n:f.draw}); } }   /* 맡겼을 때만 다음 막 책장 */
+  return {kind:"entrust",by:{unit:u.id,die:a.i},speed:a.d.speed,ally:u.id,allyDie:a.i,allyCard:a.d.card,steps:[],fx,giftPings:[],result:{staggered:[],dead:[]}};
+}
+/* 체력바 칩: 맡긴 값(맡긴 사서)·덮인 사본(받은 사서). status 와 같은 모양 */
+function mbMarks(uid){ const out=[], X=mb&&mb.x[uid], e=mb&&mb.entrust; if(!X) return out;
+  if(e&&e.from===uid) out.push({id:"entrust",name:`맡긴 ${e.type}`,stacks:e.n,text:"같은 종류 주사위를 먼저 굴리는 동료가 찾아간다"});
+  if(X.lentIn&&X.lentIn.length) out.push({id:"lent",name:"덮인 사본",stacks:X.lentIn.length,text:"문제를 맞히면 펼쳐지고 틀리면 사라진다"});
+  return out; }

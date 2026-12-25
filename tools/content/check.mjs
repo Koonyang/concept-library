@@ -10,7 +10,7 @@ import { auditPages, report as pageReport } from "./page-power.mjs";
 const { run } = loadCore();
 /* 적 겉모습 model 목록(순수 데이터 ES 모듈). package.json 에 type 이 없어 경고가 나므로 data URL 로 읽는다 */
 const { isMonster } = await import("data:text/javascript;charset=utf-8," + encodeURIComponent(readFileSync(join(root, "js/stage/monsters.js"), "utf8")));
-const D = run(`({FLOORS,FLOOR_KINDS,WEAK_POINTS,KEY_QUESTIONS,COMBAT_PAGES,KEY_PAGES,BOOK_POOLS,EGO_GIFTS,EGO_GIFT_RULES,GUEST_COMBAT,ENEMY_BODY,MB,acqAudit,checkShort,keyQsOf,gmRuleErrors,imErrors,conceptErrors})`);
+const D = run(`({FLOORS,FLOOR_KINDS,WEAK_POINTS,KEY_QUESTIONS,COMBAT_PAGES,KEY_PAGES,BOOK_POOLS,EGO_GIFTS,EGO_GIFT_RULES,GUEST_COMBAT,ENEMY_BODY,MB,acqAudit,checkShort,keyQsOf,pageFxErrors,gmRuleErrors,imErrors,conceptErrors})`);
 
 /* 허용 값 (js/stage/looks.js, js/stage/props.js 와 맞춘다) */
 const ARCH = ["knight", "scholar", "beast", "puppet", "fixer", "mage"];
@@ -59,6 +59,9 @@ for (const f of D.FLOORS) {
 
 /* 개념 지도(concepts.js) */
 D.conceptErrors().filter(([g]) => !only.length || only.includes(g)).forEach(([g, m]) => bad(`손님 ${g}`, m));
+
+/* 책장 효과(effects.js): 공용·손님 책장 */
+for (const p of D.COMBAT_PAGES) D.pageFxErrors(p, true).forEach(m => bad(`책장 ${p.id}`, m));
 
 /* 손님별 */
 for (const g of guests) {
@@ -126,7 +129,8 @@ for (const g of guests) {
   /* 적 책장 */
   const gc = g.combat || D.GUEST_COMBAT[g.id];
   if (!gc) bad(W, "손님 파일의 combat 없음");
-  else { if (!Array.isArray(gc.names) || gc.names.length < 3) bad(W, "GUEST_COMBAT.names 3개 필요"); if (!gc.bigName) bad(W, "GUEST_COMBAT.bigName 없음"); [gc.atk, gc.alt].forEach(t => t && !DIE.includes(t) && bad(W, `GUEST_COMBAT 주사위 "${t}"`)); }
+  else { [...(gc.pages || []), ...(gc.big && typeof gc.big === "object" ? [gc.big] : [])].forEach(p => D.pageFxErrors(p, false).forEach(m => bad(`${W} 적 책장 ${p.name || ""}`, m)));
+    if (!Array.isArray(gc.names) || gc.names.length < 3) bad(W, "GUEST_COMBAT.names 3개 필요"); if (!gc.bigName) bad(W, "GUEST_COMBAT.bigName 없음"); [gc.atk, gc.alt].forEach(t => t && !DIE.includes(t) && bad(W, `GUEST_COMBAT 주사위 "${t}"`)); }
 
   /* 책 풀·책장·장서복·기프트 */
   const pool = D.BOOK_POOLS[g.id];

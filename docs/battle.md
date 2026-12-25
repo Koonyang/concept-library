@@ -1,7 +1,9 @@
 # 개념의 서고 — 전투/시스템 인수인계
 
 전투 엔진(1:1, 다대다)과 저장 데이터, 밸런스, 테스트·시뮬 실행법. 화면 쪽은 `docs/ui.md`, 학습내용(손님·문제·적 무리 데이터)은 `docs/content.md`, 전체 그림·결정 기록은 `CLAUDE.md`, `docs/HANDOFF.md`, `docs/decisions.md` 를 본다.
-규칙 코드는 `js/core/`(`data.js`·`engine.js`·`save.js`·`battle.js`·`moon.js`·`api.js`, 화면 없음, 일반 `<script>` 로 전역 공유). 공개 API 는 `api.js` 의 `Game`(3절). 아래 위치는 **함수/상수 이름**으로 적는다(줄번호는 자주 바뀜). 무대 그리기는 3D 무대 `js/stage/stage.js`(옛 `BattleStage` 는 `legacy/`).
+규칙 코드는 `js/core/`(`data.js`·`engine.js`·`save.js`·`effects.js`·`battle.js`·`moon.js`·`api.js` …, 화면 없음, 일반 `<script>` 로 전역 공유). 공개 API 는 `api.js` 의 `Game`(3절). 아래 위치는 **함수/상수 이름**으로 적는다(줄번호는 자주 바뀜).
+다대다 엔진은 2026-12-25에 나눴다: `effects.js` 상태·책장 효과 표 / `battle.js` 수치(`MB`)·전투 만들기·막 시작 / `quiz.js` 막 문제·답·숙달 별 / `assign.js` 배치·카드 정보 / `resolve.js` 막 풀기 / `place.js` 아공간 / `gimmick.js` 적 기믹 / `reward.js` 끝난 뒤.
+ 무대 그리기는 3D 무대 `js/stage/stage.js`(옛 `BattleStage` 는 `legacy/`).
 
 ## 1. 확정 규칙 (바꾸려면 큐 양 확인)
 
@@ -58,11 +60,12 @@
 - 장서복 효과(passive, 최신 5벌): `KEY_PAGES[].passive` — selfBleed·bleedPlus(밤과 낮), heavyDraw(타인 점유), guardAdd·guardWinStr(주거의 평온), focusAdd(쟁의 현장), exclusiveAdd·page·loseStr(위계와 위력). 주사위 범위는 `mbPassiveAdd`, 나머지는 `mbStartScene`(자기 출혈)·`mbResolveBegin`(책장 뽑기)·`mbResolveNext`(출혈 +·힘).
 
 ### 기믹 책장·상태 (2026-11-23)
-책장(사서 `COMBAT_PAGES`·적 `GUEST_COMBAT[손님].pages/big`)에 선택 필드를 붙이면 숫자 말고 효과가 생긴다. 정의·처리는 `js/core/battle.js` 머리(`MB_STATUS`, `mbGive`, `mbStatusStart/End`, `mbPowerOn`)와 `mbResolveNext`.
+책장(사서 `COMBAT_PAGES`·적 `GUEST_COMBAT[손님].pages/big`)에 선택 필드를 붙이면 숫자 말고 효과가 생긴다. 정의는 모두 `js/core/effects.js` 의 표.
+- **새 효과는 표 한 칸**(2026-12-25): 상태 `MB_STATUS`(세기 `worth`·시뮬 값 `sim` 포함), 효과 `PAGE_FX`(`run` 발동 · `tag` 손패 글 · `worth` 책장 세기 · `sim` AI 값 · `foe` 적도 쓸 수 있나), 조건부 위력 `PAGE_POWER`, 발동 때 `FX_ON`. 엔진·손패 글·세기 검수·시뮬 AI·`check:content` 가 같은 표를 읽는다. 시험 `tests/effects.test.mjs` 가 모든 칸을 실제 교환에서 돌린다.
 - `fx:[{on, give, n, to}|{on, light}]` — 교환 하나가 끝난 뒤 발동. `on`: `use`(굴림) · `hit`(상대 체력 피해) · `win`/`lose`(합 승패). `to:"self"` 면 자기, 아니면 상대.
   `{on, nextLight:±n}`(다음 막 빛 ±n, 막 시작 빛은 0 아래로 안 내려감) · `{on, draw:n}`(다음 막 책장 n장 더) — 빛 카드(2026-12-05). 사서만.
-- 헷갈림 쌍 `guest.gimmick.confuse={pair:[적 key 둘], heal}`(2026-12-06, `mbConfuse`): 쌍 한쪽이 낸 문제를 틀리면 살아 있는 다른 쪽이 최대 체력 × heal 회복. `battle.question.heal={unit,hp}` 를 화면이 머리 위에 띄움.
-- 밤 막 `guest.gimmick.night={every, add}`(2026-12-09, `mbNightAdd`): every 번째 막마다 `battle.night=true`(상태판 "N막 · 밤"). 밤에 그 막 문제를 틀리면 적 주사위 최솟값·최댓값 +add(`cardInfo` 범위에도 반영).
+- 헷갈림 쌍 `guest.gimmick.confuse={pair:[적 key 둘], heal}`(2026-12-06): 쌍 한쪽이 낸 문제를 틀리면 살아 있는 다른 쪽이 최대 체력 × heal 회복. `battle.question.heal={unit,hp}` 를 화면이 머리 위에 띄움.
+- 밤 막 `guest.gimmick.night={every, add}`(2026-12-09): every 번째 막마다 `battle.night=true`(상태판 "N막 · 밤"). 밤에 그 막 문제를 틀리면 적 주사위 최솟값·최댓값 +add(`cardInfo` 범위에도 반영).
 - `power:{when, n, add}` — 조건이 맞으면 그 책장 주사위 모두 +add. `when`: `emotion`(감정 n 이상) · `lastFoe`(살아 있는 상대 하나) · `foeBleed`(상대 출혈).
 - `counter:true` — 반격(사서만). 대상을 두지 않고(`ready()` 통과, 끌기 안 됨) 막 시작에 "남은 회피" 자리에 놓여, 그 사서를 일방 공격하는 교환에만 맞선다(`ev.counter`).
 - **동료에게 건네는 책장**(2026-12-24, 사서만. 동료가 없으면 아무 일도 없다). 받는 사람은 규칙이 정한다.
@@ -85,7 +88,8 @@
 손님 파일의 `gimmick:{ rules:[{id, name, key?, when, do, answer?, once?}] }` 만 적으면 엔진·상태판 칩·쪽지 글·시뮬 AI·데이터 검사가 모두 따라온다(코드 없이). 형식·예시는 파일 머리말.
 - 조건 `GM_WHEN` 15가지(막 주기, 체력, 다른 적 수, 쓰러진 적, 노려진 주사위 수, 노려지지 않음, 주사위 종류, 가벼운 책장, 남긴 빛, 연속 정답·오답, 제 문제, 감정, 상태) × 효과 `GM_DO` 5가지(주사위 +n, 회복, 상태 주기, 다음 막 빛 빼앗기, 분신·소환).
 - 기본은 지금 기믹들과 같다: 맞히면 풀림, 난이도 2↑ 는 좁은 조건이면 안 풀림, 3 은 오답이면 +1. `answer:"any"|"wrong"` 으로 바꾼다. 주사위 말고는 막 끝에 발동(`Game.battle.gmEvents()`).
-- 새 종류는 표에 한 줄 → `tests/gimmick.test.mjs` 가 모든 조합을 돌린다. 손님별로 짠 옛 기믹(밤·합동·도주 등)은 그대로.
+- 새 종류는 표에 한 줄 → `tests/gimmick.test.mjs` 가 모든 조합을 돌린다. 
+- 이름 있는 기믹 8종(밤·합동·도주·데이터 굶주림·신호 자르기·외우기·간식·헷갈림)은 같은 파일의 `GM_KINDS` 한 칸씩(2026-12-25 에 옮김, 수치·동작 그대로). 접대 내내 남는 값이나 교환 순간이 필요한 새 기믹만 여기 더한다.
 
 ### 복습 접대 (2026-12-23, `js/core/review.js`)
 가상 손님 `review`: 정화한 손님들의 문제 중 때가 된 것을 섞어 최대 12문제(손님마다 4문제까지), 적 셋은 문제 주인 손님의 적·약점·책장. 기록은 원래 손님 이름으로 쌓인다.
@@ -284,6 +288,7 @@ HPO='{"unitHp":30,"perQ":1.2,"KEY_BASE":{"hp":65}}' node tools/sim/balance.mjs  
 OUTFITS=nightfall-coat,protection-coat,bid-coat node tools/sim/balance.mjs        # 사서 장서복 바꿔 보기
 node tools/sim/hp.mjs                    # 손님별 실제 체력·흐트러짐·주사위 수
 ```
+- **엔진을 고쳤는데 동작은 그대로여야 할 때**: 고치기 전 `npm run golden save`, 고친 뒤 `npm run golden check`(7초). 모든 손님 × 시드 9개를 무작위 덱·장서복으로 싸워 막마다 전투 상태를 통째로 견주고 처음 어긋난 막을 알려 준다.
 - AI(2026-12-23): 기본은 `tools/sim/ai.js` 의 **똑똑한 AI**(합 결과를 진짜 규칙으로 미리 굴려 보고 상태·빛·적 기믹까지 셈함). `AI=basic` 이 전에 쓰던 간이 AI(가장 센 카드 → 노린 적과 합 → 체력 낮은 적), `AI=both` 면 표 둘. **2026-12-23 전 수치는 모두 간이 AI**. `JOBS`(기본 4)로 나눠 돌고, 시드 고정이라 같은 코드면 같은 숫자.
 - `CFG` 의 첫 값은 기프트 수(0 없음 / 4 보통 / 8 많음+세트), 둘째는 사서 수.
 

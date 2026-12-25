@@ -2,24 +2,16 @@
 // 책장 하나의 값(PV)을 그 책장이 낼 수 있는 예산(B: 비용·감정·등급)과 견준다. 비율 r = PV / B.
 //   npm run check:pages            전체 표(세기 순) + 손님별 평균의 시간 흐름
 //   npm run check:content [손님]    이 파일의 auditPages 로 같은 기준을 ✗/△ 로 함께 검사
+import { loadCore } from "../lib/core.mjs";
 // 수치는 손으로 정한 어림값이다. 절대값보다 "같은 비용·감정·등급의 다른 책장보다 얼마나 센가"를 본다.
 
 /* 주사위 값 = 기대값((min+max)/2) × 종류 가중 + 두 번째부터 주사위 하나당 덤(합 한 번·적중 한 번이 더 생김) */
 export const DIE_W = { 참격: 1, 관통: 1, 타격: 1, 방어: 0.8, 회피: 0.8 };
 export const EXTRA_DIE = 1.5;
-/* 상태 1중첩의 값과 발동 조건 확률(어림): 사용 시는 반드시, 적중은 공격 주사위가 맞을 때, 합 승리·패배는 반반.
-   2026-12-20 실측(사서 3명·정답률 70%, 손님마다 1000판, 막마다 상태를 걸어 순 체력 차이를 "사서 공격 주사위 하나 +1"과 견줌):
-   힘 1 = 0.98·허약 1 = 0.92(2중첩은 중첩당 1.0·0.79) → 1 그대로. 출혈은 한 번에 주는 수가 클수록 중첩당 값이 커진다(아래 BLEED_V). */
-export const STATUS_V = { bleed: 0.5, para: 1.5, feeble: 1, frag: 1, prot: 1, str: 1, haste: 0.6, bind: 0.6 };
-/* 출혈 n을 한 번에 줄 때 중첩당 값. 1은 막 끝 ⌊×2/3⌋에 0이 돼 그 막 안에 상대가 공격하지 않으면 사라진다.
-   실측 중첩당(막 시작에 건 경우 ~ 막 끝 감소를 먼저 겪은 경우): 1 → 0.33~0, 2 → 0.57~0.44, 3 → 0.68~0.56. 그 가운데 값. */
-export const BLEED_V = n => n <= 1 ? 0.25 : n === 2 ? 0.5 : 0.6;
-export const LIGHT_V = 2;   /* 빛 1 = 비용 1 = 예산 2 */
-export const DRAW_V = 1.5;   /* 다음 막 책장 1장 */
-export const ON_P = { use: 1, hit: 0.6, win: 0.5, lose: 0.5 };
-/* 동료에게 건네는 책장(2026-12-24): 받을 조건이 맞는 비율까지 곱한 어림. RELAY = 절반 값 + 덤 주사위 1.5 를 같은 적·다음 순서일 때(약 0.5) · LEND = 책장 1장 × 정답률 0.7 · ENTRUST_P = 다음 막까지 동료가 같은 종류를 굴릴 확률 · NO_CLASH = 주사위 자리 하나를 치지도 막지도 않고 쓴 값(시뮬 2026-12-24: 책장 +1 이 없으면 기본 책장보다 승률 4%p 낮고, 있으면 R 책장 사이) */
-export const RELAY_P = 0.5, LEND_V = DRAW_V * 0.7, ENTRUST_P = 0.8, NO_CLASH = 1.5;
-export const POWER_P = { emotion: 0.5, lastFoe: 0.35, foeBleed: 0.35 };
+/* 상태·효과·조건부 위력의 값과 발동 확률은 게임의 효과 표(js/core/effects.js: MB_STATUS.worth · PAGE_FX.worth · FX_ON.p · PAGE_POWER.p)에서 읽는다 */
+const { run } = loadCore(), FX = run("({pageFxWorth,pagePowerWorth,LIGHT_WORTH,DRAW_WORTH})");
+/* 맡겨 두기: ENTRUST_P = 다음 막까지 동료가 같은 종류를 굴릴 확률 · NO_CLASH = 주사위 자리 하나를 치지도 막지도 않고 쓴 값(시뮬 2026-12-24: 책장 +1 이 없으면 기본 책장보다 승률 4%p 낮고, 있으면 R 책장 사이) */
+export const ENTRUST_P = 0.8, NO_CLASH = 1.5;
 /* 예산: 비용 0의 기본 2 + 비용 1당 2 + 감정 조건 1당 0.75 + 등급 덤 */
 export const RARITY_B = { N: 0, R: 0.5, SR: 1, SSR: 1.5, L: 2 };
 /* 기준: 책장 하나 r(통과 ≤ warn < △ ≤ bad < ✗). 전설은 "SSR보다 약간 강한 정도"(decisions 2026-12-02)라 따로 */
@@ -29,14 +21,10 @@ export const LIMIT = { warn: 1.2, bad: 1.35, Lwarn: 1.45, Lbad: 1.6,
 
 const emo = p => p.emotionReq ?? p.emotion ?? 0;
 export function pageValue(p) {
-  if (p.entrust) { const d = p.dice[0]; let s = 0; for (let r = d.min; r <= d.max; r++) s += Math.min(p.entrust.cap, Math.ceil(r / 2)); return s / (d.max - d.min + 1) * ENTRUST_P - NO_CLASH + (p.fx || []).reduce((t, f) => t + (f.draw || 0) * DRAW_V, 0); }   /* 공격하지 않으므로 주사위 값은 안 센다 */
+  if (p.entrust) { const d = p.dice[0]; let s = 0; for (let r = d.min; r <= d.max; r++) s += Math.min(p.entrust.cap, Math.ceil(r / 2)); return s / (d.max - d.min + 1) * ENTRUST_P - NO_CLASH + (p.fx || []).reduce((t, f) => t + (f.draw || 0) * FX.DRAW_WORTH, 0); }   /* 공격하지 않으므로 주사위 값은 안 센다 */
   let v = (p.dice || []).reduce((t, d, i) => t + (d.min + d.max) / 2 * (DIE_W[d.type] ?? 1) + (i ? EXTRA_DIE : 0), 0);
-  for (const f of p.fx || []) {
-    const pr = ON_P[f.on] ?? 0.5;
-    if (f.relay) { const d = p.dice[p.dice.length - 1]; v += ((d.min + d.max) / 4 + EXTRA_DIE) * RELAY_P * pr; } else if (f.lend) v += LEND_V * pr; else if (f.light) v += f.light * LIGHT_V * pr; else if (f.nextLight) v += f.nextLight * LIGHT_V * pr; else if (f.draw) v += f.draw * DRAW_V * pr; else v += (f.give === "bleed" ? BLEED_V(f.n || 1) : STATUS_V[f.give] ?? 1) * (f.n || 1) * pr;
-  }
-  if (p.power) v += (p.power.add || 0) * (p.dice || []).length * (POWER_P[p.power.when] ?? 0.5);
-  if (p.id === "breathe") v += LIGHT_V;   /* 숨 고르기: 다음 막 빛 +1(엔진에 직접 들어 있음) */
+  v += FX.pageFxWorth(p) + FX.pagePowerWorth(p);
+  if (p.id === "breathe") v += FX.LIGHT_WORTH;   /* 숨 고르기: 다음 막 빛 +1(엔진에 직접 들어 있음) */
   return v;
 }
 export const pageBudget = p => 2 + 2 * (p.cost || 0) + 0.75 * emo(p) + (RARITY_B[p.rarity] ?? 0);

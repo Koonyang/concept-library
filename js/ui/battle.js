@@ -65,16 +65,7 @@ export async function mountBattle(root, stage, guestId, { onEnd, onReady } = {})
   /* 기믹(2026-11-23): 책장 효과를 카드 한 줄로("적중 [핏방울]3", "반격", "감정2 +3", HTML). 상태는 이름 대신 아이콘(status-icons.js). 자세한 글은 책장을 놓을 때 안내줄에 */
   const ST = () => (G.battle.statusInfo || {});
   const kw = id => { const n = (ST()[id] || {}).name || id; return statusIcon(id, n) || esc(n); };
-  function fxTag(P) {
-    if (!P) return ""; const t = [];
-    if (P.boundary) t.push("경계");
-    if ((P.dice || []).some(d => d.boom)) t.push("폭주");
-    if (P.counter) t.push("반격"); if (P.copyOf) t.push("사본"); if (P.entrust) t.push("맡김 ½");
-    if (P.power) { const w = P.power; t.push(w.when === "emotion" ? `감정${w.n} +${w.add}` : w.when === "lastFoe" ? `혼자면 +${w.add}` : w.when === "foeBleed" ? `출혈이면 +${w.add}` : `+${w.add}`); }
-    for (const f of P.fx || []) { const on = { use: "", hit: "적중 ", win: "합승 ", lose: "합패 " }[f.on] || "";
-      if (f.give) t.push(`${on}${kw(f.give)}${f.n || 1}${f.to === "self" ? "(나)" : ""}`); if (f.light) t.push(`${on}빛+${f.light}`); if (f.nextLight) t.push(`${on}다음 막 빛${f.nextLight > 0 ? "+" : "−"}${Math.abs(f.nextLight)}`); if (f.draw) t.push(`${on}책장+${f.draw}`); if (f.relay) t.push(`${on}합동 연타`); if (f.lend) t.push("사본 빌려줌"); }
-    return t.join(" · ");
-  }
+  const fxTag = P => G.battle.pageTags(P, kw).join(" · ");
   const PLACE_NAME = { garden: "핏빛 정원", chance: "확률의 방" };
   /* 상태 칩: 이름 대신 아이콘 + 수(2026-12-24), 누르면 이름·효과 쪽지. 켜진 것은 진하게, 다음 막에 켜질 것(pending)은 흐리게 */
   /* 적 기믹 칩(2026-12-16 큐 양: 기믹이 있는지도 모르겠다): 금박 테 칩, 상태마다 모양이 다름(on 진하게 +N · wait 숨 쉬듯 · off 줄 그음 · idle 흐리게). 누르면 쪽지: 조건·효과·정답이면·지금(2026-12-24) */

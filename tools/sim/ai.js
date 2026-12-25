@@ -3,11 +3,9 @@
      이득 = 준 피해(남은 체력까지만, 처치 덤) + 흐트러짐 − 받는 피해 + 합으로 막아 준 피해 + 책장 효과 − 빛 값
    교환 결과는 진짜 엔진 resolveScene 을 ROLLS 번 굴린 평균(같은 주사위 짝은 기억해 두고 다시 안 굴림)이라, 규칙이 바뀌면 저절로 따라간다.
    옛 AI(피해량만 보는 것)는 AI=basic. 새 효과·기믹을 엔진에 넣으면: 주사위 값·피해를 바꾸는 것은 대개 여기 고칠 게 없고,
-   새 상태(MB_STATUS)는 W 에 값 한 줄, 새 fx 종류는 fxValue 에 한 줄. W 에 없는 상태가 나오면 sim 이 멈추고 알려 준다. */
+   새 상태·새 fx 종류의 값은 효과 표(js/core/effects.js 의 sim)에 함께 적혀 있어 여기 고칠 게 없다. */
 const SimAI=(()=>{
   const ROLLS=48, memo=new Map();
-  /* 상태 1중첩의 값(체력 점수). 적에게 거는 것·나에게 거는 것 각각 */
-  const W={ foe:{bleed:1.5,para:2.6,feeble:1.7,frag:1.9,bind:.7,str:-2,prot:-1.6,haste:-.7}, self:{str:2.4,prot:1.6,haste:.8,bleed:-1.5,para:-2.6,feeble:-2,frag:-1.8,bind:-.7} };
   const LIGHT=1.5, DRAW=1.1, COST=.55, ST=.55, KILL=5;
   let seed=1; const rng=()=>{ seed=seed+0x6D2B79F5|0; let t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
   const cnt=u=>(u.dice||[]).length;
@@ -17,7 +15,7 @@ const SimAI=(()=>{
     const X=mb.x[u.id], q=mbQState(); let lo,hi;
     if(u.side==="ally"){ [lo,hi]=playerDieRange(d,q.correct,q.isKey,u.emotion||0,X.mods&&X.mods.dieMin); const cb=mbComboBonus(); lo+=cb; hi+=cb; }
     else { [lo,hi]=guestDieRange(d,q.correct,q.isKey); let na=mbGmDice(u);
-      const g=mb.guest.gimmick&&mb.guest.gimmick.memo; if(g&&u.key===g.key){ const known=(mb.memo||{})[mb.battle.scene-1]||[]; if(!mbMemoAdd(u)&&card&&known.includes(card)) na+=mbGmAdd(true,false,g.add||1,false); }
+      na+=gmGuess(u,card);   /* 이 책장을 노리면 켜질 기믹(통째로 외우기) */
       lo+=na; hi+=na; }
     if(isAttack(d.type)){ const k=mbSt(u,"str")-mbSt(u,"feeble"); if(k){ lo=Math.max(1,lo+k); hi=Math.max(lo,hi+k); } }
     if(page&&page.power&&mbPowerOn(page.power,u,foe)){ lo+=page.power.add||0; hi+=page.power.add||0; }
@@ -50,16 +48,8 @@ const SimAI=(()=>{
   function fxValue(u,foe,page,E,side,foeDies){
     if(!page||!page.fx) return 0; let v=0; const X=mb.x[u.id], pv=side==="ally"&&X.passive;
     const P={use:1,hit:side==="ally"?E.hit:E.hurt,win:side==="ally"?E.win:E.lose,lose:side==="ally"?E.lose:E.win};
-    for(const f of page.fx){ const p=P[f.on]||0; if(!p) continue; let k=0;
-      if(f.give){ const self=f.to==="self", w=(self?W.self:W.foe)[f.give]; if(w==null) throw new Error("시뮬 AI 가 모르는 상태: "+f.give+" — tools/sim/ai.js 의 W 에 값을 넣는다");
-        const who=self?u:foe, room=MB_STATUS_CAP-((who.status||[]).filter(s=>s.id===f.give).reduce((a,s)=>a+s.stacks,0));
-        const n=Math.min(room,(f.n||1)+(pv&&pv.bleedPlus&&f.give==="bleed"&&!self?pv.bleedPlus:0));
-        const later=!self&&(foeDies||(!MB_STATUS[f.give].now&&mb.x[foe.id].cu.stag===2)); k+=later?0:n*w*(self?1:Math.min(1.6,.6+.4*cnt(foe))); }
-      if(side==="ally"){ if(f.light) k+=f.light*LIGHT; if(f.nextLight) k+=f.nextLight*(u.light+COMBAT.lightPerTurn>=u.maxLight+1?.3:1)*LIGHT; if(f.draw) k+=f.draw*(X.handIds.length>=6?.3:1)*DRAW;
-        if(f.place&&!mb.place) k+=12;
-        const mates=mb.battle.units.filter(o=>o.side==="ally"&&o!==u&&o.hp>0).length;
-        if(f.relay&&mates&&!foeDies) k+=2; if(f.lend&&mates) k+=1.5; }
-      v+=p*k; }
+    const c={u,foe,X,pv,foeDies,LIGHT,DRAW,mates:side==="ally"?mb.battle.units.filter(o=>o.side==="ally"&&o!==u&&o.hp>0).length:0};
+    for(const f of page.fx){ const p=P[f.on]||0; if(p) for(const k of FX_KINDS) if(f[k]&&(side==="ally"||PAGE_FX[k].foe)) v+=p*PAGE_FX[k].sim(f,c); }   /* 값은 효과 표(js/core/effects.js) */
     return v; }
 
   function act(){
@@ -94,6 +84,6 @@ const SimAI=(()=>{
       const r=mbAssign(best.u.id,best.i,best.P.id,best.t); if(!r.ok) throw new Error("시뮬 AI 배치 실패: "+r.reason+" "+best.P.id);
       if(best.E&&best.t.unit){ plan[best.t.unit].hp+=best.E.dh; plan[best.t.unit].st+=best.E.ds; }
     } }
-  return {act,W,memo};
+  return {act,memo};
 })();
 window.SimAI=SimAI;
