@@ -391,7 +391,7 @@ function monsterFigure(look) {
   const F = {
     obj: holder, placeholder: false, current: null, height: sz.y * k, halfW: sz.x * k / 2, monster: id,
     hand: () => handPt,
-    debugClip: () => cur && cur.getClip().name,
+    debugClip: () => cur && cur.getClip().name, clipDur: () => cur ? cur.getClip().duration : 0,
     update(dt) {
       mixer.update(dt);
       if (!fake) return;

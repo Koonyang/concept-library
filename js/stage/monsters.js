@@ -40,6 +40,10 @@ const TABLE = {
   /* 물건(자작, Blender 스크립트 tools/assets/blender/monster-<이름>.py): 이름이 물건인 손님. 동작 클립을 직접 넣어 둠 */
   phone: q("object", 1.35), server: q("object", 1.75), gate: q("object", 1.6), gate_boss: q("object", 1.85),
   banner: q("object", 1.8), kinlock: q("object", 1.3), checkpoint: q("object", 1.45), workshop: q("object", 1.6),
+  /* 2026-12-25 작업장에서 만든 것 */
+  scales: q("object", 1.6), dictionary: q("object", 1.35), watcher: q("object", 1.7), hourglass: q("object", 1.55),
+  candelabra: q("object", 1.6), gramophone: q("object", 1.55), inkpot: q("object", 1.5), jackbox: q("object", 1.6),
+  vending: q("object", 1.65), mirror: q("object", 1.7), grandclock: q("object", 1.9), typewriter: q("object", 1.45),
   /* 꼭두각시: 파일 없이 코드로 만든다(js/stage/puppet.js). base = 바탕 사람 모델(KayKit) 또는 해골 */
   puppet_knight: q("puppet", 1.75, { puppet: { base: "Knight" } }), puppet_barbarian: q("puppet", 1.75, { puppet: { base: "Barbarian" } }),
   puppet_mage: q("puppet", 1.75, { puppet: { base: "Mage" } }), puppet_rogue: q("puppet", 1.75, { puppet: { base: "Rogue" } }),
