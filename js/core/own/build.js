@@ -58,7 +58,7 @@ function ownBuild(e){
   const many=topics.length>2;   /* 적이 셋이면 때리는 손도 셋이라 공격 주사위 최댓값 −1 (sim:own TOPICS=3) */
   const foe=(p,name)=>{ const q={name,...JSON.parse(JSON.stringify(p))}; if(many) for(const d of q.dice) if(!["방어","회피"].includes(d.type)) d.max--; if(q.fx) q.text=ownFxText(q); return q; };
   return { guest:{id,floorId,concept:g.concept,subject,weakness:g.level,archetype:ownPick(["knight","scholar","beast","puppet","fixer","mage"],at("arch")),palette:ownPick(["amber","steel","violet","rust","verdant","bone","crimson","teal"],at("pal")),accessory:ownPick(["lantern","chain","hourglass","quill","mirror","watch","banner","gear","cage","orb"],at("acc")),
-      book:1+ownNum(at("book"))%35,sourceNote:subject,explanation:g.summary,questions,gimmick:{rules:[{id:"own-"+shape,...JSON.parse(JSON.stringify(K.gm))}]},
+      book:1+ownNum(at("book"))%35,sourceNote:"내 노트",explanation:g.summary,questions,gimmick:{rules:[{id:"own-"+shape,...JSON.parse(JSON.stringify(K.gm))}]},
       enemies:topics.map((t,i)=>({key:`${id}-e${i}`,name:t.enemy,topic:t.name,...(i?{}:{leader:true}),model:models[i],q:mine[i].map(x=>`${id}-${x}`)}))},
     keyQuestions:keys, concepts:topics.map((t,i)=>({id:`${id}-c${i}`,name:t.name,q:mine[i]})),
     combat:{names:g.attacks.slice(),bigName:g.bigAttack,atk:OWN_ATK[shape][0],alt:OWN_ATK[shape][1],pages:K.foe.map((p,i)=>foe(p,g.attacks[i])),big:foe(K.big,g.bigAttack)},

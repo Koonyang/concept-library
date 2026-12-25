@@ -31,9 +31,10 @@ function bossCard(g, ready, fresh) {
 
 /* ---------- 첫 화면(2026-12-05 큐 양): 들어오자마자 층 카드가 늘어져 있지 않게, 무대와 제목만.
    층 카드는 책갈피 메뉴의 [접대]를 눌러야 나온다 ---------- */
-export function renderHome(root) {
+export function renderHome(root, nav) {
   root.dataset.screen = "home"; root.style.removeProperty("--accent");
-  root.innerHTML = `<header class="lobby-head">${LOGO}</header>`;
+  root.innerHTML = `<header class="lobby-head">${LOGO}</header><button type="button" id="btn-own">${G().own.on ? "손님 만들기" : "내 공부로 하기"}</button>`;
+  root.querySelector("#btn-own").addEventListener("click", () => nav.own());
 }
 
 /* 복습 접대(2026-12-23): 층 안내판의 맨 아랫줄. 책이 된 손님의 문제가 모자라면 안 보인다 */

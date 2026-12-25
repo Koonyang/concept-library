@@ -10,6 +10,7 @@ import { renderLibrary } from "./library.js";
 import { renderMoon } from "./moon.js";
 import { bindPeek } from "./peek.js";
 import { playStory } from "./lore.js";
+import { renderOwn, reloadTo } from "./own.js";
 import { bindPress, change, stageSwap, openBook, closeBook, coverRect } from "./motion.js";
 
 const G = window.Game, root = document.getElementById("ui");
@@ -104,7 +105,7 @@ function leaveSub() { if (sub) { sub.unmount(); sub = null; } }
 
 /* ---------- 이동 ---------- */
 /* 화면 깊이: 깊은 쪽으로 가면 다가가고(in) 얕은 쪽으로 가면 물러난다(out) */
-const DEPTH = { home: 0, floors: 1, library: 1, moon: 1, guests: 2, result: 3, battle: 4 };
+const DEPTH = { home: 0, own: 1, floors: 1, library: 1, moon: 1, guests: 2, result: 3, battle: 4 };
 const wayTo = k => (DEPTH[k] < (DEPTH[root.dataset.screen] || 0) ? "out" : "in");
 let way = "in";
 function turn(to, fn, kind) { way = kind || wayTo(to); if (to !== "battle") closeBook(); change(root, way, fn); }
@@ -133,17 +134,22 @@ function openPause() {
 }
 addEventListener("popstate", () => { if (!battleGid) return; if (pauseOn()) closePause(); else openPause(); armBack(); });
 document.addEventListener("keydown", e => { if (e.key !== "Escape" || !battleGid) return; if (pauseOn()) closePause(); else openPause(); });
+/* 내 서고(js/core/own/)에 손님이 하나도 없으면 어디로 가든 만들기 화면 */
+const ownEmpty = () => G.own.on && !G.data.WEAK_POINTS.length;
+const FLOOR_KEY = G.own.on ? "concept-library-floor-own" : "concept-library-floor";
 const nav = {
+  /* 내 공부로 하기: 큐 양 서고에서 부르면 내 서고로 바꿔 다시 연다 */
+  own() { sfx.bookmark(); if (!G.own.on) { if (G.own.enter()) reloadTo("own"); else { location.search = "?own=1"; } return; } turn("own", () => { leaveBattle(); showHall(); stage.setUnits([], null); renderOwn(root, nav); playBgm("lobby"); }); },
   /* 첫 화면: 무대에 지금 사서 한 명만, 층 카드 없음(메뉴 → 접대) */
-  home() { turn("home", () => { leaveBattle(); renderHome(root); chrome("home"); playBgm("lobby"); showHall(); stage.orbit(true);   /* 밀어서 홀을 돌려 보기(2026-12-22) */
+  home() { if (ownEmpty()) return nav.own(); turn("home", () => { leaveBattle(); renderHome(root, nav); chrome("home"); playBgm("lobby"); showHall(); stage.orbit(true);   /* 밀어서 홀을 돌려 보기(2026-12-22) */
     /* 첫 화면: 가진 사서 전원이 중앙 홀에서 지낸다(2026-12-10). 지금 고른 사서가 맨 앞 */
     const act = G.save.activeLibrarianId || "kyu", ids = [act, ...G.libs.list().map(x => x.id).filter(id => id !== act)];
     if (stage.showLife) stage.showLife(ids).catch(() => {}); else if (stage.showLibrarian) stage.showLibrarian(act).catch(() => {});
     }); playStory(root); },   /* 본편: 열린 장이 있으면 한 장 */
-  floors() { sfx.bookmark(); turn("floors", () => { leaveBattle(); if (floorId === shownFloor) stageSwap(stage, way); stage.showParty(G.save.party).catch(() => {}); renderFloors(root, nav); chrome("floors"); playBgm("lobby"); if (floorId) showFloor(floorId); }); },
+  floors() { if (ownEmpty()) return nav.own(); sfx.bookmark(); turn("floors", () => { leaveBattle(); if (floorId === shownFloor) stageSwap(stage, way); stage.showParty(G.save.party).catch(() => {}); renderFloors(root, nav); chrome("floors"); playBgm("lobby"); if (floorId) showFloor(floorId); }); },
   preview(id) { showFloor(id); },
-  floor(id) { floorId = id; try { localStorage.setItem("concept-library-floor", id); } catch (e) {} sfx.bookmark(); turn("guests", () => { stage.setUnits([], null); showFloor(id); renderGuests(root, id, nav, undefined, stage); chrome("floors"); }); },
-  library(tab, pick, o) { if (!(o && o.quiet)) sfx.bookmark(); turn("library", () => { leaveBattle(); showHall(o && o.way); renderLibrary(root, stage, nav, tab, pick); chrome("library"); playBgm("lobby"); }, o && o.way); },   /* pick: 책 탭에서 미리 고를 손님 id */
+  floor(id) { floorId = id; try { localStorage.setItem(FLOOR_KEY, id); } catch (e) {} sfx.bookmark(); turn("guests", () => { stage.setUnits([], null); showFloor(id); renderGuests(root, id, nav, undefined, stage); chrome("floors"); }); },
+  library(tab, pick, o) { if (ownEmpty()) return nav.own(); if (!(o && o.quiet)) sfx.bookmark(); turn("library", () => { leaveBattle(); showHall(o && o.way); renderLibrary(root, stage, nav, tab, pick); chrome("library"); playBgm("lobby"); }, o && o.way); },   /* pick: 책 탭에서 미리 고를 손님 id */
   moon() { sfx.bookmark(); turn("moon", () => { leaveBattle(); stageSwap(stage, way); stage.setUnits([], null); shownFloor = null; stage.setFloor({ kind: "observatory", accent: "#a99be0", props: ["orb", "bookpile"] });
     sub = renderMoon(root, stage, nav, { chrome: on => { const n = root.querySelector("#nav"); if (on && !n) chrome("moon"); if (!on) { n && n.remove(); setBtn.remove(); } } }); playBgm("lobby"); }); },
   async battle(gid) {
@@ -161,9 +167,10 @@ const nav = {
   },
 };
 
-let saved = null; try { saved = localStorage.getItem("concept-library-floor"); } catch (e) {}
-floorId = G.data.FLOORS.some(f => f.id === saved) ? saved : G.data.FLOORS[0].id;
-nav.home();
+let saved = null; try { saved = localStorage.getItem(FLOOR_KEY); } catch (e) {}
+floorId = G.data.FLOORS.some(f => f.id === saved) ? saved : (G.data.FLOORS[0] || {}).id || null;
+/* #own·#floors: 내 서고를 고친 뒤 다시 열 때 갈 곳. 한 번 쓰고 지운다 */
+{ const to = location.hash.slice(1); if (to === "own" || to === "floors") history.replaceState(null, "", location.pathname + location.search); if (to === "own" && G.own.on) nav.own(); else if (to === "floors") nav.floors(); else nav.home(); }
 /* 앱을 켜 둔 채 며칠 지나도: 첫 화면으로 돌아왔을 때 새로 열린 장을 본다 */
 document.addEventListener("visibilitychange", () => { if (!document.hidden && root.dataset.screen === "home") playStory(root); });
 document.addEventListener("pointerdown", () => playBgm(), { once: true });

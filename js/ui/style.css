@@ -1038,3 +1038,32 @@ button { font: inherit; color: inherit; }
 .cc-qs { list-style: none; margin: 2px 0 0; padding: 0; } .cc-qs li { border-top: 1px solid rgba(90,64,30,.22); }
 .cc-qs button { display: grid; grid-template-columns: 13px 1fr; gap: 7px; align-items: baseline; width: 100%; padding: 8px 2px; border: 0; background: none; text-align: left; font-size: 12.5px; line-height: 1.5; color: inherit; cursor: pointer; word-break: keep-all; overflow-wrap: anywhere; }
 .cc-qs .cm { align-self: start; margin-top: 5px; } .cc-qs p { margin: 0 0 9px 22px; font-size: 12px; line-height: 1.55; color: #5a4c35; word-break: keep-all; } .cc-qs p[hidden] { display: none; } .cc-qs p b { display: block; color: #22190d; }
+
+/* ================= 내 공부로 하기(2026-12-25, js/ui/own.js) =================
+   왼쪽 판 = 1·2·3 순서로 만들기, 오른쪽 판 = 내 손님. 가로 844×390 기준, 판 안에서만 넘긴다 */
+#btn-own { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); min-height: 38px; padding: 0 16px; border: 1px solid var(--line); border-radius: var(--r); background: var(--grain), var(--glass); color: var(--gilt-hi); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+#btn-own:hover, #btn-own:focus-visible { border-color: var(--gilt-dim); }
+.own-make, .own-list { position: absolute; top: calc(max(14px, env(safe-area-inset-top)) + 44px); bottom: max(14px, env(safe-area-inset-bottom)); box-sizing: border-box; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 3px; background: var(--grain), rgba(28,19,24,.93); padding: 12px 14px; }
+.own-make { left: max(16px, env(safe-area-inset-left)); width: calc(54% - 22px); gap: 7px; }
+.own-list { right: max(16px, env(safe-area-inset-right)); width: calc(46% - 22px); gap: 8px; }
+.own-step { margin: 0; padding: 0; display: flex; align-items: center; gap: 10px; flex: none; font-size: 13px; color: var(--fg); }
+.own-step b { flex: none; width: 20px; text-align: center; font-size: 17px; font-weight: 600; color: var(--gilt); }
+button.own-step { min-height: 38px; padding: 0 12px 0 0; border: 1px solid var(--gilt-dim); border-radius: var(--r); background: rgba(212,176,106,.10); color: var(--gilt-hi); font-weight: 700; text-align: left; cursor: pointer; }
+button.own-step b { margin-left: 10px; }
+button.own-step:hover { background: rgba(212,176,106,.2); }
+#own-in, .own-out { box-sizing: border-box; width: 100%; resize: none; font: 11px/1.4 var(--num); color: var(--fg); background: rgba(0,0,0,.35); border: 1px solid var(--line); border-radius: 3px; padding: 8px; user-select: text; -webkit-user-select: text; }
+#own-in { flex: 1 1 40px; min-height: 36px; } #own-in:focus { outline: none; border-color: var(--gilt-dim); }
+.own-res { flex: 0 0 auto; max-height: 96px; overflow-y: auto; scrollbar-width: thin; font-size: 12px; }
+.own-res:empty { display: none; }
+.own-res p { margin: 0 0 4px; } .own-sum { font-weight: 700; color: var(--gilt-hi); } .own-msg { color: #ffd98a; }
+.own-res ul { margin: 0 0 6px; padding: 0; list-style: none; color: var(--muted); font-size: 11.5px; } .own-res li { padding: 2px 0; } .own-res li b { color: var(--fg); font-weight: 600; }
+.own-main { flex: none; min-height: 40px; border: 1px solid var(--gilt-dim); border-radius: var(--r); background: linear-gradient(180deg, var(--ribbon-hi), var(--ribbon)); color: #fff3dc; font-weight: 700; cursor: pointer; }
+.own-main:disabled { background: rgba(255,255,255,.04); border-color: var(--line); color: var(--muted); cursor: default; }
+.own-list h2 { margin: 0; flex: none; font-size: 13px; font-weight: 700; color: var(--gilt-hi); } .own-list h2 small { color: var(--muted); font-size: 12px; margin-left: 4px; }
+.own-rows { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.own-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(212,176,106,.13); }
+.own-row .nm { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .own-row .sub { grid-row: 2; font-size: 11px; color: var(--muted); } .own-row button { grid-column: 2; grid-row: 1 / 3; }
+.own-note { margin: 0; flex: none; font-size: 11.5px; color: var(--muted); }
+.own-sub { min-height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 3px; background: none; color: var(--fg); font-size: 11.5px; cursor: pointer; } .own-sub:hover { border-color: var(--gilt-dim); }
+.own-leave { position: absolute; right: max(16px, env(safe-area-inset-right)); top: max(14px, env(safe-area-inset-top)); background: var(--glass); }
+.own-foot { flex: none; margin-top: auto; display: flex; flex-wrap: wrap; gap: 6px; }

@@ -67,5 +67,7 @@ ok(fix(good) === "" && fix(edit(o => { delete o.guests[0].topics[0].questions[1]
   for (const bad of ["{oops", "[]", '{"guests":[null,{"id":"own-x"},{"id":5,"g":{}}]}']) { const o = boot({ [MODE]: "own", [OWN]: bad }); ok(!o.j("Game.own.list()").length, "깨진 저장 " + bad.slice(0, 12)); }
   { const S = { [MODE]: "own" }, o = boot(S), pack = k => edit(x => { x.guests = Array.from({ length: 5 }, (_, i) => ({ ...x.guests[0], concept: `효소 ${k}-${i}` })); }); for (let k = 0; k < 6; k++) o.add(pack(k)); const r = o.add(pack(9)); ok(o.j("Game.own.list()").length === 30 && !r.ok && /30/.test(r.why), "30명까지", r); }
 }
+/* 4. 지시문의 숫자가 한도와 같음 */
+{ const L = JSON.parse(run("JSON.stringify(OWN_LIMIT)")), T = run("OWN_PROMPT"); ok([`1~${L.paste}명`, `topics 1~${L.topics}개`, `${L.qMin}개보다`, `${L.qMax}개까지`, `개념 ${L.concept}자`, `문제 ${L.q}자`, `보기 ${L.opt}자`, `해설 ${L.why}자`, `summary ${L.summary}자`, `답 ${L.name}자`, `${L.line}자까지`].every(x => T.includes(x)) && JSON.parse(run("JSON.stringify(OWN_SHAPES)")).every(s => T.includes(s + " ")), "지시문의 한도·모양이 규칙과 같음"); }
 /* 끝 */
 console.log("fails", fails); process.exit(fails ? 1 : 0);

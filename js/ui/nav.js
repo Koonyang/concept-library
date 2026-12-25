@@ -12,7 +12,7 @@ export function mountNav(root, { current, go }) {
   wrap.innerHTML = `<button id="nav-bm" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="nav-drawer"><span>목차</span></button>
     <div id="nav-scrim"></div>
     <nav id="nav-drawer" aria-label="메뉴" aria-hidden="true"><p class="nav-ttl">개념의 서고</p>
-      ${NAV_ITEMS.map(it => { const b = it.badge ? it.badge() : "";
+      ${NAV_ITEMS.filter(it => !(it.key === "moon" && window.Game && Game.own.on)).map(it => { const b = it.badge ? it.badge() : "";
         return `<button type="button" class="nav-item${it.key === current ? " cur" : ""}" data-go="${it.key}"><b>${it.label}</b>${b ? `<em>${b}</em>` : ""}</button>`; }).join("")}</nav>`;
   root.appendChild(wrap);
   const bm = wrap.querySelector("#nav-bm"), dr = wrap.querySelector("#nav-drawer"), scrim = wrap.querySelector("#nav-scrim");

@@ -106,7 +106,15 @@ async function run(scene, w, h) {
     const D = Date, off = D.UTC(2026, 11, 23, 3) - D.now(); window.Date = class extends D { constructor(...a) { a.length ? super(...a) : super(D.now() + off); } static now() { return D.now() + off; } }; });
   p.on("pageerror", e => errs.push(`${scene} ${w}x${h}: ${e.message}`)); p.on("console", m => { if (m.type() === "error" && !/favicon|404/.test(m.text())) errs.push(`${scene} ${w}x${h}: ${m.text()}`); });
   try {
-    if (scene === "transfer") {   /* 설정 → 저장 옮기기(코드를 내보낸 뒤 가져오기 확인 단계까지) */
+    if (scene.startsWith("own")) {   /* 내 공부로 하기: own-empty 처음 · own 답을 붙여넣은 뒤(문제 하나 틀림) · own-list 손님 셋이 생긴 뒤 · own-home·own-floors·own-battle */
+      const ans = readFileSync(join(LIB_ROOT, "tests/fixtures/own-good.json"), "utf8"); await p.goto(BASE + "index.html?own=1"); await p.waitForSelector("#own-in", { timeout: 30000 });
+      if (scene === "own") { const o = JSON.parse(ans); delete o.guests[1].topics[0].questions[1].why; await p.fill("#own-in", JSON.stringify(o)); }
+      else if (scene !== "own-empty") { await p.fill("#own-in", ans); await p.click('[data-k="add"]');
+        if (scene !== "own-list") { await p.evaluate(() => { document.querySelector('[data-k="play"]').click(); }); await p.waitForSelector(".floor-card", { timeout: 30000 });
+          if (scene === "own-home") await p.evaluate(() => window.__app.nav.home()); if (scene === "own-guest") { await p.click(".floor-card"); await p.waitForSelector(".guest-card"); await p.waitForTimeout(500); await p.click(".guest-card:last-child"); }
+          if (scene === "own-battle") { await p.evaluate(() => window.__app.nav.battle(Game.data.WEAK_POINTS[2].id)); await p.waitForSelector("#question.on", { timeout: 60000 }); await p.waitForTimeout(2500); } } }
+      await p.waitForTimeout(1200);
+    } else if (scene === "transfer") {   /* 설정 → 저장 옮기기(코드를 내보낸 뒤 가져오기 확인 단계까지) */
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
       await p.evaluate(async () => { document.getElementById("btn-set").click(); await new Promise(r => setTimeout(r, 100));
         [...document.querySelectorAll(".set-panel button")].find(b => b.dataset.k === "tx").click(); await new Promise(r => setTimeout(r, 100));
