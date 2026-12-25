@@ -6,6 +6,7 @@ import { CUSTOM_FX, tierRank, burst, flash, ring, fragments, dropBook, bonkBook,
 import { furnaceCut } from "./burncut.js";
 import { LEGEND_RIGS, SEAL_BEAT_MS, sealRig, nightRig } from "./legend.js";
 import { PAGE_RIGS, afterimage } from "./compose.js";
+import "./page-rigs.js";
 import { CLASH_MS, STEP_MS, MAX_MS, FAST_MS, HIT_AT, SLOW_MS, SLOW_SCALE, HITLAG_MS, HITLAG_HEAVY_MS, HITLAG_FAST_MS, HEAVY_HIT, HEAVY_SHAKE, KICK_MIN, KICK_MAX, HIT_POSE_S, ATTACK_ANIM } from "./stage-common.js";
 
 export function installPlay(hub) {

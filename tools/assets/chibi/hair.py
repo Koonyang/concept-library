@@ -225,6 +225,7 @@ def tail_weight(o, name):
 def tail_bones():
     bpy.context.view_layer.objects.active = RIG; bpy.ops.object.mode_set(mode="EDIT"); eb = RIG.data.edit_bones; inv = RIG.matrix_world.inverted()
     for n, p in TAIL.items(): b = eb.new(n); b.head = inv @ Vector(p); b.tail = b.head + (inv.to_3x3() @ Vector((0, 0, 0.1))); b.parent = eb["head"]
+    b = eb.new("cape.b"); b.head = inv @ Vector((0, 0.1, 0.45)); b.tail = b.head + (inv.to_3x3() @ Vector((0, 0, 0.1))); b.parent = eb["chest"]   # 망토(outfits.py cape)
     bpy.ops.object.mode_set(mode="OBJECT")
 def tie(name, hat):
     """머리끈 고리 → 머리카락 메시에 붙임(재질 cloth)"""

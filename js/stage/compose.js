@@ -1,5 +1,6 @@
 /* 개념의 서고 — 연출 조립 세트 (2026-12-23). 책장 전용 연출을 코드 대신 "언제 · 무엇을" 표로 짠다.
-   PAGE_RIGS[책장 id] = composeRig({ color, edge?, parts:{이름:부품}, start:[큐…], beats:[[큐…],…], lose:[큐…], finish:[큐…], finishMs })
+   PAGE_RIGS[책장 id] = composeRig({ color, edge?, parts:{이름:부품}, start:[큐…], beats:[[큐…],…], lose:[큐…], finish:[큐…], finishMs, scale? })
+     scale     장치 전체 배율(발밑 기준, 기본 1). 몸을 가리면 줄인다
      beats[i]  i 번째 주사위를 이겼을 때(주사위가 더 많으면 마지막 줄을 되풀이) · lose 진 주사위 · finish 하나라도 이겼을 때의 맺음(finishMs 동안 기다림)
      start     시작하자마자. 맺음이 없거나 다 지면 부품이 스르르 사라진다
    큐 = [시각 ms, 종류, {값}]. 종류는 아래 CUES. 자리 at=[옆, 높이, 앞]: 옆·앞은 상대 몸 반지름의 배수(앞 = 카메라 쪽), 높이는 상대 키의 비율.
@@ -16,8 +17,20 @@ export const EASE = { line: x => x, out: x => 1 - Math.pow(1 - x, 3), in: x => x
 export const SHAPES = {
   band: () => new THREE.TorusGeometry(0.5, 0.045, 6, 28).rotateX(Math.PI / 2), hoop: () => new THREE.TorusGeometry(0.5, 0.03, 6, 28), disc: () => new THREE.CylinderGeometry(0.5, 0.5, 0.05, 24),
   plate: () => new THREE.BoxGeometry(0.7, 1, 0.06), page: () => new THREE.BoxGeometry(0.72, 1, 0.012), book: () => new THREE.BoxGeometry(0.72, 1, 0.2), pillar: () => new THREE.CylinderGeometry(0.12, 0.15, 1, 6),
-  nail: () => new THREE.ConeGeometry(0.09, 1, 5).rotateX(Math.PI), blade: () => new THREE.ConeGeometry(0.16, 1, 4).scale(1, 1, 0.28), gem: () => new THREE.OctahedronGeometry(0.5, 0), bar: () => new THREE.BoxGeometry(1, 0.08, 0.08)
+  nail: () => new THREE.ConeGeometry(0.09, 1, 5).rotateX(Math.PI), blade: () => new THREE.ConeGeometry(0.16, 1, 4).scale(1, 1, 0.28), gem: () => new THREE.OctahedronGeometry(0.5, 0), bar: () => new THREE.BoxGeometry(1, 0.08, 0.08),
+  ball: () => new THREE.IcosahedronGeometry(0.5, 1), slab: () => new THREE.BoxGeometry(1, 0.22, 0.5), beam: () => new THREE.BoxGeometry(0.05, 1, 0.05),
+  moon: () => cut(s => { s.absarc(0, 0, 0.5, 0.9, Math.PI * 2 - 0.9, false); s.absarc(0.31, 0, 0.395, Math.PI * 2 - 1.66, 1.66, true); }), star: () => cut(s => poly(s, 10, i => i % 2 ? 0.21 : 0.5)), gear: () => cut(s => { poly(s, 32, i => i % 4 < 2 ? 0.5 : 0.39); hole(s, 0.17); }),
+  arrow: () => cut(s => { [[-0.5, 0.07], [0.12, 0.07], [0.12, 0.2], [0.5, 0], [0.12, -0.2], [0.12, -0.07], [-0.5, -0.07]].forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y)); }), bracket: () => cut(s => { [[0.12, 0.5], [-0.12, 0.5], [-0.12, -0.5], [0.12, -0.5], [0.12, -0.4], [-0.02, -0.4], [-0.02, 0.4], [0.12, 0.4]].forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y)); }),
+  door: () => cut(s => { s.moveTo(-0.32, -0.5); s.lineTo(0.32, -0.5); s.lineTo(0.32, 0.22); s.absarc(0, 0.22, 0.32, 0, Math.PI, false); s.lineTo(-0.32, -0.5); hole(s, 0.045, 0.2, -0.12); }), slash: () => cut(s => { s.moveTo(-0.5, 0); s.quadraticCurveTo(0, 0.42, 0.5, 0); s.quadraticCurveTo(0, 0.24, -0.5, 0); }, 0.02),
+  gate: () => cut(s => { [[-0.36, -0.5], [0.36, -0.5], [0.36, 0.5], [-0.36, 0.5]].forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y)); for (let i = 0; i < 4; i++) for (const [a, b] of [[-0.42, 0.06], [0.14, 0.42]]) { const x = -0.29 + i * 0.155, h = new THREE.Path(); h.moveTo(x, a); h.lineTo(x + 0.115, a); h.lineTo(x + 0.115, b); h.lineTo(x, b); s.holes.push(h); } }, 0.06),
+  sabre: () => new THREE.ConeGeometry(0.075, 1, 4).scale(1, 1, 0.35), house: () => cut(s => { [[-0.4, -0.5], [0.4, -0.5], [0.4, 0.08], [0.5, 0.08], [0, 0.5], [-0.5, 0.08], [-0.4, 0.08]].forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y)); hole(s, 0.13, 0, -0.1); }), shield: () => cut(s => { s.moveTo(-0.4, 0.45); s.lineTo(0.4, 0.45); s.lineTo(0.4, 0); s.quadraticCurveTo(0.36, -0.32, 0, -0.5); s.quadraticCurveTo(-0.36, -0.32, -0.4, 0); }, 0.1),
+  coin: () => new THREE.CylinderGeometry(0.5, 0.5, 0.12, 16).rotateX(Math.PI / 2), die: () => cut(s => { [[-0.36, -0.36], [0.36, -0.36], [0.36, 0.36], [-0.36, 0.36]].forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y)); for (const [x, y] of [[0, 0], [-0.2, -0.2], [0.2, 0.2], [-0.2, 0.2], [0.2, -0.2]]) hole(s, 0.075, x, y); }, 0.7), pawn: () => new THREE.CylinderGeometry(0.08, 0.24, 1, 10), board: () => cut(s => { [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]].forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y)); for (let x = 0; x < 4; x++) for (let y = 0; y < 4; y++) if ((x + y) % 2) { const h = new THREE.Path(), a = -0.42 + x * 0.215, b = -0.42 + y * 0.215; h.moveTo(a, b); h.lineTo(a + 0.195, b); h.lineTo(a + 0.195, b + 0.195); h.lineTo(a, b + 0.195); s.holes.push(h); } }, 0.05), key: () => cut(s => { s.absarc(-0.32, 0, 0.18, 0.35, Math.PI * 2 - 0.35, false); [[0.5, -0.062], [0.5, -0.2], [0.42, -0.2], [0.42, -0.062], [0.34, -0.062], [0.34, -0.16], [0.26, -0.16], [0.26, 0.062]].forEach(([x, y]) => s.lineTo(x, y)); hole(s, 0.09, -0.32, 0); }),
+  link: () => new THREE.TorusGeometry(0.4, 0.1, 5, 14).scale(1, 0.62, 1), frame: () => new THREE.TorusGeometry(0.56, 0.05, 4, 4).rotateZ(Math.PI / 4).scale(0.8, 1, 1)
 };
+/* 납작한 모양 오려내기(정면이 카메라 쪽) */
+function cut(draw, d = 0.08) { const s = new THREE.Shape(); draw(s); return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: 14 }).translate(0, 0, -d / 2); }
+function poly(s, n, r) { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + Math.PI / 2, q = r(i); i ? s.lineTo(Math.cos(a) * q, Math.sin(a) * q) : s.moveTo(Math.cos(a) * q, Math.sin(a) * q); } }
+function hole(s, r, x = 0, y = 0) { const h = new THREE.Path(); h.absarc(x, y, r, 0, Math.PI * 2, true); s.holes.push(h); }
 /* 큐 종류. c = {root, parts, o, H, R, col, ms(t), P(at)→월드, L(at)→장치 안, run(길이, fn(k)), ghost} , v = 값 */
 export const CUES = {
   flash: (c, v) => c.o.flash && c.o.flash(c.P(v.at), v.color ?? c.col, v.size ?? 0.8),
@@ -56,14 +69,14 @@ export function composeErrors(spec) {
 }
 export function composeRig(spec) {
   const maker = (fx, target, o = {}) => {
-    const sp = o.speed || 1, ms = x => x / sp, H = Math.max(0.9, target.height || 1.6);
-    const bb = new THREE.Box3().setFromObject(target.obj), bw = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2, R = THREE.MathUtils.clamp(Number.isFinite(bw) && bw > 0 ? bw * 0.85 : H * 0.3, H * 0.28, H * 0.45);
+    const sp = o.speed || 1, ms = x => x / sp, H0 = Math.max(0.9, target.height || 1.6), K = spec.scale ?? 1, H = H0 * K;
+    const bb = new THREE.Box3().setFromObject(target.obj), bw = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2, R = THREE.MathUtils.clamp(Number.isFinite(bw) && bw > 0 ? bw * 0.85 : H0 * 0.3, H0 * 0.28, H0 * 0.45) * K;
     const root = new THREE.Group(); root.position.copy(target.obj.position); root.name = "compose-rig";
     const mats = [], geos = [], col = spec.color ?? 0xffd24a, L = at => { const a = at || [0, 0.55, 1.05]; return new THREE.Vector3(a[0] * R, a[1] * H, a[2] * R); };
     const c = { root, o, H, R, col, ms, L, P: at => L(at).add(root.position), track: m => (mats.push(m), m), own: g => (geos.push(g), g), parts: {}, info: { seals: 0, ok: 0, failed: 0, cues: 0, frozenMs: 0, locked: false, done: false }, lamp: o.light ? o.light(col, 5, L([0, 0.9, 2.6]).add(root.position)) : null };
     if (c.lamp) c.lamp.intensity = 0;
     for (const [n, d] of Object.entries(spec.parts || {})) { const u = { uD: { value: 1.05 }, uEdge: { value: new THREE.Color(spec.edge ?? 0xfff2b8) } }, pc = new THREE.Color(d.color ?? col);
-      const mat = c.track(d.glow ? glowMat(pc.getHex(), 0) : dissolvable(new THREE.MeshStandardMaterial({ color: pc, metalness: d.metal ?? 0.35, roughness: 0.42, emissive: pc.clone().multiplyScalar(0.45), emissiveIntensity: 0.5, flatShading: true }), u, 7));
+      const mat = c.track(d.glow ? glowMat(pc.getHex(), 0) : dissolvable(new THREE.MeshStandardMaterial({ color: pc, metalness: d.metal ?? 0.35, roughness: 0.42, emissive: pc.clone().multiplyScalar(0.45), emissiveIntensity: spec.lit ?? 0.5, flatShading: true }), u, 7));
       const mesh = new THREE.Mesh(d.geo ? d.geo() : c.own(SHAPES[d.shape]()), mat); mesh.visible = false; root.add(mesh);
       c.parts[n] = { g: mesh, d, u, mat, on: false, k: 1, pos: L(d.at), rot: new THREE.Vector3(...(d.rot || [0, 0, 0])), spin: 0 }; }
     /* 진행: runs = 지금 움직이는 것, events = 예약된 큐 */
@@ -105,5 +118,5 @@ export function afterimage(fx, obj, o = {}) {
   const L = []; for (let i = 0; i < n; i++) { const x = new THREE.Mesh(g, m); L.push(x); grp.add(x); }
   fx.add(grp, o.ms || 420, k => { m.opacity = (0.42 / Math.sqrt(n)) * (1 - k) * cl(k * 8); L.forEach((x, i) => x.position.copy(back).multiplyScalar((o.drift ?? 0.35) * (i + EASE.out(k)))); }, () => { g.dispose(); m.dispose(); });
 }
-/* 책장 id → 조립한 연출. 전설이 아니어도 된다. 새 책장 연출은 여기 한 칸 */
+/* 책장 id → 조립한 연출. 전설이 아니어도 된다. 표는 page-rigs.js 에 채운다 */
 export const PAGE_RIGS = {};

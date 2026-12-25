@@ -8,7 +8,7 @@ run(`var T_seed=5; Math.random=()=>{T_seed=T_seed+0x6D2B79F5|0;let t=Math.imul(T
 var T_G=GUEST_BY.beccaria, T_old=T_G.gimmick;
 function T_start(rules){ T_G.gimmick={rules}; mb=mbCreate("beccaria",{}); mbStartScene(); return mb; }
 function T_scene(ok,act){ mbAnswer(ok); if(act) act(); else SimAI.act(); mbResolve(); const ev=(mb.gmEvents||[]).slice(); if(!mb.outcome) mbStartScene(); return ev; }`);
-const r = J(`const WV={every:2,hpBelow:.9,hpAbove:.1,pals:1,lost:1,focus:1,ignored:true,type:"참격",cheap:1,light:1,combo:1,streak:1,own:true,emotion:1,status:"bleed"}, DV={dice:1,heal:.1,give:{st:"prot",n:1},light:1,spawn:{n:1,hp:.3,name:"조각"}};
+const r = J(`const WV={every:2,hpBelow:.9,hpAbove:.1,pals:1,lost:1,focus:1,ignored:true,type:"참격",cheap:1,light:1,combo:1,streak:1,own:true,emotion:1,status:"bleed",unhurt:true,hand:3,weary:.9,late:2,spreadOut:true}, DV={dice:1,calm:.2,shed:true,mend:.1,draw:1,infect:true,heal:.1,give:{st:"prot",n:1},light:1,spawn:{n:1,hp:.3,name:"조각"}};
   const out={miss:[],err:[],fired:{},n:0,bad:[]};
   for(const k in GM_WHEN) if(!(k in WV)) out.miss.push("when."+k); for(const k in GM_DO) if(!(k in DV)) out.miss.push("do."+k);
   for(const w in GM_WHEN) for(const d in GM_DO) for(const answer of [undefined,"any","wrong"]){ const rule={id:"t",name:"시험",when:{[w]:WV[w]},do:{[d]:DV[d]},answer}; out.n++;
@@ -21,9 +21,17 @@ ok(!r.miss.length, "시험 값 예시가 모든 부품에 있음", r.miss); ok(!
 /* 짧은 판에서 저절로 서지 않는 조건은 상황을 만들어서 */
 const c = J(`const o={}, ev=(when,prep)=>{ T_start([{id:"t",name:"시험",when,do:{give:{st:"prot",n:1}},answer:"any"}]); mbLive("ally").forEach(u=>{ mb.x[u.id].cu.hp=u.maxHp; }); mbAnswer(true); prep(); mbRulesEnd(); return mb.gmEvents.length; };
   o.lost=ev({lost:1},()=>{ const u=mbLive("enemy")[2]; mb.x[u.id].cu.hp=0; mbSync(u); }); o.combo=ev({combo:3},()=>{ mb.combo=3; }); o.emotion=ev({emotion:2},()=>{ mbLive("enemy")[0].emotion=2; }); o.status=ev({status:"bleed"},()=>{ const u=mbLive("enemy")[0]; u.status=[{id:"bleed",stacks:2}]; });
+  o.unhurt=ev({unhurt:true},()=>{ const u=mbLive("enemy")[0]; mb.x[u.id].cu.hp--; mbSync(u); }); o.weary=ev({weary:.5},()=>{ const u=mbLive("ally")[0]; mb.x[u.id].cu.hp=1; mbSync(u); }); o.late=ev({late:3},()=>{ mb.battle.scene=3; }); o.hand=ev({hand:9},()=>{ mb.x[mbLive("ally")[0].id].handIds=Array(9).fill("turn-page"); });
+  o.out=ev({spreadOut:true},()=>{ const E=mbLive("enemy"); mbLive("ally")[0].dice=E.map(e=>({card:"turn-page",target:{unit:e.id}})); });
   o.off=ev({lost:1},()=>{})+ev({combo:3},()=>{ mb.combo=2; }); return o;`);
-ok(c.lost === 2 && c.combo === 3 && c.emotion === 1 && c.status === 1 && c.off === 0, "만든 상황에서만 발동", c);
-ok(new Set([...Object.keys(r.fired), "lost", "combo", "emotion", "status"]).size === J(`return Object.keys(GM_WHEN).length`), "모든 조건이 한 번은 발동함", r.fired);
+ok(c.lost === 2 && c.combo === 3 && c.emotion === 1 && c.status === 1 && c.unhurt === 2 && c.weary === 3 && c.late === 3 && c.hand === 3 && c.out === 3 && c.off === 0, "만든 상황에서만 발동", c);
+ok(new Set([...Object.keys(r.fired), "lost", "combo", "emotion", "status", "unhurt", "weary", "late", "hand", "spreadOut"]).size === J(`return Object.keys(GM_WHEN).length`), "모든 조건이 한 번은 발동함", r.fired);
+/* 2026-12-25 새 효과: 하나씩 */
+const n = J(`const o={}, go=(d,prep)=>{ T_start([{id:"t",name:"시험",key:mb0(),when:{every:1},do:d,answer:"any"}]); mbAnswer(true); const E=mbLive("enemy"), A=mbLive("ally"); prep(E,A); mbRulesEnd(); return {E,A,ev:mb.gmEvents}; }, mb0=()=>T_G.enemies[0].key;
+  { const r=go({calm:.5},E=>{ mb.x[E[0].id].cu.st=1; mbSync(E[0]); }); o.calm=r.E[0].stagger>1&&r.ev[0].kind==="calm"; } { const r=go({shed:true},E=>{ mbGive(E[0],"bleed",3); mbGive(E[0],"focus",2); }); o.shed=mbSt(r.E[0],"bleed")===0&&mbSt(r.E[0],"focus")===2; }
+  { const r=go({mend:.2},E=>{ mb.x[E[1].id].cu.hp=2; mbSync(E[1]); }); o.mend=r.E[1].hp>2; } { const r=go({draw:1},(E,A)=>{ mb.x[A[1].id].handIds=Array(9).fill("turn-page"); }); o.draw=mb.x[r.A[1].id].pendingDraw===-1; }
+  { const r=go({infect:true},(E,A)=>{ mbGive(E[0],"bleed",4); A[2].dice=[{card:"turn-page",target:{unit:E[0].id}}]; A[0].dice=A[1].dice=[]; }); o.infect=mbSt(r.A[2],"bleed")===2&&mbSt(r.E[0],"bleed")===4; } return o;`);
+ok(Object.values(n).every(Boolean), "흐트러짐 회복·털어냄·돌봄·책장 줄이기·옮김", n);
 const s = J(`const o={}; T_start([{id:"split",name:"갈라짐",when:{hpBelow:.5},do:{spawn:{n:2,hp:.3,name:"조각"}},answer:"any"}]);
   const p=mbLive("enemy")[0]; mbLive("ally").forEach(u=>{ mb.x[u.id].cu.hp=u.maxHp; }); mb.x[p.id].cu.hp=Math.floor(p.maxHp*.5); mbSync(p); const live0=mbLive("enemy").length;
   const none=()=>{}; o.ev=T_scene(true,none).filter(e=>e.kind==="spawn"); const kids=mb.battle.units.filter(u=>u.parentId); o.live0=live0; o.live=mbLive("enemy").length; o.kids=kids.map(k=>[k.id,k.parentId===p.id,k.hp,k.dice.length,k.dice.every(d=>!!d.card),k.leader]);

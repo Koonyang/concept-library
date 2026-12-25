@@ -260,7 +260,7 @@ function mbStartScene(){
     if(B.scene>1){ if(cu.stag===2) cu.stag=1; else if(cu.stag===1){ cu.stag=0; cu.st=cu.stMax; } }
     mbStatusStart(u);
     if(u.side==="ally"&&X.passive&&X.passive.selfBleed){ mbGive(u,"bleed",X.passive.selfBleed); X.selfBled=X.passive.selfBleed; }   /* 밤과 낮의 장서복 */
-    mbSync(u);
+    mbSync(u); X.hpWas=u.hp;   /* 막을 시작할 때의 체력(기믹 unhurt) */
     if(u.side==="ally") X.giftUsed=new Set();
     if(u.side==="ally"){
       if(B.scene>1) u.light=Math.max(0,Math.min(u.maxLight,u.light+libLightRegen(u.libId)+X.breathe+X.pendingLight));

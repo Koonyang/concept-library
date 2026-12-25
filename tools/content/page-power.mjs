@@ -9,7 +9,7 @@ import { loadCore } from "../lib/core.mjs";
 export const DIE_W = { 참격: 1, 관통: 1, 타격: 1, 방어: 0.8, 회피: 0.8 };
 export const EXTRA_DIE = 1.5;
 /* 상태·효과·조건부 위력의 값과 발동 확률은 게임의 효과 표(js/core/effects.js: MB_STATUS.worth · PAGE_FX.worth · FX_ON.p · PAGE_POWER.p)에서 읽는다 */
-const { run } = loadCore(), FX = run("({pageFxWorth,pagePowerWorth,LIGHT_WORTH,DRAW_WORTH})");
+const { run } = loadCore(), FX = run("({pageFxWorth,pagePowerWorth,pageDieWorth,LIGHT_WORTH,DRAW_WORTH})");
 /* 맡겨 두기: ENTRUST_P = 다음 막까지 동료가 같은 종류를 굴릴 확률 · NO_CLASH = 주사위 자리 하나를 치지도 막지도 않고 쓴 값(시뮬 2026-12-24: 책장 +1 이 없으면 기본 책장보다 승률 4%p 낮고, 있으면 R 책장 사이) */
 export const ENTRUST_P = 0.8, NO_CLASH = 1.5;
 /* 예산: 비용 0의 기본 2 + 비용 1당 2 + 감정 조건 1당 0.75 + 등급 덤 */
@@ -23,7 +23,7 @@ const emo = p => p.emotionReq ?? p.emotion ?? 0;
 export function pageValue(p) {
   if (p.entrust) { const d = p.dice[0]; let s = 0; for (let r = d.min; r <= d.max; r++) s += Math.min(p.entrust.cap, Math.ceil(r / 2)); return s / (d.max - d.min + 1) * ENTRUST_P - NO_CLASH + (p.fx || []).reduce((t, f) => t + (f.draw || 0) * FX.DRAW_WORTH, 0); }   /* 공격하지 않으므로 주사위 값은 안 센다 */
   let v = (p.dice || []).reduce((t, d, i) => t + (d.min + d.max) / 2 * (DIE_W[d.type] ?? 1) + (i ? EXTRA_DIE : 0), 0);
-  v += FX.pageFxWorth(p) + FX.pagePowerWorth(p);
+  v += FX.pageFxWorth(p) + FX.pagePowerWorth(p) + FX.pageDieWorth(p);
   if (p.id === "breathe") v += FX.LIGHT_WORTH;   /* 숨 고르기: 다음 막 빛 +1(엔진에 직접 들어 있음) */
   return v;
 }

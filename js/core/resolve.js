@@ -55,7 +55,9 @@ function mbResolveNext(R){
     const pPage=allyDie!=null?mbPageOf(ally,allyDie):null, gPage=enemyDie!=null?mbPageOf(enemy,enemyDie):null;
     /* 굴림 범위 + 기믹: 힘·허약(공격 주사위), 조건부 위력(power), 마비(이번 막 남은 수만큼 최솟값) */
     const ent=mb.entrust&&mb.entrust.from!==ally.id?mb.entrust:null;   /* 찾아갈 수 있는 맡긴 값 */
-    const wrap=(u,page,foe,base)=>d=>{ if(d.relay) return [d.min,d.max];   /* 넘겨받은 주사위: 정해진 값 그대로 */
+    const fresh=u=>!(held&&tu===u), foc={}; for(const [u,pg] of [[ally,pPage],[enemy,gPage]]) foc[u.id]=!!pg&&fresh(u)&&mbSt(u,"focus")>=MB_FOCUS;   /* 집중이 찬 쪽: 새로 내는 책장의 주사위가 모두 최댓값 */
+    const aim={};   /* 표식을 쓴 주사위(유닛마다 하나) */
+    const wrap=(u,page,foe,base)=>(d,steps)=>{ if(d.relay) return [d.min,d.max];   /* 넘겨받은 주사위: 정해진 값 그대로 */
       let [lo,hi]=base(d); const X=mb.x[u.id];
       if(ent&&u===ally&&d.type===ent.type&&(!ent.die||ent.die===d)){ ent.die=d; lo+=ent.n; hi+=ent.n; }   /* 같은 주사위가 비겨서 다시 굴려도 그대로 */
       if(u.side==="ally"){ const cb=mbComboBonus(); lo+=cb; hi+=cb; }   /* 연속 정답 콤보 */
@@ -65,9 +67,13 @@ function mbResolveNext(R){
       if(u.side==="ally"&&X.passive){ const k=mbPassiveAdd(u,X.passive,page,foe,d); if(k){ lo+=k; hi+=k; } }   /* 장서복 효과 (2026-12-09) */
       if(u.side==="ally"&&X.passive&&X.passive.boomMin&&(d.boom||(mb.place&&mb.place.kind==="chance"))) lo=Math.min(hi,lo+X.passive.boomMin);   /* 표본 추출의 장서복: 폭주 주사위 범위를 좁혀 더 자주 터지게 */
       [lo,hi]=imAdd(u,foe,page,d,!!(pDice&&gDice),lo,hi);   /* 각인 */
+      for(const k of DIE_KINDS) if(d[k]) [lo,hi]=DIE_FX[k].range(d,lo,hi,steps,u===ally?"P":"G",u===ally?"pd":"gd");   /* 앞 주사위를 이어받는 주사위 */
+      if(isAttack(d.type)&&(!aim[u.id]||aim[u.id]===d)){ const m=mbSt(foe,"mark"); if(m){ aim[u.id]=d; lo+=m; hi+=m; } }
+      if(foc[u.id]) lo=hi;
       if((X.paraLeft||0)>0){ X.paraLeft--; hi=lo; }
       return [lo,hi]; };
     /* 흐트러짐 배율은 1:1 과 같다: 정답이면 사서→적 흐트러짐 피해만 ×correctStagger(핵심 ×keyCorrectStagger), 적→사서 는 ×1 (resolveScene 기본값) */
+    const coverA=mbBarrierOpen(ally), coverE=mbBarrierOpen(enemy);   /* 덮개 */
     const steps=resolveScene({P:AX.cu,G:EX.cu,pDice,gDice,correct:qc.correct,isKey:qc.isKey,emotion:ally.emotion||0,rng:mb.rng,mods:AX.mods,
       pTaken:qc.correct?null:MB.WRONG,pHeld:held&&tu===ally?held.idx:null,gHeld:held&&tu===enemy?held.idx:null,
       pRangeFn:wrap(ally,pPage,enemy,d=>playerDieRange(d,qc.correct,qc.isKey,ally.emotion||0,AX.mods&&AX.mods.dieMin)),
@@ -76,6 +82,8 @@ function mbResolveNext(R){
       pBoom:d=>!d.relay&&(!!d.boom||!!(mb.place&&mb.place.kind==="chance"))});
     /* 기믹 발동: 출혈(굴린 공격 주사위 수만큼) → 책장 효과(fx). 결과는 res.fx=[{unit,kind:"bleed",hp}|{unit,kind:"give",status,n}|{unit,kind:"light",n}] */
     const fxOut=[];
+    for(const [u,n,T] of [[ally,coverA,"P"],[enemy,coverE,"G"]]){ const k=mbBarrierClose(u,n,steps,T); if(k) fxOut.push({unit:u.id,kind:"cover",status:"barrier",n:k}); }
+    for(const [u,foe] of [[ally,enemy],[enemy,ally]]){ if(aim[u.id]){ const n=mbSt(foe,"mark"); mbDrop(foe,"mark"); fxOut.push({unit:foe.id,kind:"marked",status:"mark",n}); } if(foc[u.id]){ mbDrop(u,"focus",MB_FOCUS); fxOut.push({unit:u.id,kind:"focused",status:"focus",n:MB_FOCUS}); } }
     if(ent&&ent.die){ mb.entrust=null; fxOut.push({unit:ally.id,kind:"claim",type:ent.type,n:ent.n,from:ent.from}); }
     { const nb=steps.filter(st=>st.pd&&st.pd.boom).length; if(nb){ mb.boomAct=(mb.boomAct||0)+nb; fxOut.push({unit:ally.id,kind:"boom",n:nb});
         const pv=mb.x[ally.id].passive; if(pv&&pv.boomLight&&mb.x[ally.id].boomLit!==B.scene){ mb.x[ally.id].boomLit=B.scene; mb.x[ally.id].pendingLight+=pv.boomLight; fxOut.push({unit:ally.id,kind:"nextLight",n:pv.boomLight}); } } }   /* 폭주 · 표본 추출의 장서복 */
@@ -190,6 +198,7 @@ function mbResolveEnd(R){
   if(mb.place&&mb.place.kind==="garden"&&!mb.outcome)mbGardenToll();
   for(const u of B.units) mbStatusEnd(u);
   mbRulesEnd();   /* 기믹 부품(gimmick.js): 막 끝 효과·소환 */
+  if(!mb.outcome) (mb.gmEvents=mb.gmEvents||[]).unshift(...mbBurnTick());   /* 화상 */
   if(!mb.outcome) mbEmoLevel();   /* 감정 단계는 막 끝에 오른다(라오루식) */
   mb.events=events;
   if(!mb.outcome) mbPaceDrain(); else mb.pace.last=null;

@@ -71,8 +71,8 @@ function resolveScene(o){
     if(pd&&!gd&&(heldP||pd.type==="회피")){ carryP=i; i++; heldP=false; continue; }
     if(gd&&!pd&&(heldG||gd.type==="회피")){ carryG=j; j++; heldG=false; continue; }
     let pr=0,gr=0,pRange=null,gRange=null;
-    if(pd){ pRange=o.pRangeFn?o.pRangeFn(pd):playerDieRange(pd,correct,isKey,o.emotion,mods.dieMin); pr=randInt(rng,pRange[0],pRange[1]); }
-    if(gd){ gRange=o.gRangeFn?o.gRangeFn(gd):guestDieRange(gd,correct,isKey); gr=randInt(rng,gRange[0],gRange[1]); }
+    if(pd){ pRange=o.pRangeFn?o.pRangeFn(pd,steps):playerDieRange(pd,correct,isKey,o.emotion,mods.dieMin); pr=randInt(rng,pRange[0],pRange[1]); }
+    if(gd){ gRange=o.gRangeFn?o.gRangeFn(gd,steps):guestDieRange(gd,correct,isKey); gr=randInt(rng,gRange[0],gRange[1]); }
     /* 폭주(2026-12-21, [경계] 확률의 방 아키타입): 최댓값이 나오면 한 번 더 굴려 더한다(한 번만). o.pBoom/o.gBoom(d) 가 참인 주사위만 */
     let pBoom=0,gBoom=0;
     if(pd&&o.pBoom&&o.pBoom(pd)&&pr===pRange[1]){ pBoom=randInt(rng,pRange[0],pRange[1]); pr+=pBoom; }

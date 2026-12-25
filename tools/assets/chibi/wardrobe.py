@@ -84,8 +84,8 @@ def WARDROBE(E):
         P.append(G.band("jb", S, (0, 0, 0.262), (0, 0, 1), 0.026, 0.02, 0.006, "ink", keep=TORSO))   # 허리띠
         p, n = front(0, 0.262, 0.036); P.append(G.slab("jbk", p, n, 0.03, 0.026, 0.008, "gold", keep=TORSO))
         for s in (1, -1):   # 턱 밑 흰 띠(법관 칼라 띠)
-            p, n = front(0.011 * s, 0.43, 0.02); P.append(G.slab(f"jt{s}", p, n, 0.018, 0.05, 0.005, "shirt", tilt=0.06 * s, keep={"chest"}))
-        p, n = front(0, 0.462, 0.017); P.append(G.slab("jtc", p, n, 0.05, 0.014, 0.008, "shirt", keep={"chest"}))   # 깃
+            p, n = front(0.0175 * s, 0.422, 0.032); P.append(G.slab(f"jt{s}", p, n, 0.03, 0.062, 0.012, "shirt", tilt=0.08 * s, keep={"chest"}))
+        P.append(G.band("jtc", SN, (0, 0, 0.462), (0, 0, 1), 0.026, 0.024, 0.01, "shirt", keep={"chest"}))   # 깃
         return P + socks_shoes("j", stripe=False)
 
     # ================= 공용 조각 =================
@@ -151,7 +151,7 @@ def WARDROBE(E):
         if hem_role:
             P.append(G.drape(tag + "skh", [(zb + 0.012, rb[0] + 0.003, rb[1] + 0.003), (zb + 0.002, rb[0] + 0.008, rb[1] + 0.008), (zb - 0.004, rb[0] + 0.002, rb[1] + 0.002)], hem_role, w, a0, a1, thick=0.008))
         return P
-    def hang(tag, x, z0, z1, off, w, role, t=0.006, surf=None, n=14):   # 몸 앞을 따라 늘어진 띠(영대·스카프 끝·앞섶선)
+    def hang(tag, x, z0, z1, off, w, role, t=0.012, surf=None, n=14):   # 몸 앞을 따라 늘어진 띠(영대·스카프 끝·앞섶선)
         pts = [(p + nr * off, nr) for p, nr in G.surface_path(surf or S, z0, z1, x, n)]
         return G.strip(tag, pts, w, t, role, keep=TORSO)
 
@@ -195,9 +195,9 @@ def WARDROBE(E):
         P += skirt("m", 0.26, 0.1, (0.118, 0.103), (0.17, 0.145), "cloth", hem_role="cloth2")
         P.append(collar("m", "cloth2", z=0.462, off=0.032, h=0.03))
         for z in (0.24, 0.3, 0.36):
-            p, n = front(0, z, 0.02); P.append(G.star(f"mst{z}", p, n, 0.016, 0.007, "gold", keep=TORSO))
-        p, n = front(0.055, 0.37, 0.02); P.append(G.crescent("mmo", p, n, 0.022, 0.007, "gold", keep=TORSO))
-        p, n = front(0.05, 0.27, 0.02); P.append(G.slab("mpk", p, n, 0.045, 0.04, 0.008, "cloth2", keep=TORSO))
+            p, n = front(0, z, 0.02); P.append(G.star(f"mst{z}", p, n, 0.021, 0.011, "gold", keep=TORSO))
+        p, n = front(0.066, 0.365, 0.024); P.append(G.crescent("mmo", p, n, 0.03, 0.011, "gold", keep=TORSO))
+        p, n = front(0.062, 0.27, 0.022); P.append(G.slab("mpk", p, n, 0.056, 0.048, 0.012, "cloth2", keep=TORSO))
         P += pants("m", 0.2, 0.075, "cloth2", off=0.012)
         return P + socks_shoes("m", stripe=False, sock_top=0.08)
 
@@ -205,8 +205,8 @@ def WARDROBE(E):
     def archivist():
         P = sleeves("a", 0.19, 0.014, "cloth", cuff_role="gold", cuff_h=0.018)
         P.append(bodice("a", 0.024, "cloth", vz=0.36, vk=2.0))
-        P += lapels("a", "cloth2", z=0.415, w=0.038, h=0.07, tilt=0.45, x=0.035)
-        P += buttons("a", (0.03, -0.03), (0.22, 0.27, 0.32), 0.026)
+        P += lapels("a", "cloth2", z=0.402, w=0.042, h=0.095, tilt=0.32, x=0.042)
+        P += buttons("a", (0.036, -0.036), (0.225, 0.272, 0.319), 0.028, r=0.0135)
         P.append(collar("a", "cloth", z=0.466, off=0.03, h=0.022))
         for s in (1, -1):   # 견장
             p, n = S.into(Vector((0.11 * s, 0, 0.41)), (0, 0, 1)); P.append(G.slab(f"aep{s}", p + n * 0.014, n, 0.06, 0.05, 0.016, "gold", up=(0, -1, 0), round_=0.5, keep=ARMS(s)))
@@ -240,9 +240,9 @@ def WARDROBE(E):
         P += skirt("t", 0.26, 0.085, (0.118, 0.103), (0.18, 0.15), "cloth", hem_role="gold")
         P.append(collar("t", "shirt", z=0.465, off=0.026, h=0.02))
         for s in (1, -1):
-            P.append(hang(f"tst{s}", 0.045 * s, 0.46, 0.17, 0.024, 0.03, "cloth2", t=0.007))   # 영대
-            p, n = front(0.045 * s, 0.175, 0.03); P.append(G.slab(f"tsf{s}", p, n, 0.032, 0.02, 0.01, "gold", keep=TORSO))   # 술
-            p, n = front(0.045 * s, 0.38, 0.032); P.append(G.star(f"tss{s}", p, n, 0.012, 0.006, "gold", keep=TORSO))
+            P.append(hang(f"tst{s}", 0.05 * s, 0.452, 0.17, 0.028, 0.044, "cloth2"))   # 영대
+            p, n = front(0.05 * s, 0.178, 0.046); P.append(G.slab(f"tsf{s}", p, n, 0.05, 0.028, 0.014, "gold", keep=TORSO))   # 술
+            p, n = front(0.05 * s, 0.36, 0.046); P.append(G.star(f"tss{s}", p, n, 0.02, 0.01, "gold", keep=TORSO))
         P += buttons("t", (0.0,), (0.25, 0.3, 0.35, 0.4), 0.02, r=0.009)
         return P + socks_shoes("t", stripe=False)
 
@@ -268,8 +268,8 @@ def WARDROBE(E):
         P.append(bodice("d", 0.02, "cloth", zlo=0.18))
         P.append(G.band("dh", S, (0, 0, 0.19), (0, 0, 1), 0.02, 0.034, 0.01, "cloth", keep=TORSO))
         P.append(collar("d", "cloth", z=0.462, off=0.034, h=0.045))
-        for x in (-0.06, 0.06):   # 꽈배기 줄
-            P.append(hang(f"dk{x}", x, 0.42, 0.21, 0.022, 0.014, "cloth2", t=0.006))
+        for x in (-0.072, 0.072):   # 꽈배기 줄
+            P.append(hang(f"dk{x}", x, 0.42, 0.215, 0.024, 0.03, "cloth2"))
         p, n = front(0, 0.3, 0.024)   # 집 모양 덧댐: 벽 + 지붕 둘 + 문
         P.append(G.slab("dhw", p, n, 0.05, 0.04, 0.008, "trim", keep=TORSO))
         for s in (1, -1): P.append(G.slab(f"dhr{s}", p + Vector((0.014 * s, -0.002, 0.03)), n, 0.04, 0.012, 0.009, "cloth2", tilt=-0.6 * s, keep=TORSO))
@@ -289,12 +289,12 @@ def WARDROBE(E):
         P.append(bodice("r", 0.028, "metal", zlo=0.22))
         P.append(G.band("rbe", S, (0, 0, 0.228), (0, 0, 1), 0.03, 0.016, 0.006, "gold", keep=TORSO))
         P.append(collar("r", "gold", z=0.468, off=0.032, h=0.016))
-        P.append(hang("rtb", 0.0, 0.4, 0.23, 0.034, 0.07, "cloth", t=0.006))   # 휘장 천(가슴)
+        P.append(hang("rtb", 0.0, 0.41, 0.235, 0.032, 0.085, "cloth"))   # 휘장 천(가슴)
         P += skirt("r", 0.23, 0.13, (0.122, 0.106), (0.15, 0.13), "cloth", hem_role="gold")
         for s in (1, -1):
             P.append(E["ball"](f"rpd{s}", (0.1 * s, 0.0, 0.445), (0.062, 0.064, 0.042), "metal", (lambda c, s=s: {"upperarm.l" if s > 0 else "upperarm.r": 1.0})))
             P.append(E["ball"](f"rpg{s}", (0.1 * s, 0.0, 0.452), (0.05, 0.052, 0.036), "gold", (lambda c, s=s: {"upperarm.l" if s > 0 else "upperarm.r": 1.0})))
-        p, n = front(0, 0.33, 0.042)   # 톱니 문장
+        p, n = front(0, 0.33, 0.05)   # 톱니 문장
         P.append(G.disc("rg0", p, n, 0.022, 0.007, "gold", keep=TORSO)); P.append(G.disc("rg1", p + n * 0.005, n, 0.009, 0.006, "metal", keep=TORSO))
         for i in range(8):
             a = 2 * math.pi * i / 8; P.append(G.slab(f"rgt{i}", p + Vector((0.026 * math.cos(a), 0, 0.026 * math.sin(a))), n, 0.01, 0.01, 0.007, "gold", tilt=-a, keep=TORSO, round_=0.3))
@@ -307,16 +307,16 @@ def WARDROBE(E):
         P += sleeves("b", 0.19, 0.015, "cloth", cuff_role="shirt", cuff_h=0.022)
         P.append(bodice("b", 0.02, "cloth2", vz=0.33, vk=2.2))   # 조끼
         P.append(bodice("b2", 0.026, "cloth", zlo=0.25, open_w=0.055))   # 연미복 앞판(가운데 트임)
-        P += lapels("b", "ink", z=0.40, w=0.03, h=0.08, tilt=0.35, x=0.058)
+        P += lapels("b", "cloth2", z=0.385, w=0.032, h=0.105, off=0.034, tilt=0.26, x=0.066); P += flaps("b", off=0.03)
         P += skirt("b", 0.255, 0.1, (0.13, 0.115), (0.15, 0.13), "cloth", 210, 330)   # 꼬리
-        P += buttons("b", (0.0,), (0.24, 0.28, 0.32), 0.022, r=0.008)
+        P += buttons("b", (0.0,), (0.235, 0.275, 0.315), 0.024, r=0.0115)
         pts = []
         for i in range(9):   # 회중시계 줄(처짐)
             x = -0.05 + 0.1 * i / 8; z = 0.285 - 0.025 * math.sin(math.pi * i / 8); p, n = S.into(Vector((x, 0, z)), (0, -1, 0)); pts.append((p + n * 0.024, n))
-        P.append(G.strip("bch", pts, 0.004, 0.004, "gold", keep=TORSO))
+        P.append(G.strip("bch", pts, 0.012, 0.008, "gold", keep=TORSO))
         p, n = front(0.055, 0.28, 0.026); P.append(G.disc("bw", p, n, 0.014, 0.008, "gold", keep=TORSO))
-        p, n = front(0, 0.43, 0.022); P.append(G.slab("bbk", p, n, 0.014, 0.014, 0.01, "ink", keep=TORSO))
-        for s in (1, -1): P.append(G.slab(f"bbw{s}", p + Vector((0.017 * s, 0.002, 0)), n, 0.024, 0.02, 0.008, "ink", tilt=0.3 * s, keep=TORSO))
+        p, n = front(0, 0.418, 0.036); P.append(G.slab("bbk", p, n, 0.02, 0.02, 0.017, "gold", keep={"chest"}))
+        for s in (1, -1): P.append(G.slab(f"bbw{s}", p + Vector((0.028 * s, 0.002, 0)), n, 0.04, 0.034, 0.013, "ink", tilt=0.25 * s, keep={"chest"}))
         P += pants("b", 0.235, 0.075, "cloth2", off=0.012, hem=False)
         return P + socks_shoes("b", stripe=False, sock_top=0.08)
 
@@ -329,9 +329,9 @@ def WARDROBE(E):
         pts = []
         for i in range(12):   # 사선 여밈선
             t = i / 11; x = -0.04 + 0.1 * t; z = 0.44 - 0.22 * t; p, n = S.into(Vector((x, 0, z)), (0, -1, 0)); pts.append((p + n * 0.026, n))
-        P.append(G.strip("efl", pts, 0.014, 0.005, "cloth2", keep=TORSO))
+        P.append(G.strip("efl", pts, 0.034, 0.012, "cloth2", keep=TORSO))
         for i in range(4):
-            t = (i + 0.5) / 4; p, n = front(-0.04 + 0.1 * t + 0.016, 0.44 - 0.22 * t, 0.03); P.append(G.button(f"eb{i}", p, n, 0.008, "metal", keep=TORSO))
+            t = (i + 0.5) / 4; p, n = front(-0.04 + 0.1 * t, 0.44 - 0.22 * t, 0.042); P.append(G.button(f"eb{i}", p, n, 0.0125, "metal", keep=TORSO))
         p, n = S.into(Vector((-0.09, 0, 0.42)), (0, 0, 1))   # 오른쪽 어깨 반망토
         P.append(G.slab("ecp", p + n * 0.03 + Vector((0, 0.0, -0.01)), n, 0.11, 0.13, 0.012, "cloth2", up=(0, -1, 0), keep={"chest", "upperarm.r"}))
         P += pants("e", 0.235, 0.13, "ink", hem=False)
@@ -344,13 +344,9 @@ def WARDROBE(E):
         def bib(c): return c.y < -0.02 and abs(c.x) < 0.075 and 0.2 <= c.z <= 0.37
         P.append(shell("ub", bib, 0.022, "cloth", [("x", 0.075), ("x", -0.075), ("z", 0.37), ("z", 0.2)]))
         P.append(G.band("ubt", S, (0, 0, 0.215), (0, 0, 1), 0.022, 0.04, 0.004, "cloth", keep=TORSO))
+        P += flaps("u") + straps("u", "cloth", x=0.056)
         for s in (1, -1):
-            pts = []
-            for i in range(13):   # 멜빵: 앞 → 어깨 → 등. 몸 속에서 밖으로 쏘아 몸통 표면에(위에서 쏘면 머리·턱에 걸려 얼굴로 솟았다)
-                t = i / 12; y = -1 + 2 * t
-                p, n = ST.out(Vector((0.07 * s, 0, 0.37 + 0.03 * math.sin(math.pi * t))), (0, y * 0.9, math.sin(math.pi * t) + 0.05)); pts.append((p + n * 0.02, n))
-            P.append(G.strip(f"us{s}", pts, 0.018, 0.005, "cloth", keep=TORSO))
-            p, n = front(0.055 * s, 0.36, 0.03); P.append(G.button(f"usb{s}", p, n, 0.01, "metal", keep=TORSO))
+            p, n = front(0.056 * s, 0.36, 0.036); P.append(G.button(f"usb{s}", p, n, 0.013, "metal", keep=TORSO))
         p, n = front(0, 0.3, 0.026); P.append(G.slab("up", p, n, 0.05, 0.04, 0.008, "cloth2", keep=TORSO))
         P += pants("u", 0.215, 0.13, "cloth", off=0.016)
         P += waist("u", 0.215, "leather", off=0.03, h=0.018, buckle="metal")
@@ -367,11 +363,11 @@ def WARDROBE(E):
             pts = []
             for i in range(10):
                 t = i / 9; x = (-0.09 + 0.18 * t) * s; z = 0.43 - 0.2 * t; p, n = S.into(Vector((x, 0, z)), (0, -1, 0)); pts.append((p + n * 0.028, n))
-            P.append(G.strip(f"och{s}", pts, 0.016, 0.006, "metal", keep=TORSO))
+            P.append(G.strip(f"och{s}", pts, 0.024, 0.012, "metal", keep=TORSO))
             for i in range(1, 9, 2):   # 사슬 고리 느낌의 마디
-                p, n = pts[i]; P.append(G.disc(f"ocl{s}{i}", p + n * 0.004, n, 0.008, 0.005, "metal", keep=TORSO))
-        p, n = front(0, 0.33, 0.034); P.append(G.slab("olk", p, n, 0.03, 0.028, 0.012, "gold", keep=TORSO))
-        P.append(G.disc("olh", p + n * 0.006 + Vector((0, 0, 0.02)), n, 0.011, 0.004, "gold", keep=TORSO))
+                p, n = pts[i]; P.append(G.disc(f"ocl{s}{i}", p + n * 0.012, n, 0.015, 0.008, "metal", keep=TORSO))
+        p, n = front(0, 0.33, 0.05); P.append(G.slab("olk", p, n, 0.046, 0.042, 0.018, "gold", keep=TORSO))
+        P.append(G.disc("olh", p + n * 0.006 + Vector((0, 0, 0.026)), n, 0.017, 0.007, "gold", keep=TORSO)); P.append(G.disc("olo", p + n * 0.012 + Vector((0, 0, -0.002)), n, 0.006, 0.005, "ink", keep=TORSO))
         P += waist("o", 0.225, "leather", off=0.03, h=0.02, buckle="metal")
         P += pants("o", 0.235, 0.13, "cloth2", hem=False)
         return P + boots("o", top=0.14)
@@ -384,12 +380,12 @@ def WARDROBE(E):
         P += skirt("gn", 0.2, 0.1, (0.128, 0.113), (0.165, 0.14), "cloth", 270, 450, hem_role="gold")
         P += skirt("gd", 0.2, 0.1, (0.128, 0.113), (0.165, 0.14), "trim", 90, 270, hem_role="gold")
         P.append(collar("g", "gold", z=0.466, off=0.03, h=0.018))
-        p, n = front(-0.05, 0.37, 0.028); P.append(G.disc("gsun", p, n, 0.016, 0.007, "gold", keep=TORSO))
+        p, n = front(-0.05, 0.37, 0.028); P.append(G.disc("gsun", p, n, 0.02, 0.011, "gold", keep=TORSO))
         for i in range(8):
-            a = 2 * math.pi * i / 8; P.append(G.slab(f"gsr{i}", p + Vector((0.024 * math.cos(a), 0, 0.024 * math.sin(a))), n, 0.006, 0.012, 0.005, "gold", tilt=a - math.pi / 2, keep=TORSO, round_=0.3))
-        p, n = front(0.05, 0.37, 0.028); P.append(G.crescent("gmoon", p, n, 0.02, 0.007, "metal", keep=TORSO))
+            a = 2 * math.pi * i / 8; P.append(G.slab(f"gsr{i}", p + Vector((0.03 * math.cos(a), 0, 0.03 * math.sin(a))), n, 0.011, 0.018, 0.009, "gold", tilt=a - math.pi / 2, keep=TORSO, round_=0.3))
+        p, n = front(0.05, 0.37, 0.028); P.append(G.crescent("gmoon", p, n, 0.029, 0.011, "metal", keep=TORSO))
         for z in (0.23, 0.28, 0.33):
-            p, n = front(0, z, 0.026); P.append(G.star(f"gst{z}", p, n, 0.011, 0.006, "gold", keep=TORSO))
+            p, n = front(0, z, 0.026); P.append(G.star(f"gst{z}", p, n, 0.018, 0.01, "gold", keep=TORSO))
         P += pants("g", 0.235, 0.13, "cloth2", hem=False)
         return P + boots("g", top=0.13, cuff="gold")
 
@@ -500,10 +496,12 @@ def WARDROBE(E):
             "Dispute": dispute, "Possession": possession, "Nightfall": nightfall}
 
 def HATS(E):
+    import bpy, bmesh
+    import garments as G
     from dims import HEAD_C
     lathe = E["lathe"]; HC = Vector(HEAD_C); HEAD1 = lambda c: {"head": 1.0}
     def judge_hat():   # 말랑한 납작 모자(머리띠 + 부푼 윗단) + 금 술
-        prof = [(0.84, 0.272, 0.262), (0.86, 0.278, 0.268), (0.875, 0.30, 0.29), (0.9, 0.312, 0.30), (0.925, 0.29, 0.28), (0.945, 0.22, 0.21), (0.955, 0.12, 0.115), (0.958, 0.001, 0.001)]
+        prof = [(0.84, 0.272, 0.262), (0.86, 0.278, 0.268), (0.88, 0.298, 0.288), (0.91, 0.308, 0.297), (0.945, 0.292, 0.282), (0.975, 0.236, 0.228), (0.993, 0.14, 0.135), (0.998, 0.001, 0.001)]
         o = lathe("Hat_Judge_a", prof, "ink", seg=48, weights=HEAD1)
         band = lathe("Hat_Judge_b", [(0.835, 0.268, 0.258), (0.85, 0.276, 0.266), (0.865, 0.27, 0.26)], "gold", seg=48, weights=HEAD1)
         return [o, band]
@@ -512,13 +510,18 @@ def HATS(E):
             t = max(0, v.co.z - z0)
             if axis == "x": v.co.x += k * t * t * 6; v.co.z -= k * t * t * 3
         return o
-    def night_hat():   # 수면 모자: 털 띠 + 옆으로 늘어진 뿔 + 방울
-        band = lathe("Hat_Night_b", [(0.875, 0.27, 0.262), (0.855, 0.3, 0.29), (0.83, 0.29, 0.28), (0.82, 0.26, 0.25)], "cloth2", seg=48, weights=HEAD1)
-        cone = lathe("Hat_Night_a", [(0.86, 0.275, 0.265), (0.92, 0.25, 0.24), (0.98, 0.18, 0.17), (1.04, 0.11, 0.105), (1.1, 0.05, 0.05), (1.14, 0.012, 0.012)], "cloth", seg=40, weights=HEAD1)
-        bend(cone, 0.93, 1.6)
-        tip = max((cone.matrix_world @ v.co for v in cone.data.vertices), key=lambda c: c.x)
-        pom = E["ball"]("Hat_Night_p", (tip.x + 0.01, tip.y, tip.z - 0.02), (0.045, 0.045, 0.045), "cloth2", HEAD1)
-        return [band, cone, pom]
+    def night_hat():   # 수면 모자: 도톰한 털 띠 + 옆으로 부드럽게 접혀 늘어진 고깔 + 방울
+        P = [lathe("Hat_Night_b", [(0.888, 0.262, 0.255), (0.88, 0.288, 0.28), (0.858, 0.300, 0.291), (0.834, 0.290, 0.281), (0.826, 0.262, 0.254)], "cloth2", seg=48, weights=HEAD1)]
+        path = [(0.0, 0.868, 0.272), (0.0, 0.92, 0.262), (0.012, 0.965, 0.236), (0.045, 1.005, 0.2), (0.105, 1.035, 0.158), (0.18, 1.04, 0.118), (0.25, 1.012, 0.086), (0.3, 0.955, 0.06), (0.322, 0.885, 0.04), (0.326, 0.83, 0.026)]
+        bm = bmesh.new(); R = []; seg = 32
+        for i, (x, z, r) in enumerate(path):   # 휘는 길을 따라 고리를 이어 만든 고깔
+            q0, q1 = path[max(0, i - 1)], path[min(len(path) - 1, i + 1)]; d = Vector((q1[0] - q0[0], 0, q1[1] - q0[1])).normalized(); u = Vector((d.z, 0, -d.x)); R.append([bm.verts.new(Vector((x, 0, z)) + u * r * math.cos(2 * math.pi * k / seg) + Vector((0, 0.965, 0)) * r * math.sin(2 * math.pi * k / seg)) for k in range(seg)])
+        for p, q in zip(R, R[1:]):
+            for k in range(seg): bm.faces.new((p[k], p[(k + 1) % seg], q[(k + 1) % seg], q[k]))
+        bm.faces.new(R[-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); P.append(E["rigged"](E["new_obj"]("Hat_Night_a", bm, "cloth"), HEAD1))
+        P.append(E["ball"]("Hat_Night_p", (0.326, 0, 0.795), (0.046, 0.046, 0.046), "cloth2", HEAD1))
+        for k, (x, y, z) in enumerate(((-0.09, -0.243, 0.935), (0.075, -0.225, 0.972))): n = Vector((x, y, z - 0.86)).normalized(); P.append(G.star(f"Hat_Night_s{k}", Vector((x, y, z)) + n * 0.004, n, 0.026, 0.012, "gold", keep={"head"}))
+        return P
     def watch_hat():   # 감시관 모자: 띠 + 넓은 윗판 + 챙 + 눈 배지
         crown = lathe("Hat_Watch_a", [(0.83, 0.275, 0.265), (0.87, 0.285, 0.275), (0.92, 0.32, 0.31), (0.945, 0.32, 0.31), (0.955, 0.25, 0.24), (0.96, 0.001, 0.001)], "cloth", seg=48, weights=HEAD1)
         band = lathe("Hat_Watch_b", [(0.828, 0.28, 0.27), (0.845, 0.286, 0.276), (0.865, 0.285, 0.275)], "ink", seg=48, weights=HEAD1)
@@ -537,14 +540,14 @@ def HATS(E):
             for v in o.data.vertices:   # x 쪽으로 0.18 라디안 기울임(머리 위 0.9 기준)
                 y, z = v.co.x, v.co.z - 0.9; a = -0.18; v.co.x = y * m.cos(a) - z * m.sin(a); v.co.z = 0.9 + y * m.sin(a) + z * m.cos(a)
         return [brim, crown, band]
-    def cap_hat():   # 노동자 모자(뉴스보이): 부푼 윗단 + 챙 + 꼭지 단추
-        crown = lathe("Hat_Cap_a", [(0.83, 0.272, 0.262), (0.87, 0.3, 0.29), (0.91, 0.305, 0.3), (0.94, 0.25, 0.24), (0.955, 0.12, 0.115), (0.958, 0.001, 0.001)], "cloth2", seg=48, weights=HEAD1)
-        for v in crown.data.vertices:   # 앞으로 살짝 쏠림
-            if v.co.z > 0.86: v.co.y -= (v.co.z - 0.86) * 0.35
-        import garments as G
-        visor = G.slab("Hat_Cap_v", Vector((0, -0.245, 0.83)), Vector((0, -0.5, 0.85)), 0.22, 0.1, 0.012, "cloth2", up=(0, -1, 0), keep={"head"})
-        btn = E["ball"]("Hat_Cap_k", (0, -0.035, 0.96), (0.022, 0.022, 0.014), "cloth", HEAD1)
-        return [crown, visor, btn]
+    def cap_hat():   # 노동자 모자(뉴스보이): 여덟 쪽으로 부푼 윗단 + 짧은 챙 + 꼭지 단추
+        crown = lathe("Hat_Cap_a", [(0.842, 0.262, 0.253), (0.862, 0.284, 0.275), (0.895, 0.302, 0.293), (0.93, 0.297, 0.288), (0.965, 0.262, 0.254), (0.99, 0.195, 0.189), (1.004, 0.1, 0.097), (1.007, 0.001, 0.001)], "cloth2", seg=64, weights=HEAD1)
+        for v in crown.data.vertices:
+            a = math.atan2(v.co.x, -v.co.y); t = min(1, max(0, (v.co.z - 0.85) / 0.05)); k = 1 - 0.035 * t * (1 - abs(math.sin(a * 4))) ** 3; v.co.x *= k; v.co.y *= k   # 쪽 사이 골
+            if v.co.z > 0.87: v.co.y -= (v.co.z - 0.87) * 0.32; v.co.z -= max(0, -v.co.y) * 0.1
+        band = lathe("Hat_Cap_b", [(0.836, 0.264, 0.255), (0.85, 0.276, 0.267), (0.866, 0.272, 0.263)], "cloth", seg=48, weights=HEAD1)
+        visor = G.slab("Hat_Cap_v", Vector((0, -0.262, 0.842)), Vector((0, -0.42, 0.9)), 0.27, 0.115, 0.016, "cloth2", up=(0, -1, 0), keep={"head"})
+        return [crown, band, visor, E["ball"]("Hat_Cap_k", (0, -0.045, 1.004), (0.024, 0.024, 0.016), "cloth", HEAD1)]
     import garments as G
     K = {"head"}
     def beret_hat():   # 베레모: 한쪽으로 기운 도톰한 원반 + 꼭지

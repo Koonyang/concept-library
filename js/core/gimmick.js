@@ -162,7 +162,13 @@ const GM_WHEN={
   streak: { on:(u,n)=>(mb.wrongRow||0)>=n, deep:n=>n+1, tx:n=>`연속 오답이 ${n} 이상일 때`, now:()=>`연속 오답 ${mb.wrongRow||0}` },
   own:    { on:u=>(mb.battle.question||{}).fromUnit===u.id, tx:()=>"이번 문제를 이 적이 냈을 때", now:u=>GM_WHEN.own.on(u)?"이 적의 문제":"다른 적의 문제" },
   emotion:{ on:(u,n)=>(u.emotion||0)>=n, deep:n=>n+1, tx:n=>`이 적의 감정 단계가 ${n} 이상일 때`, now:u=>`감정 ${u.emotion||0}` },
-  status: { on:(u,st)=>mbSt(u,st)>0, tx:st=>`이 적에게 ${MB_STATUS[st].name}이 있을 때`, now:(u,st)=>`${MB_STATUS[st].name} ${mbSt(u,st)}` }
+  status: { on:(u,st)=>mbSt(u,st)>0, tx:st=>`이 적에게 ${MB_STATUS[st].name}이 있을 때`, now:(u,st)=>`${MB_STATUS[st].name} ${mbSt(u,st)}` },
+  /* 2026-12-25 작업장 */
+  unhurt: { on:u=>{ const x=mb.x[u.id]; return x.hpWas!=null&&u.hp>=x.hpWas; }, tx:()=>"이 막에 체력을 잃지 않았을 때", now:u=>GM_WHEN.unhurt.on(u)?"아직 안 다침":"다침" },
+  hand:   { on:(u,n)=>gmFoes(u).some(a=>mb.x[a.id].handIds.length>=n), deep:n=>n+1, tx:n=>`손패가 ${n}장 이상인 사서가 있을 때`, now:()=>"가장 많은 손패 "+Math.max(0,...mbLive("ally").map(a=>mb.x[a.id].handIds.length)) },
+  weary:  { on:(u,r)=>gmFoes(u).some(a=>a.hp<=a.maxHp*r), deep:r=>r/2, tx:r=>`체력이 ${gmPct(r)} 이하인 사서가 있을 때`, now:()=>"가장 낮은 사서 체력 "+gmPct(Math.min(1,...mbLive("ally").map(a=>a.hp/a.maxHp))) },
+  late:   { on:(u,n)=>mb.battle.scene>=n, deep:n=>n+2, tx:n=>`${n}막부터`, now:()=>`${mb.battle.scene}막` },
+  spreadOut:{ on:u=>{ const L=mbLive("enemy"); return L.length>1&&L.every(e=>gmDiceOn(e).length>0); }, tx:()=>"사서 주사위가 모든 적에게 나뉘었을 때", now:()=>`노려진 적 ${mbLive("enemy").filter(e=>gmDiceOn(e).length).length}/${mbLive("enemy").length}` }
 };
 /* 효과: tx(값) 글 · run(적, 값, rule) 막 끝에 한 번(dice 는 그 막 내내라 없음). run 은 화면에 띄울 것 [{unit,kind,…}] 을 돌려준다 */
 const GM_DO={
@@ -170,7 +176,13 @@ const GM_DO={
   heal: { tx:r=>`막 끝에 체력 ${gmPct(r)} 회복`, run:(u,r)=>{ const cu=mb.x[u.id].cu, b=cu.hp; cu.hp=Math.min(u.maxHp,cu.hp+Math.max(1,Math.round(u.maxHp*r))); mbSync(u); return cu.hp>b?[{unit:u.id,kind:"heal",n:cu.hp-b}]:[]; } },
   give: { tx:v=>`${v.to==="foes"?"사서 모두 ":""}다음 막 ${MB_STATUS[v.st].name} ${v.n||1}`, run:(u,v)=>(v.to==="foes"?mbLive("ally"):[u]).map(x=>({unit:x.id,kind:"give",status:v.st,n:mbGive(x,v.st,v.n||1)})).filter(e=>e.n) },
   light:{ tx:n=>`빛이 가장 많은 사서의 다음 막 빛 −${n}`, run:(u,n)=>{ const a=mbLive("ally").sort((x,y)=>y.light-x.light)[0]; if(!a) return []; mb.x[a.id].pendingLight-=n; return [{unit:a.id,kind:"nextLight",n:-n}]; } },
-  spawn:{ tx:v=>`다음 막 「${v.name}」 ${v.n||1}명이 나타남`, run:(u,v)=>mbSpawn(u,v) }
+  spawn:{ tx:v=>`다음 막 「${v.name}」 ${v.n||1}명이 나타남`, run:(u,v)=>mbSpawn(u,v) },
+  /* 2026-12-25 작업장 */
+  calm: { tx:r=>`막 끝에 흐트러짐 ${gmPct(r)} 회복`, run:(u,r)=>{ const cu=mb.x[u.id].cu, b=cu.st; if(cu.stag>0) return []; cu.st=Math.min(u.maxStagger,cu.st+Math.max(1,Math.round(u.maxStagger*r))); mbSync(u); return cu.st>b?[{unit:u.id,kind:"calm",n:cu.st-b}]:[]; } },
+  shed: { tx:()=>"막 끝에 걸려 있던 나쁜 상태를 모두 털어냄", run:u=>mbBad(u).map(s=>{ const n=s.stacks; mbDrop(u,s.id); return {unit:u.id,kind:"cleanse",status:s.id,n}; }) },
+  mend: { tx:r=>`막 끝에 가장 다친 다른 적의 체력 ${gmPct(r)} 회복`, run:(u,r)=>{ const o=mbLive("enemy").filter(x=>x!==u&&x.hp<x.maxHp).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0]; if(!o) return []; const cu=mb.x[o.id].cu, b=cu.hp; cu.hp=Math.min(o.maxHp,cu.hp+Math.max(1,Math.round(o.maxHp*r))); mbSync(o); return [{unit:o.id,kind:"heal",n:cu.hp-b,from:u.id}]; } },
+  draw: { tx:n=>`손패가 가장 많은 사서가 다음 막에 뽑는 책장 −${n}`, run:(u,n)=>{ const a=mbLive("ally").sort((x,y)=>mb.x[y.id].handIds.length-mb.x[x.id].handIds.length)[0]; if(!a) return []; mb.x[a.id].pendingDraw-=n; return [{unit:a.id,kind:"draw",n:-n}]; } },
+  infect:{ tx:()=>"막 끝에 이 적의 나쁜 상태를 가장 가까이 노린 사서에게도 옮김", run:u=>{ const a=mbLive("ally").filter(a=>(a.dice||[]).some(d=>d.target&&d.target.unit===u.id)).sort((x,y)=>x.slot-y.slot)[0]; if(!a) return []; return mbBad(u).map(s=>({unit:a.id,kind:"give",status:s.id,n:mbGive(a,s.id,Math.ceil(s.stacks/2)),from:u.id})).filter(e=>e.n); } }
 };
 const mbRules=()=>(mb&&mb.guest&&mb.guest.gimmick&&mb.guest.gimmick.rules)||[];
 const gmMine=(u,r)=>u&&u.side==="enemy"&&u.hp>0&&!!mb.x[u.id]&&(!r.key||u.key===r.key)&&!(r.key==null&&u.parentId&&r.do.spawn);

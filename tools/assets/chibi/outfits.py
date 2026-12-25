@@ -169,19 +169,21 @@ def helmet():
     s = o.modifiers.new("s", "SOLIDIFY"); s.thickness = 0.012
     return join("Hat_Helmet", [o])
 def cape():
-    bm = bmesh.new(); W, H = 10, 12; G = []
-    for j in range(H + 1):
-        z = 0.47 - (0.47 - 0.09) * j / H; row = []
-        for i in range(W + 1):
-            u = -1 + 2 * i / W; w = 0.12 + 0.06 * j / H
-            row.append(bm.verts.new((u * w, 0.112 + 0.035 * (1 - u * u) + 0.03 * j / H, z)))
-        G.append(row)
-    for j in range(H):
-        for i in range(W): bm.faces.new((G[j][i], G[j][i + 1], G[j + 1][i + 1], G[j + 1][i]))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    o = rigged(new_obj("Cape", bm, "cloth"), cape_w)
-    s = o.modifiers.new("s", "SOLIDIFY"); s.thickness = 0.008
-    return join("Cape", [o])
+    """망토(2026-12-25 새로): 어깨를 감싸고 아래로 갈수록 주름이 깊어지는 천 + 보조색 단·깃 + 금 걸쇠. 아래쪽은 흔들리는 뼈 cape.b"""
+    def w(c):
+        t = min(1, max(0, (0.42 - c.z) / 0.2)); return {"chest": 1 - t * 0.9, "cape.b": t * 0.9}
+    def at(u, v, out=0.0):   # u -1..1 옆, v 0..1 아래로
+        a = u * math.radians(74 + 6 * v); e = max(0.0, v) ** 0.75; rx, ry = 0.118 + 0.074 * e, 0.108 + 0.082 * e; f = (0.004 + 0.016 * v) * math.cos(u * math.pi * 3.5); k = 1 + (f + out) / 0.15
+        lift = 0.03 * v * u * u   # 옆단이 살짝 올라간 둥근 밑단
+        return Vector((rx * math.sin(a) * k, ry * math.cos(a) * k, 0.468 - 0.385 * v + lift - 0.02 * (1 - v) * u * u))
+    def sheet(name, v0, v1, nv, role, out, th):
+        bm = bmesh.new(); W = 40; R = [[bm.verts.new(at(-1 + 2 * i / W, v0 + (v1 - v0) * j / nv, out)) for i in range(W + 1)] for j in range(nv + 1)]
+        for j in range(nv):
+            for i in range(W): bm.faces.new((R[j][i], R[j + 1][i], R[j + 1][i + 1], R[j][i + 1]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces); o = rigged(new_obj(name, bm, role), w); s = o.modifiers.new("s", "SOLIDIFY"); s.thickness = th; s.offset = 0; return o
+    P = [sheet("Cape0", 0, 0.94, 14, "cloth", 0, 0.012), sheet("Cape1", 0.93, 1.0, 1, "cloth2", 0.003, 0.02), sheet("Cape2", -0.02, 0.05, 1, "cloth2", 0.006, 0.024)]
+    for s in (1, -1): p = at(s * 0.98, 0.02, 0.012); P.append(ball(f"Capek{s}", tuple(p), (0.017, 0.017, 0.017), "gold", lambda c: {"chest": 1.0}))
+    return join("Cape", P)
 made += [wizard(), helmet(), cape()] + [join("Hat_" + n, fn()) for n, fn in HATS(globals()).items()] + [join("Acc_" + n, fn()) for n, fn in ACCS(globals()).items()] + [join("Face_" + n, fn()) for n, fn in FACES(globals()).items()]
 for o in made: print("outfit", o.name, len(o.data.polygons))
 

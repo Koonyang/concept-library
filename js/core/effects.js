@@ -22,8 +22,14 @@ const MB_STATUS={
   prot:{name:"보호",text:"이번 막, 맞을 때마다 받는 체력 피해 −",worth:1,sim:{foe:-1.6,self:1.6}},
   frag:{name:"무방비",bad:true,text:"이번 막, 맞을 때마다 받는 체력 피해 +",worth:1,sim:{foe:1.9,self:-1.8}},
   haste:{name:"신속",text:"이번 막, 속도 주사위 +",worth:0.6,sim:{foe:-.7,self:.8}},
-  bind:{name:"속박",bad:true,text:"이번 막, 속도 주사위 −",worth:0.6,sim:{foe:.7,self:-.7}}
+  bind:{name:"속박",bad:true,text:"이번 막, 속도 주사위 −",worth:0.6,sim:{foe:.7,self:-.7}},
+  /* 2026-12-25 작업장: 막이 바뀌어도 남는 상태 넷(now). 쓰임새가 서로 다르다 — 시간이 지나 아픔 · 미리 막음 · 동료가 이어받음 · 모았다 터뜨림 */
+  burn:{name:"화상",now:true,bad:true,text:"막이 끝날 때 그 수만큼 체력을 잃고, 수가 절반이 된다. 쓰러뜨리지는 않는다",worth:1.1,sim:{foe:1.5,self:-1.5}},
+  barrier:{name:"덮개",now:true,text:"맞을 때 체력 대신 깎이고, 다 깎이면 사라진다",worth:0.8,sim:{foe:-1.1,self:1.2}},
+  mark:{name:"표식",now:true,bad:true,text:"이 상대를 노린 다음 공격 주사위 하나의 값 + 그 수. 쓰면 사라진다",worth:0.7,sim:{foe:1.2,self:-1.2}},
+  focus:{name:"집중",now:true,text:"4가 되면 다음에 굴리는 책장의 주사위가 모두 최댓값. 쓰면 4 줄어든다",worth:0.7,sim:{foe:-.8,self:.9}}
 };
+const MB_FOCUS=4;
 const MB_STATUS_CAP=10;
 function mbSt(u,id){ let n=0; for(const s of (u&&u.status)||[]) if(s.id===id&&!s.pending) n+=s.stacks; return n; }
 function mbGive(u,id,n){
@@ -39,6 +45,17 @@ function mbStatusStart(u){ const out=[];
   u.status=out; if(mb&&mb.x[u.id]) mb.x[u.id].paraLeft=mbSt(u,"para"); }
 /* 막 끝: 출혈은 1/3 줄어든다(공격하지 않아도 저절로 아물지 않게, 하지만 끝없이 남지는 않게) */
 function mbStatusEnd(u){ for(const s of u.status||[]) if(s.id==="bleed"&&!s.pending) s.stacks=Math.floor(s.stacks*2/3); u.status=(u.status||[]).filter(s=>s.stacks>0); }
+
+/* 막 끝 화상: 수만큼 잃고(최소 1 남김) 절반으로. mbResolveEnd 가 mbStatusEnd 다음에 부른다. 돌려주는 것은 화면에 띄울 [{unit,kind:"burn",hp}] */
+function mbBurnTick(){ const out=[]; for(const u of [...mbLive("ally"),...mbLive("enemy")]){ const n=mbSt(u,"burn"); if(!n) continue; const cu=mb.x[u.id].cu, lost=Math.min(n,cu.hp-1); if(lost>0){ cu.hp-=lost; mbSync(u); out.push({unit:u.id,kind:"burn",status:"burn",hp:lost}); }
+    for(const s of u.status) if(s.id==="burn") s.stacks=Math.floor(s.stacks/2); u.status=u.status.filter(s=>s.stacks>0); } return out; }
+const mbDrop=(u,id,n)=>{ for(const s of u.status||[]) if(s.id===id&&!s.pending) s.stacks-=n==null?s.stacks:n; u.status=(u.status||[]).filter(s=>s.stacks>0); };
+/* 덮개: 교환 전에 체력에 얹어 두었다가(open), 끝난 뒤 맞은 피해를 앞에서부터 대신 깎는다(close). 돌려주는 것은 막은 양 */
+function mbBarrierOpen(u){ const n=mbSt(u,"barrier"); if(n) mb.x[u.id].cu.hp+=n; return n; }
+function mbBarrierClose(u,n,steps,T){ if(!n) return 0; let left=n; const k=T==="P"?"pHp":"gHp";
+  for(const st of steps){ for(const e of st.events) if(e.kind==="hit"&&e.target===T&&e.hp>0&&left>0){ const t=Math.min(e.hp,left); e.hp-=t; left-=t; } if(st.snap) st.snap[k]=Math.max(0,st.snap[k]-left); }
+  const cu=mb.x[u.id].cu; cu.hp=Math.max(0,cu.hp-left); if(n-left) mbDrop(u,"barrier",n-left); return n-left; }
+const mbBad=u=>(u&&u.status||[]).filter(s=>!s.pending&&s.stacks>0&&MB_STATUS[s.id].bad);
 
 /* ---------- 책장 효과 종류. fx 한 줄 f 에 이 이름의 칸이 있으면 그 효과 ----------
    run(C,f)    교환이 끝난 뒤 발동. C={u 낸 쪽, foe 상대, page, steps, R, out 화면에 띄울 것 [{unit,kind,…}]}
@@ -76,7 +93,29 @@ const PAGE_FX={
     tag:(f,on)=>`${on}합동 연타`, worth:(f,p)=>{ const d=p.dice[p.dice.length-1]; return ((d.min+d.max)/4+1.5)*.5; }, sim:(f,c)=>c.mates&&!c.foeDies?2:0 },
   lend:{   /* 빌려주기. 세기: 책장 1장 × 정답률 0.7 */
     run(C){ mbLend(C.u,C.page,C.out); },
-    tag:()=>"사본 빌려줌", worth:()=>DRAW_WORTH*.7, sim:(f,c)=>c.mates?1.5:0 }
+    tag:()=>"사본 빌려줌", worth:()=>DRAW_WORTH*.7, sim:(f,c)=>c.mates?1.5:0 },
+  /* 2026-12-25 작업장: 몸을 추스르는 것(heal·calm·cleanse)과 상태를 다루는 것(spread 옮겨 퍼뜨림 · detonate 터뜨림 · shift 떠넘김 · steal 빼앗음) */
+  heal:{ foe:true,
+    run(C,f){ const cu=mb.x[C.u.id].cu, b=cu.hp; cu.hp=Math.min(C.u.maxHp,cu.hp+f.heal); if(cu.hp>b) C.out.push({unit:C.u.id,kind:"heal",n:cu.hp-b}); },
+    tag:(f,on)=>`${on}회복${f.heal}`, worth:f=>f.heal*.8, sim:(f,c)=>Math.min(f.heal,c.u.maxHp-c.u.hp)*.8 },
+  calm:{ foe:true,
+    run(C,f){ const cu=mb.x[C.u.id].cu, b=cu.st; if(cu.stag>0) return; cu.st=Math.min(C.u.maxStagger,cu.st+f.calm); if(cu.st>b) C.out.push({unit:C.u.id,kind:"calm",n:cu.st-b}); },
+    tag:(f,on)=>`${on}흐트러짐 회복${f.calm}`, worth:f=>f.calm*.4, sim:(f,c)=>Math.min(f.calm,c.u.maxStagger-c.u.stagger)*.35 },
+  cleanse:{ foe:true,   /* 내게 걸린 나쁜 상태를 n 종류 지움(많이 쌓인 것부터) */
+    run(C,f){ for(const s of mbBad(C.u).sort((a,b)=>b.stacks-a.stacks).slice(0,f.cleanse)){ const n=s.stacks; mbDrop(C.u,s.id); C.out.push({unit:C.u.id,kind:"cleanse",status:s.id,n}); } },
+    tag:(f,on)=>`${on}나쁜 상태 지움`, worth:f=>.8*f.cleanse, sim:(f,c)=>mbBad(c.u).sort((a,b)=>b.stacks-a.stacks).slice(0,f.cleanse).reduce((t,s)=>t-s.stacks*MB_STATUS[s.id].sim.self,0) },
+  shift:{   /* 내 나쁜 상태 하나를 상대에게 */
+    run(C,f){ if(C.foe.hp<=0) return; const s=mbBad(C.u).sort((a,b)=>b.stacks-a.stacks)[0]; if(!s) return; const n=s.stacks, id=s.id; mbDrop(C.u,id); const k=mbGive(C.foe,id,n); if(k) C.out.push({unit:C.foe.id,kind:"give",status:id,n:k,from:C.u.id}); },
+    tag:(f,on)=>`${on}나쁜 상태 떠넘김`, worth:()=>1.2, sim:(f,c)=>{ const s=mbBad(c.u).sort((a,b)=>b.stacks-a.stacks)[0]; return s&&!c.foeDies?s.stacks*(MB_STATUS[s.id].sim.foe-MB_STATUS[s.id].sim.self):0; } },
+  spread:{   /* 상대에게 쌓인 그 상태의 절반(올림)을 다른 적 모두에게도 */
+    run(C,f){ const n=Math.ceil(mbSt(C.foe,f.spread)/2); if(!n) return; for(const o of mbLive(C.foe.side)) if(o!==C.foe){ const k=mbGive(o,f.spread,n); if(k) C.out.push({unit:o.id,kind:"give",status:f.spread,n:k,from:C.foe.id}); } },
+    tag:(f,on,kw)=>`${on}${kw(f.spread)}퍼짐`, worth:f=>MB_STATUS[f.spread].worth*1.6, sim:(f,c)=>Math.ceil(mbSt(c.foe,f.spread)/2)*MB_STATUS[f.spread].sim.foe*Math.max(0,mbLive("enemy").length-1) },
+  detonate:{   /* 상대에게 쌓인 그 상태를 모두 없애고 수 × k 만큼 체력 피해(쓰러뜨릴 수 있음) */
+    run(C,f){ const n=mbSt(C.foe,f.detonate), cu=mb.x[C.foe.id].cu; if(!n||cu.hp<=0) return; mbDrop(C.foe,f.detonate); const d=Math.min(cu.hp,Math.round(n*(f.k||2))); cu.hp-=d; C.out.push({unit:C.foe.id,kind:"detonate",status:f.detonate,hp:d}); },
+    tag:(f,on,kw)=>`${on}${kw(f.detonate)}터짐 ×${f.k||2}`, worth:f=>(f.k||2)*1.6, sim:(f,c)=>mbSt(c.foe,f.detonate)*((f.k||2)-MB_STATUS[f.detonate].sim.foe) },
+  steal:{   /* 상대의 좋은 상태 하나를 내 것으로 */
+    run(C,f){ const s=(C.foe.status||[]).filter(s=>!s.pending&&s.stacks>0&&!MB_STATUS[s.id].bad).sort((a,b)=>b.stacks-a.stacks)[0]; if(!s) return; const n=s.stacks, id=s.id; mbDrop(C.foe,id); const k=mbGive(C.u,id,n); if(k) C.out.push({unit:C.u.id,kind:"give",status:id,n:k,from:C.foe.id}); },
+    tag:(f,on)=>`${on}좋은 상태 빼앗음`, worth:()=>1.1, sim:(f,c)=>{ const s=(c.foe.status||[]).filter(s=>!s.pending&&!MB_STATUS[s.id].bad).sort((a,b)=>b.stacks-a.stacks)[0]; return s?s.stacks*(MB_STATUS[s.id].sim.self-MB_STATUS[s.id].sim.foe):0; } }
 };
 const FX_KINDS=Object.keys(PAGE_FX);
 /* 교환 하나가 끝난 뒤 이 쪽 책장의 효과. when = {use,hit,win,lose} 참·거짓 */
@@ -86,24 +125,38 @@ function mbFireFx(C,when){ const ally=C.u.side==="ally"; for(const f of C.page.f
 const PAGE_POWER={
   emotion:{ on:(w,u)=>(u.emotion||0)>=(w.n||1), p:.5, tag:w=>`감정${w.n} +${w.add}` },
   lastFoe:{ on:(w,u)=>mbLive(u.side==="ally"?"enemy":"ally").length===1, p:.35, tag:w=>`혼자면 +${w.add}` },
-  foeBleed:{ on:(w,u,foe)=>!!foe&&mbSt(foe,"bleed")>0, p:.35, tag:w=>`출혈이면 +${w.add}` }
+  foeBleed:{ on:(w,u,foe)=>!!foe&&mbSt(foe,"bleed")>0, p:.35, tag:w=>`출혈이면 +${w.add}` },
+  foeBad:{ on:(w,u,foe)=>mbBad(foe).length>=(w.n||1), p:.4, tag:w=>`나쁜 상태 ${w.n||1}종이면 +${w.add}` },
+  hurt:{ on:(w,u)=>u.hp<=u.maxHp*(w.r||.5), p:.35, tag:w=>`내 체력 ${Math.round((w.r||.5)*100)}% 이하면 +${w.add}` },
+  combo:{ on:w=>(mb.combo||0)>=(w.n||2), p:.4, tag:w=>`연속 정답 ${w.n||2} +${w.add}` },
+  barrier:{ on:(w,u)=>mbSt(u,"barrier")>0, p:.35, tag:w=>`덮개가 있으면 +${w.add}` },
+  outnumbered:{ on:(w,u)=>mbLive(u.side==="ally"?"enemy":"ally").length>mbLive(u.side).length, p:.3, tag:w=>`수가 밀리면 +${w.add}` }
 };
+/* ---------- 주사위 하나에 붙는 성질(die.rise·die.carry, 2026-12-25). 같은 책장의 앞 주사위를 이어받는다. steps = 이 교환에서 이미 굴린 단계, w 이긴 쪽 글자, k 내 주사위 칸 ----------
+   rise:n   이 교환에서 앞서 이긴 주사위마다 +n     carry:true  앞 주사위가 굴린 값이 이 주사위의 최솟값(최댓값은 넘지 않음) */
+const DIE_FX={
+  rise:{ range(d,lo,hi,steps,w){ const n=d.rise*steps.filter(s=>s.outcome===w).length; return [lo+n,hi+n]; }, tag:d=>`이길수록 +${d.rise}`, worth:(d,i)=>d.rise*i*.5 },
+  carry:{ range(d,lo,hi,steps,w,k){ const p=steps.filter(s=>s[k]).pop(); return p?[Math.min(hi,Math.max(lo,p[k].roll)),hi]:[lo,hi]; }, tag:()=>"앞 눈 이어받음", worth:(d,i)=>i?(d.max-d.min)*.25:0 }
+};
+const DIE_KINDS=Object.keys(DIE_FX);
 function mbPowerOn(pw,u,foe){ const W=pw&&PAGE_POWER[pw.when]; return !!W&&W.on(pw,u,foe); }
 
 /* 손패의 짧은 글 목록(화면이 · 로 잇는다) */
 function pageTags(P,kw){ if(!P) return []; const t=[];
   if(P.boundary) t.push("경계"); if((P.dice||[]).some(d=>d.boom)) t.push("폭주"); if(P.counter) t.push("반격"); if(P.copyOf) t.push("사본"); if(P.entrust) t.push("맡김 ½");
+  for(const k of DIE_KINDS){ const d=(P.dice||[]).find(d=>d[k]); if(d) t.push(DIE_FX[k].tag(d)); }
   if(P.power) t.push(PAGE_POWER[P.power.when].tag(P.power));
   for(const f of P.fx||[]) for(const k of FX_KINDS) if(f[k]){ const s=PAGE_FX[k].tag(f,(FX_ON[f.on]||{tag:""}).tag,kw); if(s) t.push(s); }
   return t; }
 /* 효과의 세기(발동 확률까지) · 조건부 위력의 세기 — tools/content/page-power.mjs */
 const pageFxWorth=P=>(P.fx||[]).reduce((t,f)=>t+FX_KINDS.reduce((s,k)=>s+(f[k]?PAGE_FX[k].worth(f,P):0),0)*FX_ON[f.on].p,0);
 const pagePowerWorth=P=>P.power?(P.power.add||0)*(P.dice||[]).length*PAGE_POWER[P.power.when].p:0;
+const pageDieWorth=P=>(P.dice||[]).reduce((t,d,i)=>t+DIE_KINDS.reduce((s,k)=>s+(d[k]?DIE_FX[k].worth(d,i):0),0),0);
 /* 데이터 검사(check:content): 사서·적 책장 하나의 잘못된 곳 */
 function pageFxErrors(P,ally){ const E=[];
   for(const f of P.fx||[]){ const ks=FX_KINDS.filter(k=>f[k]); if(!FX_ON[f.on]) E.push(`fx.on "${f.on}" (${Object.keys(FX_ON).join("|")})`); if(ks.length!==1) E.push(`fx 한 줄엔 효과 하나(${FX_KINDS.join("|")}): ${JSON.stringify(f)}`);
-    const odd=Object.keys(f).filter(k=>!["on","n","to",...FX_KINDS].includes(k)); if(odd.length) E.push(`fx 모르는 칸 ${odd.join(",")}`);
-    if(f.give&&!MB_STATUS[f.give]) E.push(`모르는 상태 "${f.give}"`); if(!ally) ks.filter(k=>!PAGE_FX[k].foe).forEach(k=>E.push(`${k} 는 사서 책장만`)); }
+    const odd=Object.keys(f).filter(k=>!["on","n","to","k",...FX_KINDS].includes(k)); if(odd.length) E.push(`fx 모르는 칸 ${odd.join(",")}`);
+    for(const k of ["give","spread","detonate"]) if(f[k]&&!MB_STATUS[f[k]]) E.push(`모르는 상태 "${f[k]}"`); if(!ally) ks.filter(k=>!PAGE_FX[k].foe).forEach(k=>E.push(`${k} 는 사서 책장만`)); }
   if(P.power&&!PAGE_POWER[P.power.when]) E.push(`power.when "${P.power.when}" (${Object.keys(PAGE_POWER).join("|")})`);
   return E; }
 

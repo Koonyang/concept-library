@@ -16,6 +16,8 @@ export function installOpen(hub) {
     n.style.left = p.x + "px"; n.style.top = Math.max(p.y - 26, 104) + "px"; hub.root.appendChild(n); setTimeout(() => n.remove(), 950);
   }
   /* 동료에게 건넨 것(battle.js 합동 연타·맡겨 두기·빌려주기) */
+  /* 상태를 다루는 효과·회복의 짧은 글(effects.js 2026-12-25). 그림(아이콘)이 있는 것은 숫자만 */
+  const stWord = f => f.kind === "heal" ? `+${f.n}` : f.kind === "calm" ? `흐트러짐 +${f.n}` : f.kind === "cleanse" ? "지움" : f.kind === "detonate" ? `-${f.hp}` : f.kind === "burn" ? `-${f.hp}` : f.kind === "cover" ? `막음 ${f.n}` : f.kind === "marked" ? `표식 +${f.n}` : f.kind === "focused" ? "집중!" : "", stBad = f => ["detonate", "burn", "marked"].includes(f.kind); hub.stWord = stWord;
   const partyWord = f => f.kind === "relay" ? `이어받음 ${f.type} ${f.n}` : f.kind === "entrust" ? `맡김 ${f.type} ${f.n}` : f.kind === "claim" ? `찾아감 +${f.n}` : f.kind === "lend" ? "덮인 사본" : f.kind === "open" ? "사본 펼침" : f.kind === "gone" ? "사본 사라짐" : ""; hub.partyWord = partyWord;
   async function runOpen() {
     if (hub.busy || hub.B().phase !== "assign") return;
@@ -51,8 +53,8 @@ export function installOpen(hub) {
       if (window.__verdictHold && !ev.idle && (window.__verdictHold === "relay" ? ev.steps.some(s => (s.aDie && s.aDie.relay) || (s.bDie && s.bDie.relay)) : ev.b)) await new Promise(() => {});   /* 화면 확인용: 합 하나 뒤에서 멈춤(tools/shot.mjs verdict) */
       if (!hub.skipAll) { hub.dropEmo(hub.fast); hub.gmWatch(); }   /* 이 교환에서 생긴 감정 코인 → 빛 / 도주 같은 기믹이 켜졌으면 표시 */
       /* 기믹 발동: 출혈로 잃은 체력, 걸린 상태, 얻은 빛을 머리 위에 잠깐 */
-      (ev.fx || []).forEach((f, n) => { const side = (hub.B().units.find(u => u.id === f.unit) || {}).side, txt = f.kind === "bleed" ? `출혈 -${f.hp}` : f.kind === "light" ? `빛 +${f.n}` : f.kind === "nextLight" ? `다음 막 빛 ${f.n > 0 ? "+" : "−"}${Math.abs(f.n)}` : f.kind === "draw" ? `책장 +${f.n}` : f.kind === "place" ? (hub.PLACE_NAME[f.place] || f.place) : f.im && hub.imWord(f) ? hub.imWord(f) : partyWord(f) ? partyWord(f) : f.kind === "boom" ? (f.n > 1 ? `폭주 ×${f.n}` : "폭주!") : `${(hub.ST()[f.status] || {}).name || f.status} ${f.n}`;
-        const cls = f.kind === "bleed" ? "hp" + (side === "ally" ? " ally" : "") : "fx" + ((hub.ST()[f.status] || {}).bad || f.kind === "hurt" || f.kind === "jolt" ? " bad" : ""); if (f.im && !hub.skipAll) hub.imFlash(f.im);
+      (ev.fx || []).forEach((f, n) => { const side = (hub.B().units.find(u => u.id === f.unit) || {}).side, txt = f.kind === "bleed" ? `출혈 -${f.hp}` : f.kind === "light" ? `빛 +${f.n}` : f.kind === "nextLight" ? `다음 막 빛 ${f.n > 0 ? "+" : "−"}${Math.abs(f.n)}` : f.kind === "draw" ? `책장 +${f.n}` : f.kind === "place" ? (hub.PLACE_NAME[f.place] || f.place) : f.im && hub.imWord(f) ? hub.imWord(f) : partyWord(f) ? partyWord(f) : stWord(f) ? stWord(f) : f.kind === "boom" ? (f.n > 1 ? `폭주 ×${f.n}` : "폭주!") : `${(hub.ST()[f.status] || {}).name || f.status} ${f.n}`;
+        const cls = f.kind === "bleed" || f.kind === "detonate" ? "hp" + (side === "ally" ? " ally" : "") : "fx" + (stWord(f) ? (stBad(f) ? " bad" : "") : (hub.ST()[f.status] || {}).bad || f.kind === "hurt" || f.kind === "jolt" ? " bad" : ""); if (f.im && !hub.skipAll) hub.imFlash(f.im);
         const ic = f.kind === "bleed" ? "bleed" : f.status;
         if (hub.fast || hub.skipAll) floatNum(f.unit, txt, cls, ic); else setTimeout(() => hub.alive && floatNum(f.unit, txt, cls, ic), 140 * n); });
       { const op = (ev.fx || []).find(f => f.kind === "place"); if (op && hub.stage.setPlace) { try { await hub.stage.setPlace(op.place, { fast: hub.fast, skip: hub.skipAll, from: op.unit }); } catch (e) { console.warn(e); } if (!hub.alive) return; hub.renderStatus(); } }
@@ -84,7 +86,7 @@ export function installOpen(hub) {
     const L = hub.G.battle.gmEvents ? hub.G.battle.gmEvents() : []; if (!L.length) return;
     const born = L.filter(f => f.kind === "spawn").map(f => hub.B().units.find(u => u.id === f.unit)).filter(Boolean);
     if (!hub.skipAll) for (const f of L) { const side = (hub.B().units.find(u => u.id === f.unit) || {}).side, good = side === "ally";
-      if (f.kind === "heal") floatNum(f.unit, "+" + f.n, "fx" + (good ? "" : " bad")); else if (f.kind === "nextLight") floatNum(f.unit, `다음 막 빛 ${f.n > 0 ? "+" : "−"}${Math.abs(f.n)}`, "fx bad"); else if (f.kind === "give") { const st = hub.ST()[f.status] || {}; floatNum(f.unit, `${st.name || f.status} ${f.n}`, "fx" + (!!st.bad === good ? " bad" : ""), f.status); } }
+      if (f.kind === "heal") floatNum(f.unit, "+" + f.n, "fx" + (good ? "" : " bad")); else if (f.kind === "burn") floatNum(f.unit, `-${f.hp}`, "hp" + (good ? " ally" : ""), "burn"); else if (f.kind === "draw") floatNum(f.unit, `다음 막 책장 ${f.n > 0 ? "+" : "−"}${Math.abs(f.n)}`, "fx bad"); else if (stWord(f)) floatNum(f.unit, stWord(f), "fx" + (good ? "" : " bad"), f.status); else if (f.kind === "nextLight") floatNum(f.unit, `다음 막 빛 ${f.n > 0 ? "+" : "−"}${Math.abs(f.n)}`, "fx bad"); else if (f.kind === "give") { const st = hub.ST()[f.status] || {}; floatNum(f.unit, `${st.name || f.status} ${f.n}`, "fx" + (!!st.bad === good ? " bad" : ""), f.status); } }
     if (born.length && hub.stage.addUnits) { if (!hub.skipAll) sfx.clash(); try { await hub.stage.addUnits(born, { fast: hub.fast, skip: hub.skipAll }); } catch (e) { console.warn(e); } }
   }
   /* 아공간 막 끝(핏빛 정원 통행세): 바친 수·면제·못 바침을 머리 위에, 닫히면 꽃이 터지고 원래 무대로 */

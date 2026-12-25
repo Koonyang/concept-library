@@ -12,15 +12,31 @@ const a = J(`const o=[]; const num=(x,w)=>{ if(!Number.isFinite(x)) o.push(w); }
   const all=[...COMBAT_PAGES.map(p=>[p,true]),...WEAK_POINTS.flatMap(g=>{ const c=g.combat||GUEST_COMBAT[g.id]||{}; return [...(c.pages||[]),...(c.big?[c.big]:[])].map(p=>[p,false]); })];
   for(const [p,al] of all) o.push(...pageFxErrors(p,al).map(m=>(p.id||p.name)+": "+m)); for(const g of WEAK_POINTS) o.push(...gmRuleErrors(g).map(m=>g.id+": "+m)); return o;`);
 ok(!a.length, "표의 모든 칸이 차 있고 모든 책장·기믹이 표에 있는 것만 씀", a);
-const b = J(`const V={give:{give:"bleed",n:2},light:{light:1},nextLight:{nextLight:1},draw:{draw:1},place:{place:"garden"},relay:{relay:true},lend:{lend:true}}, o={miss:FX_KINDS.filter(k=>!V[k]),fired:{},bad:[]};
+const b = J(`const V={give:{give:"bleed",n:2},light:{light:1},nextLight:{nextLight:1},draw:{draw:1},place:{place:"garden"},relay:{relay:true},lend:{lend:true},heal:{heal:3},calm:{calm:3},cleanse:{cleanse:1},shift:{shift:true},spread:{spread:"burn"},detonate:{detonate:"burn",k:2},steal:{steal:true}}, o={miss:FX_KINDS.filter(k=>!V[k]),fired:{},bad:[]};
   save.unlockedKeyIds=KEY_PAGES.map(k=>k.id); save.pageCounts=Object.fromEntries(COMBAT_PAGES.map(p=>[p.id,2])); syncLibs(save); ["kyu","lib2","lib3"].forEach((id,i)=>libsEquipKey(save,id,KEY_PAGES[i].id)); libsSetParty(save,["kyu","lib2","lib3"]);
   for(const k of FX_KINDS){ const P={id:"t-"+k,name:"시험",cost:0,dice:[{type:"참격",min:20,max:20}],fx:[{on:"use",...V[k]}]}; PAGE_BY[P.id]=P; PAGE_BY[P.id+"~copy"]={...P,id:P.id+"~copy",copyOf:P.id};
     const T=pageTags(P,x=>x).join(" · "), w=pageFxWorth(P); if(/undefined|NaN|object/.test(T)) o.bad.push(k+" 글 "+T); if(!Number.isFinite(w)) o.bad.push(k+" 세기");
-    mb=mbCreate("beccaria",{}); mbStartScene(); mbAnswer(true); const L=mbLive("ally"), e=mbLive("enemy")[0]; mb.x[e.id].cu.hp=e.hp=e.maxHp=999;
-    L.forEach(u=>{ u.light=1; mb.x[u.id].handIds=[P.id]; u.dice.forEach((d,i)=>{ if(!i) mbAssign(u.id,0,P.id,{unit:e.id,die:null}); }); });
-    const ev=mbResolve(); o.fired[k]=ev.flatMap(x=>x.fx||[]).filter(x=>x.kind===k).length; delete PAGE_BY[P.id]; delete PAGE_BY[P.id+"~copy"]; }
+    mb=mbCreate("beccaria",{}); mbStartScene(); mbAnswer(true); const L=mbLive("ally"), e=mbLive("enemy")[0]; mb.x[e.id].cu.hp=e.hp=e.maxHp=999; mbGive(e,"burn",4); mbGive(e,"focus",2);
+    L.forEach(u=>{ u.light=1; mb.x[u.id].cu.hp-=9; mb.x[u.id].cu.st-=6; if(k==="cleanse"||k==="shift") mbGive(u,"mark",2); mbSync(u); mb.x[u.id].handIds=[P.id]; u.dice.forEach((d,i)=>{ if(!i) mbAssign(u.id,0,P.id,{unit:e.id,die:null}); }); });
+    const ev=mbResolve(); o.fired[k]=ev.flatMap(x=>x.fx||[]).filter(x=>x.kind===k||(k==="shift"||k==="spread"||k==="steal")&&x.kind==="give"&&x.from).length; delete PAGE_BY[P.id]; delete PAGE_BY[P.id+"~copy"]; }
   return o;`);
 ok(!b.miss.length, "값 예시가 모든 효과에 있음", b.miss); ok(Object.values(b.fired).every(n => n > 0) && !b.bad.length, "모든 효과가 실제 교환에서 발동하고 글·세기가 멀쩡함", b);
+/* 2026-12-25 새 상태 넷·주사위 성질 둘: 실제 교환에서 */
+const d = J(`const o={}; const go=(dice,prep,extra)=>{ const P={id:"t-x",name:"시험",cost:0,dice,...(extra||{})}; PAGE_BY[P.id]=P; mb=mbCreate("beccaria",{}); mbStartScene(); mbAnswer(true); const L=mbLive("ally"), e=mbLive("enemy")[0]; mb.x[e.id].cu.hp=e.hp=e.maxHp=999; mbLive("enemy").forEach(x=>x.dice=[]); mb.x[e.id].cu.st=mb.x[e.id].cu.stMax=e.maxStagger=999; mbLive("enemy").forEach(x=>x.dice=[]);
+    prep&&prep(L,e); mb.x[L[0].id].handIds=[P.id]; mbAssign(L[0].id,0,P.id,{unit:e.id,die:null}); const ev=mbResolve(); delete PAGE_BY[P.id]; return {ev:ev.filter(x=>x.steps&&x.steps.length),fx:ev.flatMap(x=>x.fx||[]),u:L[0],e,gm:(mb.gmEvents||[]).slice()}; };
+  const cut={type:"참격",min:5,max:5}, dmg=r=>r.ev.flatMap(x=>x.steps).reduce((t,s)=>t+s.events.filter(e=>e.kind==="hit"&&e.target==="G").reduce((a,e)=>a+e.hp,0),0);
+  const plain=go([cut]); let base=dmg(plain); o.base=base;
+  { const r=go([cut],(L,e)=>mbGive(e,"barrier",3)), c=r.fx.filter(f=>f.kind==="cover").reduce((t,f)=>t+f.n,0); o.barrier=[c===3,dmg(r)>0,r.e.hp===999-dmg(r),mbSt(r.e,"barrier")===0,r.ev[0].steps[0].snap.gHp===r.e.hp]; }
+  { const r=go([{type:"참격",min:1,max:1}],(L,e)=>{ mbGive(e,"barrier",10); }), c=r.fx.filter(f=>f.kind==="cover").reduce((t,f)=>t+f.n,0); o.barrierKeep=[dmg(r)===0,r.e.hp===999,c>0&&mbSt(r.e,"barrier")===10-c]; }
+  { const r=go([cut,{...cut}],(L,e)=>mbGive(e,"mark",4)); const v=r.ev[0].steps.map(s=>s.pRange[0]); o.mark=[v[0]-v[1]===4,mbSt(r.e,"mark")===0]; }
+  { const r=go([{type:"참격",min:1,max:9},{type:"방어",min:1,max:9}],(L,e)=>mbGive(L[0],"focus",5)); o.focus=[r.ev[0].steps.every(s=>s.pd.roll===s.pRange[1]&&s.pRange[1]>=9),mbSt(r.u,"focus")===1]; }
+  { const r=go([cut],(L,e)=>mbGive(e,"burn",5)); o.burn=[r.e.hp===999-dmg(r)-5,mbSt(r.e,"burn")===2,r.gm.some(g=>g.kind==="burn"&&g.hp===5)]; }
+  { const r=go([cut],(L,e)=>{ mbGive(L[1],"burn",9); mb.x[L[1].id].cu.hp=L[1].hp=4; }); o.burnSafe=[mbLive("ally")[1].hp===1,!mb.outcome]; }
+  { const r=go([cut,{...cut,rise:2},{...cut,rise:2}]); const v=r.ev[0].steps.map(s=>s.pRange[0]); o.rise=[v[1]-v[0]===2,v[2]-v[0]===4]; }
+  { let good=true; for(let i=0;i<30;i++){ const r=go([{type:"참격",min:1,max:9},{type:"관통",min:1,max:9,carry:true}]); const v=r.ev[0].steps.map(s=>s.pd.roll); if(v[1]<v[0]) good=false; } o.carry=[good]; }
+  { const r=go([cut],(L,e)=>{ mbGive(L[0],"mark",1); mbGive(L[0],"burn",1); mbGive(e,"mark",1); },{power:{when:"foeBad",add:3}}); o.foeBad=[r.ev[0].steps[0].pRange[0]-plain.ev[0].steps[0].pRange[0]===4]; }
+  o.tags=pageTags({dice:[cut,{...cut,rise:2},{...cut,carry:true}],fx:[]},x=>x).join(" · "); o.die=pageDieWorth({dice:[cut,{...cut,rise:2},{...cut,carry:true}]}); return o;`);
+ok(Object.entries(d).every(([k, v]) => !Array.isArray(v) || v.every(Boolean)) && d.base > 0 && d.tags.includes("이길수록") && d.die > 0, "화상·덮개·표식·집중과 이어받는 주사위(rise·carry)", d);
 const c = J(`return [pageFxErrors({fx:[{on:"hit",give:"없는상태"}]},true),pageFxErrors({fx:[{on:"언제",light:1}]},true),pageFxErrors({fx:[{on:"use",draw:1}]},false),pageFxErrors({fx:[{on:"use",dorw:1}]},true),pageFxErrors({power:{when:"x"}},true),gmRuleErrors({gimmick:{nigth:{}},enemies:[]}),gmRuleErrors({gimmick:{flee:{key:"없음"}},enemies:[{key:"a"}]})].map(x=>x.length);`);
 ok(c.every(n => n > 0), "잘못 적은 책장·기믹을 검사가 잡음", c);
 console.log("fails", fails); process.exitCode = fails ? 1 : 0;

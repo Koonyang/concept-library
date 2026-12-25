@@ -274,6 +274,13 @@ ok(cp.cues.includes("book")&&cp.ghosts>0,"조립 연출: 소리·잔상 큐",cp)
 ok(cp.ms<6000*SLOW&&cp.fastMs<2000*SLOW,"조립 연출: 길이, 빨리 감기는 안 기다림",cp);
 ok(cp.later.done&&!cp.later.left&&cp.skip.done&&!cp.skip.left&&!cp.skip.frozen,"조립 연출: 끝나거나 건너뛰면 남는 것 없음",cp);
 ok(cp.newProgs.length===0,"조립 연출: 새 셰이더 없음",cp.newProgs);
+/* 희귀 책장 전용 연출 표(page-rigs.js, 2026-12-25): 모든 SR·SSR 에 하나씩, 주사위 수만큼 큐, 전부 실제로 조립되고 길이가 짧음 */
+const pr2=await p.evaluate(async()=>{ const CO=await import("/js/stage/compose.js"); await import("/js/stage/page-rigs.js"); const rows=[]; let builds=0; const bad=[];
+  for(const pg of Game.data.COMBAT_PAGES.filter(p=>["SR","SSR"].includes(p.rarity))){ const m=CO.PAGE_RIGS[pg.id]; if(!m){ rows.push(pg.id); continue; } if(m.spec.beats.length<pg.dice.length) bad.push(pg.id+": 주사위 "+pg.dice.length+" 큐 "+m.spec.beats.length); if(!(m.spec.finishMs<=600)) bad.push(pg.id+": 맺음 "+m.spec.finishMs);
+    for(const b of m.spec.beats) if(Math.max(...b.map(q=>q[0]))>530) bad.push(pg.id+": 주사위 큐가 박자(620)를 넘음"); }
+  for(const f of Object.values(CO.SHAPES)){ const g=f(); g.computeBoundingBox(); const s=g.boundingBox; const n=g.attributes.position.count, h=s.max.y-s.min.y; if(!(h<=1.3&&n<2600)) bad.push("모양 크기·점 수 "+h.toFixed(2)+" "+n); builds++; g.dispose(); }
+  return {rows,bad,builds}; });
+ok(!pr2.rows.length&&!pr2.bad.length,"희귀 책장 전용 연출: SR·SSR 전부, 주사위마다 큐, 짧은 맺음",pr2);
 ok(!cp.errs.length&&cp.bad.length===3&&!cp.all.length&&!cp.pages.length,"조립 표 검사: 틀린 큐·부품·모양을 잡고, 등록된 표는 멀쩡",{bad:cp.bad,all:cp.all,pages:cp.pages});
 /* ---------- 전설 「세 갈래의 봉인」 장치(2026-12-10 큐 양: 주사위마다 같은 이펙트가 번쩍이고 끝나지 않게) ----------
    주사위 하나 = 봉인 띠 하나(이긴 주사위는 몸에 물려 상대 정지, 진 주사위는 부서짐) → 마지막에 자물쇠로 잠금 → 사라짐 */

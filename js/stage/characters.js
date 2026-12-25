@@ -263,20 +263,20 @@ function chibiFigure(look) {
     const b = bone(src.parent.name); if (b) { const c = src.clone(); c.visible = true; c.scale.multiplyScalar(KK_TO_CHIBI); c.position.multiplyScalar(KK_TO_CHIBI);
       c.traverse(x => { if (x.isMesh) { x.material = phongOf(x.material); x.userData.fromModel = true; } }); b.add(c); parts.hand = c; }
   } else if (handR) { handR.getWorldScale(ws); parts.hand = attachProp(handR, { name: look.hand, bone: "hand.r", scale: 0.3 }, ws.x || k, acc); }
-  for (const q0 of look.props) { const q = q0.bone === "back" ? { ...q0, pos: CHIBI_BACK, scale: (Number.isFinite(q0.scale) ? q0.scale : 0.45) * 1.0 } : q0;   /* 등 소품: 꼬마 등 한가운데(장서복 pos 는 KayKit 몸 기준) */
+  for (const q0 of look.props) { const q = q0.bone === "back" ? { ...q0, pos: CHIBI_BACK, cape: look.cape, scale: (Number.isFinite(q0.scale) ? q0.scale : 0.45) * 1.0 } : q0;   /* 등 소품: 꼬마 등 한가운데(장서복 pos 는 KayKit 몸 기준) */
     const bn = OUTFIT_BONES[q.bone], b = bn && bone(bn);
     if (!b) { console.warn("[stage] 모르는 복장 뼈:", q.bone); continue; }
     b.getWorldScale(ws); const p = attachProp(b, q, ws.x || k, acc); if (!p) continue;
     if (q.bone === "back") {   /* 꼬마 뼈 축은 KayKit 과 달라서: 등 소품은 몸(obj) 방향으로 세우고 자리도 몸 기준 */
       const oq = obj.getWorldQuaternion(new THREE.Quaternion()), bq = b.getWorldQuaternion(new THREE.Quaternion()), bp = b.getWorldPosition(new THREE.Vector3());
-      p.position.copy(b.worldToLocal(bp.add(new THREE.Vector3(...CHIBI_BACK).applyQuaternion(oq))));
+      p.position.copy(b.worldToLocal(bp.add(new THREE.Vector3(CHIBI_BACK[0], CHIBI_BACK[1], CHIBI_BACK[2] - (q.cape ? 0.09 : 0)).applyQuaternion(oq))));
       p.quaternion.copy(bq.invert().multiply(oq)); if (Array.isArray(q.rot)) p.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(...q.rot)));
     }
     if (q.name === "mirror") parts.mirror = p; }
   const F = animated(obj, holder, CHIBI_H, handL, handR, chibiClipSet());
   F.parts = parts; F.chibi = true; F.body = body;
-  const sway = tailSway(obj, look.hair), face = faceOf(FACE_PARTS, F, look.libId), up = F.update; F.sway = sway; F.face = face.set;
-  F.update = dt => { up(dt); if (sway) sway(dt); face.tick(dt); }; face.tick(0);
+  const sway = tailSway(obj, "head", HAIR_TAIL[look.hair]), flow = look.cape ? tailSway(obj, "chest", CAPE_TAIL) : null, face = faceOf(FACE_PARTS, F, look.libId), up = F.update; F.sway = sway; F.face = face.set;
+  F.update = dt => { up(dt); if (sway) sway(dt); if (flow) flow(dt); face.tick(dt); }; face.tick(0);
   return F;
 }
 /* 표정(2026-12-25): 하고 있는 동작이 정한다 — 맞거나 쓰러지면 찡그림, 환호하면 웃음, 그 밖엔 몇 초마다 깜빡임. 박자는 사서마다 어긋나게 */
@@ -291,9 +291,10 @@ function faceOf(parts, F, id) {
 }
 /* 꼬리머리 흔들림(2026-12-25): 묶은 머리 뼈(hair.py TAIL)가 머리 움직임에 끌려 늦게 따라온다. 클립에는 없는 뼈라 서로 안 부딪친다.
    기울기 d(머리 뼈 기준 벡터) = 스프링: 목표 = 머리가 간 반대쪽 + 고개를 숙여도 아래로 처지려는 만큼. 순간 이동·긴 멈춤에도 튀지 않게 속도·시간을 자른다 */
+const CAPE_TAIL = [["capeb", 0.8]];   /* 망토(outfits.py cape)도 가슴 움직임에 끌린다 */
 const HAIR_TAIL = { Hair_pony: [["hairb", 1]], Hair_twin: [["hairl", 1], ["hairr", 1]], Hair_braid: [["hairl", 0.8]], Hair_hime: [["hairb", 0.45]], Hair_wave: [["hairb", 0.35]] };
-function tailSway(obj, hair) {
-  const head = obj.getObjectByName("head"), L = (HAIR_TAIL[hair] || []).map(([n, w]) => ({ b: obj.getObjectByName(n), w })).filter(x => x.b); if (!head || !L.length) return null;
+function tailSway(obj, base, tails) {
+  const head = obj.getObjectByName(base), L = (tails || []).map(([n, w]) => ({ b: obj.getObjectByName(n), w })).filter(x => x.b); if (!head || !L.length) return null;
   const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), p = V(), last = V(), vel = V(), q = Q(), down0 = V(), down = V(), goal = V(), ax = V(), turn = Q(); let first = true;
   head.updateWorldMatrix(true, false); down0.set(0, -1, 0).applyQuaternion(head.getWorldQuaternion(q).invert());
   for (const x of L) { x.q0 = x.b.quaternion.clone(); x.d = V(); x.v = V(); }
