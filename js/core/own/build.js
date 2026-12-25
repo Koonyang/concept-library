@@ -41,6 +41,9 @@ const OWN_KIT={
     imprint:{good:[{on:"hit",do:"frag",k:[2,3],to:"foe"}],stain:[{on:"hit",do:"frag",k:[3,4],to:"foe"}],bad:[{on:"hurt",do:"jolt",k:[3,2]}]} }
 };
 const OWN_LEAD=["mushroom_king","yeti","orc_brute","alien_big","mech","robot_large","puppet_mage","skeleton_mage","dragon","blob_wizard"], OWN_MOB=["slime_green","slime_pink","frog","crab","bee","ghost","bat","cat","fox","imp","pebble_flyer","jelly_flyer","robot_flyer","puppet_rogue","mushroom_imp"];
+/* 겉모습 틀 2(kit:2, 2026-12-25): 적 모델이 늘고, 장서복은 개념 모양마다 자기 옷(Chibi.glb Outfit_*·Hat_*) */
+const OWN_LEAD2=[...OWN_LEAD,"grandclock","watcher","mirror","jackbox","gramophone","vending","scales","candelabra"], OWN_MOB2=[...OWN_MOB,"inkpot","hourglass","dictionary","typewriter"];
+const OWN_COAT={stages:{outfit:"Surveyor",hat:"Hard"},exception:{outfit:"Detective",hat:"Deer"},pair:{outfit:"Harlequin",hat:"Jester"},build:{outfit:"Mason",hat:"Hard"},cause:{outfit:"Apothecary",hat:"Goggle"},list:{outfit:"Courier",hat:"Post"}};
 const OWN_ATK={stages:["관통","참격"],exception:["타격","관통"],pair:["참격","타격"],build:["타격","참격"],cause:["참격","관통"],list:["관통","타격"]};
 const OWN_KEYS=[["light","접대 시작 빛 +1.",{hand:"wand",top:"Mage",cloth:"#3f7f96",body:"#25424c",hide:["hat","cape"],props:[{name:"orb",bone:"hand.l",scale:0.3}]},1],["emotion","감정 단계 1로 시작.",{hat:"Cap",hand:"book",top:"Rogue",cloth:"#8a5aa0",body:"#3f2c4c",hide:["cape"],props:[{name:"bookpile",bone:"back",scale:0.4,pos:[0.28,0.42,-0.22]}]},2],["recover","매 턴 빛 회복 +1.",{hat:"Watch",hand:"book",top:"Rogue",cloth:"#4a7a4e",body:"#24382a",hide:["cape"],props:[{name:"scroll",bone:"back",scale:0.42,pos:[0.28,0.42,-0.22]}]},21]];
 function ownQ(q,id,hard){
@@ -50,10 +53,10 @@ function ownQ(q,id,hard){
   return {...o,answer:q.answer,accept:q.accept.slice(),term:"용어"}; }
 /* e = {id, subject, floorId, g} */
 function ownBuild(e){
-  const {id,subject,floorId,g}=e, topics=g.topics.slice().sort((a,b)=>b.questions.length-a.questions.length), shape=g.shape==="list"&&topics.length<2?"stages":g.shape, K=OWN_KIT[shape], at=k=>id+"/"+k;
+  const {id,subject,floorId,g}=e, k2=e.kit===2, LEAD=k2?OWN_LEAD2:OWN_LEAD, MOB=k2?OWN_MOB2:OWN_MOB, topics=g.topics.slice().sort((a,b)=>b.questions.length-a.questions.length), shape=g.shape==="list"&&topics.length<2?"stages":g.shape, K=OWN_KIT[shape], at=k=>id+"/"+k;
   const questions=[], mine=topics.map(()=>[]), keys=g.cases.map((q,k)=>{ mine[k&&topics.length>1?1:0].push("k"+k); return ownQ(q,`${id}-k${k}`,true); });
   topics.forEach((t,i)=>t.questions.forEach((q,j)=>{ mine[i].splice(j,0,"q"+questions.length); questions.push(ownQ(q,`${id}-q${questions.length}`)); }));
-  const mob=ownNum(at("mob")), models=topics.map((t,i)=>i?OWN_MOB[(mob+i*4)%OWN_MOB.length]:ownPick(OWN_LEAD,at("lead"))), key=ownPick(OWN_KEYS,at("key")), s0=ownNum(at("slot")), slots=["머리","눈","얼굴","목","가슴","손","등","발"];
+  const mob=ownNum(at("mob")), models=topics.map((t,i)=>i?MOB[(mob+i*4)%MOB.length]:ownPick(LEAD,at("lead"))), key=ownPick(OWN_KEYS,at("key")), s0=ownNum(at("slot")), slots=["머리","눈","얼굴","목","가슴","손","등","발"];
   const page=(p,i)=>{ const q={id:`${id}-p${i}`,name:g.cards[i].name,cost:i?2:1,emotion:i,dice:p.dice.map(d=>({...d})),...(p.fx?{fx:p.fx.map(f=>({...f}))}:{}),...(p.power?{power:{...p.power}}:{}),rarity:i===2?"SR":"R",floorId,subject,sourceGuest:id,flavor:g.cards[i].flavor}; q.text=ownFxText(q); return q; };
   const many=topics.length>2;   /* 적이 셋이면 때리는 손도 셋이라 공격 주사위 최댓값 −1 (sim:own TOPICS=3) */
   const foe=(p,name)=>{ const q={name,...JSON.parse(JSON.stringify(p))}; if(many) for(const d of q.dice) if(!["방어","회피"].includes(d.type)) d.max--; if(q.fx) q.text=ownFxText(q); return q; };
@@ -66,6 +69,6 @@ function ownBuild(e){
     gifts:K.gifts.map(([on,doIt,to],i)=>({id:`${id}-g${i}`,guestId:id,name:g.gifts[i].name,slot:slots[(s0+i*3)%8],art:"page",text:g.gifts[i].text,eff:{on,...(on==="combo"?{n:3}:{}),do:doIt,k:1,...(to?{to}:{})}})),
     imprint:{name:g.imprint,...JSON.parse(JSON.stringify(K.imprint))},
     pages:K.pages.map(page),
-    keyPages:[{id:`${id}-coat`,name:g.coat,text:`${subject}의 노트를 두른 옷. ${key[1]}`,perk:key[0],stats:{hp:65,st:26,speed:[2,5]},coat:key[3],look:JSON.parse(JSON.stringify(key[2]))}],
+    keyPages:[{id:`${id}-coat`,name:g.coat,text:`${subject}의 노트를 두른 옷. ${key[1]}`,perk:key[0],stats:{hp:65,st:26,speed:[2,5]},coat:key[3],look:{...JSON.parse(JSON.stringify(key[2])),...(k2?OWN_COAT[shape]:{})}}],
     pool:[{k:"page",id:`${id}-p0`,w:10},{k:"page",id:`${id}-p1`,w:10},{k:"page",id:`${id}-p2`,w:6},{k:"key",id:`${id}-coat`,w:4}] }; }
 const ownFloor=(subject,floorId)=>({id:floorId,name:`${subject}의 층`,subject,motto:"내 노트에서 걸어 나온 손님들.",stage:{kind:ownPick(["archive","clock","observatory","workshop","scriptorium","greenhouse"],floorId+"/kind"),accent:ownPick(["#d9a35a","#7fc8e8","#a99be0","#c4705a","#5fc4d0","#8fc48a"],floorId+"/accent"),props:[["quill","bookpile"],["globe","candles"],["orb","scroll"],["hourglass","bookpile"]][ownNum(floorId+"/props")%4]}});

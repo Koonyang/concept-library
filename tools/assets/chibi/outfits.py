@@ -8,8 +8,20 @@ from mathutils import Vector
 A = sys.argv[sys.argv.index("--") + 1:]
 SRC, OUT = A[0], A[1]
 bpy.ops.wm.read_factory_settings(use_empty=True)
-bpy.ops.import_scene.gltf(filepath=SRC)
+SRCS = SRC.split(",")   # 머리 모양을 나눠 구운 glb 여러 개(같은 뼈대): 첫 파일의 뼈대에 머리카락만 모은다
+bpy.ops.import_scene.gltf(filepath=SRCS[0])
 RIG = [o for o in bpy.context.scene.objects if o.type == "ARMATURE"][0]
+for f in SRCS[1:]:
+    had = set(bpy.context.scene.objects); bpy.ops.import_scene.gltf(filepath=f)
+    for o in [o for o in bpy.context.scene.objects if o not in had]:
+        if o.type == "MESH" and o.name.startswith("Hair_"):
+            o.parent = RIG
+            for m in o.modifiers:
+                if m.type == "ARMATURE": m.object = RIG
+            for i, m in enumerate(o.data.materials):   # 같은 이름 재질은 하나로
+                b = m and bpy.data.materials.get(m.name.rsplit(".", 1)[0] if m.name[-4:-3] == "." else m.name)
+                if b: o.data.materials[i] = b
+        else: bpy.data.objects.remove(o)
 for o in list(bpy.context.scene.objects):
     if o.type == "MESH" and not (o.name == "Chibi" or o.name.startswith("Hair_")): bpy.data.objects.remove(o)
 BODY = bpy.data.objects["Chibi"]
@@ -17,6 +29,7 @@ BODY = bpy.data.objects["Chibi"]
 MATS = {}
 def mat(role):
     if role in MATS: return MATS[role]
+    if role in bpy.data.materials: MATS[role] = bpy.data.materials[role]; return MATS[role]   # 머리끈이 먼저 만든 cloth
     base = {"cloth": (0.6, 0.6, 0.6), "cloth2": (0.35, 0.35, 0.35), "leather": (0.16, 0.08, 0.04), "metal": (0.55, 0.56, 0.6), "trim": (0.75, 0.6, 0.3),
             "shirt": (0.9, 0.88, 0.84), "sole": (0.85, 0.8, 0.72), "gold": (0.7, 0.5, 0.15), "ink": (0.05, 0.04, 0.06), "sock": (0.9, 0.9, 0.88)}[role]
     m = bpy.data.materials.new(role); m.use_nodes = True; m.use_backface_culling = True
@@ -129,7 +142,7 @@ OUT_FITS = {
 }
 import os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import garments as G; G.init(globals())
-from wardrobe import WARDROBE, HATS
+from wardrobe import WARDROBE, HATS, ACCS, FACES
 _W = WARDROBE(globals()); FULL.update("Outfit_" + n for n in _W); OUT_FITS.update(_W)
 made = [join("Outfit_" + n, fn()) for n, fn in OUT_FITS.items()]
 
@@ -169,9 +182,9 @@ def cape():
     o = rigged(new_obj("Cape", bm, "cloth"), cape_w)
     s = o.modifiers.new("s", "SOLIDIFY"); s.thickness = 0.008
     return join("Cape", [o])
-made += [wizard(), helmet(), cape()] + [join("Hat_" + n, fn()) for n, fn in HATS(globals()).items()]
+made += [wizard(), helmet(), cape()] + [join("Hat_" + n, fn()) for n, fn in HATS(globals()).items()] + [join("Acc_" + n, fn()) for n, fn in ACCS(globals()).items()] + [join("Face_" + n, fn()) for n, fn in FACES(globals()).items()]
 for o in made: print("outfit", o.name, len(o.data.polygons))
 
 for o in bpy.context.scene.objects: o.select_set(True)
-bpy.ops.export_scene.gltf(filepath=OUT, export_format="GLB", use_selection=True, export_animations=False, export_skins=True, export_apply=False)
+bpy.ops.export_scene.gltf(filepath=OUT, export_format="GLB", use_selection=True, export_animations=False, export_skins=True, export_apply=False, export_texcoords=False)
 print("OK", OUT)

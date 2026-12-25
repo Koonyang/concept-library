@@ -212,6 +212,17 @@ function chibiClipSet() {
     return cc; });
   return chibiClips;
 }
+const FLAT = /^(eye_white|line|iris|iris_lo|eye_shade|blush|ear_in)$/;   /* 얼굴에 붙인 얇은 판: 외곽선을 따로 그리지 않는다 */
+/* 머리카락 윤기 띠(2026-12-25): 정수리 둘레를 도는 매끈한 밝은 띠를 셰이더로 — 모델에 넣으면 들쭉날쭉해서(옛 천사링). 쉼 자세 법선 기준이라 머리에 붙어 다닌다 */
+function shine(m) {
+  const c = m.color, lum = c.r * 0.3 + c.g * 0.59 + c.b * 0.11, hi = lum > 0.75 ? new THREE.Color(0xc4cdec) : c.clone().lerp(new THREE.Color(0xe8dcff), 0.2);
+  m.onBeforeCompile = sh => { sh.uniforms.uShine = { value: hi };
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vHairN;").replace("#include <beginnormal_vertex>", "#include <beginnormal_vertex>\n vHairN = objectNormal;");
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vHairN; uniform vec3 uShine;").replace("#include <color_fragment>", `#include <color_fragment>
+      { vec3 n = normalize(vHairN); float a = atan(n.x, n.z), w = 0.020 * abs(sin(a * 4.0)) + 0.008 * sin(a * 3.0 + 0.7), e = fwidth(n.y) + 0.004, g = 1.0 - smoothstep(0.55, 1.25, abs(a));
+        float th = 0.052 * g, y = n.y - 0.70 + w; float k = smoothstep(-th - e, -th + e, y) * (1.0 - smoothstep(th - e, th + e, y)) * step(0.001, g); diffuseColor.rgb = mix(diffuseColor.rgb, uShine, k * 0.8); }`); };
+  m.customProgramCacheKey = () => "chibi-hair-shine"; return m;
+}
 /* 메시 → 부품 이름(뼈대 "Rig" 바로 아래 노드: Chibi·Hair_*·Outfit_*·Hat_*·Cape). 여러 재질이면 그 아래 조각들이 같은 부품 */
 const partOf = (n, root) => { let x = n; while (x.parent && x.parent !== root && x.parent.name !== "Rig") x = x.parent; return x.name; };
 function chibiFigure(look) {
@@ -220,22 +231,25 @@ function chibiFigure(look) {
   const rig = obj.getObjectByName("Rig") || obj;
   /* 모자를 쓰면 머리에 눌린 머리카락(Hair_<모양>_hat, hair.py hatted): 부푼 머리가 모자를 뚫고 나오지 않게 */
   const hair = look.hat && rig.children.some(n => n.name === look.hair + "_hat") ? look.hair + "_hat" : look.hair;
-  const want = new Set(["Chibi", hair, "Outfit_" + look.outfit]); if (look.hat) want.add("Hat_" + look.hat); if (look.cape) want.add("Cape");
+  const want = new Set(["Chibi", hair, "Outfit_" + look.outfit]); if (look.hat) want.add("Hat_" + look.hat); if (look.cape) want.add("Cape"); if (look.acc) want.add("Acc_" + look.acc); const FACE_PARTS = rig.children.filter(n => /^Face_/.test(n.name) && n.name !== "Face_Lash"); if (look.lash) want.add("Face_Lash"); for (const f of FACE_PARTS) want.add(f.name);
   const cloth = look.cloth ? new THREE.Color(look.cloth) : richer(look.palette.accent);
   const cloth2 = look.cloth2 ? new THREE.Color(look.cloth2) : cloth.clone().multiplyScalar(0.55);
   /* 머리색 바꾸기(4번째 사서부터, looks.js libStyle): 머리 재질 hair_<모양>(_under 는 조금 밝게), 하이라이트 hair_hl 은 그대로 */
   const hairC = look.hairColor ? new THREE.Color(look.hairColor) : null;
   const hairOf = r => !hairC || !/^hair_/.test(r) || r === "hair_hl" ? null : /_under$/.test(r) ? hairC.clone().lerp(new THREE.Color(0xffffff), 0.22) : hairC;
-  const colorOf = m => { const r = (m.name || "").replace(/\.\d+$/, ""); return hairOf(r) || (r === "cloth" ? cloth : r === "cloth2" ? cloth2 : ROLE[r] != null ? new THREE.Color(ROLE[r]) : m.color); };
-  for (const top of rig.children) if (!top.isBone && /^(Chibi|Hair_|Outfit_|Hat_|Cape)/.test(top.name)) top.visible = want.has(top.name);
+  const iris = look.iris ? new THREE.Color(look.iris) : null;
+  const colorOf = m => { const r = (m.name || "").replace(/\.\d+$/, ""); return hairOf(r) || (r === "iris" && iris) || (r === "iris_lo" && iris && iris.clone().lerp(new THREE.Color(0xd9b8ff), 0.42)) || (r === "cloth" ? cloth : r === "cloth2" ? cloth2 : ROLE[r] != null ? new THREE.Color(ROLE[r]) : m.color); };
+  for (const top of rig.children) if (!top.isBone && /^(Chibi|Hair_|Outfit_|Hat_|Acc_|Face_|Cape)/.test(top.name)) top.visible = want.has(top.name);
   const skinned = [];
   obj.traverse(n => {
     if (!n.isMesh) return;
     n.userData.fromModel = true; n.frustumCulled = false;
     if (!want.has(partOf(n, obj))) return;
-    n.material = [].concat(n.material).map(m => toonOf(colorOf(m))); if (n.material.length === 1) n.material = n.material[0];
-    n.userData.ownMat = true; if (n.isSkinnedMesh) skinned.push(n);
+    n.material = [].concat(n.material).map(m => { const t = toonOf(colorOf(m)); t.name = (m.name || "").replace(/\.\d+$/, ""); return /^hair_(?!.*_under$)/.test(t.name) ? shine(t) : t; }); if (n.material.length === 1) n.material = n.material[0];
+    n.userData.ownMat = true; if (n.isSkinnedMesh && !FLAT.test([].concat(n.material)[0].name) && !/^Face_/.test(partOf(n, obj))) skinned.push(n);
   });
+  /* 부품마다 뼈대 사본을 따로 들고 있지 않게(뼈가 같으면 하나로): 뼈 텍스처가 부품 수만큼 늘던 것을 줄임 */
+  { let sk = null; obj.traverse(n => { if (!n.isSkinnedMesh) return; if (!sk) sk = n.skeleton; else if (n.skeleton !== sk && n.skeleton.bones.length === sk.bones.length && n.skeleton.bones.every((b, i) => b === sk.bones[i] && n.skeleton.boneInverses[i].equals(sk.boneInverses[i]))) n.skeleton = sk; }); }
   for (const n of skinned) { const ol = new THREE.SkinnedMesh(n.geometry, outlineOf()); ol.bind(n.skeleton, n.bindMatrix); ol.frustumCulled = false; ol.userData.fromModel = true; ol.name = n.name + ":outline"; n.parent.add(ol); }
   /* 키 맞추기: 보이는 몸·머리카락의 쉼 자세 상자 */
   obj.updateMatrixWorld(true); const box = new THREE.Box3(); for (const n of skinned) box.expandByObject(n);
@@ -260,7 +274,42 @@ function chibiFigure(look) {
     }
     if (q.name === "mirror") parts.mirror = p; }
   const F = animated(obj, holder, CHIBI_H, handL, handR, chibiClipSet());
-  F.parts = parts; F.chibi = true; F.body = body; return F;
+  F.parts = parts; F.chibi = true; F.body = body;
+  const sway = tailSway(obj, look.hair), face = faceOf(FACE_PARTS, F, look.libId), up = F.update; F.sway = sway; F.face = face.set;
+  F.update = dt => { up(dt); if (sway) sway(dt); face.tick(dt); }; face.tick(0);
+  return F;
+}
+/* 표정(2026-12-25): 하고 있는 동작이 정한다 — 맞거나 쓰러지면 찡그림, 환호하면 웃음, 그 밖엔 몇 초마다 깜빡임. 박자는 사서마다 어긋나게 */
+const FACE_ACT = [[/^(Hit|Death)/, "Face_Hurt"], [/^Cheer/, "Face_Happy"]];
+function faceOf(parts, F, id) {
+  let held = null, t = 0, seed = [...String(id || "")].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7) >>> 0; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296; let next = 1 + rnd() * 3;
+  const show = n => { for (const p of parts) p.visible = p.name === n; };
+  /* 처음 세 번은 표정 부품을 전부 "안 그려지게" 켜 둔다: 그래픽 메모리에 미리 올려, 첫 깜빡임·첫 피격에 멈칫하지 않게 */
+  const mats = []; for (const p of parts) p.traverse(m => { if (m.isMesh) mats.push(...[].concat(m.material)); }); let warm = 3; const paint = on => { for (const m of mats) { m.colorWrite = on; m.depthWrite = on; } }; paint(false);
+  return { set: n => { held = n ? "Face_" + n : null; }, tick(dt) { t += dt; if (warm > 0) { if (dt > 0) warm--; if (warm > 0 && !held) { for (const p of parts) p.visible = true; return; } warm = 0; paint(true); } const a = FACE_ACT.find(([re]) => re.test(F.current || "")); let n = held || (a && a[1]);
+    if (!n) { if (t > next + 0.13) { t = 0; next = rnd() < 0.18 ? 0.12 : 2.2 + rnd() * 3.4; } else if (t > next) n = "Face_Blink"; } show(n); } };
+}
+/* 꼬리머리 흔들림(2026-12-25): 묶은 머리 뼈(hair.py TAIL)가 머리 움직임에 끌려 늦게 따라온다. 클립에는 없는 뼈라 서로 안 부딪친다.
+   기울기 d(머리 뼈 기준 벡터) = 스프링: 목표 = 머리가 간 반대쪽 + 고개를 숙여도 아래로 처지려는 만큼. 순간 이동·긴 멈춤에도 튀지 않게 속도·시간을 자른다 */
+const HAIR_TAIL = { Hair_pony: [["hairb", 1]], Hair_twin: [["hairl", 1], ["hairr", 1]], Hair_braid: [["hairl", 0.8]], Hair_hime: [["hairb", 0.45]], Hair_wave: [["hairb", 0.35]] };
+function tailSway(obj, hair) {
+  const head = obj.getObjectByName("head"), L = (HAIR_TAIL[hair] || []).map(([n, w]) => ({ b: obj.getObjectByName(n), w })).filter(x => x.b); if (!head || !L.length) return null;
+  const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), p = V(), last = V(), vel = V(), q = Q(), down0 = V(), down = V(), goal = V(), ax = V(), turn = Q(); let first = true;
+  head.updateWorldMatrix(true, false); down0.set(0, -1, 0).applyQuaternion(head.getWorldQuaternion(q).invert());
+  for (const x of L) { x.q0 = x.b.quaternion.clone(); x.d = V(); x.v = V(); }
+  const step = dt => {
+    head.updateWorldMatrix(true, false); head.getWorldPosition(p); head.getWorldQuaternion(q).invert(); dt = Math.min(dt, 0.05);
+    if (first || dt <= 0) { last.copy(p); first = false; }
+    vel.copy(p).sub(last).divideScalar(Math.max(dt, 1 / 240)); last.copy(p); if (vel.length() > 9) vel.setLength(9);
+    vel.applyQuaternion(q); down.set(0, -1, 0).applyQuaternion(q);
+    goal.copy(down).sub(down0).multiplyScalar(0.55).addScaledVector(vel, -0.17); goal.addScaledVector(down0, -goal.dot(down0)); if (goal.length() > 0.95) goal.setLength(0.95);
+    for (const x of L) {
+      for (let i = 0, n = 3, h = dt / n; i < n; i++) { x.v.addScaledVector(goal, 95 * h).addScaledVector(x.d, -95 * h).multiplyScalar(Math.exp(-7.5 * h)); x.d.addScaledVector(x.v, h); }
+      if (x.d.length() > 1.1) x.d.setLength(1.1);
+      const a = x.d.length() * x.w; ax.copy(down0).cross(x.d); if (a > 1e-4 && ax.lengthSq() > 1e-8) x.b.quaternion.copy(turn.setFromAxisAngle(ax.normalize(), a)).multiply(x.q0); else x.b.quaternion.copy(x.q0);
+    }
+  };
+  step.swing = () => Math.max(...L.map(x => x.d.length())); return step;
 }
 /* KayKit 무기 크기 → 꼬마 뼈 공간: 같은 뼈 이름이라 위치·방향은 맞고, 크기만 두 모델 키 비율로 */
 let KK_TO_CHIBI = 0.55;

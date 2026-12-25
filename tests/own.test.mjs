@@ -36,7 +36,7 @@ ok(C0.guests.length === 3 && !C0.issues.length && same(P(curly + "\n화이팅 :}
 ok(!P(edit(o => { Object.assign(o.guests[0].topics[0].questions[0], { right: "Aa", wrong: ["AA", "aa", "aB"] }); })).issues.length, "대소문자만 다른 보기(유전자형·단위)");
 /* 2. 손님 조립 */
 { const SH = JSON.parse(run("JSON.stringify(OWN_SHAPES)")), g3 = G0.guests[2], ent = [];
-  for (const shape of SH) for (const nT of [1, 2, 3]) for (const level of [1, 2, 3]) { const topics = g3.topics.slice(0, nT); ent.push({ id: `own-t${ent.length}`, subject: "생물학", floorId: "own-ftest", g: { ...g3, shape, level, topics } }); }
+  for (const shape of SH) for (const nT of [1, 2, 3]) for (const level of [1, 2, 3]) { const topics = g3.topics.slice(0, nT); ent.push({ id: `own-t${ent.length}`, subject: "생물학", floorId: "own-ftest", ...(level > 1 ? { kit: 2 } : {}), g: { ...g3, shape, level, topics } }); }
   ctx.__e = JSON.stringify(ent); ok(run("JSON.stringify(JSON.parse(__e).map(ownBuild))===JSON.stringify(JSON.parse(__e).map(ownBuild))"), "같은 입력이면 같은 손님");
   const files = JSON.parse(run("JSON.stringify(JSON.parse(__e).map(ownBuild))"));
   const T = loadCore({}, [], { "js/core/data.js": `GUEST_FILES.length=0; var OWN_FLOORS=[ownFloor("생물학","own-ftest")]; for(const e of ${JSON.stringify(ent)}) GUEST_FILES.push(ownBuild(e));` });
@@ -48,6 +48,7 @@ ok(!P(edit(o => { Object.assign(o.guests[0].topics[0].questions[0], { right: "Aa
   ok(all.every(([q]) => q.options[q.correctIndex] === src[q.prompt].right && q.options.length === 4) && new Set(all.map(([q]) => q.correctIndex)).size === 4, "정답 자리가 맞고 섞임");
   const one = files.find((f, i) => ent[i].g.shape === "list" && ent[i].g.topics.length === 1); ok(one.guest.gimmick.rules[0].when.every === 3, "적이 하나면 나열 대신 단계 기믹");
   ok(files.every(f => f.guest.enemies[0].leader && new Set(f.guest.enemies.map(e => e.model)).size === f.guest.enemies.length && f.guest.enemies[0].q.length >= f.guest.enemies.at(-1).q.length), "우두머리 하나, 모델 안 겹침");
+  ok(files.every((f, i) => !!f.keyPages[0].look.outfit === (ent[i].kit === 2)) && new Set(files.map(f => f.keyPages[0].look.outfit).filter(Boolean)).size === 6, "겉모습 틀 2: 개념 모양마다 자기 옷, 틀이 없는 예전 손님은 그대로");
 }
 let boot4, M4 = "concept-library-mode";
 /* 3. 내 서고: 저장·갈아 끼우기. S = 브라우저 저장소 흉내(새로고침 = 같은 S 로 다시 싣기) */

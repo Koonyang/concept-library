@@ -128,7 +128,7 @@ const LOOK_RED=`{cloth:"#ff0000",top:"Mage",hand:"wand",show:["Mage_Hat"],props:
 const kyuFig=`(S=>{ const u=Game.battle.state.units.find(u=>u.side==="ally"&&u.libId==="kyu"); return u&&S.figure(u.id); })`;
 const probe=`(F=>{ if(!F) return null; const o=F.obj, n=k=>o.getObjectByName(k), rig=n("Rig"), hl=n("handslot.l")||n("handslotl");
   const props=[]; o.traverse(x=>{ if(/^prop:/.test(x.name)) props.push(x.name+"@"+(x.parent&&x.parent.name)); });
-  const vis=rig?rig.children.filter(c=>!c.isBone&&c.visible&&!/:outline$/.test(c.name)).map(c=>c.name).sort():[];
+  const vis=rig?rig.children.filter(c=>!c.isBone&&c.visible&&!/:outline$|^Face_/.test(c.name)).map(c=>c.name).sort():[];
   let toon=false, outline=0, cloth=null; o.traverse(x=>{ if(x.isMesh&&x.visible&&[].concat(x.material).some(m=>m&&m.isMeshToonMaterial)) toon=true; if(/:outline$/.test(x.name)) outline++; });
   const out=vis.find(v=>/^Outfit_/.test(v)); if(out){ const g=n(out); g.traverse(x=>{ if(!cloth&&x.isMesh) cloth=[].concat(x.material).map(m=>"#"+m.color.getHexString()); }); }
   return { chibi:!!F.chibi, vis, hand:F.parts&&F.parts.hand?(F.parts.hand.name||F.parts.hand.type):null, orbInLeft:!!(hl&&hl.getObjectByName("prop:orb")), props, toon, outline, cloth, placeholder:F.placeholder, current:F.current }; })`;
@@ -370,7 +370,7 @@ const mf=await p.evaluate(async()=>{ const o={};
   }catch(e){ o.err=String(e&&e.stack||e); }
   return o; });
 ok(!mf.err,"몬스터 모듈 로드",mf.err);
-ok(mf.n===71&&mf.np===6&&!(mf.badH||[]).length&&!(mf.badKind||[]).length,"MONSTERS 71종(자작 물건 8 포함), 키 ≤ 1.9, 분류 정상",mf);
+ok(mf.n===83&&mf.np===6&&!(mf.badH||[]).length&&!(mf.badKind||[]).length,"MONSTERS 83종(자작 물건 20 포함), 키 ≤ 1.9, 분류 정상",mf);
 ok(mf.ready&&mf.ready.every(Boolean),"loadMonsters 뒤 monsterReady",mf.ready);
 const M_maxW=mf.maxW||{};
 ok(mf.fig&&Object.values(mf.fig).every(f=>!f.ph&&f.mon&&Math.abs(f.h-f.H)<0.06&&f.H<=f.want+0.01&&f.w<=(M_maxW[f.mon]||1.9)+0.01),"몬스터 figure: 실제 키 = F.height ≤ 표 키, 폭 ≤ 상한",mf.fig);
