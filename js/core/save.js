@@ -152,6 +152,7 @@ function loadSave(){
       /* 서고의 편린: 단어 열쇠(문자열) 목록, 중복 없이 */
       s.moonShards=Array.isArray(r.moonShards)?[...new Set(r.moonShards.filter(x=>typeof x==="string"&&x))]:[];
       s.playLog=Array.isArray(r.playLog)?r.playLog.filter(x=>x&&typeof x==="object"&&x.g).slice(-PLAYLOG_MAX):[];   /* 플레이 기록(2026-12-02) */
+      if(OWN_ON) ownMend(ensureDecks(s));
       return syncLibs(ensureDecks(s));
     }
   }catch(e){}

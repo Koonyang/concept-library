@@ -25,6 +25,15 @@ for (const t of ["", "안녕", "[]", "null", '{"guests":5}', '{"guests":[1,null,
 ok(P(edit(o => { o.guests = Array.from({ length: 7 }, (_, i) => ({ ...o.guests[0], concept: "효소 " + i })); })).guests.length === 5, "한 번에 5명까지");
 ok(P(edit(o => { o.guests[1].concept = "효소"; })).guests.length === 2, "같은 개념이 두 번이면 하나만");
 ok(fix(good) === "" && fix(edit(o => { delete o.guests[0].topics[0].questions[1].why; })).includes("효소는 반응이 끝나면"), "수정 요청문에 빠진 문제가 들어감");
+/* 검토에서 나온 것(2026-12-25) */
+const curly = edit(o => { const q = o.guests[0].topics[0].questions; q[0].why = "“활성화 에너지”, 즉 문턱만 낮춘다."; q[2].why = "“반응열”, 곧 에너지 차이는 그대로다."; q[4].wrong[0] = "“삼투”, 그리고 확산"; }), C0 = P(curly);
+ok(C0.guests.length === 3 && !C0.issues.length && same(P(curly + "\n화이팅 :}"), C0) && same(P(curly.replace(/\]\s*}\s*$/, ",]}") + "\n화이팅 :}"), C0), "글 안의 “용어”, 와 맺음말·끝 쉼표가 겹쳐도 그대로", P(curly.replace(/\]\s*}\s*$/, ",]}")).issues);
+{ const r = P(curly.slice(0, curly.lastIndexOf('"cases"'))); ok(r.guests.length === 2 && same(r.guests[0], C0.guests[0]), "잘려도 앞 손님의 문제는 온전", r.issues); }
+{ const r = P(curly.replace("“활성화 에너지”, 즉", '"활성화 에너지", 즉').replace("“반응열”, 곧", '"반응열": 곧')); ok(r.guests.length === 3 && r.guests[0].topics[0].questions.length === 6 && !r.issues.length, "글 안의 곧은 따옴표 뒤에 쉼표·쌍점", r.issues); }
+{ const o = JSON.parse(good), T = f => o.guests.map((g, i) => "```json\n" + JSON.stringify(f(g, i)) + "\n```\n이어서:\n").join(""); ok(same(P(T(g => ({ v: 1, subject: "생물학", guests: [g] }))).guests.map(g => g.concept), G0.guests.map(g => g.concept)), "여러 덩어리로 나눠 준 답"); ok(P(T(g => g)).guests.length === 3, "손님만 따로따로 준 답");
+  const r = P(T((g, i) => ({ subject: i ? "화학" : "생물학", guests: [g] }))); ok(r.guests.map(g => g.subject).join() === "생물학,화학,화학", "덩어리마다 과목이 다르면 따로", r.guests.map(g => g.subject)); }
+{ const r = P(run("OWN_PROMPT") + "내 노트…\n\n" + good); ok(same(r, G0), "지시문까지 통째로 복사해 와도 답만", r.issues); ok(!P(run("OWN_PROMPT")).guests.length, "지시문만 붙이면 손님 없음"); }
+ok(!P(edit(o => { Object.assign(o.guests[0].topics[0].questions[0], { right: "Aa", wrong: ["AA", "aa", "aB"] }); })).issues.length, "대소문자만 다른 보기(유전자형·단위)");
 /* 2. 손님 조립 */
 { const SH = JSON.parse(run("JSON.stringify(OWN_SHAPES)")), g3 = G0.guests[2], ent = [];
   for (const shape of SH) for (const nT of [1, 2, 3]) for (const level of [1, 2, 3]) { const topics = g3.topics.slice(0, nT); ent.push({ id: `own-t${ent.length}`, subject: "생물학", floorId: "own-ftest", g: { ...g3, shape, level, topics } }); }
@@ -40,10 +49,11 @@ ok(fix(good) === "" && fix(edit(o => { delete o.guests[0].topics[0].questions[1]
   const one = files.find((f, i) => ent[i].g.shape === "list" && ent[i].g.topics.length === 1); ok(one.guest.gimmick.rules[0].when.every === 3, "적이 하나면 나열 대신 단계 기믹");
   ok(files.every(f => f.guest.enemies[0].leader && new Set(f.guest.enemies.map(e => e.model)).size === f.guest.enemies.length && f.guest.enemies[0].q.length >= f.guest.enemies.at(-1).q.length), "우두머리 하나, 모델 안 겹침");
 }
+let boot4, M4 = "concept-library-mode";
 /* 3. 내 서고: 저장·갈아 끼우기. S = 브라우저 저장소 흉내(새로고침 = 같은 S 로 다시 싣기) */
 { const KYU = "concept-library-game-v1", OWN = "concept-library-own-v1", OSAVE = "concept-library-own-save-v1", MODE = "concept-library-mode";
   const boot = (S, o = {}) => { const c = loadCore({ localStorage: { getItem: k => { if (o.dead) throw new Error("x"); return S[k] ?? null; }, setItem: (k, v) => { if (o.dead || o.full) throw new Error("quota"); S[k] = String(v); }, removeItem: k => { delete S[k]; } }, location: { search: o.search || "" } });
-    c.add = t => { c.ctx.__t = t; return JSON.parse(c.run("JSON.stringify(Game.own.add(Game.own.preview(__t)))")); }; c.j = x => JSON.parse(c.run(`JSON.stringify(${x})`)); return c; };
+    c.add = t => { c.ctx.__t = t; return JSON.parse(c.run("JSON.stringify(Game.own.add(Game.own.preview(__t)))")); }; c.j = x => JSON.parse(c.run(`JSON.stringify(${x})`)); return c; }; boot4 = boot;
   { const S = {}, c = boot(S); ok(c.j("save.party").length === 1 && !c.run("OWN_ON") && c.run("WEAK_POINTS[0].id") === "beccaria" && c.run("SAVE_KEY") === KYU && c.run("FLOORS.length") === 5 && !c.add(good).ok, "보통 때는 큐 양 서고 그대로");
     c.run("persist()"); const kyu = S[KYU]; c.run("Game.own.enter()"); ok(S[MODE] === "own", "내 서고로 바꾸기");
     let o = boot(S); ok(o.run("OWN_ON") && !o.j("Game.own.list()").length && o.run("WEAK_POINTS.length+FLOORS.length") === 0, "손님 0명으로도 실림");
@@ -67,6 +77,15 @@ ok(fix(good) === "" && fix(edit(o => { delete o.guests[0].topics[0].questions[1]
   for (const bad of ["{oops", "[]", '{"guests":[null,{"id":"own-x"},{"id":5,"g":{}}]}']) { const o = boot({ [MODE]: "own", [OWN]: bad }); ok(!o.j("Game.own.list()").length, "깨진 저장 " + bad.slice(0, 12)); }
   { const S = { [MODE]: "own" }, o = boot(S), pack = k => edit(x => { x.guests = Array.from({ length: 5 }, (_, i) => ({ ...x.guests[0], concept: `효소 ${k}-${i}` })); }); for (let k = 0; k < 6; k++) o.add(pack(k)); const r = o.add(pack(9)); ok(o.j("Game.own.list()").length === 30 && !r.ok && /30/.test(r.why), "30명까지", r); }
 }
+{ const S = { [M4]: "own" }, long = JSON.parse(good).guests[0], Q = (n, k) => ({ type: "mc", q: `${k}-${n} ` + "문".repeat(130), right: "정" + "답".repeat(55), wrong: ["가", "나", "다"].map(c => c.repeat(58)), why: "해".repeat(84) });
+  const c = boot4(S); for (let k = 0; k < 6; k++) ok(c.add(JSON.stringify({ subject: "긴 과목", guests: Array.from({ length: 5 }, (_, i) => ({ ...long, concept: `긴 개념 ${k}-${i}`, topics: [{ name: "a", enemy: "b", questions: Array.from({ length: 14 }, (_, n) => Q(n, "ㄱ")) }], cases: [Q(1, "ㄴ"), Q(2, "ㄴ")] })) })).ok, "긴 손님 다섯");
+  const t = c.run("Game.own.exportText()"), r = P(t); ok(t.length > 2e5 && r.guests.length === 30 && !r.issues.length, "가장 긴 손님 30명도 내보낸 파일을 다시 읽음", [t.length, r.issues]); }
+{ const S = { [M4]: "own" }; let c = boot4(S); c.add(good); c = boot4(S); const gid = c.j("WEAK_POINTS.map(g=>g.id)")[0], gid2 = c.j("WEAK_POINTS.map(g=>g.id)")[1]; c.ctx.__g = gid; c.ctx.__h = gid2;
+  c.run(`for(const g of [__g,__h]){ beginBattle(g); for(let n=0;n<4&&!mb.outcome;n++){ mbAnswer(n%2===0); mbResolve(); if(!mb.outcome) mbStartScene(); } mb.outcome="win"; mbFinish(); battleSettle(); battleLeave(); }`);
+  c.run(`{ const own=COMBAT_PAGES.filter(p=>p.id.startsWith(__g)&&!p.exclusiveKey).map(p=>p.id), key=KEY_PAGES.find(k=>k.id.startsWith(__g)).id; own.forEach(id=>{ save.pageCounts[id]=3; if(!save.unlockedPageIds.includes(id)) save.unlockedPageIds.push(id); }); save.unlockedKeyIds.push(key); save.librarians.lib2.keyPage=key; const d=activeDeck(save); d.pageIds=[...d.pageIds.slice(0,3),...own,...own].slice(0,6); persist(); }`);
+  const before = c.j("activeDeck(save).pageIds.filter(x=>x.startsWith(__g)).length"); c.run("Game.own.remove(__g)"); const s = c.j("save");
+  ok(before === 3 && !Object.keys({ ...s.qmem, ...s.missed, ...s.mastery }).some(k => k.startsWith(gid)) && !s.conqueredIds.includes(gid) && Object.keys({ ...s.qmem, ...s.missed }).some(k => k.startsWith(gid2)) && s.conqueredIds.includes(gid2), "지운 손님의 기록만 함께 지움(같은 개념을 다시 넣으면 새로)", [before, s.conqueredIds]);
+  c = boot4(S); ok(c.run("Game.deck.ready()") && c.j("save.party").length === 3 && c.j("save.party.every(id=>!!save.librarians[id].keyPage&&libDeckIds(id).length>=DECK_MIN)"), "카드·장서복을 준 손님을 지워도 사서 셋이 바로 접대할 수 있음", c.j("[save.party,save.decks.map(d=>d.pageIds.length)]")); }
 /* 4. 지시문의 숫자가 한도와 같음 */
 { const L = JSON.parse(run("JSON.stringify(OWN_LIMIT)")), T = run("OWN_PROMPT"); ok([`1~${L.paste}명`, `topics 1~${L.topics}개`, `${L.qMin}개보다`, `${L.qMax}개까지`, `개념 ${L.concept}자`, `문제 ${L.q}자`, `보기 ${L.opt}자`, `해설 ${L.why}자`, `summary ${L.summary}자`, `답 ${L.name}자`, `${L.line}자까지`].every(x => T.includes(x)) && JSON.parse(run("JSON.stringify(OWN_SHAPES)")).every(s => T.includes(s + " ")), "지시문의 한도·모양이 규칙과 같음"); }
 /* 5. 실제 강의 노트(lectures/ai-intro 5·6강)로 지시문을 따라 쓴 답 */
