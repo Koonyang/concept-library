@@ -72,8 +72,10 @@ ok(r.loaded===6,"브라우저에서 6개 로드",r);
 ok(r.moved===true,"Knight 에 anims.glb Idle 이 붙어 뼈가 움직임",r);
 ok(errs.length===0,"오류 없음",errs);
 /* 효과음(2026-12-25): sfx.js 가 부르는 파일 = 폴더의 파일 = 프롬프트, 희귀 책장 두 장의 소리도 sfx 에 있음 */
-{ const src=readFileSync(join(ROOT,"js/ui/sfx.js"),"utf8"), used=[...new Set([...src.match(/const FILES = \{[\s\S]*?\};/)[0].matchAll(/"([\w-]+)"/g)].map(m=>m[1]))].sort();
+{ const src=readFileSync(join(ROOT,"js/ui/sfx.js"),"utf8"), rigs=JSON.parse(src.match(/const RIGS = (.*);/)[1]).map(r=>"rig-"+r[0]), used=[...new Set([...src.match(/const FILES = \{[\s\S]*?\};/)[0].matchAll(/"([\w-]+)"/g)].map(m=>m[1])),...rigs].sort();
   const have=readdirSync(join(ROOT,"assets/audio/sfx")).map(f=>f.replace(".mp3","")).sort(), made=Object.keys(JSON.parse(readFileSync(join(ROOT,"tools/sfx/prompts.json"),"utf8"))).filter(k=>k[0]!=="_").sort();
   ok(used.join()===have.join()&&have.join()===made.join(),"효과음: 쓰는 이름 = 파일 = 프롬프트",{used:used.length,have:have.length,made:made.length});
+  const cue=[...readFileSync(join(ROOT,"js/stage/page-rigs.js"),"utf8").matchAll(/sound\("([\w-]+)"/g)].map(m=>m[1]);
+  ok(cue.length>30&&cue.every(n=>rigs.includes(n)||n==="slab"||n==="gather")&&rigs.every(n=>cue.includes(n)),"효과음: 희귀 책장 연출의 소리는 모두 파일이 있고 전용",cue.filter(n=>!rigs.includes(n)));
   ok(/\n  slab\(/.test(src)&&/\n  gather\(/.test(src)&&/\n  fall\(/.test(src)&&!/sfx\.book\(/.test(["screens","motion","library","battle-open","battle-imprint","app"].map(f=>readFileSync(join(ROOT,"js/ui",f+".js"),"utf8")).join("")),"효과음: 책 펼치는 소리 돌려쓰기 없음"); }
 console.log("fails",fails); await b.close(); server.close(); process.exit(fails?1:0);

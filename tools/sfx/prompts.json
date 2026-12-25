@@ -268,5 +268,293 @@
     "peak": -6,
     "cut": 0.37,
     "tail": 0.42
+  },
+  "rig-dot": {
+    "seconds": 0.5,
+    "text": "a wooden pencil tapped down hard once on a thick notebook, one single loud papery knock, loud, close microphone, dry, no music",
+    "lowpass": 5500,
+    "highpass": 120,
+    "peak": -5,
+    "cut": 0.226,
+    "tail": 0.2
+  },
+  "rig-pillars": {
+    "seconds": 0.9,
+    "text": "a big rough stone block sliding and slamming into place, gritty stone scrape then a loud rocky crack-thud, loud, close microphone, dry, no music",
+    "lowpass": 5000,
+    "highpass": 90,
+    "peak": -3,
+    "cut": 0.022,
+    "tail": 0.75
+  },
+  "rig-scale-tip": {
+    "seconds": 0.6,
+    "text": "a brass weighing scale pan tipping down heavily, one soft muted brass clunk with a short chain rattle, close microphone, dry, no music",
+    "lowpass": 5000,
+    "highpass": 120,
+    "peak": -5,
+    "cut": 0,
+    "tail": 0.45
+  },
+  "rig-scale-level": {
+    "seconds": 0.6,
+    "text": "a small brass balance scale gently settling level, one tiny soft brass ting, close microphone, dry, no music",
+    "lowpass": 6500,
+    "highpass": 300,
+    "peak": -9,
+    "cut": 0,
+    "tail": 0.45
+  },
+  "rig-step": {
+    "seconds": 0.5,
+    "text": "one wooden block set firmly on top of another wooden block, single short woody clack, close microphone, dry, no music",
+    "lowpass": 4000,
+    "highpass": 120,
+    "peak": -5,
+    "cut": 0,
+    "tail": 0.18
+  },
+  "rig-aim": {
+    "seconds": 0.5,
+    "text": "a camera lens ring clicking into focus, one short precise mechanical click, close microphone, dry, no music",
+    "lowpass": 6500,
+    "highpass": 250,
+    "peak": -7,
+    "cut": 0.256,
+    "tail": 0.18
+  },
+  "rig-mirror": {
+    "seconds": 0.9,
+    "text": "a fingertip gliding on a glass mirror then a soft delicate glassy shimmer, gentle, no breaking, close microphone, dry, no music",
+    "lowpass": 8000,
+    "highpass": 300,
+    "peak": -8,
+    "cut": 0.04,
+    "tail": 0.75
+  },
+  "rig-gate": {
+    "seconds": 0.7,
+    "text": "two heavy iron gate doors closing together, one deep dull iron clang, muffled, close microphone, dry, no music",
+    "lowpass": 3500,
+    "highpass": 60,
+    "peak": -4,
+    "cut": 0.002,
+    "tail": 0.55
+  },
+  "rig-bolt": {
+    "seconds": 0.5,
+    "text": "a heavy iron door bolt sliding shut, short metal slide ending in a clack, close microphone, dry, no music",
+    "lowpass": 5000,
+    "highpass": 150,
+    "peak": -6,
+    "cut": 0,
+    "tail": 0.3
+  },
+  "rig-hook": {
+    "seconds": 0.5,
+    "text": "two iron rings knocked together once, one loud dull metal clink, loud, close microphone, dry, no music",
+    "lowpass": 5000,
+    "highpass": 200,
+    "peak": -7,
+    "cut": 0.152,
+    "tail": 0.25
+  },
+  "rig-net": {
+    "seconds": 0.6,
+    "text": "a thick rope net suddenly pulled tight, one short creaking rope snap, close microphone, dry, no music",
+    "lowpass": 5000,
+    "highpass": 100,
+    "peak": -4,
+    "cut": 0.022,
+    "tail": 0.4
+  },
+  "rig-press": {
+    "seconds": 0.7,
+    "text": "a wooden screw press plate lowered onto a stack of paper, one dull heavy thump with a wood creak, close microphone, dry, no music",
+    "lowpass": 3500,
+    "highpass": 70,
+    "peak": -4,
+    "cut": 0.022,
+    "tail": 0.5
+  },
+  "rig-warn": {
+    "seconds": 0.5,
+    "text": "an old warning lamp relay switching on, one soft low electric click, close microphone, dry, no music",
+    "lowpass": 4500,
+    "highpass": 150,
+    "peak": -7,
+    "cut": 0,
+    "tail": 0.18
+  },
+  "rig-bracket": {
+    "seconds": 0.5,
+    "text": "two wooden bookends clapped together, one crisp short wooden clap, close microphone, dry, no music",
+    "lowpass": 5000,
+    "highpass": 150,
+    "peak": -5,
+    "cut": 0,
+    "tail": 0.2
+  },
+  "rig-layer": {
+    "seconds": 0.5,
+    "text": "a thin acrylic sheet tapped once with a fingertip, short light hollow plastic tap, close microphone, dry, no music",
+    "lowpass": 6000,
+    "highpass": 250,
+    "peak": -6,
+    "cut": 0.017,
+    "tail": 0.2
+  },
+  "rig-gear": {
+    "seconds": 0.5,
+    "text": "a big wooden gear turning one notch, single ratchet clunk, close microphone, dry, no music",
+    "lowpass": 4500,
+    "highpass": 120,
+    "peak": -5,
+    "cut": 0,
+    "tail": 0.25
+  },
+  "rig-stone": {
+    "seconds": 0.5,
+    "text": "one flat river stone placed onto another stone, a single solid stone clack, loud, close microphone, dry, no music",
+    "lowpass": 5000,
+    "highpass": 120,
+    "peak": -6,
+    "cut": 0.072,
+    "tail": 0.3
+  },
+  "rig-clock": {
+    "seconds": 0.5,
+    "text": "an antique grandfather clock ticking exactly once, one deep wooden tock, close microphone, dry, no music",
+    "lowpass": 5000,
+    "highpass": 120,
+    "peak": -6,
+    "cut": 0,
+    "tail": 0.22
+  },
+  "rig-overlap": {
+    "seconds": 0.5,
+    "text": "a brass pocket watch lid snapped shut, one short solid metallic snap, close microphone, dry, no music",
+    "lowpass": 6000,
+    "highpass": 150,
+    "peak": -4,
+    "cut": 0.012,
+    "tail": 0.3
+  },
+  "rig-stars": {
+    "seconds": 0.9,
+    "text": "tiny soft glass wind chimes lightly touched, few delicate sparkling notes, quiet, dreamy, close microphone, dry, no music",
+    "lowpass": 9000,
+    "highpass": 500,
+    "peak": -9,
+    "cut": 0.017,
+    "tail": 0.75
+  },
+  "rig-fence": {
+    "seconds": 0.7,
+    "text": "a wooden garden gate latch closing softly after a quick airy whoosh, one warm wooden click, loud, close microphone, dry, no music",
+    "lowpass": 4500,
+    "highpass": 120,
+    "peak": -5,
+    "cut": 0.027,
+    "tail": 0.55
+  },
+  "rig-verdict": {
+    "seconds": 0.5,
+    "text": "a rubber stamp slammed down on a document on a wooden desk, one firm stamp thump, close microphone, dry, no music",
+    "lowpass": 4500,
+    "highpass": 80,
+    "peak": -4,
+    "cut": 0,
+    "tail": 0.28
+  },
+  "rig-tape": {
+    "seconds": 0.5,
+    "text": "a chalk line string snapped against a floor, one quick twang and dusty slap, close microphone, dry, no music",
+    "lowpass": 6000,
+    "highpass": 150,
+    "peak": -5,
+    "cut": 0,
+    "tail": 0.28
+  },
+  "rig-house": {
+    "seconds": 0.6,
+    "text": "a hollow wooden box set down on a wooden table, one loud hollow wooden knock, loud, close microphone, dry, no music",
+    "lowpass": 3500,
+    "highpass": 90,
+    "peak": -4,
+    "cut": 0,
+    "tail": 0.4
+  },
+  "rig-chain": {
+    "seconds": 0.7,
+    "text": "a short heavy chain wrapping around and pulled tight, brief chain rattle, close microphone, dry, no music",
+    "lowpass": 5500,
+    "highpass": 150,
+    "peak": -7,
+    "cut": 0.097,
+    "tail": 0.5
+  },
+  "rig-key-snap": {
+    "seconds": 0.5,
+    "text": "a small metal key snapping in half inside a lock, one sharp dry metal snap, close microphone, dry, no music",
+    "lowpass": 6000,
+    "highpass": 200,
+    "peak": -5,
+    "cut": 0.212,
+    "tail": 0.25
+  },
+  "rig-lock": {
+    "seconds": 0.5,
+    "text": "an old key inserted into a door lock, short metal scratch and click, close microphone, dry, no music",
+    "lowpass": 6000,
+    "highpass": 200,
+    "peak": -7,
+    "cut": 0.132,
+    "tail": 0.35
+  },
+  "rig-door": {
+    "seconds": 0.6,
+    "text": "a wooden room door slammed shut, one solid wooden slam, close microphone, dry, no music",
+    "lowpass": 3500,
+    "highpass": 60,
+    "peak": -3,
+    "cut": 0.027,
+    "tail": 0.45
+  },
+  "rig-pawn": {
+    "seconds": 0.5,
+    "text": "a wooden chess piece placed on a wooden chess board, one small felted tock, close microphone, dry, no music",
+    "lowpass": 4500,
+    "highpass": 150,
+    "peak": -6,
+    "cut": 0.062,
+    "tail": 0.16
+  },
+  "rig-dice": {
+    "seconds": 0.5,
+    "text": "a single die landing on a wooden table and stopping, one tiny hard click, close microphone, dry, no music",
+    "lowpass": 6500,
+    "highpass": 250,
+    "peak": -6,
+    "cut": 0.022,
+    "tail": 0.16
+  },
+  "rig-rim": {
+    "seconds": 0.5,
+    "text": "a rubber ball bouncing once off a metal hoop, one loud springy bonk, loud, close microphone, dry, no music",
+    "lowpass": 4500,
+    "highpass": 100,
+    "peak": -5,
+    "cut": 0.012,
+    "tail": 0.35
+  },
+  "rig-swish": {
+    "seconds": 0.8,
+    "text": "a basketball swishing cleanly through a net then hitting a wooden gym floor once, close microphone, dry, no music",
+    "lowpass": 5000,
+    "highpass": 70,
+    "peak": -4,
+    "cut": 0,
+    "tail": 0.65
   }
 }

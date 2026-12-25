@@ -133,7 +133,7 @@ No Library of Ruina / Project Moon assets are included.
 - The SIL OFL 1.1 text is at https://openfontlicense.org/open-font-license-official-text/
 
 Attribution is not required by CC0, but it is gratefully given. Pretendard and Space Grotesk are included under the OFL 1.1 (fonts are not sold by themselves; no Reserved Font Name is modified).
-- 효과음 (assets/audio/sfx/*.mp3): ElevenLabs Sound Effects로 생성(https://elevenlabs.io). 종이·나무 등 도서관 소리(정답은 핑거스냅, 도서관 탭은 나무 서랍 여는 소리 drawer, 책갈피 메뉴는 수첩 넘기는 소리 bookmark, 화로 소각은 불붙는 소리 burn, 타격음은 참격 hit-slash·관통 hit-pierce·타격 hit-blunt 두 개씩과 큰 한 방 hit-heavy, 전투 입장·재도전·적 쓰러짐·각인·소각 시작·보스 합쳐짐·희귀 책장 둘·화면 옮기기마다 따로 하나씩 enter·enter-pages·reopen·fall·offer·seal·lift·merge·merge-close·slab·gather·guest·back·floors·floor·library·moon·own). 프롬프트는 `tools/sfx/prompts.json`, 다시 만들기 `npm run sfx`.
+- 효과음 (assets/audio/sfx/*.mp3): ElevenLabs Sound Effects로 생성(https://elevenlabs.io). 종이·나무 등 도서관 소리(정답은 핑거스냅, 도서관 탭은 나무 서랍 여는 소리 drawer, 책갈피 메뉴는 수첩 넘기는 소리 bookmark, 화로 소각은 불붙는 소리 burn, 타격음은 참격 hit-slash·관통 hit-pierce·타격 hit-blunt 두 개씩과 큰 한 방 hit-heavy, 전투 입장·재도전·적 쓰러짐·각인·소각 시작·보스 합쳐짐·희귀 책장 둘·화면 옮기기마다 따로 하나씩 enter·enter-pages·reopen·fall·offer·seal·lift·merge·merge-close·slab·gather·guest·back·floors·floor·library·moon·own, 희귀 책장 연출의 순간마다 하나씩 rig-* 32종). 프롬프트는 `tools/sfx/prompts.json`, 다시 만들기 `npm run sfx`.
 - BGM (assets/audio/bgm.mp3): 사용자 제공 음원, 태그 없음 (re-encoded 128kbps, loop crossfade).
 - 접대 BGM (assets/audio/bgm-reception.mp3, bgm-reception-1.mp3, bgm-reception-2.mp3, 셋 중 무작위): 큐 양 제공 음원 "turning the heavy page", "tiptoeing between the folios", "the midnight script" (끝 무음을 잘라 반복, 128kbps; 뒤 두 곡은 2026-12-16 추가).
 - 보스전 BGM (assets/audio/bgm-boss.mp3): 큐 양 제공 음원 "velvet and blade" (끝 무음을 잘라 반복, 128kbps, 2026-12-05).

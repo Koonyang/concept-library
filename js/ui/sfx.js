@@ -5,9 +5,13 @@
 const FILES = { tap: ["tap-1", "tap-2", "tap-3"], correct: ["correct"], wrong: ["wrong"], clash: ["correct"], hit: ["hit"], hit참격: ["hit-slash-1", "hit-slash-2"], hit관통: ["hit-pierce-1", "hit-pierce-2"], hit타격: ["hit-blunt-1", "hit-blunt-2"], hitHeavy: ["hit-heavy"], stagger: ["stagger"], drawer: ["drawer"], bookmark: ["bookmark"], burn: ["burn"],
   enter: ["enter"], enterPages: ["enter-pages"], reopen: ["reopen"], fall: ["fall"], offer: ["offer"], seal: ["seal"], lift: ["lift"], merge: ["merge"], mergeClose: ["merge-close"], slab: ["slab"], gather: ["gather"],
   guest: ["guest"], back: ["back"], floors: ["floors"], floor: ["floor"], library: ["library"], moon: ["moon"], own: ["own"] };
+/* 희귀 책장 전용 연출(js/stage/page-rigs.js)의 소리: 한 순간에 하나씩, 파일 이름 = 큐 이름 "rig-…". [이름, 크기] */
+const RIGS = [["dot", 0.7], ["pillars", 0.7], ["scale-tip", 0.7], ["scale-level", 0.7], ["step", 0.7], ["aim", 0.7], ["mirror", 0.7], ["gate", 0.7], ["bolt", 0.7], ["hook", 0.7], ["net", 0.7], ["press", 0.7], ["warn", 0.7], ["bracket", 0.7], ["layer", 0.7], ["gear", 0.7], ["stone", 0.7], ["clock", 0.7], ["overlap", 0.7], ["stars", 0.7], ["fence", 0.7], ["verdict", 0.7], ["tape", 0.7], ["house", 0.7], ["chain", 0.7], ["key-snap", 0.7], ["lock", 0.7], ["door", 0.7], ["pawn", 0.7], ["dice", 0.7], ["rim", 0.7], ["swish", 0.7]];
+for (const [n, v] of RIGS) FILES["rig-" + n] = ["rig-" + n];
 /* 합 들어갈 때(clash)도 정답과 같은 핑거스냅(2026-11-20 큐 양: 둔탁한 나무 소리 대신) */
 const VOL = { tap: 0.15, correct: 0.8, wrong: 0.9, clash: 0.75, hit: 0.8, hit참격: 0.8, hit관통: 0.85, hit타격: 0.9, hitHeavy: 0.9, stagger: 0.7, drawer: 0.7, bookmark: 0.6, burn: 0.85,
   enter: 0.8, enterPages: 0.75, reopen: 0.75, fall: 0.75, offer: 0.6, seal: 0.8, lift: 0.7, merge: 0.8, mergeClose: 0.85, slab: 0.85, gather: 0.8, guest: 0.6, back: 0.65, floors: 0.65, floor: 0.7, library: 0.65, moon: 0.6, own: 0.6 };   // 소리별 크기(탭은 자주 나니 작게)
+for (const [n, v] of RIGS) VOL["rig-" + n] = v;
 const bufs = {}; let loading = false, lastTap = -1;
 function load(c) {
   if (loading) return; loading = true;
@@ -96,6 +100,7 @@ export const sfx = {
   moon() { play("moon") || noise(0.05, { gain: 0.12, hp: 2000, lp: 6000 }); },
   own() { play("own") || noise(0.2, { gain: 0.1, hp: 1500, lp: 6000 }); },
 };
+for (const [n] of RIGS) sfx["rig-" + n] = () => { play("rig-" + n) || noise(0.05, { gain: 0.12, hp: 400, lp: 3500 }); };
 ["pointerdown", "keydown"].forEach(ev => document.addEventListener(ev, () => sfx.prime(), { capture: true, passive: true, once: false }));
 /* 화면이 가려지면 효과음 컨텍스트도 쉬게(백그라운드 재생 금지, 2026-12-12) */
 document.addEventListener("visibilitychange", () => { if (!ctx) return; if (document.hidden) ctx.suspend().catch(() => {}); else if (!muted) ctx.resume().catch(() => {}); });
