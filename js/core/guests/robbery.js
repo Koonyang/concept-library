@@ -48,6 +48,14 @@ defineGuest({
       why:"때릴 때 빼앗을 뜻이 없었으니 폭행이 탈취의 수단이 아니다. 강도가 아니라 몰래 가져간 절도다."}
   ],
   /* 강도죄(2026-12-11): 깔기 → 거두기 — 날치기·주먹이 출혈·허약을 깔고, 큰 일격 「강취」는 출혈 걸린 사서에게 위력 +3 */
+  concepts: [
+    { id:"robbery-force", name:"반항 억압과 탈취", q:["q0","q1"], needs:["property-object"] },
+    { id:"robbery-intent", name:"폭행과 탈취 의사의 순서", q:["q2","q3","k1"], needs:["robbery-force"] },
+    { id:"snatching", name:"날치기와 강도의 경계", q:["q4","q5","q6","k0"], needs:["robbery-force"] },
+    { id:"robbery-profit", name:"강도죄의 재산상 이익", q:["q7","q8"], needs:["property-object"] },
+    { id:"special-robbery", name:"특수강도", q:["q9","q10"], needs:["robbery-force"], twin:["special-theft"] },
+    { id:"hostage", name:"인질강도와 해방감경", q:["q11","q9"], needs:["robbery-force"] }
+  ],
   combat: {names:["반항을 누르는 주먹","끌고 가는 날치기","인질을 쥔 손"],bigName:"강취",atk:"타격",alt:"관통",
     pages:[{name:"반항을 누르는 주먹",dice:[{type:"타격",min:3,max:6}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."},
       {name:"끌고 가는 날치기",dice:[{type:"관통",min:2,max:5},{type:"회피",min:3,max:5}],fx:[{on:"hit",give:"bleed",n:2}],text:"[적중] 출혈 2."},

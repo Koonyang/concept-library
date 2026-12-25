@@ -29,6 +29,10 @@ defineGuest({
       options:["범죄로 정해진 행위라 문제가 없다","법률에 없는 형벌이라 죄형법정주의에 어긋난다","판사의 재량이라 문제가 없다","벌금보다 효과가 커서 허용된다"],correctIndex:1,
       why:"미리 정해야 하는 것은 범죄만이 아니다. 어떤 형벌을 받는지도 법률에 있어야 하므로 없는 형은 줄 수 없다."}
   ],
+  concepts: [
+    { id:"legality", name:"죄형법정주의", q:["q0","q2","q4"] },
+    { id:"legality-break", name:"원칙에 어긋나는 처벌", q:["q1","q3","k0","k1"], needs:["legality"] }
+  ],
   combat: {names:["법정의 망치","빈 조항 찌르기","재량의 칼날"],bigName:"선고의 철퇴",atk:"참격",alt:"타격"},
   bodies: { "legality-gatekeeper":"human", "legality-whim-judge":"human" },
   gifts: [

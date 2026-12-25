@@ -56,6 +56,12 @@ defineGuest({
       options:["데이터가 늘었으니 더 정확한 점수다","이미 본 문제라 진짜 실력을 알 수 없다","검증 데이터로도 95점이 나온다는 뜻이다","레이블이 없어서 의미가 없다"],correctIndex:1,
       why:"수능 문제를 미리 풀어 본 셈이다. 시험 데이터는 학습 중에 절대 보여 주지 않아야 실력을 잴 수 있다."}
   ],
+  concepts: [
+    { id:"data-label", name:"데이터와 레이블", q:["q0","q2","q3"], needs:["rule-vs-learn"] },
+    { id:"data-quality", name:"데이터의 질과 다양성", q:["q1","q11","q12","q13"], needs:["data-label"] },
+    { id:"training-loop", name:"학습·파라미터·모델", q:["q4","q5","q6","q7"], needs:["data-label"] },
+    { id:"data-split", name:"훈련·검증·시험 데이터", q:["q8","q9","q10","k0","k1"], needs:["training-loop"] }
+  ],
   combat: {names:["문제집을 삼킨 개구리","정답표를 붙이는 집게","다이얼을 맞추는 연습생"],bigName:"통째로 외운 답",atk:"타격",alt:"관통",
     pages:[{name:"본 적 있는 문제",dice:[{type:"타격",min:2,max:5},{type:"회피",min:3,max:5}],fx:[{on:"win",give:"haste",n:1,to:"self"}],text:"[합 승리] 다음 막 신속 1."},
       {name:"딱 붙은 정답표",dice:[{type:"관통",min:3,max:6}],fx:[{on:"hit",give:"bind",n:1}],text:"[적중] 다음 막 속박 1."},

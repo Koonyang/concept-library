@@ -28,6 +28,10 @@ defineGuest({
       options:["지금 먼저 떠올려 보고 답을 확인한다","완전히 잊을 때까지 기다린다","외우기에 실패했으니 오늘 스무 번 쓴다","한 번 외웠으니 다시 보지 않는다"],correctIndex:0,
       why:"약간 희미할 때가 다시 꺼내기 좋은 때다. 애써 떠올리는 과정이 기억을 더 단단하게 만든다."}
   ],
+  concepts: [
+    { id:"spacing-why", name:"간격을 두는 까닭", q:["q0","q1","q2","q4","k1"], twin:["recall-why"] },
+    { id:"spacing-plan", name:"복습 간격 짜기", q:["q3","k0"], needs:["spacing-why"] }
+  ],
   combat: {names:["벼락치기 타작","줄 당기기","굳은 자세"],bigName:"몰아치기의 난타",atk:"타격",alt:"참격"},
   bodies: { "spaced-sentinel":"machine", "spaced-cram-night":"puppet" },
   gifts: [

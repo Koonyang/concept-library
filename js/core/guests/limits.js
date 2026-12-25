@@ -34,6 +34,11 @@ defineGuest({
       options:["모든 사람이 똑같이 합리적이라고 가정해서","형벌의 확실성을 무시해서","범죄자는 타고난다고 보아서","형벌의 목적을 복수로 보아서"],correctIndex:0,
       why:"똑같이 합리적이라면 같은 조건에서 같은 선택을 해야 한다. 그래서 두 사람의 차이, 곧 개인차가 설명되지 않는다."}
   ],
+  concepts: [
+    { id:"classical-limits", name:"고전주의의 한계", q:["q0","q1","q2","k1"], needs:["rational-human"] },
+    { id:"prefrontal", name:"전전두엽과 억제", q:["q3","q6"], needs:["rational-human"] },
+    { id:"insanity", name:"심신상실과 심신미약", q:["q4","q5","k0"] }
+  ],
   combat: {names:["똑같다는 가정","흐려진 판단","전전두엽의 균열"],bigName:"1848년의 충격",atk:"참격",alt:"타격",big:{name:"1848년의 충격",dice:[{type:"참격",min:5,max:8},{type:"타격",min:2,max:4}]},pages:[{name:"똑같다는 가정",dice:[{type:"참격",min:2,max:4}]},{name:"흐려진 판단",dice:[{type:"타격",min:1,max:3},{type:"참격",min:2,max:4}]},{name:"전전두엽의 균열",dice:[{type:"방어",min:3,max:6},{type:"참격",min:2,max:4}]}]},
   bodies: { "limits-shadow":"puppet", "limits-dim-lobe":"machine", "limits-article-ten":"human" },
   gifts: [

@@ -52,6 +52,12 @@ defineGuest({
       why:"사진은 교재(데이터), 배우는 방법은 알고리즘이다. 계산할 체력인 컴퓨팅이 모자라다."}
   ],
   /* AI란 무엇인가(2026-12-19): 헷갈림 쌍 — 규칙 기반(자판기) ↔ 학습 기반(만 장을 본 눈), 한쪽 문제를 틀리면 다른 쪽 회복 */
+  concepts: [
+    { id:"ai-what", name:"지금 AI가 하는 일", q:["q0","q10","q11","k0"] },
+    { id:"rule-vs-learn", name:"규칙 기반과 학습 기반", q:["q1","q2","q3","q4"], needs:["ai-what"] },
+    { id:"strong-weak", name:"약한 AI와 강한 AI", q:["q5","q6","q7"], needs:["ai-what"] },
+    { id:"ai-three", name:"AI의 3요소", q:["q8","q9","k1"], needs:["ai-what"] }
+  ],
   combat: {names:["만 장을 본 눈","일일이 적힌 자판기","한 판만 아는 기계"],bigName:"그럴듯한 오답",atk:"관통",alt:"타격",
     pages:[{name:"패턴을 잡는 눈",dice:[{type:"관통",min:3,max:6}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."},
       {name:"적힌 대로의 응답",dice:[{type:"방어",min:3,max:6},{type:"타격",min:2,max:5}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."},

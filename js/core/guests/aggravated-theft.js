@@ -59,6 +59,16 @@ defineGuest({
       options:["방충망을 떼어 낸 것이 손괴라서","가까이 대기한 乙과 합동한 절도라서","밤에 침입한 절도는 모두 특수절도라서","甲이 흉기를 휴대한 것이라서"],correctIndex:1,
       why:"방충망은 떼어 냈을 뿐이라 손괴가 아니다. 가까이서 대기한 乙이 있어 합동절도로 특수절도가 된다."}
   ],
+  concepts: [
+    { id:"night-theft", name:"야간주거침입절도의 요건", q:["q0","q1","q5"], needs:["intrusion-place"], twin:["day-break-in"] },
+    { id:"day-break-in", name:"낮에 침입한 절도", q:["q2","q3","q4","k0"], needs:["intrusion-peace"] },
+    { id:"theft-start-night", q:["q6"] },
+    { id:"special-theft", name:"특수절도의 유형", q:["q7"], needs:["intent"] },
+    { id:"theft-joint", name:"합동절도", q:["q8","k1"], needs:["special-theft"] },
+    { id:"theft-break", name:"손괴 후 침입", q:["q9","q4","k1"], needs:["special-theft"] },
+    { id:"theft-weapon", name:"흉기와 위험한 물건", q:["q10","q11"], needs:["special-theft"] },
+    { id:"habitual-theft", name:"상습절도", q:["q12","q13","q14","q15"], twin:["habitual-robbery"] }
+  ],
   combat: {names:["해 진 뒤의 문고리","망보는 눈길","버릇이 된 손놀림"],bigName:"합동의 밤",atk:"참격",alt:"관통"},
   bodies: { "aggravated-theft-intruder":"human", "aggravated-theft-lookout":"puppet", "aggravated-theft-habit":"puppet" },
   gifts: [

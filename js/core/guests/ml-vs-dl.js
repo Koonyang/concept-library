@@ -53,6 +53,13 @@ defineGuest({
       options:["甲 딥러닝, 乙 전통 머신러닝","甲 규칙 기반, 乙 전통 머신러닝","甲 전통 머신러닝, 乙 딥러닝","甲·乙 모두 딥러닝"],correctIndex:2,
       why:"단서를 사람이 골라 주고 배우게 하면 전통 머신러닝, 층을 쌓아 단서까지 스스로 찾으면 딥러닝이다."}
   ],
+  concepts: [
+    { id:"ai-ml-dl", name:"AI·머신러닝·딥러닝의 포함 관계", q:["q0","q1"], needs:["ai-what"] },
+    { id:"ml-basic", name:"데이터로 배우는 머신러닝", q:["q2","q3"], needs:["rule-vs-learn"] },
+    { id:"feature", name:"특징을 고르는 쪽", q:["q4","q5","q9","k1"], needs:["ml-basic"] },
+    { id:"deep-layers", name:"딥러닝의 층", q:["q6","q7","q8","k1"], needs:["feature"] },
+    { id:"ml-choose", name:"머신러닝과 딥러닝 고르기", q:["q10","q11","q12","k0"], needs:["feature","deep-layers"] }
+  ],
   combat: {names:["겹겹이 쌓인 신경망","단서를 받아 적는 조수","세 겹 인형"],bigName:"블랙박스",atk:"타격",alt:"관통",
     pages:[{name:"선에서 귀까지",dice:[{type:"관통",min:2,max:5},{type:"타격",min:2,max:4}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."},
       {name:"받아 적은 단서",dice:[{type:"방어",min:3,max:6}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."},

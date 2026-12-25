@@ -92,6 +92,16 @@ defineGuest({
       options:["甲만 성립","둘 다 성립","乙만 성립","둘 다 불성립"],correctIndex:2,
       why:"카드는 써도 가치가 그대로라 사용절도다. 통장은 돈을 뽑으면 그만큼 가치가 줄어, 돌려놓아도 절도다."}
   ],
+  concepts: [
+    { id:"property-object", name:"재산죄의 객체", q:["q0","q1","q2","q3","q4"] },
+    { id:"card-cash", name:"빼앗은 카드로 뽑은 현금", q:["q5","q6","q18","k0"], needs:["property-object"] },
+    { id:"possession", name:"형법상 점유", q:["q7","q8","q9","q10","q15"] },
+    { id:"embezzle-line", name:"절도와 횡령의 갈림", q:["q11","q12","q13","q14"], needs:["possession"] },
+    { id:"use-theft", name:"사용절도", q:["q16","q17","q18","q28","k1"], needs:["intent"] },
+    { id:"family-scope", name:"친족상도례의 범위", q:["q19","q20","q21","q24"], twin:["complaint-crime"] },
+    { id:"family-time", name:"친족 관계의 시점과 인식", q:["q22","q23","q25"], needs:["family-scope"] },
+    { id:"family-bank", name:"친족의 통장과 금융기관", q:["q26","q27"], needs:["family-scope"] }
+  ],
   combat: {names:["몰래 쥔 손","빼돌린 짐","남의 지배"],bigName:"불법영득의 의사",atk:"관통",alt:"참격"},
   bodies: { "property-theft-hand":"human", "property-theft-courier":"puppet", "property-theft-kin":"puppet" },
   gifts: [

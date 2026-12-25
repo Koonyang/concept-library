@@ -40,6 +40,17 @@ ok(r.mastery && !r.conq && !r.stat, "숙달 별·정복 목록은 그대로");
 r = J(`dayOff=1; const i=reviewInfo(); save.conqueredIds=WEAK_POINTS.map(g=>g.id); let bad=[]; for(let d=0;d<60;d++){ dayOff=d; const g=reviewGuest(), b=Game.battle.begin("review"); if(!b.ok||g.enemies.length!==3||g.enemies.flatMap(e=>e.q).length!==12){ bad.push([d,g&&g.enemies.length]); continue; } for(const q of g.order) qmemSee(q,d%3!==0); Game.battle.leave(); }
   return {reward:i.reward,bad};`);
 ok(r.reward && !r.bad.length, "날이 바뀌면 보상이 다시, 60일 동안 늘 12문제·적 셋", r);
+/* 개념 지도(concepts.js) */
+r = J(`const E=conceptErrors(); return {E,n:CONCEPTS.length,q:Object.keys(Q_CONCEPTS).length,all:Object.keys(REVIEW_SRC).length,twin:CONCEPTS.every(c=>c.twin.every(t=>CONCEPT_BY[t].twin.includes(c.id)))};`);
+ok(!r.E.length && r.q === r.all && r.twin, "모든 문제에 개념이 있고 이음이 맞음", r);
+r = J(`const keep=save.qmem, day=1000, mk=(b,t)=>({b,d:day+30,t,k:3,n:4,l:0}); dayOff=0; save.qmem={}; const D0=libDay(nowMs()); const M={}; for(const q in REVIEW_SRC) M[q]={...mk(4,D0-5),d:D0+9}; save.qmem=M; save.conqueredIds=WEAK_POINTS.map(g=>g.id);
+  const none=reviewPool().filter(x=>x.near).length; M["theft-intent-q8"]={...M["theft-intent-q8"],b:0,d:D0,t:D0-1}; M["theft-intent-q11"].t=D0;
+  const near=reviewPool().filter(x=>x.near).map(x=>x.qid), pick=reviewPick().map(x=>x.qid), st=conceptState("theft-start"), first=conceptList()[0].id, info=conceptInfo("theft-start"), due=reviewInfo().due;
+  save.qmem={}; const empty=conceptList().length; save.qmem=keep; return {none,near,same:near.filter(q=>Q_CONCEPTS[q].includes("theft-start")).length,twin:near.filter(q=>Q_CONCEPTS[q].includes("theft-start-night")).length,p0:pick[0],pin:near.every(q=>pick.includes(q)),st,first,q0:info.qs[0].id,due,empty};`);
+ok(r.none === 0 && r.same === 2 && r.twin === 1 && !r.near.includes("theft-intent-q11"), "틀린 문제의 같은 개념 둘·헷갈리는 짝 하나가 끼고 오늘 푼 것은 빠짐", r);
+ok(r.p0 === "theft-intent-q8" && r.pin && r.due === 1, "틀린 문제가 맨 앞, 형제 문제도 같은 판에", r);
+ok(r.st.st === "weak" && r.first === "theft-start" && r.q0 === "theft-intent-q8" && r.empty === 0, "약한 개념이 맨 위, 안 푼 저장은 빈 지도", r);
+
 r = J(`persist(); const n=Object.keys(save.qmem).length, s=loadSave(); return {n,back:Object.keys(s.qmem||{}).length,kb:JSON.stringify(save.qmem).length};`);
 ok(r.n > 50 && r.back === r.n && r.kb < 60000, "기록 저장 크기", r);
 console.log("fails", fails); process.exit(fails ? 1 : 0);

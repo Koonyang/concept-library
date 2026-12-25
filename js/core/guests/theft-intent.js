@@ -95,6 +95,17 @@ defineGuest({
       options:["명의자라 자기 물건이므로 무죄","절도죄","점유이탈물횡령죄","사기죄"],correctIndex:1,
       why:"명의신탁에서 둘 사이(대내)의 소유자는 돈을 낸 甲이다. 명의는 바깥 사람과의 관계에서만 앞선다."}
   ],
+  concepts: [
+    { id:"intent", name:"불법영득의사", q:["q0","q1","q2","q3","q4","q5","q6","q7","q31"], needs:["possession"] },
+    { id:"theft-start", name:"절도의 착수", q:["q8","q11","q15","k0"], needs:["intent"], twin:["theft-start-night"] },
+    { id:"theft-start-night", name:"야간·특수절도의 착수", q:["q9","q10"], needs:["intrusion-start"] },
+    { id:"theft-done", name:"절도의 기수", q:["q12","q13","q14","q16"], needs:["theft-start"] },
+    { id:"handed-over", name:"건네받은 물건을 들고 달아남", q:["q18","q24"], needs:["possession"], twin:["embezzle-line"] },
+    { id:"lost-item", name:"잃어버린 물건의 점유", q:["q17","q23"], needs:["possession"] },
+    { id:"theft-object", name:"절도의 객체가 되는 것", q:["q20","q21","q22","q25"], needs:["property-object"] },
+    { id:"embezzle-line", q:["q19"] },
+    { id:"nominee", name:"명의신탁과 타인 소유", q:["q26","q27","q28","q29","q30","k1"], needs:["possession"] }
+  ],
   combat: {names:["더듬는 손끝","돌려주지 않는 손","캐낸 입목"],bigName:"야간의 착수",atk:"관통",alt:"타격"},
   bodies: { "theft-intent-night":"human", "theft-intent-keeper":"puppet", "theft-intent-nominee":"puppet" },
   gifts: [

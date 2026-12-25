@@ -69,6 +69,15 @@ defineGuest({
       options:["자기 소유의 집이라 불성립","乙의 평온을 깨뜨려 주거침입죄 성립","월세가 밀렸으므로 불성립","나가라는 요구를 거부해야 비로소 성립"],correctIndex:1,
       why:"보호하는 것은 소유권이 아니라 실제로 사는 乙의 평온이다. 월세가 밀렸어도 함부로 들어갈 수 없다."}
   ],
+  concepts: [
+    { id:"intrusion-peace", name:"주거의 사실상 평온", q:["q0","q4","k1"] },
+    { id:"intrusion-place", name:"주거에 드는 곳", q:["q1","q18"], needs:["intrusion-peace"] },
+    { id:"intrusion-consent", name:"출입 승낙과 목적", q:["q2","q3","q10","q19","q20"], needs:["intrusion-peace"] },
+    { id:"intrusion-start", name:"주거침입의 착수", q:["q5","q6","q7","q8"], needs:["intrusion-peace"], twin:["intrusion-done"] },
+    { id:"intrusion-done", name:"주거침입의 기수", q:["q9","k0"], needs:["intrusion-start"] },
+    { id:"leave-refusal", name:"퇴거불응죄", q:["q11","q12","q13","q14","q15"], needs:["intrusion-peace"] },
+    { id:"cohabitant", name:"공동거주자의 출입", q:["q16","q17"], needs:["intrusion-peace"] }
+  ],
   combat: {names:["평온을 깨는 불청객","문고리를 당기는 손","버티는 투숙객"],bigName:"평온을 무너뜨린 침입",atk:"관통",alt:"타격",
     pages:[{name:"평온을 깨는 불청객",dice:[{type:"관통",min:2,max:5}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."},
       {name:"문고리를 당기는 손",dice:[{type:"관통",min:2,max:4},{type:"회피",min:3,max:5}],fx:[{on:"use",give:"haste",n:1,to:"self"}],text:"[사용 시] 다음 막 신속 1."},

@@ -50,6 +50,12 @@ defineGuest({
       options:["甲·乙 모두 주거침입죄","甲 주거침입죄, 乙 퇴거불응죄","甲 퇴거불응죄, 乙 주거침입죄","甲·乙 모두 업무방해죄"],correctIndex:2,
       why:"안에서 나가지 않으면 퇴거불응, 밖에서 새로 들어오면 주거침입이다. 처음 어디에 있었는지로 가른다."}
   ],
+  concepts: [
+    { id:"strike-illegal", name:"업무방해가 되는 쟁의", q:["q0","q1","q2","q3","k0"], needs:["force-biz"], twin:["strike-legal"] },
+    { id:"strike-legal", name:"업무방해가 아닌 쟁의", q:["q4","q5","q6","q7","k0"] },
+    { id:"strike-precedent", name:"쟁의 무죄 근거의 변화", q:["q8","q9","q10"], needs:["strike-legal"] },
+    { id:"lockout", name:"직장폐쇄 뒤 퇴거불응과 침입", q:["q11","q12","q13","q14","k1"], needs:["leave-refusal"] }
+  ],
   combat: {names:["구호를 외치는 깃발","멈춰 선 작업장","굳게 닫힌 철문"],bigName:"쟁의와 폐쇄의 대치",atk:"타격",alt:"참격",
     pages:[{name:"구호를 외치는 깃발",dice:[{type:"타격",min:2,max:5}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."},
       {name:"멈춰 선 작업장",dice:[{type:"방어",min:3,max:6},{type:"참격",min:2,max:4}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."},

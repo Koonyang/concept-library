@@ -28,6 +28,10 @@ defineGuest({
       options:["한 번 더, 이번에는 천천히 읽는다","책을 덮고 기억나는 것을 백지에 쓴다","중요한 곳에 밑줄을 긋는다","요약본을 깨끗이 베껴 쓴다"],correctIndex:1,
       why:"읽기는 ‘아는 느낌’만 키웠다. 시험처럼 보지 않고 꺼내는 연습을 해야 기억이 강해지고 빈틈도 보인다."}
   ],
+  concepts: [
+    { id:"recall-what", name:"능동적 회상의 뜻", q:["q0","q1","q2","q4","k0"] },
+    { id:"recall-why", name:"꺼내기가 기억을 강화하는 까닭", q:["q3","k1"], needs:["recall-what"] }
+  ],
   combat: {names:["다시 읽기의 유혹","형광펜 난사","익숙함의 착각"],bigName:"유창성의 착각",atk:"관통",alt:"참격"},
   bodies: { "recall-echo":"machine", "recall-reread":"puppet" },
   gifts: [

@@ -3,6 +3,7 @@
    defineGuest({
      guest:        손님 + 문제 + 적 무리 (WEAK_POINTS 한 항목)
      keyQuestions: 핵심 문제 [k0, k1]
+     concepts:     개념 지도 [{id, name, q:["q0","k1"], needs, twin}] — 모든 문제가 하나 이상에 들어야 한다(js/core/concepts.js)
      combat:       적 책장 {names, bigName, atk, alt, pages, big}
      bodies:       적 key → "human" | "machine" | "puppet"
      gifts:        E.G.O 기프트 3개

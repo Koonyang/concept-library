@@ -4,12 +4,13 @@ import { sfx } from "./sfx.js";
 import { pickUp, putDown, land } from "./motion.js";
 import { coverWrap, storyLabel } from "./lore.js";
 import { slotIcon } from "./library-art.js";
+import { conceptMark } from "./screens.js";
 import { entryDetail, rarOf, rarTag } from "./pageinfo.js";
 
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const G = () => window.Game, SG = () => window.__studyGame;
-const TABS = [["books", "책"], ["deck", "덱"], ["libs", "사서"], ["gifts", "기프트"], ["imprint", "각인"], ["story", "기록"]];
-const tabsNow = () => TABS.filter(t => t[0] !== "story" || G().story.book().length);   /* 본편 기록은 본 장이 있을 때만 */
+const TABS = [["books", "책"], ["deck", "덱"], ["libs", "사서"], ["gifts", "기프트"], ["imprint", "각인"], ["concepts", "개념"], ["story", "기록"]];
+const tabsNow = () => TABS.filter(t => t[0] === "story" ? G().story.book().length : t[0] === "concepts" ? G().concepts.list().length : true);   /* 본편 기록은 본 장이 있을 때만, 개념은 푼 문제가 있을 때만 */
 const TAB_KEY = "concept-library-libtab";
 const TYPES = ["참격", "관통", "타격", "방어", "회피"], RARITIES = ["N", "R", "SR", "SSR", "L"];   /* L = 전설(노랑, 보스 책) */
 /* 덱 필터: 서랍마다 여러 개 고름(빈 칸 = 전부). 서랍 안은 "또는", 서랍끼리는 "그리고" */
@@ -24,7 +25,7 @@ let bookSel = null;
 let slideFrom = null;
 
 export function renderLibrary(root, stage, nav, tab, pick) {
-  if (pick) bookSel = pick;
+  if (pick && tab === "concepts") conceptSel = pick; else if (pick) bookSel = pick;
   if (!tab) { try { tab = localStorage.getItem(TAB_KEY); } catch (e) {} }
   if (!tabsNow().some(t => t[0] === tab)) tab = "books";
   try { localStorage.setItem(TAB_KEY, tab); } catch (e) {}
@@ -39,7 +40,7 @@ export function renderLibrary(root, stage, nav, tab, pick) {
   const pane = root.querySelector(".lib-pane");
   const libId = () => G().save.activeLibrarianId || "kyu";
   if (stage.showLibrarian) stage.showLibrarian(libId()).catch(() => {});
-  ({ books: paneBooks, deck: paneDeck, libs: paneLibs, gifts: paneGifts, imprint: paneImprint, story: paneStory })[tab](pane, { stage, nav, root, libId });
+  ({ books: paneBooks, deck: paneDeck, libs: paneLibs, gifts: paneGifts, imprint: paneImprint, concepts: paneConcepts, story: paneStory })[tab](pane, { stage, nav, root, libId });
 }
 
 /* 알약을 지금 탭 밑으로(from 이 있으면 그 탭 자리에서 미끄러져 옴), 내용은 탭 순서 방향에서 밀려 들어옴 */
@@ -69,6 +70,25 @@ function paneStory(pane) {
   pane.innerHTML = `<div class="books-wrap"><div class="book-list story-list" data-scroll="story">${L.map(x => `<button type="button" class="book-item story-item${x === c ? " sel" : ""}" data-n="${x.n}"><span class="nm">${esc(storyLabel(x))}</span></button>`).join("")}</div>
     <div class="book-detail story-text">${c.paras.map(p => `<p>${esc(p)}</p>`).join("")}</div></div>`;
   pane.querySelector(".book-list").addEventListener("click", e => { const b = e.target.closest(".story-item"); if (!b) return; storySel = +b.dataset.n; sfx.tap(); keepScroll(pane, () => paneStory(pane)); });
+}
+
+/* ---------- 개념 지도(2026-12-25): 왼쪽 = 푼 개념(약한 것부터, 그다음 층마다), 오른쪽 = 이어진 개념과 푼 문제. 문제를 누르면 답이 펼쳐진다 ---------- */
+let conceptSel = null;
+function paneConcepts(pane) {
+  const C = G().concepts, D = G().data, L = C.list(), weak = L.filter(c => c.st === "weak"), rest = L.filter(c => c.st !== "weak");
+  if (!L.some(c => c.id === conceptSel)) conceptSel = L[0].id;
+  const c = C.info(conceptSel), g = D.GUEST_BY[c.gid];
+  const row = x => `<button type="button" class="book-item cc-item${x.id === conceptSel ? " sel" : ""}" data-concept="${x.id}">${conceptMark(x.st)}<span class="nm">${esc(x.name)}</span></button>`;
+  const link = (h, xs) => xs.length ? `<p class="cc-row"><b>${h}</b>${xs.map(x => `<button type="button" class="cc" data-concept="${x.id}">${conceptMark(x.st)}${esc(x.name)}</button>`).join("")}</p>` : "";
+  const group = (h, xs) => xs.length ? `<h3>${esc(h)}<small class="num">${xs.length}</small></h3>${xs.map(row).join("")}` : "";
+  pane.innerHTML = `<div class="books-wrap"><div class="book-list story-list cc-list" data-scroll="cc">${group("약한 개념", weak)}${D.FLOORS.map(f => group(f.name, rest.filter(x => x.floorId === f.id))).join("")}</div>
+    <div class="book-detail cc-detail"><div class="cc-hd"><h2>${esc(c.name)}</h2><p>${esc(g.concept)} · <span class="num">${c.seen}/${c.all}</span>문제</p></div>
+      ${link("먼저", c.needs)}${link("헷갈림", c.twin)}${link("다음", c.next)}
+      <ul class="cc-qs">${c.qs.map(q => `<li><button type="button" aria-expanded="false">${conceptMark(q.b === 0 ? "weak" : q.b >= 3 ? "solid" : "mid")}<span>${esc(q.prompt)}</span></button><p hidden><b>${esc(q.answer)}</b>${esc(q.why)}</p></li>`).join("")}</ul></div></div>`;
+  pane.querySelector(".books-wrap").addEventListener("click", e => {
+    const b = e.target.closest("[data-concept]"), q = !b && e.target.closest(".cc-qs button");
+    if (b && b.dataset.concept !== conceptSel) { conceptSel = b.dataset.concept; sfx.tap(); keepScroll(pane, () => paneConcepts(pane)); const s = pane.querySelector(".cc-item.sel"); if (s) s.scrollIntoView({ block: "nearest" }); }
+    else if (q) { const p = q.nextElementSibling, on = p.hidden; p.hidden = !on; q.setAttribute("aria-expanded", on); sfx.tap(); } });
 }
 
 /* ---------- 책 ---------- */

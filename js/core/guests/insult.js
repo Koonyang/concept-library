@@ -47,6 +47,14 @@ defineGuest({
       why:"집단을 향한 말은 원칙적으로 구성원 각자에 대한 모욕이 아니다. 乙을 가리킨다고 알 수 있어야 성립할 수 있다."}
   ],
   /* 기믹 적 책장(2026-11-23): 적도 상태를 건다. fx·power 는 battle.js 머리 주석 */
+  concepts: [
+    { id:"insult-level", name:"무례함과 모욕의 경계", q:["q0","q1","q2","k0"] },
+    { id:"insult-vs-defame", name:"모욕과 명예훼손의 구별", q:["q3"], needs:["insult-level"] },
+    { id:"insult-group", name:"집단 모욕과 대상의 특정", q:["q4","q5","q6","k1"], needs:["insult-level"] },
+    { id:"insult-image", name:"말이 아닌 모욕", q:["q7","q8"], needs:["insult-level"] },
+    { id:"print-defame", name:"출판물 명예훼손", q:["q9","q10","q11"], needs:["defame-false"] },
+    { id:"complaint-crime", name:"친고죄", q:["q12"] }
+  ],
   combat: {names:["순화 안 된 욕설","익명의 손가락질","확성기 보도"],bigName:"비방의 1면 기사",atk:"타격",alt:"참격",
     pages:[{name:"순화 안 된 욕설",dice:[{type:"참격",min:2,max:5}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."},
       {name:"익명의 손가락질",dice:[{type:"관통",min:2,max:4},{type:"타격",min:2,max:4}],fx:[{on:"use",give:"bind",n:1}],text:"[사용 시] 다음 막 속박 1."},

@@ -41,6 +41,7 @@
      playlog                             설정 → 플레이 기록 칸(기록 2판을 넣고 [기록 복사하기]를 누른 뒤)
      guests                              손님 고르기(숙달 별·다시 찾아옴 칩, 표지 각인 눈금·정착·흐림)
      lore · lore-seal · lore-book        손님 이야기(--guest): 첫 접대 시작 화면 / 결과 앞 1차 각인 / 손님 정보의 기록(★3, 전부 열림)
+     concepts · concepts-guest          개념 지도: 도서관 [개념] 탭 / 손님 정보의 개념 줄
      story · story-book                  본편: 첫 화면에서 서장 첫 문단 / 도서관 [기록] 탭(전부 본 상태)
      faces                               다섯 모델 얼굴 가까이(정면·비스듬히·옆), 실제 게임과 같은 입 메우기 적용
      garden                              아공간 핏빛 정원: 첫 사서가 정원 책장을 내고 한 막을 치른 뒤(무대 정원·적 발밑 장미·상태판)
@@ -204,6 +205,12 @@ async function run(scene, w, h) {
       await p.evaluate(() => { Game.save.conqueredIds = ["beccaria", "robbery", "neural-network", "what-is-ai", "insult"]; Game.persist(); window.__app.nav.floors(); }); await p.waitForTimeout(1200);
       if (scene !== "review") { await p.click(".review-card"); await p.waitForFunction(() => Game.battle.questionInfo() && document.querySelector("#question *"), null, { timeout: 20000 }); await p.waitForTimeout(3500); }
       if (scene === "review-result") { await p.evaluate(() => { [1, 0, 1, 1].forEach(k => { Game.battle.answer(!!k); Game.battle.resolve(); }); mb.outcome = "win"; mbFinish(); const r = Game.battle.settle(); window.__review = r; }); await p.evaluate(async () => { const m = await import("./js/ui/screens.js"); m.renderResult(document.getElementById("ui"), window.__review, window.__app.nav); }); await p.waitForTimeout(800); }
+    } else if (scene === "concepts" || scene === "concepts-guest") {   /* 도서관 [개념] 탭(틀린 문제 섞임, 첫 문제 답 펼침) · 손님 정보의 개념 줄 */
+      await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
+      await p.evaluate(sc => { const M = {}, day = libDay(Date.now()), gs = ["beccaria", "three-conditions", "deterrence", "theft-intent", "aggravated-theft", "property-theft", "robbery", "quasi-robbery", "loss-gradient", "neural-network"]; Game.save.conqueredIds = gs;
+        let i = 0; for (const c of CONCEPTS) for (const q of c.qs) if (gs.includes(REVIEW_SRC[q])) { i++; const b = i % 9 === 0 ? 0 : 1 + i % 5; M[q] = { b, d: day + b, t: day - 2, k: b, n: b + 1, l: 0 }; } Game.save.qmem = M;
+        if (sc === "concepts") window.__app.nav.library("concepts", "theft-start"); else window.__app.nav.floor("criminal-law"); }, scene); await p.waitForTimeout(1200);
+      if (scene === "concepts") await p.click(".cc-qs button"); else { await p.click('.guest-card[data-guest="theft-intent"]'); await p.waitForTimeout(500); await p.evaluate(() => document.querySelector(".cc-row").scrollIntoView({ block: "center" })); } await p.waitForTimeout(300);
     } else if (scene === "gdetail") {   /* 손님 정보(--guest), 보상까지 내림. 풀 첫 책장만 얻은 상태 */
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
       await p.evaluate(g => { const e = Game.books.pool(g)[0], s = Game.save; s.pageCounts[e.id] = 1; s.unlockedPageIds.push(e.id); window.__app.nav.floor(Game.data.GUEST_BY[g].floorId); }, GUEST); await p.waitForTimeout(700);

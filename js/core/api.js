@@ -219,6 +219,7 @@ const Game={
   story:{next:storyNext,seen:storySeen,book:storyBook,chapter:n=>storyList().find(c=>c.n===n)||null},   /* 본편 */
   guestInfo,
   review:{id:REVIEW.id,info:reviewInfo,guest:reviewGuest,mem:()=>qmemAll(save)},   /* 문제별 기억·복습 접대(js/core/review.js) */
+  concepts:{list:conceptList,info:conceptInfo,of:guestConcepts},   /* 개념 지도(js/core/concepts.js) */
   boss:{shown:gid=>bossShown(save,gid),pending:gid=>bossPending(save,gid),markMerged:gid=>{ save.bossMerged={...(save.bossMerged||{}),[gid]:true}; persist(); },open:gid=>bossOpen(save,gid),of:gid=>bossOf(gid),parts:gid=>bossParts(GUEST_BY[gid]).map(id=>({id,concept:(GUEST_BY[id]||{}).concept,maxed:bookMaxed(save,id)}))},   /* {stars 0~3, due, dueNow} 손님 숙달 별·다시 찾아옴 */
   battle:{
     combo:()=>mb?(mb.combo||0):0,   /* 연속 정답 콤보 */

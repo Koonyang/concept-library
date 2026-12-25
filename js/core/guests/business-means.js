@@ -60,6 +60,13 @@ defineGuest({
       options:["甲과 乙","乙과 丙","丙만","甲, 乙, 丙 모두"],correctIndex:1,
       why:"국립대는 우리나라 공무라 공무방해로 다룬다. 사립대와 외국 공무는 업무방해죄로 보호된다."}
   ],
+  concepts: [
+    { id:"guile-public", name:"위계로 속인 공무와 업무", q:["q0","q1","q2","q3","k1"], needs:["guile-meaning"] },
+    { id:"guile-screening", name:"심사를 속인 위계", q:["q4","q5","q6","q7","q10","q16","k0"], needs:["guile-meaning"] },
+    { id:"guile-meaning", name:"위계의 뜻과 한계", q:["q8","q9"], needs:["biz-protect"], twin:["force-biz"] },
+    { id:"guile-computer", name:"컴퓨터를 이용한 위계", q:["q17"], needs:["guile-meaning"], twin:["computer-biz"] },
+    { id:"force-biz", name:"위력의 판단", q:["q11","q12","q13","q14","q15","q18","q19"], needs:["biz-protect"] }
+  ],
   combat: {names:["공무를 사칭한 위계","구멍 난 심사","끊이지 않는 전화벨"],bigName:"압박과 속임의 합주",atk:"참격",alt:"타격",
     pages:[{name:"공무를 사칭한 위계",dice:[{type:"참격",min:2,max:5}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."},
       {name:"구멍 난 심사",dice:[{type:"방어",min:3,max:6},{type:"회피",min:2,max:4}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."},

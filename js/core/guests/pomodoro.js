@@ -28,6 +28,10 @@ defineGuest({
       options:["세 시간 공부하고 한 시간 몰아서 쉰다","5분 집중하고 25분 쉬기를 되풀이한다","쉬지 않되 25분마다 과목을 바꾼다","25분 집중하고 5분 쉬기를 되풀이한다"],correctIndex:3,
       why:"포모도로는 25분 집중과 5분 휴식이 한 세트다. 과목을 바꾸는 것은 휴식이 아니다."}
   ],
+  concepts: [
+    { id:"pomodoro-time", name:"집중과 휴식 시간", q:["q0","q1","q4","k1"] },
+    { id:"pomodoro-focus", name:"몰입과 리듬", q:["q2","q3","k0"] }
+  ],
   combat: {names:["알람 울리기","쪼개기 연타","휴식 거부"],bigName:"과집중의 늪",atk:"참격",alt:"관통",bigType:"타격"},
   bodies: { "pomodoro-clockwork":"machine", "pomodoro-intruder":"machine" },
   gifts: [

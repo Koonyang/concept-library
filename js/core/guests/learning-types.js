@@ -59,6 +59,13 @@ defineGuest({
       options:["준지도학습","자기지도학습","강화학습","군집화"],correctIndex:1,
       why:"가린 단어가 곧 정답이라, 정답을 데이터 자체에서 만들어 낸다. 준지도는 사람이 일부에만 정답을 붙인 경우다."}
   ],
+  concepts: [
+    { id:"supervised", name:"지도학습", q:["q0","q3"], needs:["data-label"], twin:["unsupervised"] },
+    { id:"class-regress", name:"분류와 회귀", q:["q1","q2","q4","k0"], needs:["supervised"] },
+    { id:"unsupervised", name:"비지도학습과 군집화", q:["q5","q6","q7","q8","k0"], needs:["data-label"], twin:["self-supervised"] },
+    { id:"reinforcement", name:"강화학습", q:["q9","q10","q11","q12"], needs:["training-loop"], twin:["supervised"] },
+    { id:"self-supervised", name:"자기지도학습", q:["q13","q14","k1"], needs:["supervised"] }
+  ],
   combat: {names:["정답지를 쥔 선생","단추를 삼킨 덩어리","간식을 기다리는 개"],bigName:"빨간 펜의 총채점",atk:"참격",alt:"타격",
     pages:[{name:"틀린 곳에 긋는 줄",dice:[{type:"참격",min:3,max:6}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."},
       {name:"비슷한 것끼리",dice:[{type:"방어",min:3,max:6},{type:"타격",min:2,max:4}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."},

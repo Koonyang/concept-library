@@ -46,6 +46,14 @@ defineGuest({
       options:["제310조를 유추적용해 위법성이 조각될 수 있다","군형법에는 제310조를 적용할 여지가 없다","위법하지만 책임이 조각된다","진실한 사실이라 구성요건에 해당하지 않는다"],correctIndex:0,
       why:"제310조는 군형법 제64조 제3항에도 유추적용된다. 진실한 사실도 구성요건에는 들고, 위법성에서 빠진다."}
   ],
+  concepts: [
+    { id:"defame-false", name:"허위 인식과 사실 적시", q:["q0","q1","q2","q10"] },
+    { id:"defame-fact", name:"명예를 떨어뜨리는 사실", q:["q3","q4","q5"], twin:["insult-vs-defame"] },
+    { id:"art310", name:"제310조의 요건과 입증", q:["q6","q7","k0"], needs:["defame-false"], twin:["art310-belief"] },
+    { id:"art310-military", name:"상관 명예훼손과 유추적용", q:["q8","q12","k1"], needs:["art310"] },
+    { id:"art310-belief", name:"진실이라 믿은 상당한 이유", q:["q9"], needs:["art310"] },
+    { id:"art310-public", name:"공공의 이익의 범위", q:["q11","k0"], needs:["art310"] }
+  ],
   combat: {names:["허위의 소문","가벼운 전력 들추기","진실이라 우기기"],bigName:"입증 책임 떠넘기기",atk:"타격",alt:"참격"},
   bodies: { "defamation-advocate":"human", "defamation-rumormonger":"puppet", "defamation-accuser":"human" },
   gifts: [

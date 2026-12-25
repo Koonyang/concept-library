@@ -75,6 +75,9 @@ function loreSection(gid) {
   const lab = e => e.k === "rise" ? LORE_LABEL.rise(e.act) : e.k === "seal" ? LORE_LABEL.seal(e.act) : LORE_LABEL[e.k];
   return `<section class="lore-book"><h3>기록</h3>${L.map(e => `<div class="lore-part ${e.k}"><h4>${esc(lab(e))}</h4>${e.paras.map(p => `<p>${esc(p)}</p>`).join("")}</div>`).join("")}</section>`;
 }
+/* 개념 지도: 이 손님이 묻는 개념과 익힌 정도(흐린 점 안 풂 · 빈 원 약함 · 반원 익히는 중 · 찬 원 익힘). 푼 개념은 누르면 도서관 [개념] 으로 */
+export const conceptMark = st => `<i class="cm ${st || "none"}" aria-label="${{ weak: "약함", mid: "익히는 중", solid: "익힘" }[st] || "안 풂"}"></i>`;
+const conceptSection = gid => { const L = G().concepts.of(gid); return L.length ? `<section><h3>개념</h3><p class="cc-row">${L.map(c => `<button type="button" class="cc" data-concept="${c.id}"${c.st ? "" : " disabled"}>${conceptMark(c.st)}${esc(c.name)}</button>`).join("")}</p></section>` : ""; };
 export function renderGuests(root, floorId, nav, openId, stage) {
   const D = G().data, f = D.FLOORS.find(x => x.id === floorId), st = D.floorStage(floorId), ready = G().deck.ready();
   root.dataset.screen = "guests"; root.style.setProperty("--accent", st.accent);
@@ -120,6 +123,7 @@ export function renderGuests(root, floorId, nav, openId, stage) {
           ${isBoss ? `<section class="drawer"><h3>합쳐진 책</h3>
             ${parts.map(p => { const pg = guestById(p.id), pm = masteryOf(p.id);
               return `<button type="button" class="drawer-row${p.maxed ? " maxed" : ""}" data-part="${p.id}"><img src="${coverUrl(pg)}" alt="" width="22" height="28"><span class="nm">${esc(pg.concept)}${pm.stars ? ` <span class="stars">${starsTxt(pm.stars)}</span>` : ""}</span><span class="st">${p.maxed ? "책 완성" : gotDots(p.id).replace(/ · $/, "")}</span></button>`; }).join("")}</section>` : ""}
+          ${conceptSection(g.id)}
           <section><h3>보상</h3><p class="pool-tx">${poolTx || "—"}</p>${I.gifts ? `<p class="mini">에고 기프트 ${I.gifts}종이 나올 수 있어</p>` : isBoss ? `<p class="mini">하위 손님들의 에고 기프트</p>` : ""}</section>
           <p class="expl">${esc(I.explanation)}</p>
           ${loreSection(g.id)}
@@ -130,6 +134,7 @@ export function renderGuests(root, floorId, nav, openId, stage) {
     root.querySelector("#btn-back").addEventListener("click", () => { view = view.from ? { id: view.from, from: null } : null; sfx.bookmark(); change(root, "out", draw); });
     root.querySelector("#btn-go").addEventListener("click", () => nav.battle(view.id));
     root.querySelector("#btn-deck").addEventListener("click", () => nav.library("deck"));
+    root.querySelectorAll(".cc").forEach(b => b.addEventListener("click", () => nav.library("concepts", b.dataset.concept)));
     root.querySelectorAll(".drawer-row").forEach(r => r.addEventListener("click", () => { view = { id: r.dataset.part, from: view.id }; sfx.bookmark(); change(root, "in", draw); }));
   }
   function draw() { view ? drawDetail() : drawList(); }

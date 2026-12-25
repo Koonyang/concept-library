@@ -32,6 +32,12 @@ defineGuest({
       options:["신분에 따른 차별만","신분에 따른 차별과 잔혹한 형벌 둘 다","잔혹한 형벌만","귀족에게도 고문하지 않은 점"],correctIndex:1,
       why:"신분에 따라 달라지는 처벌과 고문 같은 잔혹한 형벌, 둘 다 고전주의가 반발한 18세기의 모습이다."}
   ],
+  concepts: [
+    { id:"beccaria-book", name:"『범죄와 형벌』과 저자", q:["q0","q5"] },
+    { id:"punish-purpose", name:"형벌의 목적과 고문 반대", q:["q2","q3","k0"] },
+    { id:"old-punish", name:"18세기 형벌의 문제", q:["q1","k1"] },
+    { id:"rational-human", name:"합리적 인간관", q:["q4"] }
+  ],
   combat: {names:["판사의 재량","신분별 처벌","잔혹한 고문"],bigName:"고문대의 그림자",atk:"관통",alt:"참격"},
   bodies: { "beccaria-author":"human", "beccaria-no-revenge":"human", "beccaria-rack-ghost":"puppet" },
   gifts: [

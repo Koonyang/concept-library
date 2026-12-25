@@ -59,6 +59,16 @@ defineGuest({
       why:"물색했으니 절도에 착수해 준강도의 주체가 된다. 기수는 절도가 기준인데 훔치지 못했으니 미수다."}
   ],
   /* 준강도·강도살인치사·강도강간(2026-12-16): 체포 면탈 — 우두머리가 체력 절반 아래면 주사위 +1(정답이면 신병 확보로 풀림), 적 책장은 마비·힘·속박 */
+  concepts: [
+    { id:"quasi-robbery", name:"준강도의 성립", q:["q0","q1","q3","q6"], needs:["robbery-force"], twin:["robbery-force"] },
+    { id:"quasi-stage", name:"준강도의 기수·미수와 흉기", q:["k0","k1"], needs:["quasi-robbery","theft-done"] },
+    { id:"quasi-debt", name:"술값 면탈과 준강도", q:["q4","q5"], needs:["quasi-robbery","robbery-profit"] },
+    { id:"robbery-complicity", name:"강도 공범의 책임", q:["q2","q7"], needs:["robbery-murder"] },
+    { id:"robbery-murder", name:"강도살인의 성립", q:["q8","q9"], needs:["robbery-force"] },
+    { id:"debt-murder", name:"빚을 면하려는 살인", q:["q10"], needs:["robbery-murder","robbery-profit"] },
+    { id:"robbery-rape", name:"강도강간", q:["q11","q12"], needs:["robbery-force"], twin:["robbery-intent"] },
+    { id:"habitual-robbery", name:"상습강도의 가중", q:["q13","q14"], needs:["habitual-theft"] }
+  ],
   combat: {names:["붙잡히자 휘두르는 손","면탈을 꾀한 살의","강도의 기회"],bigName:"체포 면탈",atk:"타격",alt:"참격",
     pages:[{name:"붙잡히자 휘두르는 손",dice:[{type:"타격",min:3,max:6}],fx:[{on:"hit",give:"para",n:1}],text:"[적중] 다음 막 마비 1."},
       {name:"면탈을 꾀한 살의",dice:[{type:"참격",min:2,max:5},{type:"방어",min:3,max:5}],fx:[{on:"win",give:"str",n:1,to:"self"}],text:"[합 승리] 다음 막 힘 1."},

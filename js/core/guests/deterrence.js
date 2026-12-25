@@ -32,6 +32,10 @@ defineGuest({
       options:["강도가 잡힐 확률이 낮아진다","강도가 피해자까지 살해해도 더 잃을 것이 없다","판사의 재량이 지나치게 커진다","강도를 처벌할 법률이 사라진다"],correctIndex:1,
       why:"벌이 같으면 더 큰 죄로 나아가는 것을 막지 못한다. 죄의 무게만큼 벌에도 차이를 두어야 멈출 이유가 생긴다."}
   ],
+  concepts: [
+    { id:"marginal-deterrence", name:"한계 억제", q:["q0","q1","q4","q5","k1"], needs:["three-conds"] },
+    { id:"certainty", q:["q2","q3","k0"] }
+  ],
   combat: {names:["폭행의 일격","벌 없는 질주","더 큰 범죄로의 도약"],bigName:"확산의 포효",atk:"관통",alt:"참격"},
   bodies: { "deterrence-brakeman":"human", "deterrence-same-price":"puppet", "deterrence-tracker":"machine" },
   gifts: [

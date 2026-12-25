@@ -32,6 +32,11 @@ defineGuest({
       options:["신분마다 건물을 따로 짓는다","수감자끼리 서로 감시하게 한다","지하에 독방을 늘어놓는다","둥근 건물의 방이 한곳에서 다 보이게 한다"],correctIndex:3,
       why:"벤담의 파놉티콘은 원형 감옥이다. 방이 둥글게 놓여 감시자 한 명이 모두를 볼 수 있다."}
   ],
+  concepts: [
+    { id:"utilitarianism", name:"공리주의", q:["q0","q1"] },
+    { id:"pleasure-calculus", name:"쾌락 계산", q:["q2","k0"], needs:["utilitarianism","rational-human"] },
+    { id:"panopticon", name:"파놉티콘", q:["q3","q4","q5","k1"] }
+  ],
   combat: {names:["쾌락의 저울질","불균형한 계산","원형의 시선"],bigName:"감시탑의 외눈",atk:"관통",alt:"참격"},
   bodies: { "bentham-accountant":"machine", "bentham-preacher":"human", "bentham-warden":"human" },
   gifts: [

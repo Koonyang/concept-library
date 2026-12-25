@@ -66,6 +66,12 @@ defineGuest({
       options:["5","3","1","9"],correctIndex:0,
       why:"차이는 2와 1이라 4 + 1 = 5다. 3은 제곱을 빠뜨린 값, 9는 먼저 더하고 제곱한 값이다."}
   ],
+  concepts: [
+    { id:"loss", name:"손실함수", q:["q0","q1","q2","q3","q4","k1"], needs:["training-loop"] },
+    { id:"descent", name:"경사하강법", q:["q5","q6","q7","k0"], needs:["loss"] },
+    { id:"learning-rate", name:"학습률과 하이퍼파라미터", q:["q8","q9","q10","q11","q12"], needs:["descent"] },
+    { id:"backprop", name:"역전파", q:["q13","q14","q15","q16"], needs:["forward-pass","descent"], twin:["forward-pass"] }
+  ],
   combat: {names:["골짜기를 뛰어넘는 사슴","빗나간 만큼 재는 꼬마","접시를 되돌리는 요리사"],bigName:"골짜기를 넘어 버린 도약",atk:"타격",alt:"관통",
     pages:[{name:"더듬는 발굽",dice:[{type:"타격",min:3,max:6}],fx:[{on:"win",give:"haste",n:1,to:"self"}],text:"[합 승리] 다음 막 신속 1."},
       {name:"두 뼘 빗나감",dice:[{type:"관통",min:2,max:5},{type:"방어",min:2,max:5}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."},

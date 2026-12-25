@@ -46,6 +46,12 @@ defineGuest({
       options:["위력이 있으므로 성립한다","공무원의 업무는 보호가치가 없어 불성립","공무는 업무방해죄로 다루지 않아 불성립","영리 업무가 아니라서 불성립"],correctIndex:2,
       why:"공무에 가치가 없어서가 아니라, 공무방해로 따로 다루기 때문이다. 위력으로 공무를 막아도 업무방해죄는 아니다."}
   ],
+  concepts: [
+    { id:"biz-protect", name:"보호가치 있는 업무", q:["q0","q1","q4","q7","q8","q12","k0"], twin:["biz-no-protect"] },
+    { id:"biz-no-protect", name:"보호가치 없는 업무", q:["q2","q10","k0"] },
+    { id:"biz-medical", name:"무자격 의료와 고용된 의료인", q:["q5","q6","q9","q11"], needs:["biz-protect"] },
+    { id:"biz-public", name:"위력으로 막은 공무", q:["q3","k1"], needs:["biz-protect"], twin:["guile-public"] }
+  ],
   combat: {names:["위력의 방해","만료된 가게의 항변","무허가 중개의 유혹"],bigName:"업무방해의 큰 소동",atk:"타격",alt:"참격",
     pages:[{name:"위력의 방해",dice:[{type:"타격",min:2,max:5}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."},
       {name:"만료된 가게의 항변",dice:[{type:"방어",min:3,max:6},{type:"참격",min:2,max:4}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."},

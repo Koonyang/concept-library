@@ -73,6 +73,21 @@ defineGuest({
       options:["甲 노조만 성립","乙 노조만 성립","둘 다 성립","둘 다 불성립"],correctIndex:0,
       why:"절차를 다 지켜도 목적이 정당하지 않으면 안 된다. 구조조정 반대는 정당한 목적으로 인정되지 않는다."}
   ],
+  concepts: [
+    { id:"biz-no-protect", q:["q0","q1","q3"] },
+    { id:"biz-medical", q:["q2"] },
+    { id:"biz-protect", q:["q4","q6","q7","k0"] },
+    { id:"biz-public", q:["q5"] },
+    { id:"guile-meaning", q:["q8","q10"] },
+    { id:"guile-public", q:["q9","k0"] },
+    { id:"force-biz", q:["q11","q12","q15"] },
+    { id:"guile-computer", q:["q13"] },
+    { id:"guile-screening", q:["q14"] },
+    { id:"strike-legal", q:["q16","q18","q19"] },
+    { id:"strike-illegal", q:["q17","k1"] },
+    { id:"strike-precedent", q:["q20","q21"] },
+    { id:"lockout", q:["q22","q23","q24"] }
+  ],
   combat: {names:["보호가치의 군주","위계와 위력의 쌍두","쟁의의 철문"],bigName:"업무방해죄의 대심판",atk:"관통",alt:"타격",
     pages:[{name:"보호가치를 묻는 왕관",dice:[{type:"참격",min:2,max:5}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."},
       {name:"속임과 압박의 두 얼굴",dice:[{type:"방어",min:3,max:6},{type:"타격",min:2,max:5}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."},

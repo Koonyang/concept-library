@@ -20,14 +20,14 @@ function qmemAll(s){
 function qmemSee(qid,ok){ if(!REVIEW_SRC[qid]) return; const M=qmemAll(save); save.qmem={...M,[qid]:qmemNext(M[qid],ok,libDay(nowMs()))}; }
 /* 복습할 수 있는 문제(책이 된 손님의 것)와 급한 정도. 기록이 없는 문제는 오래전에 본 것으로 친다 */
 function reviewPool(){
-  const M=qmemAll(save), day=libDay(nowMs()), out=[];
+  const M=qmemAll(save), day=libDay(nowMs()), out=[], near=conceptNear(M,day);   /* near = 최근 틀린 문제와 같은 개념의 다른 문제(concepts.js) */
   for(const qid in REVIEW_SRC){ const gid=REVIEW_SRC[qid]; if(!save.conqueredIds.includes(gid)) continue; const m=M[qid];
     if(!m){ out.push({qid,gid,due:true,w:1}); continue; }
-    const due=day>=m.d; out.push({qid,gid,due,w:due?(day-m.d+1)/Math.max(1,REVIEW.step[m.b])+(m.b===0?2:0)+m.l*.5:-(m.d-day)/Math.max(1,REVIEW.step[m.b])}); }
+    const due=day>=m.d; out.push({qid,gid,due,near:!due&&near.has(qid),w:!due&&near.has(qid)?.9:due?(day-m.d+1)/Math.max(1,REVIEW.step[m.b])+(m.b===0?2:0)+m.l*.5:-(m.d-day)/Math.max(1,REVIEW.step[m.b])}); }
   return out; }
-/* 급한 것부터, 한 손님에서 perGuest 개까지(모자라면 더). 오늘 안에서는 같은 순서가 나오게 섞지 않는다 */
+/* 급한 것부터(때가 된 문제와, 최근 틀린 개념의 형제 문제), 한 손님에서 perGuest 개까지(모자라면 더). 오늘 안에서는 같은 순서가 나오게 섞지 않는다 */
 function reviewPick(){
-  const L=reviewPool().sort((a,b)=>(b.due-a.due)||b.w-a.w||mbHash(a.qid)-mbHash(b.qid)), n=Math.min(REVIEW.size,L.length), got=[], cnt={};
+  const L=reviewPool().map(x=>({...x,on:x.due||x.near})).sort((a,b)=>(b.on-a.on)||b.w-a.w||mbHash(a.qid)-mbHash(b.qid)), n=Math.min(REVIEW.size,L.length), got=[], cnt={};
   for(const x of L){ if(got.length>=n) break; if((cnt[x.gid]||0)>=REVIEW.perGuest) continue; cnt[x.gid]=(cnt[x.gid]||0)+1; got.push(x); }
   for(const x of L){ if(got.length>=n) break; if(!got.includes(x)) got.push(x); }
   return got; }

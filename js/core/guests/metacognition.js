@@ -28,6 +28,10 @@ defineGuest({
       options:["예상 95점, 실제 60점","예상 100점, 실제 85점","예상 40점, 실제 80점","예상 55점, 실제 57점"],correctIndex:3,
       why:"메타인지는 점수가 높은 것이 아니라 내 상태를 정확히 아는 것이다. 예상과 실제의 차이가 가장 작은 사람을 고른다."}
   ],
+  concepts: [
+    { id:"metacog-what", name:"메타인지의 뜻", q:["q0","q1","q4","k1"] },
+    { id:"metacog-how", name:"메타인지 높이기", q:["q2","q3","k0"], needs:["metacog-what"] }
+  ],
   combat: {names:["흐릿한 확신","빗나간 점검","마나 장막"],bigName:"아는 척의 소용돌이",atk:"관통",alt:"참격"},
   bodies: { "meta-mirror":"machine", "meta-scribe":"human" },
   gifts: [

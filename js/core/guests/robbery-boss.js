@@ -62,6 +62,22 @@ defineGuest({
       options:["강도살인죄","강도치사죄","살인죄","준강도죄"],correctIndex:2,
       why:"빚이 실제로 없어져야 재산상 이익을 얻은 강도살인이 된다. 빚이 그대로 남았으니 일반 살인이다."}
   ],
+  concepts: [
+    { id:"robbery-intent", q:["q0"] },
+    { id:"robbery-force", q:["q1"] },
+    { id:"snatching", q:["q2"] },
+    { id:"robbery-profit", q:["q3"] },
+    { id:"special-robbery", q:["q4","q5"] },
+    { id:"hostage", q:["q6"] },
+    { id:"quasi-stage", q:["q7","q8"] },
+    { id:"quasi-robbery", q:["q9"] },
+    { id:"quasi-debt", q:["q10"] },
+    { id:"robbery-complicity", q:["q11","q18","k0"] },
+    { id:"robbery-murder", q:["q12","q17"] },
+    { id:"debt-murder", q:["q13","k1"] },
+    { id:"robbery-rape", q:["q14","q15"] },
+    { id:"habitual-robbery", q:["q16"] }
+  ],
   combat: {names:["반항을 꺾는 붉은 손","흉기를 든 밤손님","면탈 끝의 해골"],bigName:"피로 치른 강취",atk:"타격",alt:"참격",
     pages:[{name:"억누르는 손아귀",dice:[{type:"타격",min:2,max:5}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."},
       {name:"밤의 칼날",dice:[{type:"참격",min:2,max:5},{type:"회피",min:3,max:5}],fx:[{on:"hit",give:"bleed",n:1}],text:"[적중] 출혈 1."},

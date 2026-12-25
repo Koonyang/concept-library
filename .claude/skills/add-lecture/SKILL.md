@@ -81,6 +81,7 @@ description: 큐 양이 준 인강·강의 노트(텍스트, 사진, PDF)를 읽
 | 1 | `js/core/data.js` | `FLOORS` | 새 과목일 때만. 예시 층(memory·cognition) **뒤에** |
 | 2 | `js/core/guests/<guest>.js` | `guest` | 손님 + `questions` + `enemies` |
 | 3 | 〃 | `keyQuestions` | `[k0, k1]` |
+| 3-1 | 〃 | `concepts` | **개념 지도**(2026-12-25): 문제를 세부 개념 3~7개로 나눈다. 모든 문제가 하나 이상에. 앞 손님과 같은 개념이면 `name` 없이 그 id 로 문제만 보탬(`node tools/content/concepts.mjs <낱말>` 로 찾기). `needs` 먼저 알 개념 · `twin` 헷갈리는 짝. 보스는 하위 손님 개념에 문제만 |
 | 4 | 〃 | `combat` | 적 책장 |
 | 5 | 〃 | `bodies` | 적 `key` → `"human"`·`"machine"`·`"puppet"` |
 | 6 | 〃 | `gifts` | 기프트 3개(부위 겹치지 않게) |

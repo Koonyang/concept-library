@@ -32,6 +32,10 @@ defineGuest({
       options:["확실성","신속성","엄격성","비례성"],correctIndex:3,
       why:"반드시(확실성), 곧바로(신속성)는 갖췄다. 죄의 무게가 다른데 벌이 같으니 비례성이 없다."}
   ],
+  concepts: [
+    { id:"three-conds", name:"확실성·신속성·비례성", q:["q0","q5","k1"], needs:["punish-purpose"] },
+    { id:"certainty", name:"엄격함보다 확실성", q:["q1","q2","q3","q4","k0"], needs:["three-conds"] }
+  ],
   combat: {names:["느려터진 재판","엄벌의 허상","단속 없는 과태료"],bigName:"일억 원의 허풍",atk:"참격",alt:"타격"},
   bodies: { "tc-scale-knight":"human", "tc-harshness":"puppet", "tc-fine-collector":"machine" },
   gifts: [

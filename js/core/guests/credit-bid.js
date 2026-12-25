@@ -46,6 +46,12 @@ defineGuest({
       options:["실이득이 없어 불성립","미수범으로 처벌","컴퓨터 등 장애업무방해죄 성립","경매·입찰방해죄 성립"],correctIndex:3,
       why:"지키는 것은 입찰의 공정이다. 담합이 경쟁에 영향을 주었다면 이득이 없어도 성립한다. 미수 처벌 규정은 없다."}
   ],
+  concepts: [
+    { id:"credit-harm", name:"신용훼손의 신용과 허위", q:["q0","q1","q2"], twin:["defame-false"] },
+    { id:"computer-biz", name:"컴퓨터 등 장애업무방해", q:["q3","q4","q5","k0"] },
+    { id:"bid-collusion", name:"담합과 입찰의 공정", q:["q6","q7","q8","q12","k1"] },
+    { id:"bid-limits", name:"입찰방해가 아닌 경우와 미수", q:["q9","q10","q11"], needs:["bid-collusion"] }
+  ],
   combat: {names:["지불 능력의 소문","비밀번호의 잠금","담합한 입찰표"],bigName:"공정을 해친 낙찰",atk:"관통",alt:"타격",
     pages:[{name:"지불 능력의 소문",dice:[{type:"참격",min:2,max:5}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."},
       {name:"비밀번호의 잠금",dice:[{type:"방어",min:3,max:6},{type:"관통",min:2,max:4}],fx:[{on:"use",give:"bind",n:1}],text:"[사용 시] 다음 막 속박 1."},

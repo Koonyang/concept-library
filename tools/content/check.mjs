@@ -10,7 +10,7 @@ import { auditPages, report as pageReport } from "./page-power.mjs";
 const { run } = loadCore();
 /* 적 겉모습 model 목록(순수 데이터 ES 모듈). package.json 에 type 이 없어 경고가 나므로 data URL 로 읽는다 */
 const { isMonster } = await import("data:text/javascript;charset=utf-8," + encodeURIComponent(readFileSync(join(root, "js/stage/monsters.js"), "utf8")));
-const D = run(`({FLOORS,FLOOR_KINDS,WEAK_POINTS,KEY_QUESTIONS,COMBAT_PAGES,KEY_PAGES,BOOK_POOLS,EGO_GIFTS,EGO_GIFT_RULES,GUEST_COMBAT,ENEMY_BODY,MB,acqAudit,checkShort,keyQsOf,gmRuleErrors,imErrors})`);
+const D = run(`({FLOORS,FLOOR_KINDS,WEAK_POINTS,KEY_QUESTIONS,COMBAT_PAGES,KEY_PAGES,BOOK_POOLS,EGO_GIFTS,EGO_GIFT_RULES,GUEST_COMBAT,ENEMY_BODY,MB,acqAudit,checkShort,keyQsOf,gmRuleErrors,imErrors,conceptErrors})`);
 
 /* 허용 값 (js/stage/looks.js, js/stage/props.js 와 맞춘다) */
 const ARCH = ["knight", "scholar", "beast", "puppet", "fixer", "mage"];
@@ -56,6 +56,9 @@ for (const f of D.FLOORS) {
     (f.stage.props || []).forEach(p => PROP_KIT.includes(p) || bad(`층 ${f.id}`, `stage.props 모르는 소품 "${p}"`));
   } else warn(`층 ${f.id}`, "stage 없음 → 기본 무대");
 }
+
+/* 개념 지도(concepts.js) */
+D.conceptErrors().filter(([g]) => !only.length || only.includes(g)).forEach(([g, m]) => bad(`손님 ${g}`, m));
 
 /* 손님별 */
 for (const g of guests) {

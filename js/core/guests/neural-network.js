@@ -61,6 +61,13 @@ defineGuest({
       options:["−3","3","2","0"],correctIndex:3,
       why:"(1×1) + (2×−3) + 2 = −3이다. ReLU는 0보다 작으면 0으로 바꾸므로 0이 나온다."}
   ],
+  concepts: [
+    { id:"neuron", name:"뉴런의 계산", q:["q0","q1","q4","q15","k0","k1"], needs:["deep-layers"] },
+    { id:"weight-bias", name:"가중치와 편향", q:["q2","q3","q6","q15"], needs:["neuron"] },
+    { id:"activation", name:"활성화 함수", q:["q7","q8","q9","q10","k1"], needs:["neuron"] },
+    { id:"forward-pass", name:"층과 순전파", q:["q11","q12","q13"], needs:["neuron"] },
+    { id:"nn-learning", name:"신경망이 배운다는 것", q:["q5","q14"], needs:["weight-bias","training-loop"] }
+  ],
   combat: {names:["소풍을 셈하는 계산기","작은 소리를 자르는 문","층층이 넘기는 서랍장"],bigName:"엉터리로 맞춘 다이얼",atk:"타격",alt:"관통",
     pages:[{name:"갈까, 말까",dice:[{type:"타격",min:2,max:5},{type:"방어",min:3,max:5}],fx:[{on:"win",give:"str",n:1,to:"self"}],text:"[합 승리] 다음 막 힘 1."},
       {name:"잘려 나간 신호",dice:[{type:"방어",min:3,max:6}],fx:[{on:"win",give:"feeble",n:1}],text:"[합 승리] 다음 막 허약 1."},
