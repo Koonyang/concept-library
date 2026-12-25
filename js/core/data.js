@@ -3,7 +3,7 @@
 /* 무대 세트 8종(js/stage/sets/index.js SET_KINDS 와 같게). 법정·등불 문서고·시계 기록실·천문 열람실·지하 서고·온실·기계 공방·필사실 */
 const FLOOR_KINDS=["court","archive","clock","observatory","crypt","greenhouse","workshop","scriptorium"];
 const FLOOR_KIND_NAME={court:"법정 서고",archive:"등불 문서고",clock:"시계 기록실",observatory:"천문 열람실",crypt:"지하 서고",greenhouse:"온실 서고",workshop:"기계 공방",scriptorium:"필사실"};
-const FLOORS = [
+const FLOORS = typeof OWN_FLOORS!=="undefined"&&OWN_FLOORS ? OWN_FLOORS : [   /* 내 서고(js/core/own/)면 그 층들 */
   { id:"crime", name:"범죄학의 층", subject:"범죄학의 기초", motto:"처벌은 복수가 아니라 예방이라는 오래된 문장들.", stage:{ kind:"archive", accent:"#d9a35a", props:["scales","candles"] } },
   { id:"memory", name:"기억의 층 · 예시", subject:"학습법 (예시)", motto:"잊힐 때까지 기다리는 책장.", stage:{ kind:"clock", accent:"#7fc8e8", props:["hourglass","bookpile"] } },
   { id:"cognition", name:"인지의 층 · 예시", subject:"학습법 (예시)", motto:"알고 있는지, 아직 모르는지를 보는 창.", stage:{ kind:"observatory", accent:"#a99be0", props:["globe","clock"] } },

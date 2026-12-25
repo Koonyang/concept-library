@@ -1,13 +1,15 @@
 // 학습 데이터 빠른 검사: npm run check:content [손님id...]
 // 브라우저 없이 js/core/*.js 를 읽어 손님·문제·적·책장·장서복·기프트 규칙을 확인한다(몇 초).
 // 손님 id 를 주면 그 손님만 자세히, 없으면 전부. 틀린 곳만 한 줄씩 출력하고, 있으면 종료 코드 1.
+// OWN=<AI 답 파일> 이면 내 공부로 하기(js/core/own/)로 조립한 손님들을 같은 기준으로 검사한다.
 // 사서 책장 세기 검수(tools/content/page-power.mjs)도 함께 한다. --pages(npm run check:pages)면 세기 표만 출력.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ROOT as root, loadCore, guestFileGaps } from "../lib/core.mjs";
 import { auditPages, report as pageReport } from "./page-power.mjs";
 
-const { run } = loadCore();
+const OWN = process.env.OWN ? loadCore({ __t: readFileSync(process.env.OWN, "utf8") }).run("ownParse(__t)") : null;
+const { run } = loadCore({ OWN_R: OWN }, [], OWN ? { "js/core/data.js": `var OWN_FLOORS=[ownFloor(OWN_R.subject,"own-f")]; GUEST_FILES.length=0; OWN_R.guests.forEach((g,i)=>GUEST_FILES.push(ownBuild({id:"own-"+i,subject:OWN_R.subject,floorId:"own-f",g})));` } : {});
 /* 적 겉모습 model 목록(순수 데이터 ES 모듈). package.json 에 type 이 없어 경고가 나므로 data URL 로 읽는다 */
 const { isMonster } = await import("data:text/javascript;charset=utf-8," + encodeURIComponent(readFileSync(join(root, "js/stage/monsters.js"), "utf8")));
 const D = run(`({FLOORS,FLOOR_KINDS,WEAK_POINTS,KEY_QUESTIONS,COMBAT_PAGES,KEY_PAGES,BOOK_POOLS,EGO_GIFTS,EGO_GIFT_RULES,GUEST_COMBAT,ENEMY_BODY,MB,acqAudit,checkShort,keyQsOf,pageFxErrors,gmRuleErrors,imErrors,conceptErrors})`);
@@ -164,7 +166,7 @@ for (const g of guests) {
     const k = D.KEY_PAGES.find(k => k.id === e.id); if (!k) continue;
     const K = `${W} 장서복 ${k.id}`;
     if (k.exclusivePage && !MOVES_SRC.includes(`"${k.exclusivePage}"`)) warn(K, `전용 책장 ${k.exclusivePage} 특수 모션이 SPECIAL_MOVES(js/stage/moves.js)에 없음`);
-    if (!EXCL_BEFORE.has(k.id) && exclRoll(g.id) && !k.exclusivePage) bad(K, "전용 책장 뽑힘(--roll) — exclusivePage 짝 책장 + 특수 모션(js/stage/moves.js SPECIAL_MOVES)이 없음");
+    if (!EXCL_BEFORE.has(k.id) && !OWN && exclRoll(g.id) && !k.exclusivePage) bad(K, "전용 책장 뽑힘(--roll) — exclusivePage 짝 책장 + 특수 모션(js/stage/moves.js SPECIAL_MOVES)이 없음");
     if (!PERK.includes(k.perk)) bad(K, `perk "${k.perk}"`);
     if (!k.look) warn(K, "look 없음 → 사서 기본 모습");
     else {
@@ -191,7 +193,7 @@ for (const g of guests) {
 }
 
 /* 고아 책장·장서복 (save.js acqAudit) */
-const a = D.acqAudit();
+const a = D.acqAudit(); if (OWN) { a.orphans = a.orphans.filter(o => o.includes("own-")); OWN.issues.forEach(i => bad(`답 ${i.guest || ""}`, i.msg)); }
 a.orphans.forEach(o => bad("acqAudit", `어느 손님 풀에도 없는 ${o}`)); a.bad.forEach(o => bad("acqAudit", `풀의 잘못된 항목 ${o}`));
 
 /* 책장 세기·인플레 (page-power.mjs) */

@@ -25,5 +25,20 @@ for (const t of ["", "안녕", "[]", "null", '{"guests":5}', '{"guests":[1,null,
 ok(P(edit(o => { o.guests = Array.from({ length: 7 }, (_, i) => ({ ...o.guests[0], concept: "효소 " + i })); })).guests.length === 5, "한 번에 5명까지");
 ok(P(edit(o => { o.guests[1].concept = "효소"; })).guests.length === 2, "같은 개념이 두 번이면 하나만");
 ok(fix(good) === "" && fix(edit(o => { delete o.guests[0].topics[0].questions[1].why; })).includes("효소는 반응이 끝나면"), "수정 요청문에 빠진 문제가 들어감");
+/* 2. 손님 조립 */
+{ const SH = JSON.parse(run("JSON.stringify(OWN_SHAPES)")), g3 = G0.guests[2], ent = [];
+  for (const shape of SH) for (const nT of [1, 2, 3]) for (const level of [1, 2, 3]) { const topics = g3.topics.slice(0, nT); ent.push({ id: `own-t${ent.length}`, subject: "생물학", floorId: "own-ftest", g: { ...g3, shape, level, topics } }); }
+  ctx.__e = JSON.stringify(ent); ok(run("JSON.stringify(JSON.parse(__e).map(ownBuild))===JSON.stringify(JSON.parse(__e).map(ownBuild))"), "같은 입력이면 같은 손님");
+  const files = JSON.parse(run("JSON.stringify(JSON.parse(__e).map(ownBuild))"));
+  const T = loadCore({}, [], { "js/core/data.js": `GUEST_FILES.length=0; var OWN_FLOORS=[ownFloor("생물학","own-ftest")]; for(const e of ${JSON.stringify(ent)}) GUEST_FILES.push(ownBuild(e));` });
+  const E = JSON.parse(T.run(`JSON.stringify({c:conceptErrors(),g:WEAK_POINTS.flatMap(gmRuleErrors),i:WEAK_POINTS.flatMap(imErrors),p:COMBAT_PAGES.flatMap(p=>pageFxErrors(p,true)),e:WEAK_POINTS.flatMap(w=>[...GUEST_COMBAT[w.id].pages,GUEST_COMBAT[w.id].big].flatMap(p=>pageFxErrors(p,false))),bad:acqAudit().bad,orph:acqAudit().orphans.filter(x=>x.includes("own-")),n:WEAK_POINTS.length,f:FLOORS.map(f=>f.name)})`));
+  ok(E.n === 54 && ["c", "g", "i", "p", "e", "bad", "orph"].every(k => !E[k].length) && E.f.join() === "생물학의 층", "모양 6 × 소주제 1~3 × 난이도 1~3: 기존 검사 통과", E);
+  const { pageRatio } = await import("../tools/content/page-power.mjs"), R = files.flatMap(f => f.pages).map(p => [p.id, +pageRatio(p).toFixed(3)]), out = R.filter(x => x[1] < .9 || x[1] > 1.15);
+  ok(R.length === 162 && !out.length, "사서 책장 세기 0.90~1.15", out.slice(0, 9));
+  const all = files.flatMap((f, i) => [...f.guest.questions, ...f.keyQuestions].filter(q => q.type === "mc").map(q => [q, ent[i].g])), src = {}; for (const g of G0.guests) for (const q of [...g.topics.flatMap(t => t.questions), ...g.cases]) src[q.q] = q;
+  ok(all.every(([q]) => q.options[q.correctIndex] === src[q.prompt].right && q.options.length === 4) && new Set(all.map(([q]) => q.correctIndex)).size === 4, "정답 자리가 맞고 섞임");
+  const one = files.find((f, i) => ent[i].g.shape === "list" && ent[i].g.topics.length === 1); ok(one.guest.gimmick.rules[0].when.every === 3, "적이 하나면 나열 대신 단계 기믹");
+  ok(files.every(f => f.guest.enemies[0].leader && new Set(f.guest.enemies.map(e => e.model)).size === f.guest.enemies.length && f.guest.enemies[0].q.length >= f.guest.enemies.at(-1).q.length), "우두머리 하나, 모델 안 겹침");
+}
 /* 끝 */
 console.log("fails", fails); process.exit(fails ? 1 : 0);
