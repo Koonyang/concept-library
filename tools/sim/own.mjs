@@ -1,6 +1,6 @@
 /* 내 공부로 하기(js/core/own) 손님의 세기: 같은 난이도의 기존 손님과 견준다. npm run sim:own
    개념 모양 6 × 난이도 3, 소주제 2개·일반 10문제·사례 2문제. 내 서고의 첫 저장 그대로(사서 셋, 시작 책장 덱, 기프트 없음), 똑똑한 AI(tools/sim/ai.js).
-   환경변수: TOPICS(소주제 = 적 수 1~3, 기본 2) N(칸마다 판 수, 기본 100) ACC(정답률, 기본 0.7)
+   환경변수: TOPICS(소주제 = 적 수 1~3, 기본 2) KIT(1 = 옛 틀, 기본 2) N(칸마다 판 수, 기본 100) ACC(정답률, 기본 0.7)
    난이도 평균이 기준에서 승률 15%p, 모양 하나가 25%p 넘게 벗어나면 ✗(종료 코드 1). 맞출 땐 js/core/own/build.js 의 OWN_KIT 만 고친다. */
 import { fork } from "child_process"; import { fileURLToPath } from "url"; import { readFileSync } from "fs"; import { join } from "path"; import { ROOT, loadCore } from "../lib/core.mjs";
 /* 난이도마다 프로세스 하나씩 동시에 */
@@ -10,7 +10,7 @@ const N = +(process.env.N || 100), ACC = +(process.env.ACC || .7);
 const mul = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const good = readFileSync(join(ROOT, "tests/fixtures/own-good.json"), "utf8"), base = loadCore({ __t: good }), G = JSON.parse(base.run("JSON.stringify(ownParse(__t).guests)")), SH = JSON.parse(base.run("JSON.stringify(OWN_SHAPES)"));
 const qs = G.flatMap(g => g.topics.flatMap(t => t.questions)).slice(0, 10), topics = Array.from({ length: TOP }, (_, i) => ({ name: "가나다"[i], enemy: "가나다"[i], questions: qs.filter((_, k) => k % TOP === i) }));
-const own = SH.flatMap(shape => [1, 2, 3].map(level => ({ id: `own-${shape}-${level}`, subject: "시험", floorId: "crime", g: { ...G[0], shape, level, topics } })));
+const own = SH.flatMap(shape => [1, 2, 3].map(level => ({ id: `own-${shape}-${level}`, subject: "시험", floorId: "crime", ...(process.env.KIT === "1" ? {} : { kit: 2 }), g: { ...G[0], shape, level, topics } })));
 let rnd = Math.random; const M = Object.create(Math); for (const k of Object.getOwnPropertyNames(Math)) if (k !== "random") Object.defineProperty(M, k, { value: Math[k] }); M.random = () => rnd();
 const AI = readFileSync(join(ROOT, "tools/sim/ai.js"), "utf8"), start = loadCore({ location: { search: "?own=1" } }).run("JSON.stringify(save)");
 const { ctx, run } = loadCore({ Math: M, __s: start }, [], { "js/core/data.js": `for(const e of ${JSON.stringify(own)}) GUEST_FILES.push(ownBuild(e));` }); run(AI);

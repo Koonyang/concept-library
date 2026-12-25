@@ -27,4 +27,15 @@ ok(r.phones[0] === "Phones" && r.phones[1] === null, "헤드폰은 모자와 같
 ok(r.none && r.peak > r.rest + 0.12 && r.after < 0.25 && r.jump <= 1.1 && Number.isFinite(r.jump), "꼬리머리: 움직이면 끌리고 서면 잦아듦, 튀지 않음", r);
 ok(r.idle.join("|") === "|Face_Blink" && r.hurt.join() === "Face_Hurt" && r.happy.join() === "Face_Happy", "표정: 깜빡임·찡그림·웃음", { idle: r.idle, hurt: r.hurt, happy: r.happy });
 ok(r.lash.join() === 'false,true,false,false,true', '속눈썹은 여자 사서만(첫 번째·세 번째는 남자)', r.lash);
+/* 상태가 몸에 붙음(status-aura.js): 걸린 것만, 많아야 셋, 풀리면 사라짐, 새 셰이더 없음 */
+const a = await p.evaluate(async () => { Game.battle.leave(); Game.battle.begin("beccaria"); const U = Game.battle.state.units, S = await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await S.setUnits(U, Game.data.GUEST_BY.beccaria); for (let i = 0; i < 80 && S.debug.frames < 4; i++) await new Promise(r => setTimeout(r, 100));
+  const wait = ms => new Promise(r => setTimeout(r, ms)), groups = () => S.scene.children.filter(c => c.name === "status-aura"), progs = () => new Set(S.renderer.info.programs.map(p => p.cacheKey)), p0 = progs(), o = {}, u = U[0], e = U.find(x => x.side === "enemy");
+  S.syncStatus(U); o.none = groups().length; u.status = ["burn", "bleed", "mark", "barrier", "focus"].map(id => ({ id, stacks: 3 })); e.status = [{ id: "bind", stacks: 1 }, { id: "str", stacks: 2 }, { id: "para", stacks: 1, pending: true }]; S.syncStatus(U); { const f = S.debug.frames; for (let i = 0; i < 80 && S.debug.frames < f + 4; i++) await wait(100); }
+  o.on = S.debug.auras; o.groups = groups().length; o.small = groups().every(g => g.children.every(m => m.scale.x <= 0.8)); o.fresh = S.renderer.info.programs.filter(p => !p0.has(p.cacheKey)).map(p => p.name + p.cacheKey.slice(0, 40) + p.usedTimes);
+  u.status = []; e.status = []; S.syncStatus(U); { const f = S.debug.frames; for (let i = 0; i < 80 && (groups().length || S.debug.frames < f + 2); i++) await wait(100); } o.off = groups().length; S.dispose(); return o; });
+ok(a.none === 0 && a.groups === 2 && a.on[0][1].length === 3 && a.on[1][1].join() === "bind6" && a.small, "상태가 몸 곁에 보임: 걸린 것만, 셋까지", a);
+ok(a.off === 0 && !a.fresh.length, "풀리면 사라지고 새 셰이더 없음", a);
+/* 망토도 꼬리머리처럼 끌림 */
+const cp = await p.evaluate(async () => { const C = await import("/js/stage/characters.js"); await C.preloadModels?.(); const keys = Game.data.KEY_PAGES.filter(k => k.look && !(k.look.hide || []).includes("cape")).map(k => k.id); return { n: keys.length, bone: !!C.CAPE_TAIL && C.CAPE_TAIL[0][0] }; });
+ok(cp.n > 0 && cp.bone === "capeb", "망토를 두른 장서복이 있고 망토 뼈가 있음", cp);
 await finish();

@@ -3,6 +3,7 @@
      home · floors · library · moon     기본 화면(index.html). home = 첫 화면(무대·제목만), floors = 메뉴 → 접대
      books                               책 탭: 손님 책 9종
      libs · gifts                        사서 탭(이름 칸·장서복) / 기프트 탭(12개 보유·6개 착용)
+     aura              상태 표시(status-aura.js)가 몸에 붙은 모습 4 순간
      compose[:id]      조립 연출(compose.js) 12 순간 한 장
      spawn             분신·소환: 갈라지는 중 / 다 선 뒤
      review · review-battle · review-result   복습 접대: 층 화면 카드 / 첫 문제 / 결과
@@ -444,6 +445,12 @@ async function run(scene, w, h) {
         window.__to = T => { for (; el <= T; el += 16) { for (const q of plan) if (!q.done && q[0] <= el) { q.done = true; q[1](); } for (const en of [...live]) { en.el += 16; const k = Math.min(1, en.el / en.ms); en.step(k, 0.016, en.el); if (k >= 1) fake.kill(en); } } }; return (n - 1) * 620 + Math.max(...maker.spec.beats[n - 1].map(q => q[0])) + (maker.spec.finishMs || 0) + 330; }, id), times = Array.from({ length: 12 }, (_, i) => Math.round(90 + (total - 90) * i / 11));   /* 연출 길이에 맞춰 고르게 12 순간 */
       for (const t of times) { await p.evaluate(t => window.__to(t), t); await p.waitForTimeout(220); cells.push([t, (await p.screenshot({ clip: { x: 430, y: 60, width: 330, height: 260 } })).toString("base64")]); }
       await p.setContent(`<body style="margin:0;background:#111;display:grid;grid-template-columns:repeat(4,1fr);gap:2px;font:11px sans-serif;color:#fff">${cells.map(([t, b]) => `<div style="position:relative"><img style="width:100%;display:block" src="data:image/png;base64,${b}"><span style="position:absolute;left:4px;top:3px">${t}ms</span></div>`).join("")}`); await p.setViewportSize({ width: 1240, height: 740 }); await p.waitForTimeout(150);
+    } else if (scene === "aura") {   /* 상태가 몸에 붙은 모습: 첫 적·사서 셋에 나눠 걸고 여섯 순간 */
+      const cells = []; await p.goto(BASE + "tests/stage.html"); await p.waitForFunction(() => window.__stageMod);
+      await p.evaluate(async () => { Game.battle.leave(); Game.battle.begin("beccaria"); const U = Game.battle.state.units, S = window.__S = await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await S.setUnits(U, Game.data.GUEST_BY.beccaria);
+        const sets = [[["burn", 5], ["mark", 2]], [["barrier", 7], ["focus", 4]], [["bleed", 4], ["bind", 1]], [["para", 2], ["haste", 2]]]; U.forEach((u, i) => { u.status = sets[i % 4].map(([id, stacks]) => ({ id, stacks })); }); S.syncStatus(U); });
+      for (let i = 0; i < 4; i++) { await p.waitForTimeout(350); cells.push((await p.screenshot()).toString("base64")); }
+      await p.setContent(`<body style="margin:0;background:#111;display:grid;grid-template-columns:repeat(2,1fr);gap:2px">${cells.map(b => `<img style="width:100%;display:block" src="data:image/png;base64,${b}">`).join("")}`); await p.setViewportSize({ width: 1500, height: 700 }); await p.waitForTimeout(150);
     } else if (scene.startsWith("hit:")) {   /* hit:<참격|관통|타격>[:피해 비율[:foe]] 실제 교환(play)을 가짜 시계로 돌려 맞는 순간(400ms) 앞뒤 12 순간을 한 장으로. 비율 기본 0.25(큰 한 방), foe = 적이 사서를 때림 */
       const [, kind, pow = "0.25", foe] = scene.split(":"), times = [280, 320, 360, 390, 410, 440, 480, 520, 550, 590, 650, 720], cells = [];
       await p.goto(BASE + "tests/stage.html"); await p.waitForFunction(() => window.__stageMod);

@@ -7,6 +7,7 @@ import { furnaceCut } from "./burncut.js";
 import { LEGEND_RIGS, SEAL_BEAT_MS, sealRig, nightRig } from "./legend.js";
 import { PAGE_RIGS, afterimage } from "./compose.js";
 import "./page-rigs.js";
+import { warmAuras } from "./status-aura.js";
 import { CLASH_MS, STEP_MS, MAX_MS, FAST_MS, HIT_AT, SLOW_MS, SLOW_SCALE, HITLAG_MS, HITLAG_HEAVY_MS, HITLAG_FAST_MS, HEAVY_HIT, HEAVY_SHAKE, KICK_MIN, KICK_MAX, HIT_POSE_S, ATTACK_ANIM } from "./stage-common.js";
 
 export function installPlay(hub) {
@@ -102,7 +103,7 @@ export function installPlay(hub) {
       if (!dummyCover) { const c = document.createElement("canvas"); c.width = c.height = 1; dummyCover = c.toDataURL(); }
       sealRig(fake, { obj: new THREE.Object3D(), height: 1.6 }).group.traverse(n => { n.visible = true; });   /* 전설 봉인 디졸브 재질 */
       nightRig(fake, { obj: new THREE.Object3D(), height: 1.6 }).group.traverse(n => { n.visible = true; });   /* 「밤에 들어 올린 것」 달·손·보석·밤 웅덩이 */
-      burst(fake, far, 0xffffff, 2); flash(fake, far, 0xffffff); ring(fake, far, 0xffffff); fragments(fake, far, [0xffffff], 2); dropBook(fake, far, dummyCover, 0xffffff); bonkBook(fake, far); giftMotes(fake, null); hub.emo.warm(warm);   /* 감정 빛 방울·물결 */
+      burst(fake, far, 0xffffff, 2); flash(fake, far, 0xffffff); ring(fake, far, 0xffffff); fragments(fake, far, [0xffffff], 2); dropBook(fake, far, dummyCover, 0xffffff); bonkBook(fake, far); giftMotes(fake, null); warmAuras(warm); hub.emo.warm(warm);   /* 감정 빛 방울·물결 */
       if (hub.furnace) { const B = furnaceCut(fake, hub.cam, { cover: dummyCover, n: 1 }); B.set(0.45); B.group.traverse(n => { n.visible = true; }); }   /* 화로 소각 컷신 */
       warm.add(new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.1), new THREE.MeshBasicMaterial({ map: chargeTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })));   /* 큰 일격 경고 기운 */
       warm.traverse(n => { if (n.material) [].concat(n.material).forEach(m => { m.colorWrite = false; m.depthWrite = false; }); if (n.isMesh) n.frustumCulled = false; });

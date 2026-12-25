@@ -17,7 +17,7 @@ const b = J(`const V={give:{give:"bleed",n:2},light:{light:1},nextLight:{nextLig
   for(const k of FX_KINDS){ const P={id:"t-"+k,name:"시험",cost:0,dice:[{type:"참격",min:20,max:20}],fx:[{on:"use",...V[k]}]}; PAGE_BY[P.id]=P; PAGE_BY[P.id+"~copy"]={...P,id:P.id+"~copy",copyOf:P.id};
     const T=pageTags(P,x=>x).join(" · "), w=pageFxWorth(P); if(/undefined|NaN|object/.test(T)) o.bad.push(k+" 글 "+T); if(!Number.isFinite(w)) o.bad.push(k+" 세기");
     mb=mbCreate("beccaria",{}); mbStartScene(); mbAnswer(true); const L=mbLive("ally"), e=mbLive("enemy")[0]; mb.x[e.id].cu.hp=e.hp=e.maxHp=999; mbGive(e,"burn",4); mbGive(e,"focus",2);
-    L.forEach(u=>{ u.light=1; mb.x[u.id].cu.hp-=9; mb.x[u.id].cu.st-=6; if(k==="cleanse"||k==="shift") mbGive(u,"mark",2); mbSync(u); mb.x[u.id].handIds=[P.id]; u.dice.forEach((d,i)=>{ if(!i) mbAssign(u.id,0,P.id,{unit:e.id,die:null}); }); });
+    L.forEach(u=>{ u.light=1; mb.x[u.id].cu.hp-=9; mb.x[u.id].cu.st-=6; if(k==="cleanse"||k==="shift") mbGive(u,"burn",2); mbSync(u); mb.x[u.id].handIds=[P.id]; u.dice.forEach((d,i)=>{ if(!i) mbAssign(u.id,0,P.id,{unit:e.id,die:null}); }); });
     const ev=mbResolve(); o.fired[k]=ev.flatMap(x=>x.fx||[]).filter(x=>x.kind===k||(k==="shift"||k==="spread"||k==="steal")&&x.kind==="give"&&x.from).length; delete PAGE_BY[P.id]; delete PAGE_BY[P.id+"~copy"]; }
   return o;`);
 ok(!b.miss.length, "값 예시가 모든 효과에 있음", b.miss); ok(Object.values(b.fired).every(n => n > 0) && !b.bad.length, "모든 효과가 실제 교환에서 발동하고 글·세기가 멀쩡함", b);
@@ -34,7 +34,7 @@ const d = J(`const o={}; const go=(dice,prep,extra)=>{ const P={id:"t-x",name:"�
   { const r=go([cut],(L,e)=>{ mbGive(L[1],"burn",9); mb.x[L[1].id].cu.hp=L[1].hp=4; }); o.burnSafe=[mbLive("ally")[1].hp===1,!mb.outcome]; }
   { const r=go([cut,{...cut,rise:2},{...cut,rise:2}]); const v=r.ev[0].steps.map(s=>s.pRange[0]); o.rise=[v[1]-v[0]===2,v[2]-v[0]===4]; }
   { let good=true; for(let i=0;i<30;i++){ const r=go([{type:"참격",min:1,max:9},{type:"관통",min:1,max:9,carry:true}]); const v=r.ev[0].steps.map(s=>s.pd.roll); if(v[1]<v[0]) good=false; } o.carry=[good]; }
-  { const r=go([cut],(L,e)=>{ mbGive(L[0],"mark",1); mbGive(L[0],"burn",1); mbGive(e,"mark",1); },{power:{when:"foeBad",add:3}}); o.foeBad=[r.ev[0].steps[0].pRange[0]-plain.ev[0].steps[0].pRange[0]===4]; }
+  { let L0,e0; go([cut],(L,e)=>{ L0=L[0]; e0=e; const w=x=>mbPowerOn(x,L[0],e); o.power=[!w({when:"foeBad"}),!w({when:"hurt"}),!w({when:"barrier"}),!w({when:"combo",n:2})]; mbGive(e,"burn",1); mbGive(L[0],"barrier",1); L[0].hp=1; mb.combo=2; o.power.push(w({when:"foeBad"}),!w({when:"foeBad",n:2}),w({when:"hurt"}),w({when:"barrier"}),w({when:"combo",n:2}),w({when:"outnumbered"})===(mbLive("enemy").length>mbLive("ally").length)); L[0].hp=L[0].maxHp; }); }
   o.tags=pageTags({dice:[cut,{...cut,rise:2},{...cut,carry:true}],fx:[]},x=>x).join(" · "); o.die=pageDieWorth({dice:[cut,{...cut,rise:2},{...cut,carry:true}]}); return o;`);
 ok(Object.entries(d).every(([k, v]) => !Array.isArray(v) || v.every(Boolean)) && d.base > 0 && d.tags.includes("이길수록") && d.die > 0, "화상·덮개·표식·집중과 이어받는 주사위(rise·carry)", d);
 const c = J(`return [pageFxErrors({fx:[{on:"hit",give:"없는상태"}]},true),pageFxErrors({fx:[{on:"언제",light:1}]},true),pageFxErrors({fx:[{on:"use",draw:1}]},false),pageFxErrors({fx:[{on:"use",dorw:1}]},true),pageFxErrors({power:{when:"x"}},true),gmRuleErrors({gimmick:{nigth:{}},enemies:[]}),gmRuleErrors({gimmick:{flee:{key:"없음"}},enemies:[{key:"a"}]})].map(x=>x.length);`);

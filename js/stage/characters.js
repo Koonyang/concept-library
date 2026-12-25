@@ -291,7 +291,7 @@ function faceOf(parts, F, id) {
 }
 /* 꼬리머리 흔들림(2026-12-25): 묶은 머리 뼈(hair.py TAIL)가 머리 움직임에 끌려 늦게 따라온다. 클립에는 없는 뼈라 서로 안 부딪친다.
    기울기 d(머리 뼈 기준 벡터) = 스프링: 목표 = 머리가 간 반대쪽 + 고개를 숙여도 아래로 처지려는 만큼. 순간 이동·긴 멈춤에도 튀지 않게 속도·시간을 자른다 */
-const CAPE_TAIL = [["capeb", 0.8]];   /* 망토(outfits.py cape)도 가슴 움직임에 끌린다 */
+export const CAPE_TAIL = [["capeb", 0.8]];   /* 망토(outfits.py cape)도 가슴 움직임에 끌린다 */
 const HAIR_TAIL = { Hair_pony: [["hairb", 1]], Hair_twin: [["hairl", 1], ["hairr", 1]], Hair_braid: [["hairl", 0.8]], Hair_hime: [["hairb", 0.45]], Hair_wave: [["hairb", 0.35]] };
 function tailSway(obj, base, tails) {
   const head = obj.getObjectByName(base), L = (tails || []).map(([n, w]) => ({ b: obj.getObjectByName(n), w })).filter(x => x.b); if (!head || !L.length) return null;

@@ -119,7 +119,7 @@ import { installOpen } from "./battle-open.js";export async function mountBattle
     if (!hub.alive) return;
     renderStatus(); hub.renderBars(hub.barSnap); if (!hub.imT) hub.renderImprint(); renderQuestion(); renderHand(); hub.renderDice(); hub.drawArrows();
     dropEmo(hub.busy && (hub.fast || hub.skipAll)); gmWatch();
-    if (stage.syncEmotion) stage.syncEmotion(B().units);   /* 발밑 감정 고리(2026-12-12). 바닥에 빛이 남은 캐릭터는 무대가 막 끝 흡수 때까지 미룬다 */
+    if (stage.syncEmotion) stage.syncEmotion(B().units); if (stage.syncStatus) stage.syncStatus(B().units);   /* 발밑 감정 고리(2026-12-12). 바닥에 빛이 남은 캐릭터는 무대가 막 끝 흡수 때까지 미룬다 */
     el.skip.classList.toggle("on", hub.busy);
   }
 

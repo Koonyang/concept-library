@@ -5,8 +5,11 @@ const ownHash=s=>{ let h=2166136261; for(const c of String(s)) h=Math.imul(h^c.c
 const ownNum=s=>parseInt(ownHash(s),36), ownPick=(list,s)=>list[ownNum(s)%list.length];
 const OD=(type,min,max)=>({type,min,max}), OF=(on,give,n,self)=>({on,give,n,...(self?{to:"self"}:{})});
 /* 책장 글: 효과에서 저절로 */
-const OWN_WHEN={use:"사용 시",hit:"적중",win:"합 승리",lose:"합 패배"}, OWN_ST={bleed:"출혈",para:"마비",str:"힘",feeble:"허약",prot:"보호",frag:"무방비",haste:"신속",bind:"속박"};
-const ownFxText=p=>[...(p.fx||[]).map(f=>`[${OWN_WHEN[f.on]}] ${f.draw?`다음 막 책장 +${f.draw}`:`${f.give==="bleed"?"":"다음 막 "}${OWN_ST[f.give]} ${f.n}`}.`),...(p.power?[p.power.when==="emotion"?`감정 ${p.power.n} 이상이면 주사위 +${p.power.add}.`:`출혈인 적에게 주사위 +${p.power.add}.`]:[])].join(" ")||"군더더기 없이 내려친다.";
+const OWN_WHEN={use:"사용 시",hit:"적중",win:"합 승리",lose:"합 패배"}, OWN_ST={bleed:"출혈",para:"마비",str:"힘",feeble:"허약",prot:"보호",frag:"무방비",haste:"신속",bind:"속박",burn:"화상",barrier:"덮개",mark:"표식",focus:"집중"}, OWN_NOW=["bleed","burn","barrier","mark","focus"];   /* effects.js 보다 먼저 실려 이름을 따로 둔다(tests/own 이 같은지 확인) */
+const ownStTx=(st,n)=>`${OWN_NOW.includes(st)?"":"다음 막 "}${OWN_ST[st]} ${n}`;
+const ownFxOne=f=>f.draw?`다음 막 책장 +${f.draw}`:f.heal?`체력 ${f.heal} 회복`:f.calm?`흐트러짐 ${f.calm} 회복`:f.cleanse?"내 나쁜 상태 하나를 지움":f.shift?"내 나쁜 상태 하나를 상대에게 떠넘김":f.spread?`상대의 ${OWN_ST[f.spread]} 절반을 다른 적에게도`:f.detonate?`상대의 ${OWN_ST[f.detonate]}을 터뜨려 하나마다 피해 ${f.k||2}`:f.steal?"상대의 좋은 상태 하나를 빼앗음":ownStTx(f.give,f.n);
+const OWN_PW={emotion:w=>`감정 ${w.n} 이상이면`,foeBleed:()=>"출혈인 적에게",foeBad:()=>"나쁜 상태가 있는 적에게",barrier:()=>"덮개가 있으면",hurt:()=>"체력이 절반 이하면",combo:w=>`연속 정답 ${w.n} 이상이면`,outnumbered:()=>"수가 밀리면"};
+const ownFxText=p=>[...(p.fx||[]).map(f=>`[${OWN_WHEN[f.on]}] ${ownFxOne(f)}.`),...(p.power?[`${OWN_PW[p.power.when](p.power)} 주사위 +${p.power.add}.`]:[]),...((p.dice||[]).some(d=>d.rise)?[`앞서 이긴 주사위마다 +${p.dice.find(d=>d.rise).rise}.`]:[]),...((p.dice||[]).some(d=>d.carry)?["마지막 주사위는 앞 눈보다 낮게 나오지 않는다."]:[])].join(" ")||"군더더기 없이 내려친다.";
 /* 개념 모양 → 적 기믹 · 적 책장 셋과 큰 공격 · 사서 책장 셋(빛1감정0 · 빛2감정1 · 빛2감정2) · 기프트 효과 셋 · 각인 */
 const OWN_KIT={
   stages:{ gm:{name:"다음 단계",when:{every:3},do:{dice:1}},
@@ -40,6 +43,18 @@ const OWN_KIT={
     gifts:[["kill","light"],["combo","calm"],["win","draw"]],
     imprint:{good:[{on:"hit",do:"frag",k:[2,3],to:"foe"}],stain:[{on:"hit",do:"frag",k:[3,4],to:"foe"}],bad:[{on:"hurt",do:"jolt",k:[3,2]}]} }
 };
+/* 틀 2(kit:2): 개념 모양마다 새 부품(effects.js 2026-12-25)을 하나씩 쓴다. 적은 배우기 쉽게 책장 하나·기믹만, 사서는 빛2 두 장이 서로 이어진다 */
+const OWN_KIT2={
+  stages:{ pages:[{dice:[OD("관통",3,5)],fx:[OF("hit","bind",1)]},{dice:[OD("참격",2,4),{...OD("관통",2,4),rise:1}]},{dice:[OD("참격",3,4),{...OD("관통",2,5),carry:true}],fx:[OF("win","haste",1,1)]}], gm:{name:"다음 단계",when:{late:3},do:{dice:1}} },
+  exception:{ foe:[{dice:[OD("방어",3,5),OD("타격",2,5)],fx:[OF("win","barrier",2,1)]},{dice:[OD("타격",3,6)],fx:[OF("hit","feeble",1)]},{dice:[OD("회피",3,5),OD("관통",2,5)]}], gm:{name:"놓친 예외",when:{ignored:true},do:{give:{st:"barrier",n:3}}},
+    pages:[{dice:[OD("방어",3,7)],fx:[OF("win","barrier",2,1)]},{dice:[OD("방어",2,4),OD("타격",3,4)],fx:[OF("win","barrier",2,1)]},{dice:[OD("회피",3,5),OD("관통",3,5)],power:{when:"barrier",add:1}}] },
+  pair:{ foe:[{dice:[OD("참격",2,4),OD("타격",2,4)],fx:[OF("hit","mark",1)]},{dice:[OD("회피",3,5),OD("관통",2,5)]},{dice:[OD("참격",3,6)],fx:[OF("win","frag",1)]}],
+    pages:[{dice:[OD("회피",3,6)],fx:[{on:"win",draw:1}]},{dice:[OD("관통",5,7)],fx:[OF("hit","mark",2)]},{dice:[OD("참격",3,5),OD("타격",3,4)],fx:[{on:"win",shift:true}]}] },
+  build:{ pages:[{dice:[OD("타격",3,5)],fx:[OF("hit","focus",1,1)]},{dice:[OD("타격",4,8)],fx:[OF("win","focus",2,1)]},{dice:[OD("타격",2,5),OD("방어",2,5)],fx:[OF("use","focus",1,1)]}] },
+  cause:{ foe:[{dice:[OD("참격",2,5)],fx:[OF("hit","burn",1)]},{dice:[OD("참격",2,4),OD("관통",2,4)]},{dice:[OD("방어",3,6),OD("참격",2,5)],fx:[OF("lose","str",1,1)]}], big:{dice:[OD("참격",6,10),OD("관통",3,6)],fx:[OF("hit","burn",2)]},
+    pages:[{dice:[OD("참격",3,5)],fx:[OF("hit","burn",1)]},{dice:[OD("참격",5,7)],fx:[OF("hit","burn",2)]},{dice:[OD("참격",3,4),OD("관통",2,3)],fx:[{on:"hit",detonate:"burn",k:2}]}] },
+  list:{ pages:[{dice:[OD("관통",3,5)],fx:[OF("hit","burn",1)]},{dice:[OD("관통",2,4),OD("관통",2,4)],fx:[OF("hit","burn",1)]},{dice:[OD("타격",3,4),OD("참격",3,4)],fx:[{on:"win",spread:"burn"}]}], gm:{name:"끝나지 않은 목록",when:{spreadOut:true},do:{dice:1}} }
+};
 const OWN_LEAD=["mushroom_king","yeti","orc_brute","alien_big","mech","robot_large","puppet_mage","skeleton_mage","dragon","blob_wizard"], OWN_MOB=["slime_green","slime_pink","frog","crab","bee","ghost","bat","cat","fox","imp","pebble_flyer","jelly_flyer","robot_flyer","puppet_rogue","mushroom_imp"];
 /* 겉모습 틀 2(kit:2, 2026-12-25): 적 모델이 늘고, 장서복은 개념 모양마다 자기 옷(Chibi.glb Outfit_*·Hat_*) */
 const OWN_LEAD2=[...OWN_LEAD,"grandclock","watcher","mirror","jackbox","gramophone","vending","scales","candelabra"], OWN_MOB2=[...OWN_MOB,"inkpot","hourglass","dictionary","typewriter"];
@@ -53,7 +68,7 @@ function ownQ(q,id,hard){
   return {...o,answer:q.answer,accept:q.accept.slice(),term:"용어"}; }
 /* e = {id, subject, floorId, g} */
 function ownBuild(e){
-  const {id,subject,floorId,g}=e, k2=e.kit===2, LEAD=k2?OWN_LEAD2:OWN_LEAD, MOB=k2?OWN_MOB2:OWN_MOB, topics=g.topics.slice().sort((a,b)=>b.questions.length-a.questions.length), shape=g.shape==="list"&&topics.length<2?"stages":g.shape, K=OWN_KIT[shape], at=k=>id+"/"+k;
+  const {id,subject,floorId,g}=e, k2=e.kit===2, LEAD=k2?OWN_LEAD2:OWN_LEAD, MOB=k2?OWN_MOB2:OWN_MOB, topics=g.topics.slice().sort((a,b)=>b.questions.length-a.questions.length), shape=g.shape==="list"&&topics.length<2?"stages":g.shape, K=k2?{...OWN_KIT[shape],...OWN_KIT2[shape]}:OWN_KIT[shape], at=k=>id+"/"+k;
   const questions=[], mine=topics.map(()=>[]), keys=g.cases.map((q,k)=>{ mine[k&&topics.length>1?1:0].push("k"+k); return ownQ(q,`${id}-k${k}`,true); });
   topics.forEach((t,i)=>t.questions.forEach((q,j)=>{ mine[i].splice(j,0,"q"+questions.length); questions.push(ownQ(q,`${id}-q${questions.length}`)); }));
   const mob=ownNum(at("mob")), models=topics.map((t,i)=>i?MOB[(mob+i*4)%MOB.length]:ownPick(LEAD,at("lead"))), key=ownPick(OWN_KEYS,at("key")), s0=ownNum(at("slot")), slots=["머리","눈","얼굴","목","가슴","손","등","발"];

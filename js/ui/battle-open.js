@@ -48,7 +48,7 @@ export function installOpen(hub) {
         sfx.hit(hd && hd.type, Math.min(1, hr / HEAVY_HIT), hr >= HEAVY_HIT); if (s.dmg.hp) floatNum(s.dmg.unit, "-" + s.dmg.hp, "hp" + (side === "ally" ? " ally" : "")); if (s.dmg.stagger) floatNum(s.dmg.unit, "-" + s.dmg.stagger, "st");
         hub.barSnap = null; hub.renderBars(); } });
       } catch (e) { console.warn("[battle] 연출 오류 — 건너뛰고 계속", e); }
-      if (!ev.idle) hub.revealClash(); hub.barSnap = null; hub.renderBars();
+      if (!ev.idle) hub.revealClash(); hub.barSnap = null; hub.renderBars(); if (hub.stage.syncStatus) hub.stage.syncStatus(hub.B().units);
       if (!hub.skipAll) hub.glintGifts(ev.giftPings);
       if (window.__verdictHold && !ev.idle && (window.__verdictHold === "relay" ? ev.steps.some(s => (s.aDie && s.aDie.relay) || (s.bDie && s.bDie.relay)) : ev.b)) await new Promise(() => {});   /* 화면 확인용: 합 하나 뒤에서 멈춤(tools/shot.mjs verdict) */
       if (!hub.skipAll) { hub.dropEmo(hub.fast); hub.gmWatch(); }   /* 이 교환에서 생긴 감정 코인 → 빛 / 도주 같은 기믹이 켜졌으면 표시 */

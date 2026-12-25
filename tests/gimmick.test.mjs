@@ -29,8 +29,8 @@ ok(new Set([...Object.keys(r.fired), "lost", "combo", "emotion", "status", "unhu
 /* 2026-12-25 새 효과: 하나씩 */
 const n = J(`const o={}, go=(d,prep)=>{ T_start([{id:"t",name:"시험",key:mb0(),when:{every:1},do:d,answer:"any"}]); mbAnswer(true); const E=mbLive("enemy"), A=mbLive("ally"); prep(E,A); mbRulesEnd(); return {E,A,ev:mb.gmEvents}; }, mb0=()=>T_G.enemies[0].key;
   { const r=go({calm:.5},E=>{ mb.x[E[0].id].cu.st=1; mbSync(E[0]); }); o.calm=r.E[0].stagger>1&&r.ev[0].kind==="calm"; } { const r=go({shed:true},E=>{ mbGive(E[0],"bleed",3); mbGive(E[0],"focus",2); }); o.shed=mbSt(r.E[0],"bleed")===0&&mbSt(r.E[0],"focus")===2; }
-  { const r=go({mend:.2},E=>{ mb.x[E[1].id].cu.hp=2; mbSync(E[1]); }); o.mend=r.E[1].hp>2; } { const r=go({draw:1},(E,A)=>{ mb.x[A[1].id].handIds=Array(9).fill("turn-page"); }); o.draw=mb.x[r.A[1].id].pendingDraw===-1; }
-  { const r=go({infect:true},(E,A)=>{ mbGive(E[0],"bleed",4); A[2].dice=[{card:"turn-page",target:{unit:E[0].id}}]; A[0].dice=A[1].dice=[]; }); o.infect=mbSt(r.A[2],"bleed")===2&&mbSt(r.E[0],"bleed")===4; } return o;`);
+  { const r=go({mend:.2},E=>{ mb.x[E[1].id].cu.hp=2; mbSync(E[1]); }); o.mend=r.E[1].hp>2; } { const r=go({draw:1},(E,A)=>{ mb.x[A.at(-1).id].handIds=Array(9).fill("turn-page"); }); o.draw=mb.x[r.A.at(-1).id].pendingDraw===-1; }
+  { const r=go({infect:true},(E,A)=>{ mbGive(E[0],"bleed",4); A.forEach(a=>a.dice=[]); A.at(-1).dice=[{card:"turn-page",target:{unit:E[0].id}}]; }); o.infect=mbSt(r.A.at(-1),"bleed")===2&&mbSt(r.E[0],"bleed")===4; } return o;`);
 ok(Object.values(n).every(Boolean), "흐트러짐 회복·털어냄·돌봄·책장 줄이기·옮김", n);
 const s = J(`const o={}; T_start([{id:"split",name:"갈라짐",when:{hpBelow:.5},do:{spawn:{n:2,hp:.3,name:"조각"}},answer:"any"}]);
   const p=mbLive("enemy")[0]; mbLive("ally").forEach(u=>{ mb.x[u.id].cu.hp=u.maxHp; }); mb.x[p.id].cu.hp=Math.floor(p.maxHp*.5); mbSync(p); const live0=mbLive("enemy").length;

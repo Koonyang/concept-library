@@ -189,6 +189,7 @@ export function installUnits(hub) {
         fragments(hub.fx, pos, pal.map(c => new THREE.Color(c).getHex()), 14); f.F.obj.visible = false;
         if (f.side === "enemy") { dropBook(hub.fx, pos, hub.coverUrl(), new THREE.Color(hub.debug.spark || 0xffd28a).getHex(), 700); hub.debug.bookDrops++; } }
       hub.setStaggered(u.id, u.hp > 0 && !!u.staggered); ringSync(f, u); }
+    if (hub.syncStatus) hub.syncStatus(units);
   }
   /* 바닥에 감정 빛이 남은 캐릭터는 흡수 때까지 고리를 그대로 두고 마지막 상태만 기억한다 */
   function ringSync(f, u) { if (!f.ring || f.ring.userData.emo == null) return; if (hub.emoHeld.has(u.id)) { f.emoLatest = u; return; } setEmotionRing(f.ring, u); }

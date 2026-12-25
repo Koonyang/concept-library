@@ -91,5 +91,7 @@ let boot4, M4 = "concept-library-mode";
 { const L = JSON.parse(run("JSON.stringify(OWN_LIMIT)")), T = run("OWN_PROMPT"); ok([`1~${L.paste}명`, `topics 1~${L.topics}개`, `${L.qMin}개보다`, `${L.qMax}개까지`, `개념 ${L.concept}자`, `문제 ${L.q}자`, `보기 ${L.opt}자`, `해설 ${L.why}자`, `summary ${L.summary}자`, `답 ${L.name}자`, `${L.line}자까지`].every(x => T.includes(x)) && JSON.parse(run("JSON.stringify(OWN_SHAPES)")).every(s => T.includes(s + " ")), "지시문의 한도·모양이 규칙과 같음"); }
 /* 5. 실제 강의 노트(lectures/ai-intro 5·6강)로 지시문을 따라 쓴 답 */
 { const r = P(readFileSync(join(ROOT, "tests/fixtures/own-real.json"), "utf8")); ok(r.guests.length === 2 && !r.issues.length, "실제 노트로 쓴 답: 손님 둘, 고칠 곳 없음", r.issues); }
+/* 6. 책장 글의 상태 이름·「다음 막」 여부가 규칙 표와 같음 */
+{ const o = JSON.parse(run("JSON.stringify(Object.keys(MB_STATUS).filter(k=>OWN_ST[k]!==MB_STATUS[k].name||!!MB_STATUS[k].now!==OWN_NOW.includes(k)))")); ok(!o.length, "상태 이름이 규칙 표와 같음", o); }
 /* 끝 */
 console.log("fails", fails); process.exit(fails ? 1 : 0);
