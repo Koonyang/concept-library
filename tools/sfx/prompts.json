@@ -108,10 +108,6 @@
     "seconds": 1.2,
     "text": "a tall stack of books wobbling on a wooden cart, old wood creaking, loose papers sliding and scattering, no music"
   },
-  "book": {
-    "seconds": 1.6,
-    "text": "many book pages fluttering quickly in a gust, then a hardcover book softly closing, airy library room tone, no music"
-  },
   "drawer": {
     "seconds": 0.7,
     "text": "a wooden library card catalog drawer sliding open, short low rough wooden grinding scrape, grrk, close microphone, dry, no music",
@@ -132,5 +128,145 @@
     "lowpass": 9000,
     "highpass": 80,
     "peak": -5
+  },
+  "enter": {
+    "seconds": 1.2,
+    "text": "loud close-up of a big old book being thrown open, heavy cover thumps down onto a wooden table, then many thick pages riffle past quickly, dry, no music",
+    "lowpass": 8000,
+    "highpass": 90,
+    "peak": -4,
+    "cut": 0.14,
+    "tail": 0.45
+  },
+  "reopen": {
+    "seconds": 0.5,
+    "text": "one thick heavy parchment page whipped over fast, single short papery whoosh, close microphone, dry, no music",
+    "lowpass": 6000,
+    "highpass": 150,
+    "peak": -6
+  },
+  "fall": {
+    "seconds": 1.6,
+    "text": "a handful of loose paper sheets bursting into the air and drifting down, gently settling one after another on a wooden floor, soft, dry, no music",
+    "lowpass": 7000,
+    "highpass": 150,
+    "peak": -5
+  },
+  "offer": {
+    "seconds": 0.5,
+    "text": "one hardcover book set down upright on a wooden table, single quick soft wooden thud, close microphone, dry, no music",
+    "lowpass": 5000,
+    "highpass": 90,
+    "peak": -5,
+    "cut": 0.02,
+    "tail": 0.28
+  },
+  "seal": {
+    "seconds": 0.6,
+    "text": "a wooden stamp pressed firmly onto a thick paper page on a desk, one solid deep muffled thump, close microphone, dry, no music",
+    "lowpass": 6000,
+    "highpass": 70,
+    "peak": -4,
+    "cut": 0.09,
+    "tail": 0.4
+  },
+  "lift": {
+    "seconds": 1.1,
+    "text": "a smooth deep airy whoosh rising slowly, like something gently lifted by warm wind, soft swell, no impact, no music",
+    "lowpass": 6000,
+    "highpass": 90,
+    "peak": -6
+  },
+  "merge": {
+    "seconds": 3.0,
+    "text": "a strong paper storm, hundreds of loud book pages flapping and swirling in a whirlwind, constantly rising in speed and intensity, no music",
+    "lowpass": 9000,
+    "highpass": 70,
+    "peak": -3
+  },
+  "slab": {
+    "seconds": 0.8,
+    "text": "a heavy stone slab dropped onto stone pillars, one deep dull stone thud with a little falling grit, close, dry, no music",
+    "lowpass": 4000,
+    "highpass": 50,
+    "peak": -3
+  },
+  "gather": {
+    "seconds": 0.5,
+    "text": "a small stack of paper documents tapped once on a desk to align the edges, short crisp papery knock, close microphone, dry, no music",
+    "lowpass": 5500,
+    "highpass": 150,
+    "peak": -5,
+    "cut": 0.12,
+    "tail": 0.2
+  },
+  "guest": {
+    "seconds": 0.6,
+    "text": "a thick paper dossier folder dropped lightly and flipped open on a desk, one clear cardboard flap, loud close microphone, dry, no music",
+    "lowpass": 5500,
+    "highpass": 150,
+    "peak": -7
+  },
+  "back": {
+    "seconds": 0.5,
+    "text": "an index card slid back into a wooden card box, short soft slide ending in a tiny wooden tick, close microphone, dry, no music",
+    "lowpass": 5000,
+    "highpass": 150,
+    "peak": -8
+  },
+  "floors": {
+    "seconds": 0.9,
+    "text": "an old wooden library ladder rolling a short distance along its rail and stopping, soft wooden wheels rumble, dry, no music",
+    "lowpass": 4500,
+    "highpass": 80,
+    "peak": -7
+  },
+  "floor": {
+    "seconds": 0.7,
+    "text": "two soft footsteps on old wooden stairs with a faint wood creak, gentle, dry, close microphone, no music",
+    "lowpass": 4500,
+    "highpass": 80,
+    "peak": -6,
+    "cut": 0.04,
+    "tail": 0.5
+  },
+  "library": {
+    "seconds": 0.9,
+    "text": "a heavy old wooden library door pushed open, soft latch click then a low short wooden swing, warm, dry, no music",
+    "lowpass": 4500,
+    "highpass": 80,
+    "peak": -7
+  },
+  "moon": {
+    "seconds": 1.1,
+    "text": "a small antique brass telescope being turned, delicate soft clockwork gears ratcheting a few clicks and stopping, quiet, dry, no music",
+    "lowpass": 6500,
+    "highpass": 150,
+    "peak": 1
+  },
+  "own": {
+    "seconds": 0.8,
+    "text": "a fountain pen writing a few quick strokes on thick paper, soft nib scratching, close microphone, dry, no music",
+    "lowpass": 6500,
+    "highpass": 200,
+    "peak": -8,
+    "cut": 0,
+    "tail": 0.6
+  },
+  "merge-close": {
+    "seconds": 0.9,
+    "text": "a huge heavy ancient hardcover book slammed shut, loud deep booming thump with a puff of air, no music",
+    "lowpass": 5000,
+    "highpass": 50,
+    "peak": -3
+  },
+  "enter-pages": {
+    "seconds": 0.8,
+    "text": "a thumb riffling quickly through all the pages of a thick old book, one fast continuous fluttering burst, loud close microphone, dry, no music",
+    "lowpass": 7000,
+    "highpass": 150,
+    "peak": -6,
+    "cut": 0.37,
+    "tail": 0.42
   }
 }

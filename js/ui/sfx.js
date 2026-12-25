@@ -1,9 +1,13 @@
 /* 효과음: 도서관 소리(종이·나무, ElevenLabs로 만든 assets/audio/sfx/*.mp3, 프롬프트는 tools/sfx/prompts.json).
    첫 사용자 입력 뒤에 AudioContext 를 만들고 파일을 받는다(브라우저 규칙). 파일이 아직 없으면 예전 합성음으로 대신한다.
-   sfx.tap() clash() hit() book() drawer() bookmark() burn() stagger() wrong() correct(), sfx.setMuted(bool) */
-const FILES = { tap: ["tap-1", "tap-2", "tap-3"], correct: ["correct"], wrong: ["wrong"], clash: ["correct"], hit: ["hit"], hit참격: ["hit-slash-1", "hit-slash-2"], hit관통: ["hit-pierce-1", "hit-pierce-2"], hit타격: ["hit-blunt-1", "hit-blunt-2"], hitHeavy: ["hit-heavy"], stagger: ["stagger"], book: ["book"], drawer: ["drawer"], bookmark: ["bookmark"], burn: ["burn"] };
+   한 소리는 한 자리에만 쓴다(2026-12-25 큐 양: 책 펼치는 소리 돌려막기 금지). 새 자리가 생기면 새 소리를 만든다.
+   sfx.<이름>() 은 아래 sfx 객체, sfx.setMuted(bool) */
+const FILES = { tap: ["tap-1", "tap-2", "tap-3"], correct: ["correct"], wrong: ["wrong"], clash: ["correct"], hit: ["hit"], hit참격: ["hit-slash-1", "hit-slash-2"], hit관통: ["hit-pierce-1", "hit-pierce-2"], hit타격: ["hit-blunt-1", "hit-blunt-2"], hitHeavy: ["hit-heavy"], stagger: ["stagger"], drawer: ["drawer"], bookmark: ["bookmark"], burn: ["burn"],
+  enter: ["enter"], enterPages: ["enter-pages"], reopen: ["reopen"], fall: ["fall"], offer: ["offer"], seal: ["seal"], lift: ["lift"], merge: ["merge"], mergeClose: ["merge-close"], slab: ["slab"], gather: ["gather"],
+  guest: ["guest"], back: ["back"], floors: ["floors"], floor: ["floor"], library: ["library"], moon: ["moon"], own: ["own"] };
 /* 합 들어갈 때(clash)도 정답과 같은 핑거스냅(2026-11-20 큐 양: 둔탁한 나무 소리 대신) */
-const VOL = { tap: 0.15, correct: 0.8, wrong: 0.9, clash: 0.75, hit: 0.8, hit참격: 0.8, hit관통: 0.85, hit타격: 0.9, hitHeavy: 0.9, stagger: 0.7, book: 0.8, drawer: 0.7, bookmark: 0.6, burn: 0.85 };   // 소리별 크기(탭은 자주 나니 작게)
+const VOL = { tap: 0.15, correct: 0.8, wrong: 0.9, clash: 0.75, hit: 0.8, hit참격: 0.8, hit관통: 0.85, hit타격: 0.9, hitHeavy: 0.9, stagger: 0.7, drawer: 0.7, bookmark: 0.6, burn: 0.85,
+  enter: 0.8, enterPages: 0.75, reopen: 0.75, fall: 0.75, offer: 0.6, seal: 0.8, lift: 0.7, merge: 0.8, mergeClose: 0.85, slab: 0.85, gather: 0.8, guest: 0.6, back: 0.65, floors: 0.65, floor: 0.7, library: 0.65, moon: 0.6, own: 0.6 };   // 소리별 크기(탭은 자주 나니 작게)
 const bufs = {}; let loading = false, lastTap = -1;
 function load(c) {
   if (loading) return; loading = true;
@@ -11,15 +15,15 @@ function load(c) {
     fetch(new URL(`../../assets/audio/sfx/${n}.mp3`, import.meta.url)).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status))
       .then(a => c.decodeAudioData(a)).then(b => { bufs[n] = b; }).catch(() => {});
 }
-/* 파일 소리를 낸다. 낼 수 있으면 true(못 내면 호출한 쪽이 합성음으로 대신) */
-function play(kind, { rate = 1, gain = 1 } = {}) {
+/* 파일 소리를 낸다. 낼 수 있으면 참(소리 노드), 못 내면 false(호출한 쪽이 합성음으로 대신). delay 초 뒤에 낼 수도 있다 */
+function play(kind, { rate = 1, gain = 1, delay = 0 } = {}) {
   const c = ac(); if (!c) return true;
   let list = FILES[kind].filter(n => bufs[n]); if (!list.length) return false;
   let i = Math.floor(Math.random() * list.length);
   if (list.length > 1 && i === lastTap) i = (i + 1) % list.length; if (kind === "tap") lastTap = i;
   const s = c.createBufferSource(), g = c.createGain(); s.buffer = bufs[list[i]];
   s.playbackRate.value = rate * (0.94 + Math.random() * 0.12);   // 같은 소리가 반복돼도 덜 기계적으로
-  g.gain.value = VOL[kind] * gain; s.connect(g).connect(master); s.start(); return true;
+  g.gain.value = VOL[kind] * gain; s.connect(g).connect(master); s.start(delay ? c.currentTime + delay : 0); return s;
 }
 let ctx = null, muted = false, master = null;
 function ac() {
@@ -65,7 +69,32 @@ export const sfx = {
   burn(gain = 1) { play("burn", { gain }) || (noise(0.5, { gain: 0.3, hp: 200, lp: 3000 }), noise(0.08, { gain: 0.2, hp: 2000, lp: 8000, delay: 0.3 })); },
   /* 책·기프트가 칸에 꽂힐 때: 나무 타격음을 작고 높게 */
   slot() { play("hit타격", { rate: 1.5, gain: 0.4 }) || noise(0.05, { gain: 0.16, hp: 200, lp: 1800 }); },
-  book() { play("book") || (tone(523, 0.18, { gain: 0.16 }), tone(784, 0.25, { gain: 0.14, delay: 0.1 }), tone(1046, 0.35, { gain: 0.12, delay: 0.2 })); },
+  /* ---------- 책 펼치는 소리 하나로 돌려쓰던 자리들(2026-12-25 큐 양) ---------- */
+  /* 전투 입장: 책장이 촤르륵 넘어가고 묵직한 표지가 젖혀져 닿는다 */
+  enter() { play("enterPages", { delay: 0.1 }) || noise(0.4, { gain: 0.2, hp: 700, lp: 5000, delay: 0.1 }); play("enter", { delay: 0.26 }); },
+  /* 같은 손님 재도전: 두꺼운 종이 한 장 휙 */
+  reopen() { play("reopen") || noise(0.15, { gain: 0.2, hp: 500, lp: 5000 }); },
+  /* 적 쓰러짐: 낱장이 흩어져 바닥에 내려앉는다 */
+  fall() { play("fall") || noise(0.6, { gain: 0.2, hp: 900, lp: 6000 }); },
+  /* 각인 고르기가 뜰 때: 책이 권수만큼 탁·탁·탁 놓인다 */
+  offer(n = 3) { for (let i = 0; i < n; i++) play("offer", { delay: i * 0.1, gain: 0.85 + i * 0.07 }) || noise(0.05, { gain: 0.16, hp: 200, lp: 1800, delay: i * 0.1 }); },
+  /* 각인을 고를 때: 책장에 꾹 눌러 찍는다 */
+  seal() { play("seal") || tone(120, 0.16, { gain: 0.3, slide: 0.6 }); },
+  /* 화로 소각 컷신의 시작: 책이 떠오르는 낮은 바람 */
+  lift() { play("lift") || noise(0.7, { gain: 0.16, hp: 100, lp: 1200 }); },
+  /* 보스 책 합쳐짐: 낱장 소용돌이 → 번쩍일 때 큰 책이 쿵 닫힘(fx.js mergeBooks 의 flash 2.8초). 돌려준 함수를 부르면 멈춘다(탭 = 건너뛰기) */
+  merge() { const on = [play("merge", { delay: 0.5 }), play("mergeClose", { delay: 2.81 })]; return () => on.forEach(s => { if (s && s.stop) try { s.stop(); } catch (e) {} }); },
+  /* 희귀 책장 연출(page-rigs.js): 돌 석판이 내려앉음 / 서류를 탁 추려 모음 */
+  slab() { play("slab") || tone(80, 0.3, { gain: 0.35, slide: 0.6 }); },
+  gather() { play("gather") || noise(0.06, { gain: 0.2, hp: 500, lp: 4000 }); },
+  /* 화면 옮기기: 손님 서류철 열기 / 뒤로 = 색인 카드 도로 꽂기 / 접대 = 책장 사다리 굴리기 / 층 고르기 = 나무 계단 디딤 / 도서관 = 나무 문 / 달의 계시 = 망원경 태엽 / 내 서고 = 펜으로 쓰기 */
+  guest() { play("guest") || noise(0.14, { gain: 0.16, hp: 400, lp: 3500 }); },
+  back() { play("back") || noise(0.1, { gain: 0.14, hp: 700, lp: 4000 }); },
+  floors() { play("floors") || noise(0.3, { gain: 0.2, hp: 100, lp: 1200 }); },
+  floor() { play("floor") || noise(0.08, { gain: 0.22, hp: 80, lp: 900 }); },
+  library() { play("library") || noise(0.2, { gain: 0.2, hp: 100, lp: 1500 }); },
+  moon() { play("moon") || noise(0.05, { gain: 0.12, hp: 2000, lp: 6000 }); },
+  own() { play("own") || noise(0.2, { gain: 0.1, hp: 1500, lp: 6000 }); },
 };
 ["pointerdown", "keydown"].forEach(ev => document.addEventListener(ev, () => sfx.prime(), { capture: true, passive: true, once: false }));
 /* 화면이 가려지면 효과음 컨텍스트도 쉬게(백그라운드 재생 금지, 2026-12-12) */

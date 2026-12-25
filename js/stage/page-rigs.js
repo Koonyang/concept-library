@@ -21,7 +21,7 @@ rig("article-ten", { color: 0xffe2a0, edge: 0xfff6da,
   beats: [["p0", "p3", "p1", "p2"].flatMap((p, i) => { const x = [-1.3, 1.3, -0.8, 0.8][i], z = i < 2 ? 0.35 : -0.9; return [at(i * 70, show(p, 150, { from: [x, -0.4, z], ease: "back" })), at(i * 70 + 110, shake(0.035))]; }).concat([at(330, wave()), at(330, sound("stamp")), at(330, hold(240))]),
     [at(0, show("slab", 200, { from: [0, 1.75, -0.1] })), at(230, move("slab", 90, { to: [0, 1.02, -0.1], ease: "in" })), at(315, shake(0.12)), at(315, burst([0, 0.95, 1], 12)), at(315, hold(260))]],
   lose: [at(0, show("slab", 140, { from: [0, 1.6, -0.1] })), at(200, shatter("slab", { color: 0xb9a87f, n: 8 }))],
-  finish: [at(0, move("slab", 120, { to: [0, 1.2, -0.1] })), at(120, move("slab", 80, { to: [0, 0.86, 0.1], ease: "in" })), at(195, shake(0.16)), at(195, wave({ size: 3 })), at(195, sound("book")), ...["p0", "p1", "p2", "p3"].map((p, i) => at(200 + i * 25, shatter(p, { color: 0xe6dcc6, n: 5 }))), at(200, ["light", {}])], finishMs: 520 });
+  finish: [at(0, move("slab", 120, { to: [0, 1.2, -0.1] })), at(120, move("slab", 80, { to: [0, 0.86, 0.1], ease: "in" })), at(195, shake(0.16)), at(195, wave({ size: 3 })), at(195, sound("slab")), ...["p0", "p1", "p2", "p3"].map((p, i) => at(200 + i * 25, shatter(p, { color: 0xe6dcc6, n: 5 }))), at(200, ["light", {}])], finishMs: 520 });
 
 /* 비례의 저울(방어·관통): 저울대가 떠올라 받아낸 무게만큼 기울고 → 기운 접시가 같은 무게로 되돌아 내려침 */
 const scaleParts = { post: { shape: "beam", size: 1.0, at: [0, 0.72, -0.75], color: GOLD, metal: 0.35 }, beam: { shape: "bar", size: 0.85, at: [0, 1.16, -0.75], color: GOLD, metal: 0.35 }, l: { shape: "disc", size: 0.4, at: [-1.2, 0.82, -0.75], color: 0xe8c878, metal: 0.35 }, r: { shape: "disc", size: 0.4, at: [1.2, 0.82, -0.75], color: 0xe8c878, metal: 0.35 } };
@@ -147,7 +147,7 @@ rig(["defendant-burden", "protected-work"], { color: 0xffd9a0, edge: 0xfff4e0,
   beats: [[at(0, show("p0", 140, { from: [0, 0.2, 1.1] })), at(70, show("p1", 140, { from: [0, 0.2, 1.1] })), at(140, show("p2", 140, { from: [0, 0.2, 1.1] })), at(270, show("seal", 90, { from: [0, 0.8, 2.2], grow: 2, ease: "in" })), at(350, sound("stamp")), at(350, shake(0.09)), at(350, hold(220))],
     [at(0, show("guard", 180, { from: [0, 0.1, 1.35], ease: "back" })), at(180, shake(0.06)), at(180, flash([0, 0.6, 1.4], 0.45)), at(180, hold(200))]],
   lose: [at(0, show("p1", 140)), at(180, shatter("p1", { color: PAPER, n: 8 }))],
-  finish: [at(0, move("p0", 160, { to: [0, 0.62, 1.1], rot: [0, 0, 0], ease: "in" })), at(0, move("p2", 160, { to: [0, 0.62, 1.12], rot: [0, 0, 0], ease: "in" })), at(160, sound("book")), at(160, shake(0.07)), at(200, hide(null, 220))], finishMs: 360 });
+  finish: [at(0, move("p0", 160, { to: [0, 0.62, 1.1], rot: [0, 0, 0], ease: "in" })), at(0, move("p2", 160, { to: [0, 0.62, 1.12], rot: [0, 0, 0], ease: "in" })), at(160, sound("gather")), at(160, shake(0.07)), at(200, hide(null, 220))], finishMs: 360 });
 
 /* 공무의 경계선(참격): 바닥에 선 하나가 그어지고 기둥이 서서 넘어오지 못하게 함 */
 rig("public-duty-line", { color: 0xffe070, edge: 0xfffbd8,

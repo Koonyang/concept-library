@@ -16,6 +16,6 @@ export const SAMPLE = {
     [[0, "show", { part: "band", grow: 1.7, ms: 380, ease: "in" }], [380, "shake", { amp: 0.08 }], [380, "flash", { at: [0, 0.45, 1.1], size: 0.6 }], [380, "light", {}], [380, "hold", { ms: 260 }]]
   ],
   lose: [[0, "show", { part: "nail", from: [0, 1.75, 0.9], ms: 180 }], [220, "shatter", { part: "nail", color: 0xff8a4a }]],
-  finish: [[0, "hide", { part: ["nail", "band"], ms: 200 }], [80, "show", { part: "book", grow: 1.5, from: [0, 0.8, 1.9], ms: 260 }], [340, "move", { part: "book", grow: 0.9, ms: 110, ease: "in" }], [440, "hide", { part: ["left", "right"], ms: 160 }], [440, "ghost", { who: "foe", ms: 500, drift: 0.2 }], [440, "sound", { name: "book" }], [440, "shake", { amp: 0.12 }], [440, "wave", {}], [440, "hold", { ms: 420 }]],
+  finish: [[0, "hide", { part: ["nail", "band"], ms: 200 }], [80, "show", { part: "book", grow: 1.5, from: [0, 0.8, 1.9], ms: 260 }], [340, "move", { part: "book", grow: 0.9, ms: 110, ease: "in" }], [440, "hide", { part: ["left", "right"], ms: 160 }], [440, "ghost", { who: "foe", ms: 500, drift: 0.2 }], [440, "sound", { name: "slab" }], [440, "shake", { amp: 0.12 }], [440, "wave", {}], [440, "hold", { ms: 420 }]],
   finishMs: 900
 };

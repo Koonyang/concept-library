@@ -139,18 +139,18 @@ const ownEmpty = () => G.own.on && !G.data.WEAK_POINTS.length;
 const FLOOR_KEY = G.own.on ? "concept-library-floor-own" : "concept-library-floor";
 const nav = {
   /* 내 공부로 하기: 큐 양 서고에서 부르면 내 서고로 바꿔 다시 연다 */
-  own() { sfx.bookmark(); if (!G.own.on) { if (G.own.enter()) reloadTo("own"); else { location.search = "?own=1"; } return; } turn("own", () => { leaveBattle(); showHall(); stage.setUnits([], null); renderOwn(root, nav); playBgm("lobby"); }); },
+  own() { sfx.own(); if (!G.own.on) { if (G.own.enter()) reloadTo("own"); else { location.search = "?own=1"; } return; } turn("own", () => { leaveBattle(); showHall(); stage.setUnits([], null); renderOwn(root, nav); playBgm("lobby"); }); },
   /* 첫 화면: 무대에 지금 사서 한 명만, 층 카드 없음(메뉴 → 접대) */
   home() { if (ownEmpty()) return nav.own(); turn("home", () => { leaveBattle(); renderHome(root, nav); chrome("home"); playBgm("lobby"); showHall(); stage.orbit(true);   /* 밀어서 홀을 돌려 보기(2026-12-22) */
     /* 첫 화면: 가진 사서 전원이 중앙 홀에서 지낸다(2026-12-10). 지금 고른 사서가 맨 앞 */
     const act = G.save.activeLibrarianId || "kyu", ids = [act, ...G.libs.list().map(x => x.id).filter(id => id !== act)];
     if (stage.showLife) stage.showLife(ids).catch(() => {}); else if (stage.showLibrarian) stage.showLibrarian(act).catch(() => {});
     }); playStory(root); },   /* 본편: 열린 장이 있으면 한 장 */
-  floors() { if (ownEmpty()) return nav.own(); sfx.bookmark(); turn("floors", () => { leaveBattle(); if (floorId === shownFloor) stageSwap(stage, way); stage.showParty(G.save.party).catch(() => {}); renderFloors(root, nav); chrome("floors"); playBgm("lobby"); if (floorId) showFloor(floorId); }); },
+  floors(by) { if (ownEmpty()) return nav.own(); if (by === "back") sfx.back(); else sfx.floors(); turn("floors", () => { leaveBattle(); if (floorId === shownFloor) stageSwap(stage, way); stage.showParty(G.save.party).catch(() => {}); renderFloors(root, nav); chrome("floors"); playBgm("lobby"); if (floorId) showFloor(floorId); }); },
   preview(id) { showFloor(id); },
-  floor(id) { floorId = id; try { localStorage.setItem(FLOOR_KEY, id); } catch (e) {} sfx.bookmark(); turn("guests", () => { stage.setUnits([], null); showFloor(id); renderGuests(root, id, nav, undefined, stage); chrome("floors"); }); },
-  library(tab, pick, o) { if (ownEmpty()) return nav.own(); if (!(o && o.quiet)) sfx.bookmark(); turn("library", () => { leaveBattle(); showHall(o && o.way); renderLibrary(root, stage, nav, tab, pick); chrome("library"); playBgm("lobby"); }, o && o.way); },   /* pick: 책 탭에서 미리 고를 손님 id */
-  moon() { sfx.bookmark(); turn("moon", () => { leaveBattle(); stageSwap(stage, way); stage.setUnits([], null); shownFloor = null; stage.setFloor({ kind: "observatory", accent: "#a99be0", props: ["orb", "bookpile"] });
+  floor(id) { floorId = id; try { localStorage.setItem(FLOOR_KEY, id); } catch (e) {} sfx.floor(); turn("guests", () => { stage.setUnits([], null); showFloor(id); renderGuests(root, id, nav, undefined, stage); chrome("floors"); }); },
+  library(tab, pick, o) { if (ownEmpty()) return nav.own(); if (!(o && o.quiet)) sfx.library(); turn("library", () => { leaveBattle(); showHall(o && o.way); renderLibrary(root, stage, nav, tab, pick); chrome("library"); playBgm("lobby"); }, o && o.way); },   /* pick: 책 탭에서 미리 고를 손님 id */
+  moon() { sfx.moon(); turn("moon", () => { leaveBattle(); stageSwap(stage, way); stage.setUnits([], null); shownFloor = null; stage.setFloor({ kind: "observatory", accent: "#a99be0", props: ["orb", "bookpile"] });
     sub = renderMoon(root, stage, nav, { chrome: on => { const n = root.querySelector("#nav"); if (on && !n) chrome("moon"); if (!on) { n && n.remove(); setBtn.remove(); } } }); playBgm("lobby"); }); },
   async battle(gid) {
     const g = gid === G.review.id ? G.review.guest() : G.data.GUEST_BY[gid]; if (!g) return nav.floors();

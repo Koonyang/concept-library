@@ -90,8 +90,8 @@ export function renderGuests(root, floorId, nav, openId, stage) {
     root.innerHTML = `${head("층으로")}${fresh ? `<p class="merge-banner">책 세 권이 합쳐져 「${esc(fresh.concept)}」 보스가 나타났어</p>` : ""}
       ${ready ? "" : `<p class="notice">책장이 ${D.DECK_MIN}장 이상 있어야 접대할 수 있어</p>`}
       <div class="guest-grid">${gs.map(g => g.boss ? bossCard(g, ready, fresh && fresh.id === g.id) : guestCard(g, ready)).join("")}</div>`;
-    root.querySelector("#btn-back").addEventListener("click", () => nav.floors());
-    root.querySelector(".guest-grid").addEventListener("click", e => { const c = e.target.closest(".guest-card"); if (c) { view = { id: c.dataset.guest, from: null }; sfx.bookmark(); change(root, "in", draw); } });
+    root.querySelector("#btn-back").addEventListener("click", () => nav.floors("back"));
+    root.querySelector(".guest-grid").addEventListener("click", e => { const c = e.target.closest(".guest-card"); if (c) { view = { id: c.dataset.guest, from: null }; sfx.guest(); change(root, "in", draw); } });
   }
   function guestCard(g, ready) {
     const b = G().books.shown(g.id), isDone = done(g);
@@ -129,11 +129,11 @@ export function renderGuests(root, floorId, nav, openId, stage) {
         <div class="gd-acts"><button type="button" id="btn-deck">덱 편성</button>
           <button type="button" id="btn-go" class="primary"${ready && open ? "" : " disabled"}>${!open ? "하위 손님 책을 모두 모으면 열려" : isDone ? "회상 시작" : "접대 시작"}</button></div>
       </div>`;
-    root.querySelector("#btn-back").addEventListener("click", () => { view = view.from ? { id: view.from, from: null } : null; sfx.bookmark(); change(root, "out", draw); });
+    root.querySelector("#btn-back").addEventListener("click", () => { view = view.from ? { id: view.from, from: null } : null; sfx.back(); change(root, "out", draw); });
     root.querySelector("#btn-go").addEventListener("click", () => nav.battle(view.id));
     root.querySelector("#btn-deck").addEventListener("click", () => nav.library("deck"));
     root.querySelectorAll(".cc").forEach(b => b.addEventListener("click", () => nav.library("concepts", b.dataset.concept)));
-    root.querySelectorAll(".drawer-row").forEach(r => r.addEventListener("click", () => { view = { id: r.dataset.part, from: view.id }; sfx.bookmark(); change(root, "in", draw); }));
+    root.querySelectorAll(".drawer-row").forEach(r => r.addEventListener("click", () => { view = { id: r.dataset.part, from: view.id }; sfx.guest(); change(root, "in", draw); }));
   }
   function draw() { view ? drawDetail() : drawList(); }
   /* 조건이 갖춰졌는데 아직 못 본 보스: 책 셋이 펼쳐져 낱장이 합쳐지고 한 권의 보스 책이 되는 연출 → 보스가 목록에 나타난다(한 번만) */
@@ -142,9 +142,9 @@ export function renderGuests(root, floorId, nav, openId, stage) {
   async function mergeScene(boss) {
     const abs = g => new URL(coverUrl(g), document.baseURI).href;
     root.innerHTML = `${head("층으로")}<div id="merge-skip"></div>`;
-    root.querySelector("#btn-back").addEventListener("click", () => nav.floors());
+    root.querySelector("#btn-back").addEventListener("click", () => nav.floors("back"));
     root.querySelector("#merge-skip").addEventListener("pointerdown", () => stage && stage.finishNow && stage.finishNow());
-    if (stage && stage.mergeBooks) { sfx.book && sfx.book(); try { await stage.mergeBooks({ covers: G().boss.parts(boss.id).map(p => abs(guestById(p.id))), boss: abs(boss) }); } catch (e) { console.warn("[guests] 합쳐짐 연출 오류", e); } }
+    if (stage && stage.mergeBooks) { const hush = sfx.merge(), skip = root.querySelector("#merge-skip"); skip.addEventListener("pointerdown", hush); try { await stage.mergeBooks({ covers: G().boss.parts(boss.id).map(p => abs(guestById(p.id))), boss: abs(boss) }); } catch (e) { console.warn("[guests] 합쳐짐 연출 오류", e); } }
     if (!root.isConnected || root.dataset.screen !== "guests") return;
     G().boss.markMerged(boss.id);
     const gsNow = guestsOf(floorId).filter(g => g.boss ? shown(g) : !(G().boss.of(g.id) && shown(G().boss.of(g.id)))).map((g, i) => ({ g, i, m: masteryOf(g.id) })).map(x => Object.assign(x.g, { _m: x.m }));

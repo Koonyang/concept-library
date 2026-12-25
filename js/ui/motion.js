@@ -159,8 +159,8 @@ export function openBook(root, stage, o = {}) {
     /* 손님 정보의 표지 자리에서 떠올라 가운데로 → 펼쳐지며 책등이 가운데 오게 반 폭 옮김 → 안으로 */
     book.animate([{ transform: `translate(${f.x - cx}px, ${f.y - cy}px) scale(${f.h / H}) rotateZ(0deg)`, easing: OUT }, { transform: "translate(0, -6px) scale(1) rotateZ(-2deg)", offset: 0.36, easing: IN_OUT }, { transform: `translate(${W / 2}px, 0) scale(1.06) rotateZ(0deg)`, offset: 0.68, easing: "cubic-bezier(.6,0,.9,.5)" }, { transform: `translate(${W * 0.9}px, 0) scale(5.5) rotateZ(0deg)` }], { duration: 960, fill: "forwards" });
     [["cv", 340, 330], ["p1", 420, 300], ["p2", 490, 290], ["p3", 560, 280]].forEach(([k, delay, duration], i) => book.querySelector("." + k).animate([{ transform: "rotateY(0deg)" }, { transform: `rotateY(${-174 + i * 3}deg)` }], { duration, delay, easing: IN_OUT, fill: "both" }));
-    at(330, () => sfx.book());
-  } else { leaf(1, REOPEN_MS, wrap); sfx.bookmark(); if (g) g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 130, fill: "forwards" }); }
+    at(330, () => sfx.enter());
+  } else { leaf(1, REOPEN_MS, wrap); sfx.reopen(); if (g) g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 130, fill: "forwards" }); }
   const light = div("mo-light", wrap);
   light.animate([{ opacity: 0 }, { opacity: 1 }], { duration: T.full - T.light, delay: T.light, easing: "ease-in", fill: "both" });
   /* 빛이 화면을 덮은 뒤에야 전투가 드러난다. 전투가 아직 안 섰으면(모델 받는 중) 빛 속에서 기다리되 4초까지만 */

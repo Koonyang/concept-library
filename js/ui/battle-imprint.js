@@ -16,7 +16,7 @@ export function installImprint(hub) {
     const on = hub.B().phase === "imprint" && !hub.busy && !!I.offer, k = on ? hub.B().scene + I.offer.map(c => c.id).join() : ""; if (k === imKey) return; imKey = k;
     hub.el.im.classList.toggle("on", on); if (!on) { hub.el.im.innerHTML = ""; return; }
     hub.el.im.innerHTML = I.offer.map((c, i) => `<button type="button" class="im-card ${c.side}" data-i="${i}" style="--d:${i * 60}ms">${coverWrap(`<img src="${imCover(c)}" alt="" width="44" height="56">`, { stars: c.star })}<span class="hd"><b>${esc(c.name)}</b><small>${esc(c.concept)}</small></span><span class="tx">${imTx(c)}</span></button>`).join("");
-    sfx.book();
+    sfx.offer(I.offer.length);
   }
   /* 각인이 켜지면: 머리 위 글자 + 막 아래 그 표지가 반짝 */
   const imWord = f => ({ heal: `+${f.n}`, calm: `흐트러짐 +${f.n}`, hurt: `-${f.n}`, jolt: `흐트러짐 -${f.n}`, light: `빛 +${f.n}`, draw: `책장 +${f.n}` })[f.kind]; hub.imWord = imWord;
@@ -28,7 +28,7 @@ export function installImprint(hub) {
   }
   hub.el.im.addEventListener("click", e => {
     const b = e.target.closest(".im-card"); if (!b || hub.imT) return; if (!hub.G.battle.pickImprint(+b.dataset.i)) return;
-    sfx.book(); sfx.burn(0.4); b.classList.add("sel"); hub.glintGifts(hub.liveAllies().map(u => u.id)); burnPick([...hub.el.im.querySelectorAll(".im-card")], b);
+    sfx.seal(); sfx.burn(0.4); b.classList.add("sel"); hub.glintGifts(hub.liveAllies().map(u => u.id)); burnPick([...hub.el.im.querySelectorAll(".im-card")], b);
     /* 고른 책장은 가운데서 빛나고 나머지는 타서 흩어진 뒤, 빛이 막 아래 각인 표시로 빨려 든다(2026-12-24) */
     hub.imT = setTimeout(() => { hub.imT = 0; if (!hub.alive) return; const f = pickUp(b); hub.render(); putDown(f, hub.el.status.querySelector(".ims [data-im]:last-child")); imShow(); }, PICK_MS);
   });

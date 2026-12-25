@@ -76,7 +76,7 @@ export function installPlay(hub) {
     return base;
   }
 
-  async function killUnit(tok, id, isFinal) {
+  async function killUnit(tok, id, isFinal, onCue) {
     const f = hub.figures.get(id); if (!f || f.dead) return; f.dead = true;
     const fast = tok.fast; f.ring.visible = false;
     f.F.act("Death_A", { once: true, speed: fast ? 2.4 : 1.4 });
@@ -86,6 +86,7 @@ export function installPlay(hub) {
     const hex = pal.map(c => new THREE.Color(c).getHex()), enemy = f.side === "enemy", bookMs = isFinal ? 1760 : 1100;   /* 몸이 책장으로 풀려 떨어지는 책에 모인다(사서는 흩날림) */
     fragments(hub.fx, pos, hex, 10);
     unravel(hub.fx, { body: f.F.obj, pos, h: f.F.height * f.F.obj.scale.y, colors: hex, book: enemy ? bookMs : 0, ms: fast ? 700 : 1500 }); hub.debug.unravels = (hub.debug.unravels || 0) + 1;
+    if (enemy && onCue && !tok.abort) try { onCue("fall"); } catch (e) { console.warn(e); }
     if (enemy) { dropBook(hub.fx, pos, coverUrl(), new THREE.Color(hub.debug.spark || 0xffd28a).getHex(), bookMs); hub.debug.bookDrops++; }
     await sleep(tok, fast ? 150 : (isFinal ? 1100 : 600));
   }
@@ -256,7 +257,7 @@ export function installPlay(hub) {
     hub.dim.target = 0;
     /* 쓰러짐 → 조각 → 책 */
     const dead = (ev.result && ev.result.dead) || [];
-    for (const id of dead) await killUnit(tok, id, o.final && id === dead[dead.length - 1]);
+    for (const id of dead) await killUnit(tok, id, o.final && id === dead[dead.length - 1], o.onCue);
     /* 흐트러짐 표시 */
     for (const id of (ev.result && ev.result.staggered) || []) setStaggered(id, true);
     /* 제자리로 돌아가지 않는다: 남은 시간만 채우고 다음 합으로(막이 끝나면 sceneEnd) */
@@ -329,7 +330,7 @@ export function installPlay(hub) {
         await custom({ stage: hub.S, ev, a: (hub.figures.get(ev.a.unit) || {}).F, b: ev.b ? (hub.figures.get(ev.b.unit) || {}).F : null, target: (hub.figures.get(ev.target) || {}).F,
           fast: tok.fast, wait: ms => sleep(tok, ms), burst: (p, c, n) => burst(hub.fx, p, c, n), flash: (p, c) => flash(hub.fx, p, c), shake: a => { hub.camShake.amp = a; }, hitAt: hitDone });
         (ev.steps || []).forEach((st, i) => { if (o.onStep) o.onStep(i); if (st.dmg && o.onHit) o.onHit(i); });
-        for (const id of (ev.result && ev.result.dead) || []) await killUnit(tok, id, o.final);
+        for (const id of (ev.result && ev.result.dead) || []) await killUnit(tok, id, o.final, o.onCue);
       } else await playDefault(tok, ev, o);
     } finally {
       if (tok.abort) { /* 건너뛰기: 남은 반응을 바로 정리 */

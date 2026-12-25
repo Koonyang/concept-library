@@ -110,7 +110,7 @@ function paneBooks(pane, ctx) {
   const burn = async times => {
     if (burning) return;
     const r = B.burn(g.id, times); if (!r.ok) return;
-    burning = true; const hall = ctx.stage.burnBook && ctx.stage.ok !== false && ctx.stage.debug && ctx.stage.debug.furnace; if (hall) sfx.book(); else sfx.burn();   /* 화로 컷신은 불 속으로 뛰어들 때 불소리 */
+    burning = true; const hall = ctx.stage.burnBook && ctx.stage.ok !== false && ctx.stage.debug && ctx.stage.debug.furnace; if (hall) sfx.lift(); else sfx.burn();   /* 화로 컷신은 불 속으로 뛰어들 때 불소리 */
     /* 연출: 중앙 홀 화로 정화 컷신(3D 무대, 동안 패널은 물러남). 화면을 누르면 바로 결과로 */
     if (ctx.stage.burnBook) {
       ctx.root.classList.add("burning");

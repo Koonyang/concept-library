@@ -270,7 +270,7 @@ const cp=await p.evaluate(async()=>{ Game.battle.leave(); Game.battle.begin("bec
   delete CO.PAGE_RIGS[id]; return {info,ms,fastMs,later,skip,cues,ghosts:S.debug.ghosts,newProgs:progs().filter(x=>!p0.includes(x)),errs:CO.composeErrors(SAMPLE),bad:CO.composeErrors({parts:{a:{shape:"none"}},beats:[[[0,"nope"],[0,"show",{part:"zz"}]]]}),
     all:Object.entries(CO.PAGE_RIGS).flatMap(([k,m])=>CO.composeErrors(m.spec||{}).map(x=>k+": "+x)),pages:Object.keys(CO.PAGE_RIGS).filter(k=>!Game.data.COMBAT_PAGES.some(p=>p.id===k))}; });
 ok(cp.info.seals===3&&cp.info.ok===2&&cp.info.failed===1&&cp.info.locked&&cp.info.frozenMs>0,"조립 연출: 주사위마다 큐, 진 주사위 따로, 끝에 맺음",cp);
-ok(cp.cues.includes("book")&&cp.ghosts>0,"조립 연출: 소리·잔상 큐",cp);
+ok(cp.cues.includes("slab")&&cp.ghosts>0,"조립 연출: 소리·잔상 큐",cp);
 ok(cp.ms<6000*SLOW&&cp.fastMs<2000*SLOW,"조립 연출: 길이, 빨리 감기는 안 기다림",cp);
 ok(cp.later.done&&!cp.later.left&&cp.skip.done&&!cp.skip.left&&!cp.skip.frozen,"조립 연출: 끝나거나 건너뛰면 남는 것 없음",cp);
 ok(cp.newProgs.length===0,"조립 연출: 새 셰이더 없음",cp.newProgs);

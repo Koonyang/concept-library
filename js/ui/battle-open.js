@@ -41,8 +41,9 @@ export function installOpen(hub) {
       if (at >= 0) plan.splice(0, at + 1); hub.renderStack(plan); hub.placeStack();
       /* 흐트러진 적 상대 방어·회피만 남은 교환(ev.idle): 합 패널·무대 연출 없이 넘긴다. 책장 효과 표시(아래 fx)는 그대로 */
       for (const x of [ev.a, ev.b]) if (x && x.unit && x.unit[0] === "e" && hub.isBig(x.card, x.unit) && hub.stage.setCharging) hub.stage.setCharging(x.unit, false);   /* 일격이 나간다 */
+      let fell = false;
       if (!ev.idle) { sfx.clash(); hub.showClash(ev, hub.fast); }
-      if (!ev.idle) try { await hub.stage.play(ev, { fast: hub.fast || hub.skipAll, final: hub.G.battle.outcome === "win", onStep: i => hub.revealClash(i), onCue: n => sfx[n] && sfx[n](), onHit: i => {
+      if (!ev.idle) try { await hub.stage.play(ev, { fast: hub.fast || hub.skipAll, final: hub.G.battle.outcome === "win", onStep: i => hub.revealClash(i), onCue: n => { if (n === "fall") fell = true; if (sfx[n]) sfx[n](); }, onHit: i => {
         const s = ev.steps[i]; if (!s || !s.dmg) return; const side = (hub.B().units.find(u => u.id === s.dmg.unit) || {}).side;
         const hu = hub.B().units.find(u => u.id === s.dmg.unit), hd = s[(s.winner === "b" ? "b" : "a") + "Die"], hr = hu && hu.maxHp ? (s.dmg.hp || 0) / hu.maxHp : 0;
         sfx.hit(hd && hd.type, Math.min(1, hr / HEAVY_HIT), hr >= HEAVY_HIT); if (s.dmg.hp) floatNum(s.dmg.unit, "-" + s.dmg.hp, "hp" + (side === "ally" ? " ally" : "")); if (s.dmg.stagger) floatNum(s.dmg.unit, "-" + s.dmg.stagger, "st");
@@ -60,7 +61,7 @@ export function installOpen(hub) {
         if (hub.fast || hub.skipAll) show(); else setTimeout(() => hub.alive && show(), 140 * n); });
       { const op = (ev.fx || []).find(f => f.kind === "place"); if (op && hub.stage.setPlace) { try { await hub.stage.setPlace(op.place, { fast: hub.fast, skip: hub.skipAll, from: op.unit }); } catch (e) { console.warn(e); } if (!hub.alive) return; hub.renderStatus(); } }
       if ((ev.result && ev.result.staggered || []).length) sfx.stagger();
-      if ((ev.result && ev.result.dead || []).some(id => id[0] === "e")) sfx.book();
+      if ((ev.result && ev.result.dead || []).some(id => id[0] === "e") && !fell) sfx.fall();   /* 보통은 무대가 몸이 풀리는 순간 알린다. 건너뛰었을 때만 여기서 */
       if (!hub.alive) return;
     }
     hub.G.battle.stepEnd(R); hub.barSnap = null; hub.hideClash(); hub.renderStack([]);
