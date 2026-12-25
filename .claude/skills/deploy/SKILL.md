@@ -14,7 +14,8 @@ git log --oneline origin/main..HEAD        # 올릴 커밋
 git log --oneline HEAD..origin/main        # main 에 새로 생긴 것 → 있으면 먼저 merge
 git status --short                          # 깨끗해야 함
 ```
-- 테스트: `node tests/run.mjs` 전부(약 5분, `run_in_background`). 겹침 검사(overlap-check) 0건이 아니면 배포하지 않는다.
+- **통과한 것만 라이브로(2026-12-25)**: 작업 브랜치를 push 하면 GitHub 자동 검사(`.github/workflows/check.yml`, 기계 네 대)가 테스트·겹침·데이터 검사를 돌린다. main 에 합치기 전에 올릴 커밋(코드가 바뀐 마지막 커밋)의 네 칸이 모두 success 인지 본다(명령은 `docs/tools.md`). 하나라도 실패면 합치지 않는다. GitHub 검사가 안 돌면 아래 로컬 전체 테스트로 대신한다.
+- 테스트(로컬): `node tests/run.mjs` 전부(약 5분, `run_in_background`). 겹침 검사(overlap-check) 0건이 아니면 배포하지 않는다.
   기다리는 동안 다른 테스트를 띄우거나 브라우저 프로세스를 죽이지 않는다(swiftshader 라 타이밍 검사가 흔들림).
   실패하면 `shots/test-logs/<이름>.log` 를 보고, 흔들림이면 그 테스트만 `node tests/run.mjs <이름>` 으로 한 번 더.
 - 토큰 아끼기(큐 양 승인 2026-12-02): 테스트가 전부 통과하면 마지막 요약 한 줄만 보고, 실패한 것만 `shots/test-logs/` 를 읽는다. 기다릴 땐 확인 호출을 한 번만 하고(폴링 금지) 실패 로그 전체를 붙여 읽지 않는다.

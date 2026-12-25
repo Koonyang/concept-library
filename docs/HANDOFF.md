@@ -49,6 +49,7 @@
 - [`docs/decisions.md`](decisions.md)(총괄): 큐 양이 정한 규칙. 다른 문서와 어긋나면 **decisions.md가 우선**이고, 어긋난 문서를 고친다.
 
 ## 5. 현재 상태 (마지막 배포 기준)
+**2026-12-25 파일 나누기:** `stage.js`·`js/ui/battle.js` 도 역할별 파일로(지도는 `docs/ui.md` 2절). **자동 검사:** 작업 브랜치에 올리면 GitHub 가 테스트를 나눠 돌린다(`.github/workflows/check.yml`). **성장 시뮬:** `npm run sim:career`.
 **2026-12-25 효과 한 곳:** 책장 효과·상태는 `js/core/effects.js`, 적 기믹은 `js/core/gimmick.js` 의 표 한 칸이면 엔진·글·세기·시뮬 AI·검사가 따라온다. 전투 엔진도 역할별 파일로 나눔. 동작이 그대로인지는 `npm run golden`.
 **2026-12-25 개념 지도:** 모든 문제에 세부 개념(123개)·먼저 알 것·헷갈리는 짝(`js/core/concepts.js`, 데이터는 손님 파일 `concepts`). 복습 접대가 최근 틀린 문제의 형제 문제를 함께 내고, 도서관 [개념] 탭·손님 정보에 보인다. 종장 총복습 문제도 여기서 뽑는다(`conceptList`).
 **2026-12-23 바탕 작업(한 번 해 두고 계속 쓰는 것):** 손님은 파일 하나(`js/core/guests/<id>.js`) · 문제별 기억과 복습 접대(`review.js`) · 적 기믹 부품과 분신(`gimmick.js`, 아직 쓰는 손님 없음) ·

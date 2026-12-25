@@ -22,7 +22,7 @@ description: 무대(3D) 이펙트·연출을 새로 만들거나 고칠 때 따�
 - 모델은 **Blender(`bpy` 모듈, python3)** 로 디테일 있게: 스크립트를 `tools/assets/blender/` 에, 결과 GLB 는 `assets/models/fx/`, meshopt 압축 `node tools/assets/pack.mjs <glb>`. package.json 에 `assets:…` 스크립트.
   Blender 미리보기는 Cycles CPU 로 렌더(이 환경엔 GPU 없음).
 - 예시 구현: `js/stage/legend.js`(교환 내내 이어지는 장치 `LEGEND_RIGS`, 디졸브 재질, 상대만 정지 `f.frozenUntil`, 실제 시계 `o.clock`), 모델 `tools/assets/blender/legend-seal.py`.
-- 새 재질 셰이더는 `stage.js warmFx` 에 넣어 미리 데운다(처음 쓸 때 멈칫 방지).
+- 새 재질 셰이더는 `stage-play.js warmFx` 에 넣어 미리 데운다(처음 쓸 때 멈칫 방지).
 - 새 에셋은 `CREDITS.md`·`LICENSES.md` 에 적는다.
 
 ## 3. 확인

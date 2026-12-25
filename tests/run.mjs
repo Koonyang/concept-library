@@ -22,7 +22,7 @@ const AFFECTS = [
   [/^js\/core\//, ["*"]],
   [/^js\/stage\//, ["stage", "ui", "app", "library", "assets", "overlap"]],
   [/^js\/ui\/library\.js$/, ["library", "app", "overlap"]],
-  [/^js\/ui\/(battle\.js|style\.css)$/, ["ui", "app", "library", "moon", "overlap"]],
+  [/^js\/ui\/(battle[\w-]*\.js|style\.css)$/, ["ui", "app", "library", "moon", "overlap"]],
   [/^js\/ui\//, ["app", "landscape", "library", "moon"]],
   [/^(assets\/(models|audio|fonts)|vendor)\//, ["assets", "app"]],
   [/^tools\/sim\//, ["sim"]],

@@ -15,7 +15,9 @@
 index.html            <canvas id="stage"> + <div id="ui">, importmap(three), 코어 <script>들, js/ui/app.js(module)
 js/core/*             규칙·데이터·엔진·저장 (전역 Game). 화면 없음 — docs/battle.md
 js/stage/*            3D 무대 (규칙 모름)
-  stage.js            createStage(canvas) → Stage
+  stage.js            createStage(canvas) → Stage: 장면·층·카메라·프레임·감정 빛. 나머지는 역할별 파일을 불러 붙인다(2026-12-25, 함께 쓰는 값은 hub.이름)
+  stage-units.js      유닛 세우기·일상·움찔 / stage-play.js 교환 연출(playDefault·killUnit) / stage-books.js 소각·합치기·오답
+  stage-wave.js       최후의 일격 충격파 / stage-arrows.js 대상 화살표 / stage-place.js 아공간 / stage-common.js 상수·고리
   sets/               무대 세트 8종(index.js 표, kit.js 공통 부품, <kind>.js 하나씩) — 7-4절
   props.js            공용 소품 PROP_KIT, buildProp(name, accent)
   looks.js            유닛 → 모델·색·장신구 (lookOf)
@@ -25,7 +27,9 @@ js/ui/*               DOM 화면
   app.js              진입점: 무대 만들고 화면 오가기, 설정(BGM·효과음), BGM
   bgm.js              배경음 재생: 곡 바꿀 때 페이드 아웃 → 페이드 인(Web Audio 게인)
   screens.js          층 고르기·손님 고르기·결과
-  battle.js           전투 화면 mountBattle(root, stage, guestId, {onEnd})
+  battle.js           전투 화면 mountBattle(root, stage, guestId, {onEnd}): 뼈대·손패·문제. 나머지는 역할별(함께 쓰는 값은 hub.이름)
+  battle-board.js     막대·주사위·더미·화살표 / battle-assign.js 배정(끌어다 놓기·정보·전황) / battle-clash.js 합 표시
+  battle-open.js      개막 진행 / battle-imprint.js 각인 / battle-common.js 공용
   sfx.js              도서관 효과음(assets/audio/sfx, ElevenLabs, `npm run sfx`로 다시 만듦). 못 받으면 합성음
   style.css           토큰(:root) + 화면별 스타일
 vendor/three/         three.js 0.180.0 (MIT), GLTFLoader·SkeletonUtils
@@ -102,7 +106,7 @@ assets/models/characters/  KayKit Adventurers 5종 + anims.glb (tools/assets/bui
 ## 7. 역할 (2026-11-18 큐 양 결정)
 | 역할 | 파일 |
 |---|---|
-| 전투/시스템 | `js/core/battle.js·engine.js·save.js·api.js`, `tools/sim`, `docs/battle.md` |
+| 전투/시스템 | `js/core/`(battle·effects·resolve·gimmick·engine·save·api …), `tools/sim`, `docs/battle.md` |
 | 학습내용 | `js/core/data.js`의 층·손님·문제·책장, `FLOORS[].stage` 값, `docs/content.md` |
 | 3D 무대 | `js/stage/*`, `assets/models/`, `tools/assets/`, `vendor/three/` |
 | UI/UX | `js/ui/*`, `index.html`, `tests/overlap-check.mjs`, 이 문서 |
@@ -130,13 +134,13 @@ assets/models/characters/  KayKit Adventurers 5종 + anims.glb (tools/assets/bui
   형식: 뼈 몇 개(Root > Body > 부품)에 메시 하나, 늘어나는 부분(다리·선)은 두 뼈 사이로 가중치 나눔. 동작 8개(Idle·Run·Attack·Attack2·Hit·Block·Dodge·Death, 적 환호는 안 만듦)를 스크립트가 키로 넣음. 재질 이름 아무거나(무대가 phong, 손님 색 15%). 미리보기는 Cycles CPU(이 컨테이너엔 EGL 이 없어 Workbench 불가).
 
 ## 7-2. 종류별 타격 이펙트 (2026-11-25)
-- `fx.js` `typeFx(fx, kind, pos, dir)`: 참격·관통·타격·방어·회피 로우폴리 파티클(공유 지오메트리, 재질만 매번). `stage.js` `typeFxStep` 이 교환 단계마다 맞은 쪽(이긴 주사위 종류)·막은/흘린 쪽에 붙인다. 비김엔 없음.
+- `fx.js` `typeFx(fx, kind, pos, dir)`: 참격·관통·타격·방어·회피 로우폴리 파티클(공유 지오메트리, 재질만 매번). `stage-play.js` `typeFxStep` 이 교환 단계마다 맞은 쪽(이긴 주사위 종류)·막은/흘린 쪽에 붙인다. 비김엔 없음.
 - 2026-12-18 Blender VFX: 모델 `assets/models/fx/hit-fx.glb`(`npm run assets:hit`, `tools/assets/blender/hit-fx.py`) + 셰이더 하나 `fxSweep`(uv.x 꼬리~머리 사이만 보임·머리 밝음, 잡음 디졸브). 모델을 받기 전엔 옛 도형(`typeFxBasic`).
   **공격(참격·관통·타격)은 공격자 기준**: `typeFx(fx, kind, 공격자 몸, dir, onEnd, 맞는 쪽 몸)` — 칼자국은 공격자 앞에서 휘둘러 맞는 쪽 앞면까지, 창은 공격자 앞에서 맞는 쪽 등 뒤까지 꿰뚫고 뒤에서 충격 원뿔, 타격은 맞는 쪽 앞면에서 별·고리. 방어(육각 타일 방패, 공격 오는 쪽)·회피(몸을 감는 바람 띠)는 수비자 기준.
 - 처음 쓸 때 멈칫하지 않게 무대 생성 때 `renderer.compile` 로 미리 데운다(`warmHitFx`). 확인: `node tools/shot.mjs fx:참격:0.2` (진행 k 에 멈춘 모습, 사서→적. 0.08·0.2·0.4·0.65·0.85 여러 장으로 흐름 보기).
 
 ## 7-3. 최후의 일격 (2026-11-26)
-- `stage.js` `finisher(pos, fast)`: `o.final` 교환에서 쓰러질 적에게 들어가는 마지막 한 방에. 슬로우 `FINISH_SLOW`(0.2) × `FINISH_HOLD_MS`(700ms) → 0.5배 200ms → 1. 충격파는 `renderOut` 이 그동안만 장면을 렌더 타깃에 그린 뒤 고리 둘레를 굴절·색 갈라짐 셰이더로(`FINISH_WAVE_S` 0.9초, 실제 시간). 빨리 감기는 0.35초 충격파만.
+- `stage-wave.js` `finisher(pos, fast)`: `o.final` 교환에서 쓰러질 적에게 들어가는 마지막 한 방에. 슬로우 `FINISH_SLOW`(0.2) × `FINISH_HOLD_MS`(700ms) → 0.5배 200ms → 1. 충격파는 `renderOut` 이 그동안만 장면을 렌더 타깃에 그린 뒤 고리 둘레를 굴절·색 갈라짐 셰이더로(`FINISH_WAVE_S` 0.9초, 실제 시간). 빨리 감기는 0.35초 충격파만.
 - 확인: `node tools/shot.mjs finisher`, 테스트 `stage`(최후의 일격 묶음).
 
 ## 7-4. 무대 세트 (2026-12-04, `js/stage/sets/`)
@@ -179,7 +183,7 @@ assets/models/characters/  KayKit Adventurers 5종 + anims.glb (tools/assets/bui
 - 소리 큐는 무대가 `play(ev,{onCue})` 로 UI 에 알리고 `sfx.js` 이름을 낸다. 잔상(`afterimage`)은 지금 자세를 굳힌 메시.
 - 전투 도중 나타나는 적: `stage.addUnits(units,{fast,skip})` — 부모(`parentId`) 몸에서 갈라져 빈자리로.
 
-## 7-5c. 타격감 (2026-12-23, `stage.js` `playDefault`·`hitlag`·`knockOf`·`kickCam`)
+## 7-5c. 타격감 (2026-12-23, `stage-play.js` `playDefault`·`hitlag`·`knockOf`·`kickCam`)
 - 순서: 공격 이펙트 출발(`fx.js HIT_LEAD` ms 먼저) → 맞는 순간 피격 자세(`HIT_POSE_S`)로 꺾고 멈춤(`HITLAG_*`) + 소리·숫자 + 화면 반동(`KICK_*`) → 풀리며 밀려남(`KNOCK_*`). 세기 = 피해 ÷ (최대 체력 × `HEAVY_HIT`), 0~1.
 - 새 공격 이펙트의 닿는 시점을 바꾸면 `HIT_LEAD` 도 맞춘다. 확인 `node tools/shot.mjs hit:참격` (가짜 시계로 12 순간), 값은 `debug.hitClock·knock·kick`.
 - 소리 `sfx.hit(종류, 세기, 큰 한 방)`: `hit-slash·pierce·blunt-1·2`, `hit-heavy`. 목각인형을 치는 나무 소리(만드는 요령은 `tools/sfx/prompts.json` 의 `_note`).
@@ -193,7 +197,7 @@ assets/models/characters/  KayKit Adventurers 5종 + anims.glb (tools/assets/bui
 - 사서(꼬마)는 합의 **단계마다 그 주사위 종류**의 동작을 한다: KayKit 클립 + 몸 전체 움직임(`F.body`, holder→body→뼈대 사이에 낀 그룹, 사서만). 손님(적)은 예전대로 `attackClip`.
 - `LIB_MOVES[종류]` = 동작 목록(참격 7 · 관통 6 · 마법 손의 관통 6 · 타격 7 · 막기 4 · 회피 5). **동작 추가 = 한 줄**(클립, 닿는 순간 `at`, 준비 `wind`·닿는 `hit` 자세, 회전 `turn`·공중제비 `flip`). 새 클립은 `tools/assets/build-characters.mjs` `ANIMS` 와 `tests/assets.test.mjs` 에도.
 - `pickMove`: 사서·종류마다 주머니를 섞어 하나씩 — 같은 동작이 이어지지 않고, 새 주머니의 첫 동작은 그 사서의 버릇(id 로 정해짐). 무기 갈래(`hands`)에 안 맞는 동작은 뺀다.
-- `big` 동작(회전베기·공중제비 내려찍기 등)은 마무리에만: 주사위 여러 개의 마지막 단계에서 맞히거나 그 단계로 상대를 쓰러뜨릴 때(`stage.js bigStep`).
+- `big` 동작(회전베기·공중제비 내려찍기 등)은 마무리에만: 주사위 여러 개의 마지막 단계에서 맞히거나 그 단계로 상대를 쓰러뜨릴 때(`stage-play.js bigStep`).
 - **연타**(2026-12-24) `COMBOS["참격>타격"]`: 공격 주사위가 이어진 책장은 첫 동작 + 이어지는 동작이 한 벌(조합마다 2~3벌, 마법 손은 `관통_magic`). 첫 동작이 닿은 자세(`thru`)에서 제자리로 안 돌아오고 바로 다음 동작으로. 셋이면 끝까지 잇고, 앞 합에서 지거나 비기거나 수비 주사위가 끼면 끊긴다(`pickCombo`, `stage.js libStep`). 한 벌 추가 = 한 줄. 화면 확인 `node tools/shot.mjs combo:참격+타격`.
 - 공격이 합에서 지거나 비기면 휘두르다 튕긴다(`RECOIL`). 막기·회피 주사위인데 못 막/못 피하면 준비 자세만.
 - 박자: 첫 동작은 달려가는 끝자락(맞기 0.25초 전)부터 시작하고, 클립은 닿는 순간(`at`)이 맞는 순간에 오도록 중간부터 틀거나 느리게 튼다. 교환 길이는 그대로. 끝나면(건너뛰기 포함) body 는 0.

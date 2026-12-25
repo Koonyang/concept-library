@@ -40,7 +40,7 @@ python3 -m http.server 8000   # 저장소 루트에서. 그다음 http://localho
 - 그 밖의 명령(검수·시뮬·플레이 기록·에셋·sw 캐시·three.js 스킬)은 **`docs/tools.md`** — 필요할 때만 읽는다.
 
 ## 큰 파일 읽기 (토큰 아끼기, 퀄리티는 그대로)
-`js/stage/stage.js`·`js/core/battle.js`·`js/ui/battle.js`·`js/stage/characters.js`·`js/stage/fx.js`·`js/core/engine.js`, `docs/*.md` 중 큰 것은 처음부터 통째로 읽지 않는다.
+`js/stage/stage-play.js`·`js/stage/characters.js`·`js/stage/fx.js`·`js/core/engine.js`, `docs/*.md` 중 큰 것은 처음부터 통째로 읽지 않는다.
 1. 먼저 목차: `node tools/outline.mjs <파일> [--ids]`(선언·구역·함수와 줄 범위, md 는 제목. `--ids` 는 데이터 항목 id).
 2. 고칠 곳은 **함수·구역·손님 파일 하나를 통째로** 읽는다(몇 줄만 떼어 읽지 않는다).
 3. 고치기 전에 그 id·함수·필드 이름을 저장소 전체에서 grep 해 쓰는 곳을 모두 확인한다.
