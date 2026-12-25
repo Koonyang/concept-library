@@ -45,7 +45,7 @@ const ATTACK_ANIM = { 참격: "1H_Melee_Attack_Slice_Diagonal", 관통: "1H_Mele
 
 function nullStage() {
   const done = () => Promise.resolve();
-  return { ok: false, snapshot: () => null, glide() {}, setFloor() {}, resize() {}, orbit() {}, setPlace: done, placeToll: done, place: () => null, setUnits: done, addUnits: done, sceneEnd: done, showLibrarian: done, showLife: done, cheer: done, play: done, burnBook: done, mergeBooks: done, wrongBonk: done, emoDrop: () => 0, emoAbsorb: done, finishNow() {}, syncUnits() {}, syncEmotion() {}, setStaggered() {}, setCharging() {}, chargingIds: () => [], unitPoint: () => null, setArrows() {}, flashUnit: () => false, giftGlint: () => false, figure: () => null, timeScale: () => 1,
+  return { ok: false, snapshot: () => null, glide() {}, setFloor() {}, resize() {}, orbit() {}, setPlace: done, placeToll: done, place: () => null, setUnits: done, addUnits: done, sceneEnd: done, showLibrarian: done, showParty: done, showLife: done, cheer: done, play: done, burnBook: done, mergeBooks: done, wrongBonk: done, emoDrop: () => 0, emoAbsorb: done, finishNow() {}, syncUnits() {}, syncEmotion() {}, setStaggered() {}, setCharging() {}, chargingIds: () => [], unitPoint: () => null, setArrows() {}, flashUnit: () => false, giftGlint: () => false, figure: () => null, timeScale: () => 1,
     ring: () => null, onFrame() {}, dispose() {}, debug: { mood: null, props: [], frames: 0 } };
 }
 

@@ -8,7 +8,7 @@ import { loadLegendModels } from "./legend.js";
 import { RING, SLOTS, FACE, HITLAG_HEAVY_MS, KNOCK_MIN, KNOCK_MAX, KNOCK_MS, KNOCK_FAST_MS, KNOCK_ROOM, MON_WAIT_MS, sideRing, setEmotionRing, ringNumber } from "./stage-common.js";
 
 export function installUnits(hub) {
-  Object.assign(hub, { setUnits, addUnits, placeUnits, placeLibrarian, showLibrarian, showLife, hitlag, knockOf, cheer, syncUnits, syncEmotion });
+  Object.assign(hub, { setUnits, addUnits, placeUnits, placeLibrarian, showLibrarian, showParty, showLife, hitlag, knockOf, cheer, syncUnits, syncEmotion });
   /* ---------- 유닛 ---------- */
   const figures = new Map(); hub.figures = figures;   /* id → {F, home:Vector3, side} */
   hub.unitsReady = true;
@@ -96,6 +96,17 @@ export function installUnits(hub) {
     F.look = look; figures.set(u.id, { F, home: F.obj.position.clone(), homeRy: F.obj.rotation.y, side: "ally", unit: u, look, dead: false, ring: ringM, ringR: RING.ally.r });
     if (look.aura) attachAura(figures.get(u.id));
     placeLibrarian();
+  }
+  /* 층 고르기 화면(2026-12-25): 접대에 나갈 사서들이 장서복 차림으로 오른쪽에 선다(왼쪽은 층 안내판). 첫 사서가 앞. 발밑 고리·숫자는 전투에서만 */
+  const PARTY_POSE = [[1.5, 1.0, -0.1], [0.2, 0.1, 0.2], [2.9, 0.1, -0.35]];
+  async function showParty(ids) {
+    const my = ++unitsSeq; await loadCharacters(); if (my !== unitsSeq) return;
+    resetUnits(); hub.guestNow = null; hub.debug.librarian = null; hub.sway = 0.3;
+    (ids && ids.length ? ids : ["kyu"]).slice(0, PARTY_POSE.length).forEach((id, i) => {
+      const [x, z, ry] = PARTY_POSE[i], f = stand({ id: "lib:" + id, side: "ally", libId: id, hp: 1 }, null, [-x, z], i + 1);
+      f.ring.visible = false; f.F.obj.rotation.y = f.homeRy = ry;
+      f.F.update(i * 0.45);   /* 숨쉬기가 셋 다 똑같이 맞지 않게 */
+    });
   }
   /* 중앙 홀 일상(2026-12-10): 가진 사서 전원이 홀 자리(세트 spots)에서 지내고 오간다(life.js). 자리가 없는 무대면 첫 사서 한 명만.
      자리보다 사서가 많으면 자리 수 − 1 명까지(한 자리는 비워 둬야 오갈 수 있음) */

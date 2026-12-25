@@ -140,9 +140,9 @@ const nav = {
     const act = G.save.activeLibrarianId || "kyu", ids = [act, ...G.libs.list().map(x => x.id).filter(id => id !== act)];
     if (stage.showLife) stage.showLife(ids).catch(() => {}); else if (stage.showLibrarian) stage.showLibrarian(act).catch(() => {});
     }); playStory(root); },   /* 본편: 열린 장이 있으면 한 장 */
-  floors() { sfx.bookmark(); turn("floors", () => { leaveBattle(); if (floorId === shownFloor) stageSwap(stage, way); stage.setUnits([], null); renderFloors(root, nav); chrome("floors"); playBgm("lobby"); if (floorId) showFloor(floorId); }); },
+  floors() { sfx.bookmark(); turn("floors", () => { leaveBattle(); if (floorId === shownFloor) stageSwap(stage, way); stage.showParty(G.save.party).catch(() => {}); renderFloors(root, nav); chrome("floors"); playBgm("lobby"); if (floorId) showFloor(floorId); }); },
   preview(id) { showFloor(id); },
-  floor(id) { floorId = id; try { localStorage.setItem("concept-library-floor", id); } catch (e) {} sfx.bookmark(); turn("guests", () => { showFloor(id); renderGuests(root, id, nav, undefined, stage); chrome("floors"); }); },
+  floor(id) { floorId = id; try { localStorage.setItem("concept-library-floor", id); } catch (e) {} sfx.bookmark(); turn("guests", () => { stage.setUnits([], null); showFloor(id); renderGuests(root, id, nav, undefined, stage); chrome("floors"); }); },
   library(tab, pick, o) { if (!(o && o.quiet)) sfx.bookmark(); turn("library", () => { leaveBattle(); showHall(o && o.way); renderLibrary(root, stage, nav, tab, pick); chrome("library"); playBgm("lobby"); }, o && o.way); },   /* pick: 책 탭에서 미리 고를 손님 id */
   moon() { sfx.bookmark(); turn("moon", () => { leaveBattle(); stageSwap(stage, way); stage.setUnits([], null); shownFloor = null; stage.setFloor({ kind: "observatory", accent: "#a99be0", props: ["orb", "bookpile"] });
     sub = renderMoon(root, stage, nav, { chrome: on => { const n = root.querySelector("#nav"); if (on && !n) chrome("moon"); if (!on) { n && n.remove(); setBtn.remove(); } } }); playBgm("lobby"); }); },

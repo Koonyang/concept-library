@@ -4,6 +4,7 @@
      S.setFloor({kind, accent, props})   층 무대 세트·포인트 색·소품 (Game.data.floorStage(id) 결과 그대로, js/stage/sets/)
      S.resize()             캔버스 크기에 맞춤(창 크기 변화는 자동)
      S.play(ev, opts)       교환 연출 → Promise (Task 5)
+     S.showParty(ids) 층 고르기 화면: 접대에 나갈 사서들을 오른쪽에 세움 → Promise
      S.showLibrarian(libId) 유닛 없이 그 사서 한 명만 가운데에 세움(장착 장서복 복장 반영) → Promise
      S.orbit(on)            첫 화면 돌려 보기 켜기/끄기(js/stage/orbit.js). 세트가 view 를 줄 때만(중앙 홀)
      S.cheer()              서 있는 사서가 Cheer 한 번 → Promise
@@ -253,7 +254,7 @@ export async function createStage(canvas) {
     ok: true, three: THREE, scene, camera: cam, renderer: hub.renderer, debug, camShake, tickers,
     setFloor, resize, snapshot, glide, orbit: orbit.enable, orbitNow: orbit, setPlace: hub.setPlace, placeToll: hub.placeToll, place: () => hub.placeKind,
     timeScale: () => time.scale,
-    setUnits: hub.setUnits, syncEmotion: hub.syncEmotion, showLibrarian: hub.showLibrarian, showLife: hub.showLife, lifeNow: () => ({ life: hub.life, spots: hub.lifeSpots }), cheer: hub.cheer, unitPoint: hub.unitPoint, setArrows: hub.setArrows, flashUnit: hub.flashUnit, giftGlint: hub.giftGlint, ring: hub.ringInfo, figure: id => (hub.figures.get(id) || {}).F || null, figures: hub.figures,
+    setUnits: hub.setUnits, syncEmotion: hub.syncEmotion, showLibrarian: hub.showLibrarian, showParty: hub.showParty, showLife: hub.showLife, lifeNow: () => ({ life: hub.life, spots: hub.lifeSpots }), cheer: hub.cheer, unitPoint: hub.unitPoint, setArrows: hub.setArrows, flashUnit: hub.flashUnit, giftGlint: hub.giftGlint, ring: hub.ringInfo, figure: id => (hub.figures.get(id) || {}).F || null, figures: hub.figures,
     addUnits: hub.addUnits, play: hub.play, finishNow: hub.finishNow, sceneEnd: hub.sceneEnd, emoDrop, emoAbsorb, burnBook: hub.burnBook, mergeBooks: hub.mergeBooks, wrongBonk: hub.wrongBonk, setStaggered: hub.setStaggered, setCharging: hub.setCharging, chargingIds: hub.chargingIds, syncUnits: hub.syncUnits, fx,
     onFrame(f) { tickers.add(f); return () => tickers.delete(f); },
     dispose() { cancelAnimationFrame(raf); ro.disconnect(); orbit.dispose(); document.removeEventListener("visibilitychange", wake); if (world) disposeTree(world); hub.renderer.dispose(); },

@@ -36,17 +36,14 @@ export function renderHome(root) {
   root.innerHTML = `<header class="lobby-head">${LOGO}</header>`;
 }
 
-/* 복습 접대(2026-12-23): 층 카드 줄의 남은 칸을 채우는 카드 한 장. 책이 된 손님의 문제가 모자라면 안 보인다 */
-function reviewCard(nFloors, ready) {
+/* 복습 접대(2026-12-23): 층 안내판의 맨 아랫줄. 책이 된 손님의 문제가 모자라면 안 보인다 */
+function reviewRow(ready) {
   const R = G().review && G().review.info(); if (!R || !R.open) return "";
-  const left = 4 - nFloors % 4;
-  return `<button type="button" class="review-card" style="grid-column:span ${left}"${ready ? "" : " disabled"}>
-    <span class="nm">복습</span><span class="prog num">${R.due}<small> 문제</small></span>
-    <span class="from">${R.from.slice(0, left > 1 ? 4 : 1).map(x => `<i>${esc(x)}</i>`).join("")}</span>
-    ${R.reward ? `<span class="gain num">책 +1</span>` : ""}</button>`;
+  return `<button type="button" class="review-card"${ready ? "" : " disabled"}>
+    <span class="nm">복습</span>${R.reward ? `<span class="gain num">책 +1</span>` : ""}<span class="prog num">${R.due}<small>문제</small></span></button>`;
 }
 
-/* ---------- 층 고르기 ---------- */
+/* ---------- 층 고르기(2026-12-25): 왼쪽 안내판 하나에 층마다 한 줄, 오른쪽 무대엔 접대에 나갈 사서들 ---------- */
 export function renderFloors(root, nav) {
   const D = G().data;
   root.dataset.screen = "floors"; root.style.removeProperty("--accent");
@@ -57,9 +54,9 @@ export function renderFloors(root, nav) {
     <div class="floor-row">${D.FLOORS.map(f => { const gs = guestsOf(f.id), n = gs.filter(done).length, st = D.floorStage(f.id);
       return `<button type="button" class="floor-card has-peek" data-floor="${f.id}" style="--fa:${st.accent}">
         <span class="mood peek">${D.FLOOR_KIND_NAME[st.kind] || ""}</span>
-        <span class="nm">${esc(f.name)}</span><span class="sub peek">${esc(f.subject)}</span>
+        <span class="nm">${esc(f.name.replace(/ · 예시$/, ""))}</span><span class="sub peek">${esc(f.subject)}</span>
         <span class="motto peek">${esc(f.motto || "")}</span>
-        <span class="prog num">${n}/${gs.length}<small> 책</small></span></button>`; }).join("")}${reviewCard(D.FLOORS.length, ready)}</div>`;
+        <span class="prog num">${n}<small> / ${gs.length}</small></span></button>`; }).join("")}${reviewRow(ready)}</div>`;
   root.querySelector(".floor-row").addEventListener("click", e => { const c = e.target.closest(".floor-card, .review-card"); if (!c) return; if (c.dataset.floor) nav.floor(c.dataset.floor); else nav.battle(G().review.id); });
   root.querySelector(".floor-row").addEventListener("pointerover", e => { const c = e.target.closest(".floor-card"); if (c && nav.preview) nav.preview(c.dataset.floor); });
 }

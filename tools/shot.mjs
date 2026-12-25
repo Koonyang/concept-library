@@ -202,7 +202,7 @@ async function run(scene, w, h) {
       await p.waitForTimeout(1500);
     } else if (scene.startsWith("review")) {   /* 복습 접대: review 층 화면의 카드 · review-battle 첫 문제 · review-result 결과 */
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
-      await p.evaluate(() => { Game.save.conqueredIds = ["beccaria", "robbery", "neural-network", "what-is-ai", "insult"]; Game.persist(); window.__app.nav.floors(); }); await p.waitForTimeout(1200);
+      await p.evaluate(() => { Game.save.conqueredIds = ["beccaria", "robbery", "neural-network", "what-is-ai", "insult"]; Game.persist(); }); await p.evaluate(party3); await p.evaluate(() => window.__app.nav.floors()); await p.waitForTimeout(1800);
       if (scene !== "review") { await p.click(".review-card"); await p.waitForFunction(() => Game.battle.questionInfo() && document.querySelector("#question *"), null, { timeout: 20000 }); await p.waitForTimeout(3500); }
       if (scene === "review-result") { await p.evaluate(() => { [1, 0, 1, 1].forEach(k => { Game.battle.answer(!!k); Game.battle.resolve(); }); mb.outcome = "win"; mbFinish(); const r = Game.battle.settle(); window.__review = r; }); await p.evaluate(async () => { const m = await import("./js/ui/screens.js"); m.renderResult(document.getElementById("ui"), window.__review, window.__app.nav); }); await p.waitForTimeout(800); }
     } else if (scene === "concepts" || scene === "concepts-guest") {   /* 도서관 [개념] 탭(틀린 문제 섞임, 첫 문제 답 펼침) · 손님 정보의 개념 줄 */

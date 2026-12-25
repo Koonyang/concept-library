@@ -33,6 +33,11 @@ await p.waitForSelector('#ui[data-screen="floors"]');
 { await drag(-200,0); await p.waitForTimeout(900); const q=await orb(); ok(!q.on&&q.az===0&&!q.front,"다른 화면에선 정면으로 돌아오고 밀어도 안 돌아감",q); }
 const nFloors=await p.$$eval(".floor-card",e=>e.length);
 ok(nFloors===5,"층 카드 5개",{nFloors});
+/* 2026-12-25 층 안내판: 판 하나에 줄이 나란히(폭·왼쪽이 같고 화면 안), 무대엔 접대에 나갈 사서들(전투 고리 없이) */
+{ await p.waitForFunction(()=>{ const f=window.__app.stage.figure("lib:"+Game.save.party[0]); return !!f; },null,{timeout:30000});
+  const r=await p.evaluate(()=>[...document.querySelectorAll(".floor-row > button")].map(e=>{ const b=e.getBoundingClientRect(); return [b.left,b.width,b.top,b.bottom].map(Math.round); }));
+  ok(r.every((b,i)=>b[0]===r[0][0]&&b[1]===r[0][1]&&b[3]<=390&&(!i||b[2]>=r[i-1][3]-1)),"층 안내판: 한 줄씩 나란히, 화면 안",r);
+  ok(await p.evaluate(()=>Game.save.party.every(id=>window.__app.stage.figure("lib:"+id))),"층 화면 무대에 접대 나갈 사서들"); }
 await p.click('.floor-card[data-floor="memory"]');
 await p.waitForSelector('#ui[data-screen="guests"]');
 ok(await p.evaluate(()=>window.__app.stage.debug.kind)==="clock","기억의 층 → 시계 기록실");

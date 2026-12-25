@@ -58,7 +58,7 @@ function leave(g, kind) {
   const to = tab ? { opacity: 0, translate: `${dir * 26}px 0` } : { opacity: 0, scale: kind === "out" ? 0.95 : 1.06 };
   g.animate([{ opacity: 1, translate: "0 0", scale: 1 }, to], { duration: tab ? 170 : 240, easing: "ease-in", fill: "forwards" }).finished.catch(() => {}).then(() => g.remove());
 }
-const ITEMS = [".floor-card", ".review-card", ".guest-card", ".guest-detail", ".book-item", ".book-detail", "#deck-pile", ".deck-bar", ".pool-card", ".lib-card", ".lib-actions", ".key-card", ".gift-side", ".gift-card", ".im-shelf", ".im-item", ".moon-card", ".moon-top", ".shard", ".shard-bar", ".rcard > *"].join(",");
+const ITEMS = [".floor-row", ".guest-card", ".guest-detail", ".book-item", ".book-detail", "#deck-pile", ".deck-bar", ".pool-card", ".lib-card", ".lib-actions", ".key-card", ".gift-side", ".gift-card", ".im-shelf", ".im-item", ".moon-card", ".moon-top", ".shard", ".shard-bar", ".rcard > *"].join(",");
 function enter(root, kind) {
   if (calm()) return; let i = 0;
   const from = kind === "next" ? { translate: "30px 6px", rotate: "1.2deg" } : kind === "prev" ? { translate: "-30px 6px", rotate: "-1.2deg" } : kind === "out" ? { translate: "0 -10px", scale: 1.03 } : { translate: "0 20px", scale: 0.95 };
