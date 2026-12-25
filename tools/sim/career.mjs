@@ -4,7 +4,7 @@
    balance.mjs 는 "이 손님이 이 조건에서 얼마나 센가", 이것은 "자란 상태로 만나면 어떤가".
    환경변수: ACC(처음 보는 문제 정답률, 기본 0.5,0.7,0.85) SEEDS(기본 4) LEARN(문제를 한 번 볼 때마다 모를 확률에 곱함, 기본 0.6)
             JOBS(기본 3) GUESTS(손님 수, 기본 지금) IM=0(각인 안 씀) OUT(원자료 JSON 경로) CAP(한 손님 최대 도전, 기본 12)
-   가상 플레이어: 하루에 다시 찾아온 손님 최대 3명 → 새 손님은 하루 2명까지, 접대는 하루 8판까지. 지면 책이 남은 손님을 한 번 더 이기고 다시 온다. 책은 얻는 대로 다 태운다.
+   가상 플레이어: 하루에 다시 찾아온 손님 최대 3명 → 새 손님은 하루 2명까지, 접대는 하루 8판까지. 지면 책이 남은 손님을 한 번 더 이기고 다시 온다. CAP 번 져도 안 되면 "막힘"으로 세고 도움으로 넘어간다. 책은 얻는 대로 다 태운다.
      덱은 가진 것 중 세기(page-power)·비용·취향(사람마다 다른 무작위)으로 사서마다 8장. 답은 문제마다 정답률이 오른다(LEARN).
    표: ① 손님 순서대로 첫 도전 승률·이기기까지 도전 수·이긴 판 막 수·남은 체력 ② 자란 만큼의 힘: 같은 기준 손님 4명을 그때 저장으로 다시 싸운 승률·막 수(정답률은 처음 값 고정)
        ③ 책장: 덱에 든 비율·손패에 있을 때 낸 비율 */
@@ -67,7 +67,8 @@ async function career(acc, seed) {
       if (!g) { if (!farm()) break; continue; }   /* 남은 것이 아직 안 열린 보스뿐 */
       const r = fight(g); left--; S.tries++; S.first ??= r.win ? 1 : 0;
       if (r.win) { S.sc = r.sc; S.hp = r.hp; todo.splice(todo.indexOf(g), 1); done++; fresh--; burn(); if (done % 5 === 0 || !todo.length) measure(done); }
-      else if (S.tries >= CAP) { out.stuck.push(g); todo.splice(todo.indexOf(g), 1); }
+      else if (S.tries >= CAP) {   /* 막힘: 도움으로 이긴 셈 치고 넘어간다(뒤쪽도 재려고) */
+        out.stuck.push(g); $("beginBattle(__a[0])", g); run('mb.outcome="win"; mbFinish(); battleSettle(); battleLeave()'); todo.splice(todo.indexOf(g), 1); done++; fresh--; burn(); if (done % 5 === 0 || !todo.length) measure(done); }
       else if (left > 0) farm();
     }
     day++; idle = todo.length && !todo.some(id => $("bossOpen(save,__a[0])", id)) ? idle + 1 : 0; if (idle > 60) { out.stuck.push(...todo); break; }
@@ -81,8 +82,8 @@ else {
   await Promise.all(Array.from({ length: Math.min(+(env.JOBS || 3), jobs.length) }, () => new Promise(done => { const c = fork(SELF, ["worker"]); const next = () => { const j = jobs.shift(); if (j) c.send(j); else { c.disconnect(); done(); } }; c.on("message", m => { if (m.err) { err++; console.log(m.err); } else res.push(m.ok); next(); }); next(); })));
   const avg = L => { const x = L.filter(v => v != null); return x.length ? x.reduce((a, b) => a + b, 0) / x.length : null; }, pc = x => x == null ? "–" : Math.round(x * 100), f1 = x => x == null ? "–" : x.toFixed(1), at = a => res.filter(r => r.acc === a);
   const ids = [...new Set(res.flatMap(r => Object.keys(r.guests)))].sort((a, b) => avg(res.map(r => r.guests[a]?.at)) - avg(res.map(r => r.guests[b]?.at)));
-  console.log(`가상 플레이 ${res.length}번 · ${((Date.now() - t0) / 1000).toFixed(0)}초\n\n| 정답률 | 다 이기기까지 접대 | 날 | 막힌 손님 |\n|---|---|---|---|`);
-  for (const a of ACC) console.log(`| ${pc(a)}% | ${Math.round(avg(at(a).map(r => r.battles)))} | ${Math.round(avg(at(a).map(r => r.days)))} | ${[...new Set(at(a).flatMap(r => r.stuck))].join(" ") || "없음"} |`);
+  console.log(`가상 플레이 ${res.length}번 · ${((Date.now() - t0) / 1000).toFixed(0)}초\n\n| 정답률 | 다 이기기까지 접대 | 날 | 한 사람당 막힌 손님 수(많은 순) |\n|---|---|---|---|`);
+  for (const a of ACC) console.log(`| ${pc(a)}% | ${Math.round(avg(at(a).map(r => r.battles)))} | ${Math.round(avg(at(a).map(r => r.days)))} | ${(L => `${f1(L.length / at(a).length)} ${[...new Set(L)].sort((x, y) => L.filter(g => g === y).length - L.filter(g => g === x).length).slice(0, 8).join(" ")}`)(at(a).flatMap(r => r.stuck))} |`);
   console.log(`\n① 만나는 순서대로 (정답률 ${ACC.map(a => pc(a)).join(" / ")}%)\n| 손님 | 첫 도전 승률% | 도전 수 | 이긴 판 막 | 남은 체력% |\n|---|---|---|---|---|`);
   for (const g of ids) { const c = f => ACC.map(a => f(at(a).map(r => r.guests[g]).filter(Boolean))).join(" / "); console.log(`| ${g} | ${c(L => pc(avg(L.map(x => x.first))))} | ${c(L => f1(avg(L.map(x => x.tries))))} | ${c(L => f1(avg(L.map(x => x.sc))))} | ${c(L => pc(avg(L.map(x => x.hp))))} |`); }
   console.log(`\n② 자란 힘 (같은 기준 손님 4명)\n| 이긴 손님 수 | 승률% | 막 수 |\n|---|---|---|`);

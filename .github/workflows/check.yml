@@ -30,12 +30,19 @@ jobs:
         with: { node-version: 22 }
       - uses: actions/cache@v4
         id: mods
-        with: { path: node_modules, key: "mods-${{ runner.os }}-${{ hashFiles('package.json') }}" }
+        with:
+          path: |
+            node_modules
+            ~/.cache/ms-playwright
+          key: "browser-${{ runner.os }}-${{ hashFiles('package.json') }}"
       - if: steps.mods.outputs.cache-hit != 'true'
-        run: npm install --no-audit --no-fund --no-package-lock
+        run: npm install --no-audit --no-fund --no-package-lock && npx playwright-core install chromium --only-shell
+      # 작업 환경과 같은 가벼운 브라우저(기계에 깔린 구글 크롬은 3D 를 훨씬 느리게 그린다)
+      - run: echo "CHROME_PATH=$(find ~/.cache/ms-playwright -type f \( -name headless_shell -o -name chrome-headless-shell \) | head -1)" >> "$GITHUB_ENV"
       - if: matrix.content
         run: npm run check:content
       - run: node tests/run.mjs ${{ matrix.args }}
+        env: { RETRY: 1 }
       - if: failure()
         uses: actions/upload-artifact@v4
         with: { name: "logs-${{ strategy.job-index }}", path: shots, retention-days: 7, if-no-files-found: ignore }

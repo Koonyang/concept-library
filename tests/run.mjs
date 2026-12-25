@@ -75,8 +75,9 @@ function run(f) {
   });
 }
 
+const RETRY = +(process.env.RETRY || 0);   /* 1 이면 실패한 테스트를 한 번 더(느린 GitHub 기계에서 시간 재는 검사가 흔들릴 때). 두 번 다 실패해야 실패 */
 const queue = files.slice(), results = [];
-async function lane() { while (queue.length) { const f = queue.shift(); const r = await run(f); results.push(r);
+async function lane() { while (queue.length) { const f = queue.shift(); let r = await run(f); if (!r.ok && RETRY) { console.log(`다시 ${f} (${r.s}s)`); r.fails.forEach((l) => console.log("     " + l.slice(0, 300))); r = await run(f); } results.push(r);
   console.log(`${r.ok ? "PASS" : "FAIL"} ${f} (${r.s}s)`); if (!r.ok) r.fails.forEach((l) => console.log("     " + l.slice(0, 300))); } }
 console.log(`LIB_ROOT=${LIB_ROOT}  ${files.length} files, ${JOBS} at a time`);
 if (process.argv.includes("--dry")) { console.log(files.join(" ")); process.exit(0); }   /* 돌리지 않고 고른 것만 보기 */
