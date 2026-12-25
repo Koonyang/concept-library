@@ -12,7 +12,7 @@
 - GitHub 자동 검사: 작업 브랜치에 코드가 올라가면 저절로. 결과 `gh api 'repos/koonyang/concept-library/commits/<커밋>/check-runs' --jq '.check_runs[]|[.name,.status,.conclusion]|@csv'`.
 - 엔진 고치기 전후 비교: `npm run golden save` → 고침 → `npm run golden check`(7초, 동작이 그대로여야 하는 정리 작업용).
 - 밸런스 시뮬레이션: `npm run sim`(`tools/sim/balance.mjs`, `CSV=<경로>` 면 한 판 한 행 원자료 CSV), 체력표 `npm run sim:hp`(`tools/sim/hp.mjs`). 기본 AI 는 똑똑한 AI(`tools/sim/ai.js`), 옛 수치와 견주려면 `AI=basic`, 나란히는 `AI=both`. 새 상태를 넣으면 `ai.js` 의 `W` 에 값을 넣어야 돈다.
-- 화면 비교: `npm run visual`(주요 화면 18개를 `tests/visual/` 기준 사진과 비교, 달라진 화면만 `shots/visual/diff.png`). 일부러 바꾼 화면은 diff 를 본 뒤 `npm run visual -- --update <화면…>`. 새 화면은 `tools/shot.mjs` 에 장면을 넣고 `tools/visual.mjs` `SCENES` 에 이름 추가.
+- 화면 비교: `npm run visual`(주요 화면을 `tests/visual/` 기준 사진과 비교, 달라진 화면만 `shots/visual/diff.png`). 일부러 바꾼 화면은 diff 를 본 뒤 `npm run visual -- --update <화면…>`. 새 화면은 `tools/shot.mjs` 에 장면을 넣고 `tools/visual.mjs` `SCENES` 에 이름 추가.
 - 책장 연출 조립 확인: `node tools/shot.mjs compose:<책장 id>`(12 순간 한 장).
 - 큐 양 플레이 기록: 큐 양이 붙여넣은 기록(설정 → [플레이 기록] → 복사)을 파일로 저장해 `npm run playlog -- <파일>`. 한 문제 = 한 행 CSV 는 `CSV=1`(Axiom 절). 실제 정답률로 시뮬 비교는 `ACC=0.8 GUESTS=<id> npm run sim`.
 - 겹침 검사 `tests/overlap-check.mjs`(새 UI 기준): 전투 UI끼리(주사위·체력/흐트러짐 막대·화살표·손패·[개막]·상태판·문제) 겹침은 0건이어야 하고, 하나라도 있으면 배포하지 않는다. 무대·캐릭터는 배경층이라 세지 않는다. 배포 전 844×390·390×844 스크린샷을 직접 눈으로 본다.

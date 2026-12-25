@@ -4,7 +4,7 @@
 작업 계획은 `docs/superpowers/plans/2026-11-18-3d-stage.md`.
 
 ## 1. 꼭 지킬 규칙 (큐 양이 정함)
-- 휴대폰 가로가 기본(844×390). 세로(390×844)도 지원한다. 가로에 한 변경은 세로에도 똑같이 한다.
+- 휴대폰 가로 전용(844×390, 2026-12-04). 세로는 맞추지도 확인하지도 않는다. 아래에 남은 세로 설명은 지우지 않은 옛 코드의 기록이다.
 - (2026-11-19 Project Moon 에셋 금지 규칙 폐지, `docs/decisions.md`) 새 에셋은 `CREDITS.md`·`LICENSES.md`에 적는다.
 - 막는 팝업 금지. 연출은 탭 = 빨리 감기, 길게 누르기 = 건너뛰기(화면에 힌트 글은 없음, 2026-12-05 설명문 금지). 결과 안내는 80% 이상 불투명한 검은 화면이나 카드로 보인다.
 - 글꼴은 Pretendard·Space Grotesk만 쓴다. 세리프·궁서체 금지.
@@ -40,7 +40,7 @@ assets/models/characters/  KayKit Adventurers 5종 + anims.glb (tools/assets/bui
 `#ui[data-screen]`: `home`(첫 화면: 중앙 홀 무대·제목·서랍만, 2026-12-05·12-09) → 서랍 [접대] → `floors` → `guests` → `battle` → `result` → (다시 접대 | 다음 손님 | 층으로), 그리고 `library`, `moon`.
 - 겉모습(2026-12-12 장정): `style.css` 토큰 `--glass`(가죽)·`--line`(금박 선)·`--grain`(가죽 결)·`--paper-grain`·`--gilt`·`--ribbon`, 모서리 `--r` 4px. 파일 끝 "장정" 절이 판·버튼·전투 UI 겉모습을 한데 모음. 덜 중요한 글은 `.peek`(숨김) + 칸에 `.has-peek` → 길게 눌러 쪽지(`js/ui/peek.js`). 확인 `node tools/shot.mjs nav gifts peek`.
 - 메뉴는 왼쪽 위 책갈피 서랍(`js/ui/nav.js`, `NAV_ITEMS` 배열에 항목 추가): 접대·도서관·계시. 서랍 단추는 진홍 리본 「목차」, 설정도 같은 리본 「설정」. 기본 화면에만 있고 전투·퀴즈 진행·결과에선 숨긴다(큐 양 결정).
-- 도서관(`js/ui/library.js`): 하위 탭 책(소각) · 덱(서고 모양: 왼쪽 책 더미 = 덱, 서랍 = 여러 개 고르는 필터, 색인 탭 = 정렬, 펼친 책 = 목록, NEW 도장 `save.pageNew`·획득 시각 `save.pageGot`, 정답·오답 범위) · 사서(고르기·접대 명단·장서복) · 기프트(부위 칸·착용·세트). 장착·덱을 바꿔도 목록 스크롤은 그대로(`keepScroll`). 무대엔 지금 사서 한 명(`stage.showLibrarian`).
+- 도서관(`js/ui/library.js`): 하위 탭 책(소각) · 덱(서고 모양: 왼쪽 책 더미 = 덱, 서랍 = 여러 개 고르는 필터, 색인 탭 = 정렬, 펼친 책 = 목록, NEW 도장 `save.pageNew`·획득 시각 `save.pageGot`, 정답·오답 범위) · 사서(고르기·접대 명단·장서복) · 기프트(부위 칸·착용·세트) · 각인 · 개념 · 기록(본편). 장착·덱을 바꿔도 목록 스크롤은 그대로(`keepScroll`). 무대엔 지금 사서 한 명(`stage.showLibrarian`).
 - 도서관 탭 겉모습(2026-12-24): 탭마다 도서관 물건 — 책 = 두 권씩 선 나무 책꽂이 + 종이 도서 카드, 사서 = 사서증(이름·명단 도장, 얼굴 그림 없음) + 등급 색 천 띠 이름표, 기프트 = 벨벳 진열함 + 부위 그림, 각인 = 놋쇠 칸막이 책받침 + 종이 카드(얼룩 = 진홍 번짐). CSS 는 `style.css` 맨 끝 구역, 작은 그림은 `js/ui/library-art.js`(`slotIcon`). 확인 `node tools/shot.mjs books libs gifts imprint-lib`.
 - 버프·디버프 아이콘(2026-12-24): `js/ui/status-icons.js` 의 `statusIcon(id)` — 키워드마다 그림 하나. 체력 띠 칩(그림+수, 누르면 이름·효과 쪽지)·손패 효과 줄·머리 위 글자가 같이 쓴다. 새 상태를 만들면 그림도 하나 넣는다.
 - 본편(2026-12-22): 본문 `assets/data/story.js`(`STORY`), 규칙 `Game.story`(`js/core/api.js`, 앞 장·열리는 날·새 별 3개, 2027-04-01 부터 별 조건 없음), 재생 `playStory`(`js/ui/lore.js`)는 첫 화면에 들어오거나 앱으로 돌아올 때 한 장. 끝까지 보거나 건너뛰어야 저장(`save.story={seen,starsAt,finaleWon}`). 다시 읽기는 도서관 [기록] 탭(본 장이 있을 때만). 자동 테스트에선 `?story=on`, 한 장만 보기는 `?story=<번호>`, 장면 `story`·`story-book`. 내용은 스포일러라 큐 양에게 옮기지 않는다.
@@ -96,18 +96,18 @@ assets/models/characters/  KayKit Adventurers 5종 + anims.glb (tools/assets/bui
 - DOM id·클래스(테스트와 겹침 검사가 씀): `.unit-bar[data-unit]`, `.die-row`, `.speed-die[data-unit][data-die][data-side]`, `.enemy-target`, `#target-arrows`, `#hand .card[data-card]`, `#btn-open`, `#status`, `#learn`, `#question .q-opt[data-i]` / `#q-short` `#q-submit`, `#skip-layer`, `#clash-panel .cp-side[data-unit]`.
 
 ## 6. 테스트
-- `node tests/run.mjs`: core, libs, mbdata, sim, assets, stage, ui, app, sw(오프라인 캐시), overlap-check. 전부 통과해야 배포한다.
+- `node tests/run.mjs`: `tests/*.test.mjs` 와 overlap-check 전부. 모두 통과해야 배포한다.
 - 오프라인 캐시 `sw.js`: https 에서만 등록(로컬·자동 테스트는 `?sw=1` 일 때만). 코드는 네트워크 먼저, `assets/` 는 build 와 상관없이 두고 새 build 에서 처음 쓸 때 "바뀌었나?"만 물음(304 면 저장한 것), `vendor/`·폰트는 계속 보관, 소리는 손대지 않음.
 - `tests/battle.html?guest=<id>`: 전투만 띄우는 페이지. `tests/stage.html`: 무대만 띄우는 페이지.
-- 겹침 검사 `node tests/overlap-check.mjs`: 844×390·390×844 × (사서 1:적 3, 3:3) × (문제, 배정, 손패 8장, 전황 누름, 개막 중). 바닥 더미 줄·수정구슬도 전투 UI로 센다. 겹치면 `shots/overlap/`에 스크린샷.
+- 겹침 검사 `node tests/overlap-check.mjs`: 844×390 × (사서 1:적 3, 3:3) × (문제, 배정, 손패 8장, 전황 누름, 개막 중). 바닥 더미 줄·수정구슬도 전투 UI로 센다. 겹치면 `shots/overlap/`에 스크린샷.
 - 그림을 안 보는 테스트는 `launchBrowser(chromium,{noDraw:true,…})`(2026-12-25): 무대 논리는 그대로 돌고 WebGL 그리기 호출만 빈 동작. 진짜로 그리는 것은 `stage`(무대·캐릭터·도서관)·`stage-fx`(전투 연출·층 세트, 둘의 공통 준비는 `tests/lib/stage-page.mjs`)·`overlap-check`·`perf`·`tools/shot.mjs`·`npm run visual`. `DRAW=1` 이면 전부 그린다. 한 `evaluate` 안에서 수만 판을 돌리면 `joinSaves:true`(저장이 쌓여 메모리 12GB). 전투에 들어간 뒤 누르는 검사는 입장 연출(`.mo-open`)이 사라진 뒤에 누른다.
-- Chromium은 `--use-gl=swiftshader`로 3D를 그린다(느리다). 배포 전 844×390·390×844 스크린샷을 직접 본다.
+- Chromium은 `--use-gl=swiftshader`로 3D를 그린다(느리다). 배포 전 844×390 스크린샷을 직접 본다.
 
 ## 7. 역할 (2026-11-18 큐 양 결정)
 | 역할 | 파일 |
 |---|---|
 | 전투/시스템 | `js/core/`(battle·effects·resolve·gimmick·engine·save·api …), `tools/sim`, `docs/battle.md` |
-| 학습내용 | `js/core/data.js`의 층·손님·문제·책장, `FLOORS[].stage` 값, `docs/content.md` |
+| 학습내용 | `js/core/guests/<id>.js`, `js/core/data.js`의 층·공용 책장, `FLOORS[].stage` 값, `docs/content.md` |
 | 3D 무대 | `js/stage/*`, `assets/models/`, `tools/assets/`, `vendor/three/` |
 | UI/UX | `js/ui/*`, `index.html`, `tests/overlap-check.mjs`, 이 문서 |
 
@@ -204,9 +204,7 @@ assets/models/characters/  KayKit Adventurers 5종 + anims.glb (tools/assets/bui
 - 전용 책장 모션이 나올 막기 단계는 하지 않는다. `debug.libMoves`(종류)·`debug.libMoveIds`(동작 id). 화면 확인 `node tools/shot.mjs moves:<종류>[:lose|draw]`(동작 전부 한 장), 클립 하나는 `pose:<클립>@0.4`.
 
 ## 8. 남은 일
-- 덱 프리셋은 하나만 쓴다(여러 개는 큐 양에게 물어볼 것).
-- 전용 연출을 줄 SR·SSR 책장은 큐 양이 아직 고르지 않았다(지금은 등급 연출만 나온다).
-- 옛 1:1 전투 화면은 없다(엔진만 남음).
+`docs/HANDOFF.md` 6절에 모아 둔다.
 
 ## 9. 복장 추가법 (장서복 `look`, 3D 무대)
 복장 하나 = `js/core/data.js`의 `KEY_PAGES[i]`에 `look` 한 줄. 무대 코드는 고치지 않는다. 사서가 그 장서복을 입으면 전투(`setUnits`)와 도서관(`showLibrarian`)에서 바로 보인다.

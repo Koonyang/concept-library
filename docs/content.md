@@ -1,16 +1,16 @@
 # 개념의 서고 — 학습내용 인수인계
 
-학습내용 담당이 맡았던 손님·문제·책장·장서복·어휘 데이터를 이어받을 사람을 위한 문서입니다. 전투 수치·엔진은 [docs/battle.md](battle.md), 화면·연출은 [docs/ui.md](ui.md), 저장소 규칙과 배포는 [docs/HANDOFF.md](HANDOFF.md)와 루트 `CLAUDE.md`를 보세요. 결정의 배경은 [docs/decisions.md](decisions.md)에 있습니다.
+학습내용 담당이 맡았던 손님·문제·책장·장서복·어휘 데이터를 이어받을 사람을 위한 문서입니다. 전투 수치·엔진은 [docs/battle.md](battle.md), 화면·연출은 [docs/ui.md](ui.md), 전체 그림은 [docs/HANDOFF.md](HANDOFF.md), 저장소 규칙과 배포는 루트 `CLAUDE.md`를 보세요. 결정의 배경은 [docs/decisions.md](decisions.md)에 있습니다.
 
 > **2026-12-23:** 손님 데이터는 손님마다 한 파일 `js/core/guests/<id>.js`(형식은 `_define.js` 머리). 아래 `WEAK_POINTS`·`COMBAT_PAGES`·`GUEST_COMBAT` 같은 이름은 그 파일들을 모은 결과다. 고칠 때는 손님 파일만 연다.
 >
 > **2026-11-19:** 새 강의 넣기 절차는 스킬 `.claude/skills/add-lecture/SKILL.md`(Claude Code에서 `/add-lecture`)와 빠른 검사 `npm run check:content`로 옮겼습니다. 데이터는 이제 `index.html`이 아니라 `js/core/data.js`(층·손님·책장·장서복·풀·기프트), `js/core/engine.js`(`KEY_QUESTIONS`·`GUEST_COMBAT`), `js/core/battle.js`(`ENEMY_BODY`)에 있고, 장서복 겉모습은 `OUTFITS`/`KEY_LOOK` 대신 `KEY_PAGES[].look`(docs/ui.md 9절)입니다. 아래 본문은 옛 위치 기준의 자세한 설명입니다.
 
-대상은 맥락 없이 새 강의를 손님으로 넣는 사람입니다. 아래에 적은 필드 이름은 모두 `index.html`과 `assets/data/`에 실제로 있는 이름입니다. 없는 필드를 만들지 말고, 강의 노트가 애매하면 큐 양에게 물으세요.
+대상은 맥락 없이 새 강의를 손님으로 넣는 사람입니다. 아래에 적은 필드 이름은 모두 `js/core/`와 `assets/data/`에 실제로 있는 이름입니다. 없는 필드를 만들지 말고, 강의 노트가 애매하면 큐 양에게 물으세요.
 
 ## 1. 데이터가 있는 곳
 
-거의 모든 학습 데이터는 `index.html` 안의 상수입니다. 빌드 단계는 없습니다.
+손님별 데이터는 `js/core/guests/<id>.js`, 층과 공용 책장은 `js/core/data.js`에 있습니다. 아래 상수는 그 파일들을 모은 결과입니다. 빌드 단계는 없습니다.
 
 | 상수 / 파일 | 역할 |
 |---|---|
@@ -43,6 +43,7 @@ const FLOORS = [
   { id:"memory", name:"기억의 층 · 예시", subject:"학습법 (예시)", motto:"잊힐 때까지 기다리는 책장." },
   { id:"cognition", name:"인지의 층 · 예시", subject:"학습법 (예시)", motto:"알고 있는지, 아직 모르는지를 보는 창." },
   { id:"criminal-law", name:"형법의 층", subject:"형법", motto:"진실과 공익이 함께 설 때, 적시한 말은 벌하지 않는다." }
+  // … 그 뒤로 인공지능의 층(ai). 지금 값은 js/core/data.js
 ];
 ```
 
@@ -322,18 +323,12 @@ window.MOON_WORDS = [
 
 ```bash
 npm install        # 처음 한 번
-node tests/run.mjs # 전부(약 25분). 골라서: node tests/run.mjs mbdata mbresolve
+node tests/run.mjs # 전부(약 5분). 바뀐 것만: node tests/run.mjs --changed
 ```
 
-`LIB_ROOT`의 기본값은 저장소 루트입니다. 테스트 목록과 밸런스 시뮬(`tools/sim/`, `npm run sim`)은 [docs/battle.md](battle.md)와 `tests/`를 보세요. 화면 겹침·가로세로는 [docs/ui.md](ui.md)입니다. 학습 데이터 쪽에서는 특히 `acqAudit()`(고아 책장·장서복 없음), 문제 `id`가 적 `q`에 빠짐없이 들어가는지, 주관식 `checkShort`가 `answer`/`accept`를 받는지 확인하면 됩니다.
+`LIB_ROOT`의 기본값은 저장소 루트입니다. 테스트 목록과 밸런스 시뮬(`tools/sim/`, `npm run sim`)은 [docs/battle.md](battle.md)와 `tests/`를 보세요. 화면 겹침은 [docs/ui.md](ui.md)입니다. 학습 데이터 쪽에서는 특히 `acqAudit()`(고아 책장·장서복 없음), 문제 `id`가 적 `q`에 빠짐없이 들어가는지, 주관식 `checkShort`가 `answer`/`accept`를 받는지 확인하면 됩니다.
 
-배포 요지(자세한 절차는 [docs/HANDOFF.md](HANDOFF.md)):
-
-1. `git fetch` 후 `origin/main` 위에 rebase한다. 다른 담당(특히 전투의 배포 표시)과 겹치지 않게 한다.
-2. **게임 코드를 올리는 커밋만** `index.html`의 `<meta name="build" content="library-YYYYMMDDx">`를 올린다. 같은 날이면 main에 있는 마지막 글자의 다음 글자(z 다음은 za, zb, …). 날짜가 바뀌면 다시 `a`부터. 커밋 제목 끝에 `[library-…]`를 붙인다.
-3. **문서만 고친 커밋은 배포 표시를 올리지 않는다.**
-4. `main`에 푸시하면 GitHub Pages(https://koonyang.github.io/concept-library/)로 나간다.
-5. 배포 후 `curl`로 페이지의 `build` 메타가 방금 올린 표시와 같은지 확인한다.
+배포는 스킬 `/deploy`를 따릅니다.
 
 ## 10. 규칙
 

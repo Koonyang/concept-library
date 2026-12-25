@@ -3,7 +3,7 @@
 전투 엔진(1:1, 다대다)과 저장 데이터, 밸런스, 테스트·시뮬 실행법. 화면 쪽은 `docs/ui.md`, 학습내용(손님·문제·적 무리 데이터)은 `docs/content.md`, 전체 그림·결정 기록은 `CLAUDE.md`, `docs/HANDOFF.md`, `docs/decisions.md` 를 본다.
 규칙 코드는 `js/core/`(`data.js`·`engine.js`·`save.js`·`effects.js`·`battle.js`·`moon.js`·`api.js` …, 화면 없음, 일반 `<script>` 로 전역 공유). 공개 API 는 `api.js` 의 `Game`(3절). 아래 위치는 **함수/상수 이름**으로 적는다(줄번호는 자주 바뀜).
 다대다 엔진은 2026-12-25에 나눴다: `effects.js` 상태·책장 효과 표 / `battle.js` 수치(`MB`)·전투 만들기·막 시작 / `quiz.js` 막 문제·답·숙달 별 / `assign.js` 배치·카드 정보 / `resolve.js` 막 풀기 / `place.js` 아공간 / `gimmick.js` 적 기믹 / `reward.js` 끝난 뒤.
- 무대 그리기는 3D 무대 `js/stage/stage.js`(옛 `BattleStage` 는 `legacy/`).
+ 무대 그리기는 3D 무대 `js/stage/`(옛 `BattleStage` 는 `legacy/`).
 
 ## 1. 확정 규칙 (바꾸려면 큐 양 확인)
 
@@ -304,25 +304,20 @@ node tools/sim/hp.mjs                    # 손님별 실제 체력·흐트러짐
 npm install
 npx playwright-core install chromium     # 시스템 Chrome 이 없을 때만
 node tests/run.mjs                       # 전부(겹침 검사 포함). npm test 도 같음
-node tests/run.mjs mbdata mbresolve      # 이름 일부로 골라서
+node tests/run.mjs mbdata effects        # 이름 일부로 골라서
 NO_OVERLAP=1 node tests/run.mjs          # 겹침 검사 빼고(빠름)
-JOBS=2 node tests/run.mjs                # 동시 실행 수 (기본 4)
+JOBS=2 node tests/run.mjs                # 동시 실행 수 (기본 3)
 ```
 - `LIB_ROOT`(기본 저장소 맨 위)의 `index.html` 을 테스트마다 로컬 서버로 띄운다. 브라우저는 `tests/lib/browser.mjs`: `CHROME_PATH` → `/usr/bin/google-chrome` → `/usr/bin/chromium` → macOS Chrome → `channel:"chrome"` → playwright 기본 chromium.
 - 스크린샷·로그는 `shots/`(git 에 안 올림), 로그 `shots/test-logs/<이름>.log`.
-- 지금 테스트 파일은 `tests/*.test.mjs` 38개 + `tests/overlap-check.mjs` = 39개(UI·학습내용 담당 것 포함). 새 테스트는 `tests/` 에 `이름.test.mjs` 로 넣으면 `run.mjs` 가 자동으로 집는다. 맨 위에서 `import { LIB_ROOT, launchBrowser } from "./lib/browser.mjs"` 를 쓰고 `executablePath` 는 적지 않는다.
-- 전투 쪽 주요 테스트: `mbdata`(체력 공식·1:1 값·문제 순서·벌점·피해 = 주사위 값 × 이름 있는 보정·A안 한 방 중앙 25~30%·한 방 사망 ≤5%·저장 v2·간이 시뮬 승률), `mbresolve`(교환 이벤트·합 단계 필드 경우마다·Promise 흐름), `multibattle`(유닛 필드·한 막 진행), `hpstatus`, `evade`, `emotion`, `unassign`, `sim`(1:1 시뮬). 겹침: `overlap-check.mjs`(10화면). 전투 UI끼리 겹침(주사위·체력/흐트러짐 바·화살표·손패·[개막]·상태 패널)은 0건이어야 하고 하나라도 있으면 실패한다. 캐릭터와 앞쪽 UI 겹침(`fighter-front-ui`)은 참고용으로 출력만 하고 실패로 치지 않는다(무대·캐릭터는 배경이라는 결정, `docs/decisions.md`).
+- 새 테스트는 `tests/` 에 `이름.test.mjs` 로 넣으면 `run.mjs` 가 자동으로 집는다. 맨 위에서 `import { LIB_ROOT, launchBrowser } from "./lib/browser.mjs"` 를 쓰고 `executablePath` 는 적지 않는다.
+- 전투 쪽 주요 테스트: `mbdata`(체력 공식·문제 순서·벌점·피해), `effects`(책장 효과·상태 표), `gimmick`(적 기믹·분신), `imprint`, `review`(문제 기억·개념), `sim`·`sim-ai`, `core`. 겹침 `overlap-check.mjs`(844×390): 전투 UI끼리 겹침은 0건이어야 하고 하나라도 있으면 실패한다. 캐릭터와 앞쪽 UI 겹침은 참고용으로 출력만 한다(무대·캐릭터는 배경이라는 결정, `docs/decisions.md`).
 
 ## 9. 배포
-1. `git pull --rebase origin main`(다른 봇이 동시에 올림)
-2. `node tests/run.mjs` 전부 통과 + 겹침 10화면 blocking 0 (`fighter-front-ui` 는 참고용)
-3. `index.html` 을 바꿨으면 빌드 마커 `<meta name="build" content="library-YYYYMMDDX">` 를 main 의 마지막 다음 글자로(같은 날 a, b, … z, za, zb …). 푸시 **직전** main 마커를 다시 확인해 겹치지 않게. 문서·테스트만이면 마커 그대로
-4. `git push origin <브랜치>:main` → GitHub Pages(https://koonyang.github.io/concept-library/)에서 `curl -s "…/?cb=$(date +%s)" | grep library-` 로 마커 확인(1~2분)
+스킬 `/deploy`(`.claude/skills/deploy/SKILL.md`)를 따른다.
 
 ## 10. 남은 일
-- 기믹 부품(`gimmick.rules`)과 분신·소환은 만들어 두기만 함: 쓰는 손님은 아직 없다. 적이 4명이 되는 소환을 손님에 넣을 땐 큐 양에게 먼저 묻는다.
-- 손님별 막별 조건(기믹) 문서 `docs/gimmicks.md` 작성과 구현(`MB_HOOKS` 로 붙이는 형태 예정).
-- 1:1 은 레벨 제거 후 HP 100/26 고정 — 1:1 밸런스 재점검은 안 함.
+`docs/HANDOFF.md` 6절에 모아 둔다. 1:1 엔진(`resolveScene`)은 합 풀이로 계속 쓰지만 1:1 접대 화면·밸런스는 손대지 않는다.
 
 ## 11. 알려진 문제
 - `moon.test.mjs` 의 "책갈피 서랍 … 바깥 탭으로 닫힘 1440x900" 은 컴퓨터가 바쁠 때 350ms 안에 안 닫혀 가끔 실패(타이밍). 혼자 다시 돌리면 통과.
