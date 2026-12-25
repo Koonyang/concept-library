@@ -62,7 +62,7 @@ export function createEmoLights(parent, { owner, onArrive }) {
     const r = new THREE.Mesh(ripGeo, m); r.position.set(p.x, 0.02, p.z); r.renderOrder = 7; root.add(r); ripples.push({ r, m, el: 0 });
   }
   function remove(b) { root.remove(b.s); b.m.dispose(); root.remove(b.pool); b.pm.dispose(); const i = orbs.indexOf(b); if (i >= 0) orbs.splice(i, 1); }
-  function arrive(b) { remove(b); if (onArrive) onArrive(b.id, b.n); }
+  function arrive(b) { remove(b); if (onArrive) onArrive(b.id, b.n, b.kind); }
   /* 막 끝 흡수 → Promise. fast = 빨리, skip = 바로 */
   function absorbAll(o = {}) {
     if (absorb) finish();

@@ -27,6 +27,7 @@ import { buildProp } from "./props.js";
 import { createOrbit } from "./orbit.js";
 import { registerFx } from "./fx.js";
 import { createEmoLights } from "./emolight.js";
+import { levelUp } from "./unravel.js";
 import { PIXEL_RATIO_MAX, SHADOWS, PIXEL_RATIO_MIN, SLOW_FRAME_MS, SLOW_WINDOW_MS, FX_LIGHTS, CAM, CAM_TALL, PROP_SLOTS, MAX_PROP_LIGHTS, SET_LIGHTS, TALL_SPREAD, KICK_MS, nullStage, emoState, setEmotionRing, paintEmo, rnd, softwareGL } from "./stage-common.js";
 import { installArrows } from "./stage-arrows.js";
 import { installWave } from "./stage-wave.js";
@@ -223,14 +224,16 @@ export async function createStage(canvas) {
   const emoHeld = new Map(), emoPulse = new Map(); Object.assign(hub, { emoHeld, emoPulse });
   const emo = createEmoLights(scene, {
     owner: id => { const f = hub.figures.get(id); return f ? { pos: f.F.obj.position, alive: !f.dead && f.F.obj.visible } : null; },
-    onArrive(id, n) {
-      const f = hub.figures.get(id), st = emoHeld.get(id); if (!f || !f.ring || !st) return;
+    onArrive(id, n, kind) {
+      const f = hub.figures.get(id), st = emoHeld.get(id); if (!f || !f.ring || !st) return; const lv0 = st.lv;
       const fin = emoState(f.emoLatest || f.unit || {});
       for (let i = 0; i < n && !st.full; i++) {
         st.filled++;
         if (st.filled >= st.per) { if (st.lv < fin.lv) { st.lv++; st.filled = 0; if (st.lv === fin.lv) st.per = fin.per; st.full = fin.full && st.lv === fin.lv; } else st.filled = st.per; }
       }
-      paintEmo(f.ring, st); emoPulse.set(id, 0); debug.emoArrived = (debug.emoArrived || 0) + 1;
+      paintEmo(f.ring, st); emoPulse.set(id, 0);
+      if (st.lv > lv0 && emo.busy()) { levelUp(hub.fx, { at: () => f.F.obj.position, h: f.F.height * f.F.obj.scale.y, lv: st.lv, kind, max: st.full }); debug.levelUps = (debug.levelUps || 0) + 1; }   /* 단계가 오르는 순간(건너뛰기로 한꺼번에 넣을 땐 없음) */
+      debug.emoArrived = (debug.emoArrived || 0) + 1;
       if (!emo.count(id)) emoRelease(id);
     } }); hub.emo = emo;
   function emoRelease(id) { const f = hub.figures.get(id); emoHeld.delete(id); if (f && f.ring) setEmotionRing(f.ring, f.emoLatest || f.unit || {}); if (f) f.emoLatest = null; }

@@ -370,7 +370,7 @@ const mf=await p.evaluate(async()=>{ const o={};
   }catch(e){ o.err=String(e&&e.stack||e); }
   return o; });
 ok(!mf.err,"몬스터 모듈 로드",mf.err);
-ok(mf.n===83&&mf.np===6&&!(mf.badH||[]).length&&!(mf.badKind||[]).length,"MONSTERS 83종(자작 물건 20 포함), 키 ≤ 1.9, 분류 정상",mf);
+ok(mf.n===91&&mf.np===6&&!(mf.badH||[]).length&&!(mf.badKind||[]).length,"MONSTERS 91종(자작 28 포함), 키 ≤ 1.9, 분류 정상",mf);
 ok(mf.ready&&mf.ready.every(Boolean),"loadMonsters 뒤 monsterReady",mf.ready);
 const M_maxW=mf.maxW||{};
 ok(mf.fig&&Object.values(mf.fig).every(f=>!f.ph&&f.mon&&Math.abs(f.h-f.H)<0.06&&f.H<=f.want+0.01&&f.w<=(M_maxW[f.mon]||1.9)+0.01),"몬스터 figure: 실제 키 = F.height ≤ 표 키, 폭 ≤ 상한",mf.fig);

@@ -4,6 +4,7 @@
      books                               책 탭: 손님 책 9종
      libs · gifts                        사서 탭(이름 칸·장서복) / 기프트 탭(12개 보유·6개 착용)
      aura              상태 표시(status-aura.js)가 몸에 붙은 모습 4 순간
+     unravel[:ally] · levelup[:단계[:neg]]  쓰러짐(책장으로 풀림) / 감정 단계 오름 12 순간 한 장
      compose[:id]      조립 연출(compose.js) 12 순간 한 장
      spawn             분신·소환: 갈라지는 중 / 다 선 뒤
      review · review-battle · review-result   복습 접대: 층 화면 카드 / 첫 문제 / 결과
@@ -445,6 +446,18 @@ async function run(scene, w, h) {
         window.__to = T => { for (; el <= T; el += 16) { for (const q of plan) if (!q.done && q[0] <= el) { q.done = true; q[1](); } for (const en of [...live]) { en.el += 16; const k = Math.min(1, en.el / en.ms); en.step(k, 0.016, en.el); if (k >= 1) fake.kill(en); } } }; return (n - 1) * 620 + Math.max(...maker.spec.beats[n - 1].map(q => q[0])) + (maker.spec.finishMs || 0) + 330; }, id), times = Array.from({ length: 12 }, (_, i) => Math.round(90 + (total - 90) * i / 11));   /* 연출 길이에 맞춰 고르게 12 순간 */
       for (const t of times) { await p.evaluate(t => window.__to(t), t); await p.waitForTimeout(220); cells.push([t, (await p.screenshot({ clip: { x: 430, y: 60, width: 330, height: 260 } })).toString("base64")]); }
       await p.setContent(`<body style="margin:0;background:#111;display:grid;grid-template-columns:repeat(4,1fr);gap:2px;font:11px sans-serif;color:#fff">${cells.map(([t, b]) => `<div style="position:relative"><img style="width:100%;display:block" src="data:image/png;base64,${b}"><span style="position:absolute;left:4px;top:3px">${t}ms</span></div>`).join("")}`); await p.setViewportSize({ width: 1240, height: 740 }); await p.waitForTimeout(150);
+    } else if (/^(unravel|levelup)/.test(scene)) {   /* unravel[:ally] 쓰러짐(몸이 책장으로 풀림, 실제 교환) · levelup[:단계[:neg]] 감정 단계 오름: 가짜 시계 12 순간 한 장 */
+      const [nm, arg = "", neg] = scene.split(":"), dead = nm === "unravel", foe = arg === "ally", cells = [], times = dead ? [380, 560, 760, 900, 1000, 1080, 1160, 1240, 1320, 1420, 1700, 2100] : [40, 120, 200, 290, 380, 460, 540, 620, 700, 800, 900, 1050];
+      await p.goto(BASE + "tests/stage.html"); await p.waitForFunction(() => window.__stageMod);
+      await p.evaluate(async () => { Game.battle.leave(); Game.battle.begin("beccaria"); const U = Game.battle.state.units, S = window.__S = await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await S.setUnits(U, Game.data.GUEST_BY.beccaria); await (await import("/js/stage/fx.js")).loadHitFx(); });
+      await p.waitForTimeout(800); await p.clock.install(); await p.clock.pauseAt(Date.now() + 3600e3);
+      await p.evaluate(async ([dead, foe, lv, neg]) => { const U = Game.battle.state.units, e = U.find(u => u.side === "enemy"), a = U.find(u => u.side === "ally"), [A, T] = foe ? [e, a] : [a, e], W = dead ? T : a; U.forEach(u => { if (u !== e && u !== a) __S.figure(u.id).obj.visible = false; });
+        if (dead) __S.play({ kind: "one", a: { unit: A.id }, target: T.id, win: A.side, steps: [{ aDie: { type: "참격" }, winner: "a", dmg: { unit: T.id, hp: T.maxHp, stagger: 1 } }], result: { dead: [T.id] } });
+        else { const M = await import("/js/stage/unravel.js"), F = __S.figure(a.id); M.levelUp(__S.debug.fxApi, { at: () => F.obj.position, h: F.height * F.obj.scale.y, lv, max: lv >= 5, kind: neg ? "neg" : "pos" }); }
+        window.__x = dead ? (foe ? 40 : 364) : null; const v = __S.figure(W.id).obj.position.clone(); v.y = 0.9; v.project(__S.camera || __S.cam); window.__cx = (v.x + 1) / 2 * innerWidth; }, [dead, foe, +arg || 3, neg]);
+      const cx = await p.evaluate(() => window.__cx); let el = 0;
+      for (const t of times) { while (el < t) { const d = Math.min(16, t - el); await p.clock.runFor(d); el += d; } cells.push([t + "ms", (await p.screenshot({ clip: { x: Math.max(0, Math.min(444, (dead ? (foe ? 60 : 400) : cx - 200))), y: 40, width: 400, height: 290 } })).toString("base64")]); }
+      await p.clock.resume(); await p.setContent(`<body style="margin:0;background:#111;display:grid;grid-template-columns:repeat(4,1fr);gap:2px;font:11px sans-serif;color:#fff">${cells.map(([t, b]) => `<div style="position:relative"><img style="width:100%;display:block" src="data:image/png;base64,${b}"><span style="position:absolute;left:4px;top:3px">${t}</span></div>`).join("")}`); await p.setViewportSize({ width: 1400, height: 770 }); await p.waitForTimeout(150);
     } else if (scene === "aura") {   /* 상태가 몸에 붙은 모습: 첫 적·사서 셋에 나눠 걸고 여섯 순간 */
       const cells = []; await p.goto(BASE + "tests/stage.html"); await p.waitForFunction(() => window.__stageMod);
       await p.evaluate(async () => { Game.battle.leave(); Game.battle.begin("beccaria"); const U = Game.battle.state.units, S = window.__S = await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await S.setUnits(U, Game.data.GUEST_BY.beccaria);

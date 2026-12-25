@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { MAGIC_MODELS, HAND_ATTACK } from "./looks.js";
 import { SPECIAL_MOVES, libMove, pickMove, pickCombo } from "./moves.js";
+import { unravel, warmUnravel } from "./unravel.js";
 import { CUSTOM_FX, tierRank, burst, flash, ring, fragments, dropBook, bonkBook, typeFx, HIT_LEAD, warmHitFx, giftMotes, legendFx, LEGEND_GOLD } from "./fx.js";
 import { furnaceCut } from "./burncut.js";
 import { LEGEND_RIGS, SEAL_BEAT_MS, sealRig, nightRig } from "./legend.js";
@@ -82,9 +83,10 @@ export function installPlay(hub) {
     await sleep(tok, fast ? 220 : 520);
     const pos = f.F.obj.position.clone();
     const pal = f.look ? [f.look.palette.accent, f.look.palette.cloth, f.look.palette.light] : [0x6e2c38];
-    fragments(hub.fx, pos, pal.map(c => new THREE.Color(c).getHex()));
-    f.F.obj.visible = false;
-    if (f.side === "enemy") { dropBook(hub.fx, pos, coverUrl(), new THREE.Color(hub.debug.spark || 0xffd28a).getHex(), isFinal ? 1760 : 1100); hub.debug.bookDrops++; }
+    const hex = pal.map(c => new THREE.Color(c).getHex()), enemy = f.side === "enemy", bookMs = isFinal ? 1760 : 1100;   /* 몸이 책장으로 풀려 떨어지는 책에 모인다(사서는 흩날림) */
+    fragments(hub.fx, pos, hex, 10);
+    unravel(hub.fx, { body: f.F.obj, pos, h: f.F.height * f.F.obj.scale.y, colors: hex, book: enemy ? bookMs : 0, ms: fast ? 700 : 1500 }); hub.debug.unravels = (hub.debug.unravels || 0) + 1;
+    if (enemy) { dropBook(hub.fx, pos, coverUrl(), new THREE.Color(hub.debug.spark || 0xffd28a).getHex(), bookMs); hub.debug.bookDrops++; }
     await sleep(tok, fast ? 150 : (isFinal ? 1100 : 600));
   }
 
@@ -103,7 +105,7 @@ export function installPlay(hub) {
       if (!dummyCover) { const c = document.createElement("canvas"); c.width = c.height = 1; dummyCover = c.toDataURL(); }
       sealRig(fake, { obj: new THREE.Object3D(), height: 1.6 }).group.traverse(n => { n.visible = true; });   /* 전설 봉인 디졸브 재질 */
       nightRig(fake, { obj: new THREE.Object3D(), height: 1.6 }).group.traverse(n => { n.visible = true; });   /* 「밤에 들어 올린 것」 달·손·보석·밤 웅덩이 */
-      burst(fake, far, 0xffffff, 2); flash(fake, far, 0xffffff); ring(fake, far, 0xffffff); fragments(fake, far, [0xffffff], 2); dropBook(fake, far, dummyCover, 0xffffff); bonkBook(fake, far); giftMotes(fake, null); warmAuras(warm); hub.emo.warm(warm);   /* 감정 빛 방울·물결 */
+      burst(fake, far, 0xffffff, 2); flash(fake, far, 0xffffff); ring(fake, far, 0xffffff); fragments(fake, far, [0xffffff], 2); dropBook(fake, far, dummyCover, 0xffffff); bonkBook(fake, far); giftMotes(fake, null); warmAuras(warm); warmUnravel(fake, far); hub.emo.warm(warm);   /* 감정 빛 방울·물결 */
       if (hub.furnace) { const B = furnaceCut(fake, hub.cam, { cover: dummyCover, n: 1 }); B.set(0.45); B.group.traverse(n => { n.visible = true; }); }   /* 화로 소각 컷신 */
       warm.add(new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.1), new THREE.MeshBasicMaterial({ map: chargeTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })));   /* 큰 일격 경고 기운 */
       warm.traverse(n => { if (n.material) [].concat(n.material).forEach(m => { m.colorWrite = false; m.depthWrite = false; }); if (n.isMesh) n.frustumCulled = false; });

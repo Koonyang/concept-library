@@ -35,6 +35,15 @@ const a = await p.evaluate(async () => { Game.battle.leave(); Game.battle.begin(
   u.status = []; e.status = []; S.syncStatus(U); { const f = S.debug.frames; for (let i = 0; i < 80 && (groups().length || S.debug.frames < f + 2); i++) await wait(100); } o.off = groups().length; S.dispose(); return o; });
 ok(a.none === 0 && a.groups === 2 && a.on[0][1].length === 3 && a.on[1][1].join() === "bind6" && a.small, "상태가 몸 곁에 보임: 걸린 것만, 셋까지", a);
 ok(a.off === 0 && !a.fresh.length, "풀리면 사라지고 새 셰이더 없음", a);
+/* 쓰러짐 = 몸이 책장으로 풀려 떨어지는 책에 모임, 감정 단계 오름 = 단계 수만큼 조각(unravel.js) */
+const un = await p.evaluate(async () => { const T = await import("three"), M = await import("/js/stage/unravel.js"), o = {}, mk = () => ({ add(obj, ms, step, done) { const e = { obj, ms }; step(0, 0, 0); e.to = el => { step(Math.min(1, el / ms), 0.016, el); if (el >= ms) done(); }; return e; } });
+  const run = (book) => { const body = new T.Object3D(); body.scale.setScalar(1.2); body.position.set(1, 0, 2); const e = M.unravel(mk(), { body, pos: body.position.clone(), h: 1.8, book, ms: 900 }), r = { shown: 0, top: 0, wide: 0 };
+    for (let t = 16; t <= e.ms + 20; t += 16) { e.to(Math.min(t, e.ms)); const v = e.obj.children.filter(m => m.visible); r.shown = Math.max(r.shown, v.length); if (t > e.ms * 0.8) for (const m of v) { r.wide = Math.max(r.wide, Math.hypot(m.position.x, m.position.z)); r.top = Math.max(r.top, m.position.y); } }
+    return { ...r, ms: e.ms, hidden: !body.visible, back: body.scale.x === 1.2 && body.position.x === 1 && body.position.z === 2 }; };
+  o.foe = run(1100); o.ally = run(0); const f = new T.Vector3(3, 0, 1), L = [1, 3, 5].map(lv => { const e = M.levelUp(mk(), { at: () => f, h: 1.6, lv, max: lv === 5 }); e.to(300); return [e.obj.children.filter(m => m.geometry.type === "OctahedronGeometry").length, e.obj.position.x, e.obj.children.length]; }); o.lv = L; return o; });
+ok(un.foe.hidden && un.foe.back && un.foe.shown > 20 && un.foe.wide < 0.7 && un.foe.top > 1.2, "쓰러진 적이 책장으로 풀려 책으로 모이고 몸은 숨겨짐(자리·배율은 되돌림)", un.foe);
+ok(un.ally.hidden && un.ally.back && un.ally.shown > 20, "쓰러진 사서는 책장이 흩날림", un.ally);
+ok(un.lv.map(x => x[0]).join() === "1,3,5" && un.lv.every(x => x[1] === 3) && un.lv[2][2] === un.lv[1][2] + 3, "감정 단계 수만큼 조각, 최고 단계엔 고리 하나 더", un.lv);
 /* 망토도 꼬리머리처럼 끌림 */
 const cp = await p.evaluate(async () => { const C = await import("/js/stage/characters.js"); await C.preloadModels?.(); const keys = Game.data.KEY_PAGES.filter(k => k.look && !(k.look.hide || []).includes("cape")).map(k => k.id); return { n: keys.length, bone: !!C.CAPE_TAIL && C.CAPE_TAIL[0][0] }; });
 ok(cp.n > 0 && cp.bone === "capeb", "망토를 두른 장서복이 있고 망토 뼈가 있음", cp);

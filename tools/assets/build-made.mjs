@@ -15,6 +15,8 @@ export const MADE = {
   /* 2026-12-25 작업장 */
   scales: ["scales"], dictionary: ["dictionary"], watcher: ["watcher"], hourglass: ["hourglass"],
   candelabra: ["candelabra"], gramophone: ["gramophone"], inkpot: ["inkpot"], jackbox: ["jackbox"],
+  safe: ["safe"], gavel: ["gavel"], chessking: ["chessking"], umbrella: ["umbrella"],
+  owl: ["owl"], bookmoth: ["bookmoth"], crane: ["crane"], neuron: ["neuron"],
   vending: ["vending"], mirror: ["mirror"], grandclock: ["grandclock"], typewriter: ["typewriter"],
 };
 const want = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(MADE);
