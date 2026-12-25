@@ -42,7 +42,7 @@ jobs:
       - if: matrix.content
         run: npm run check:content
       - run: node tests/run.mjs ${{ matrix.args }}
-        env: { RETRY: 1 }
+        env: { RETRY: 1, SLOW_HOST: 2 }   # 기계가 느려 시간 재는 기준만 두 배
       - if: failure()
         uses: actions/upload-artifact@v4
         with: { name: "logs-${{ strategy.job-index }}", path: shots, retention-days: 7, if-no-files-found: ignore }

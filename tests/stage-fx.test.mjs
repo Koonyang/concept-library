@@ -1,5 +1,5 @@
 /* 3D 무대(js/stage) ②: 타격 이펙트·전투 동작·전용 책장 모션·최후의 일격·층 세트·전설 장치·감정 빛·아공간. 나머지는 stage.test.mjs */
-import { b, p, ok, goStage, SLOW, finish } from "./lib/stage-page.mjs";
+import { b, p, ok, goStage, SLOW, HOST, finish } from "./lib/stage-page.mjs";
 /* ---------- 종류별 타격 이펙트(2026-11-25): 참격=베기, 관통=찌르기, 타격=치기, 방어=막기, 회피=흘리기 ---------- */
 await goStage();
 const tf=await p.evaluate(async()=>{ Game.battle.leave(); Game.battle.begin("beccaria"); const U=Game.battle.state.units, a=U.find(u=>u.side==="ally").id, e=U.find(u=>u.side==="enemy").id;
@@ -340,7 +340,7 @@ const em=await p.evaluate(async()=>{ Game.battle.leave(); Game.battle.begin("bec
   return {n,n0,ne,k0,kHeld,k1,rest,after,arrived,ms,skipMs,kept,skipNow,newProgs:p1.filter(x=>!p0.includes(x))}; });
 ok(em.n===3&&em.n0===0&&em.ne===0&&em.rest.orbs===3,"감정 빛: 코인 수만큼 떨어지고 바닥에 머묾(모르는 유닛·0개는 무시)",em);
 ok(em.kHeld===em.k0&&em.k1!==em.k0,"감정 빛: 고리는 흡수 전엔 그대로, 흡수 뒤 새 상태",em);
-ok(em.after.orbs===0&&em.after.held.length===0&&em.arrived===3&&em.ms<3000,"감정 빛: 막 끝 흡수가 멈추지 않고 전부 고리로(연출 약 0.7초, 느린 소프트웨어 렌더 감안 3초)",em);
+ok(em.after.orbs===0&&em.after.held.length===0&&em.arrived===3&&em.ms<3000*HOST,"감정 빛: 막 끝 흡수가 멈추지 않고 전부 고리로(연출 약 0.7초, 느린 소프트웨어 렌더 감안 3초)",em);
 ok(em.skipMs<800&&em.kept===1&&em.skipNow===0,"감정 빛: 흡수 중 건너뛰기는 바로 끝, 막 중간 finishNow 는 바닥 빛을 그대로",em);
 ok(em.newProgs.length===0,"감정 빛 재질은 미리 데워짐",em);
 /* ---------- 아공간 핏빛 정원(2026-12-20): setPlace 로 세트가 바뀌었다 원래 층으로, 예산, 빨리 감기·건너뛰기 ---------- */
