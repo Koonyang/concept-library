@@ -317,6 +317,9 @@ window.MOON_WORDS = [
 10. 적 무리 기믹(`gimmick`)은 Claude 재량(2026-12-05). 적 4명 이상(`manyEnemies` / `enemyMax`)·규칙 변경은 큐 양이 쓰자고 한 뒤에만. 모두 새 콘텐츠에만 넣는다.
 11. 테스트를 돌리고, 배포는 9절을 따른다.
 
+### 외부인이 만드는 손님(내 공부로 하기, 2026-12-25)
+위 순서와 별개다. AI 답의 모양·한도는 `js/core/own/parse.js`(`OWN_LIMIT`), 지시문은 `prompt.js`(둘은 같이 고친다). 답 파일 검사: `OWN=<답.json> npm run check:content`. 세기: `npm run sim:own`.
+
 ## 9. 테스트와 배포
 
 저장소 루트에서 테스트를 한 번에 돌립니다.

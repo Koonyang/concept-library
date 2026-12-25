@@ -57,7 +57,7 @@ function paintSettings(open) {
   const main = `<button type="button" data-k="bgm" aria-pressed="${bgmOn()}">배경음 ${bgmOn() ? "켜짐" : "꺼짐"}</button>
     <button type="button" data-k="sfx" aria-pressed="${!G.save.sfxMuted}">효과음 ${G.save.sfxMuted ? "꺼짐" : "켜짐"}</button>
     <button type="button" data-k="land" aria-pressed="${landOn()}">가로 고정 ${landOn() ? "켜짐" : "꺼짐"}</button>
-    <button type="button" data-k="tx">저장 옮기기</button>
+    ${G.own.on ? "" : `<button type="button" data-k="tx">저장 옮기기</button>`}
     <button type="button" data-k="log">플레이 기록</button>`;
   const tx = `<button type="button" data-k="tx-copy">① 이 저장 복사하기</button>
     ${txOut ? `<p class="tx-note">내 저장 코드</p><textarea id="tx-out" readonly rows="2" spellcheck="false">${escH(txOut)}</textarea>` : ""}

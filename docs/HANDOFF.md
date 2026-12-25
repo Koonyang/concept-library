@@ -24,6 +24,7 @@
 | 저장(`SAVE_KEY`, `saveV`)·책·덱 / 공개 API | `js/core/save.js` / `api.js`(`Game`, `__studyGame`) |
 | 본편·손님 이야기·계시 단어 | `assets/data/story.js`·`lore.js`·`moon-words.js` |
 | 화면·무대 파일 | `docs/ui.md` 2절 |
+| 내 공부로 하기(답 읽기 → 조립 → 내 서고 저장 → 지시문) | `js/core/own/parse.js` · `build.js`(`OWN_KIT`) · `store.js`(`Game.own`, `OWN_ON`) · `prompt.js`, 화면 `js/ui/own.js` |
 | 옛 화면(게임은 안 읽음) | `legacy/` |
 
 지금 개수(손님·책장·문제)는 문서에 적지 않는다: `npm run check:content`(손님 수), `npm run check:pages`(책장 표).
@@ -36,6 +37,7 @@
 - **복습 접대:** 틀린 문제와 같은 개념·헷갈리는 짝의 문제를 모아 낸다.
 - **본편:** 날짜와 별 조건이 맞으면 첫 화면에서 한 장씩(`Game.story`).
 - **달의 계시:** 하루 한 번 영단어 퀴즈. 끝나면 `save.moon` 이 생기고 그날 첫 접대에 보너스.
+- **내 공부로 하기:** 첫 화면 오른쪽 아래, 또는 `?own=1`. 외부인이 자기 노트로 손님을 만드는 별도 서고. 켜져 있으면 `data.js` 전에 `GUEST_FILES`·`FLOORS` 를 통째로 바꿔 끼우고 저장도 다른 열쇠를 쓴다.
 
 ## 4. 문서 나눔
 - [`docs/battle.md`](battle.md): 엔진·수치·`Game` API·교환 이벤트·저장 형식·시뮬. [`docs/ui.md`](ui.md): 화면·무대·연출·테스트. [`docs/content.md`](content.md): 손님 데이터 형식. [`docs/tools.md`](tools.md): 명령 모음.
