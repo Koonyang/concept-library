@@ -9,6 +9,7 @@ import { LEGEND_RIGS, SEAL_BEAT_MS, sealRig, nightRig } from "./legend.js";
 import { PAGE_RIGS, afterimage } from "./compose.js";
 import "./page-rigs.js";
 import { warmAuras } from "./status-aura.js";
+import { camPlan } from "./camwork.js";
 import { CLASH_MS, STEP_MS, MAX_MS, FAST_MS, HIT_AT, SLOW_MS, SLOW_SCALE, HITLAG_MS, HITLAG_HEAVY_MS, HITLAG_FAST_MS, HEAVY_HIT, HEAVY_SHAKE, KICK_MIN, KICK_MAX, HIT_POSE_S, ATTACK_ANIM } from "./stage-common.js";
 
 export function installPlay(hub) {
@@ -63,7 +64,7 @@ export function installPlay(hub) {
   /* 건너뛰기로 끊긴 교환 정리: 자리는 그대로 둔다(막이 끝날 때 sceneEnd 가 되돌림) */
   function settle(tok) {
     for (const [id, f] of hub.figures) { if (f.dead) continue; f.F.act("Idle", { fadeMs: 80 }); }
-    hub.dim.target = 0; hub.time.scale = 1;
+    hub.camwork.cut(); hub.dim.target = 0; hub.time.scale = 1;
   }
   const away = f => f.F.obj.position.distanceTo(f.home) > 0.05;
   const faceTo = (f, p) => { const o = f.F.obj.position; f.F.obj.rotation.y = Math.atan2(p.x - o.x, p.z - o.z); };
@@ -172,6 +173,10 @@ export function installPlay(hub) {
     sleep(tok, left(hitMs - pre)).then(() => { open1(A, "a", cardA); if (ev.kind === "clash") open1(B, "b", cardB); });
     /* 카메라는 이번 합 자리로 옮겨 간다(센 책장일수록 더 가까이). 막 안에서는 다음 합 자리로 이어서 옮긴다 */
     hub.focus.x = mid.x; hub.focus.z = mid.z; hub.focus.target = rank >= 2 && !fast ? 0.75 : 0.3;
+    /* 카메라 연출(camwork.js): 희귀·전설 책장만. 빨리 감기는 정면 그대로 */
+    const cw = hub.camwork, useCard = rigCard || [ev.a && ev.a.card, ev.b && ev.b.card].find(c => tierRank(cardTier(c)) === rank), useA = !!(ev.a && ev.a.card === useCard), camP = fast ? null : camPlan(useCard, rank, !!rigMaker);
+    const camS = Math.sign(useA ? A.home.x - T.home.x : (B || T).home.x - A.home.x) || -1, camOpp = useA ? (ev.kind === "clash" && B ? B : T) : A;
+    if (camP) { const p = camOpp === anchor ? anchor.F.obj.position : to; cw.aimAt(p); camP.open(cw, camS); } else cw.home(fast ? 120 : 320);
     if (rank >= 2 && !fast) hub.dim.target = rank >= 4 ? 0.8 : rank >= 3 ? 0.7 : 0.4; else if (rank >= 3) hub.dim.target = 0.5;
     await tween(tok, left(runMs), k => { const e = ease(k); movers.forEach(([f, from, to]) => f.F.obj.position.lerpVectors(from, to, e)); });
     movers.forEach(([f, , , home]) => { if (!begun.has(f)) f.F.act("Idle", { fadeMs: 60 }); if (home) f.F.obj.rotation.y = f.homeRy; });
@@ -199,6 +204,8 @@ export function installPlay(hub) {
           ghost: (who, g) => { const f = who === "foe" ? opp : holder; if (f && !f.dead) { const d = f.F.obj.position.clone().sub((f === opp ? holder : opp).F.obj.position).setY(0); afterimage(hub.fx, f.F.obj, { ...g, back: d.lengthSq() > 1e-4 ? d.normalize() : new THREE.Vector3(-1, 0, 0) }); hub.debug.ghosts = (hub.debug.ghosts || 0) + 1; } },
           freeze: ms => { opp.frozenUntil = Math.max(opp.frozenUntil || 0, performance.now() + ms); } });
         hub.debug.legendRig = rig.info; } }
+    /* 최후의 일격: 때린 쪽 어깨 너머로 휘돌며 쓰러질 적에게 다가가고 슬로우 동안 계속 흐른다. 전용 장치가 맺는 중이면 그 카메라를 따른다 */
+    const finCam = (f, last) => { if (fast || (rig && last)) return; const s = Math.sign((f === A ? (B || T) : A).home.x - f.home.x) || -1; cw.aimAt(f.F.obj.position); hub.focus.target = Math.max(hub.focus.target, 0.8); cw.to({ yaw: 0.26 * s, pitch: 0, push: 0.13, aim: 0.6, roll: -0.03 * s }, 620, { ease: "out", creep: { yaw: 0.06 * s } }); };
     for (let i = 0; i < Math.max(1, steps.length); i++) {
       if (tok.abort) break;
       const st = steps[i] || {};
@@ -210,6 +217,9 @@ export function installPlay(hub) {
       /* 히트렉 + 큰 피해(최대 체력의 HEAVY_HIT 이상)면 화면 흔들림 */
       const hitF = st.dmg && hub.figures.get(st.dmg.unit), heavy = !!(hitF && hitF.unit && hitF.unit.maxHp && st.dmg.hp >= hitF.unit.maxHp * HEAVY_HIT);
       if (heavy) hub.debug.heavyHits++;
+      const lastHit = o.final && st.dmg && deadNow.includes(st.dmg.unit) && !steps.slice(i + 1).some(x => x && x.dmg && x.dmg.unit === st.dmg.unit);
+      if (camP) camP.beat(cw, camS, i, !(st.dmg && st.dmg.unit === (useA ? A : B || T).unit.id));
+      else if (heavy && !lastHit) cw.jab(fast ? 0.05 : 0.13, fast ? 220 : 460);   /* 큰 한 방: 확 다가갔다 풀림 */
       hub.camShake.amp = Math.max(hub.camShake.amp, heavy ? (fast ? HEAVY_SHAKE * 0.5 : HEAVY_SHAKE) : fast ? 0.02 : (rank >= 2 ? 0.05 : 0.03));
       if (hitF && !tok.abort) {
         /* 맞은 자세로 먼저 꺾고 → 그 자세로 멈춤 → 풀리며 밀려남. 세기는 최대 체력 대비 피해 */
@@ -231,8 +241,8 @@ export function installPlay(hub) {
       if (st.aResult === "evade" || st.bResult === "evade") { const d = st.aResult === "evade" ? A : B; if (d && !d.F.body) d.F.act("Dodge_Backward", { once: true, fadeMs: 50 }); }   /* 사서는 libStep 이 옆으로 피함 */
       typeFxStep(st, A, B, T, "guard");
       /* 최후의 일격: 전투를 끝내는 교환(o.final)에서 쓰러질 적에게 들어가는 마지막 한 방 */
-      if (o.final && st.dmg && deadNow.includes(st.dmg.unit) && !steps.slice(i + 1).some(x => x && x.dmg && x.dmg.unit === st.dmg.unit) && hub.figures.get(st.dmg.unit)) {
-        const f = hub.figures.get(st.dmg.unit), q = f.F.obj; hub.finisher(q.position.clone().add(new THREE.Vector3(0, f.F.height * q.scale.y * 0.55, 0)), fast); }
+      if (lastHit && hub.figures.get(st.dmg.unit)) {
+        const f = hub.figures.get(st.dmg.unit), q = f.F.obj; finCam(f, i === steps.length - 1); hub.finisher(q.position.clone().add(new THREE.Vector3(0, f.F.height * q.scale.y * 0.55, 0)), fast); }
       if (st.dmg && o.onHit) { try { o.onHit(i); } catch (e) { console.warn(e); } }
       if (i < steps.length - 1) {   /* 다음 단계: 사서는 그 주사위 종류 동작을 미리 시작(맞는 순간에 맞춰) */
         const nx = steps[i + 1] || {}, lead = left(hitMs + hitSpan * (i + 1));
@@ -243,6 +253,7 @@ export function installPlay(hub) {
     /* 전설 장치: 마지막 단계 뒤 잠금. 책장 쓴 쪽은 손을 들어 잠그는 동작, 잠김이 보일 때까지 기다린다(빨리 감기는 안 기다림) */
     let late = 0;
     if (rig && !tok.abort) { const t1 = performance.now(), lockMs = rig.lock();
+      if (camP && rig.info.ok) { camP.lock(cw, camS, Math.max(160, (rig.info.lockIn || 0) + camP.clickMs)); if (camP.click) sleep(tok, (rig.info.lockIn || 0) + camP.clickMs).then(() => { if (!tok.abort) camP.click(cw, camS); }); }
       if (!fast) { if (holder && !holder.dead) sleep(tok, Math.max(0, rig.info.lockIn - 150)).then(() => { if (!tok.abort && !holder.dead) holder.F.act("Spellcast_Long", { once: true, speed: 1.5, fadeMs: 80 }); });
         await sleep(tok, lockMs); }
       late = performance.now() - t1; }
@@ -254,7 +265,7 @@ export function installPlay(hub) {
     if (loser && !loser.dead && loser === knocked) await sleep(tok, left(pushAt));
     else if (loser && !loser.dead) { const from = loser.F.obj.position.clone(), to = from.clone().add(new THREE.Vector3(Math.sign(loser.home.x) * 0.3, 0, 0));
       await tween(tok, left(pushAt), k => loser.F.obj.position.lerpVectors(from, to, 1 - Math.pow(1 - k, 3))); }
-    hub.dim.target = 0;
+    hub.dim.target = 0; if (camP && !o.final && !tok.abort) cw.home(520);
     /* 쓰러짐 → 조각 → 책 */
     const dead = (ev.result && ev.result.dead) || [];
     for (const id of dead) await killUnit(tok, id, o.final && id === dead[dead.length - 1], o.onCue);
@@ -347,7 +358,7 @@ export function installPlay(hub) {
   async function sceneEnd(o = {}) {
     if (sceneTok) { sceneTok.abort = true; for (const w of [...sceneTok.waits]) w(); }
     const tok = sceneTok = { abort: false, waits: new Set() };
-    hub.focus.target = 0; hub.dim.target = 0; hub.time.scale = 1; hub.endJolts();
+    hub.focus.target = 0; if (o.fast) hub.camwork.cut(); else hub.camwork.home(420); hub.dim.target = 0; hub.time.scale = 1; hub.endJolts();
     const back = [...hub.figures.values()].filter(f => !f.dead && (away(f) || Math.abs(f.F.obj.rotation.y - f.homeRy) > 0.01));
     const froms = back.map(f => f.F.obj.position.clone());
     back.forEach(f => { if (away(f)) { f.F.act("Running_A", { fadeMs: 80 }); faceTo(f, f.home); } });

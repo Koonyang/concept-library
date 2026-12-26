@@ -25,6 +25,7 @@ import { makeKit, finish as finishSet } from "./sets/kit.js";
 import { makeEnv } from "./sets/textures.js";
 import { buildProp } from "./props.js";
 import { createOrbit } from "./orbit.js";
+import { createCamwork } from "./camwork.js";
 import { registerFx } from "./fx.js";
 import { createEmoLights } from "./emolight.js";
 import { levelUp } from "./unravel.js";
@@ -75,10 +76,10 @@ export async function createStage(canvas) {
     L.userData.free = false; L.color.set(color); L.distance = distance; L.intensity = 0; L.position.copy(pos);
     return { get intensity() { return L.intensity; }, set intensity(v) { L.intensity = v; }, release() { L.intensity = 0; L.userData.free = true; } };
   }
-  const camShake = { amp: 0 }, camKick = { x: 0, z: 0, t0: 0, hold: 0 }, orbit = createOrbit(canvas); hub.camShake = camShake;
+  const camShake = { amp: 0 }, camKick = { x: 0, z: 0, t0: 0, hold: 0 }, orbit = createOrbit(canvas), camwork = createCamwork(); hub.camShake = camShake; hub.camwork = camwork; debug.camwork = camwork;
   const camBase = { pos: CAM.pos.clone(), look: CAM.look.clone() }; hub.camBase = camBase;   /* 화면 비율에 따라 resize 가 정한다 */
   const FOCUS0 = { dz: 3.4, dy: -0.7, ly: 0.15 }; hub.FOCUS0 = FOCUS0;   /* 당길 때 카메라가 앞으로·아래로 가는 거리, 바라보는 높이 */
-  const focus = { k: 0, target: 0, x: 0, z: 0, ...FOCUS0 }, dim = { k: 0, target: 0 }, time = { scale: 1 }; Object.assign(hub, { focus, dim, time });
+  const focus = { k: 0, target: 0, x: 0, z: 0, ...FOCUS0 }, dim = { k: 0, target: 0 }, time = { scale: 1 }, spot = { x: 0, z: 0 }; Object.assign(hub, { focus, dim, time });
   hub.floorCfg = null; hub.placeKind = null;   /* 아공간: 원래 층 설정 · 지금 열린 아공간 */
   /* 대기 중 카메라 흔들림: 전투(유닛이 있을 때)는 끈다 — 머리 위 주사위가 카메라를 따라 움직이다 막대에 부딪혀 튀지 않게 */
   hub.sway = 0.3; hub.unitsReady = false;   /* unitsReady: 유닛 표(figures)가 만들어진 뒤에만 resize 가 자리를 다시 잡는다 */
@@ -157,13 +158,15 @@ export async function createStage(canvas) {
     hub.renderOut(); const k = Math.min(1, 1000 / canvas.width), c = document.createElement("canvas"); c.width = Math.round(canvas.width * k); c.height = Math.round(canvas.height * k);
     const g = c.getContext("2d"); if (!g) return null; g.drawImage(canvas, 0, 0, c.width, c.height); return c;
   }
+  const camLook = new THREE.Vector3();
   function placeCamera(now) {
     const kt = performance.now() - camKick.t0, kk = kt > 900 ? 0 : kt < 25 ? kt / 25 : Math.exp(-Math.max(0, kt - Math.max(25, camKick.hold)) / KICK_MS), kx = camKick.x * kk, kz = camKick.z * kk * 0.5;
     const fk = focus.k, P = camBase.pos, L = camBase.look;
     if (fk < 1e-3 && orbit.place(cam, camBase, Math.sin(now / 4200) * hub.sway)) { driftCam(); cam.updateMatrixWorld(); return; }
-    cam.position.set(P.x + Math.sin(now / 4200) * hub.sway * (1 - fk) + focus.x * 0.55 * fk + kx + (Math.random() - 0.5) * camShake.amp,
+    cam.position.set(P.x + Math.sin(now / 4200) * hub.sway * (1 - fk) + spot.x * 0.55 * fk + kx + (Math.random() - 0.5) * camShake.amp,
       P.y + focus.dy * fk + (Math.random() - 0.5) * camShake.amp, P.z - focus.dz * fk + kz);
-    cam.lookAt(L.x + (focus.x - L.x) * fk + kx, L.y + focus.ly * fk, focus.z * fk + kz);
+    camLook.set(L.x + (spot.x - L.x) * fk + kx, L.y + focus.ly * fk, spot.z * fk + kz); cam.lookAt(camLook);
+    if (!focus.hold) camwork.place(cam, camLook, fk);   /* 카메라 연출(camwork.js). 화로 컷신은 제 카메라 그대로 */
     driftCam(); cam.updateMatrixWorld();
   }
   resize();
@@ -187,6 +190,8 @@ export async function createStage(canvas) {
     const dt = Math.min(0.05, rawMs / 1000); last = now;
     adaptResolution(rawMs);
     for (const f of tickers) f(dt, now);
+    /* 다음 합 자리로는 이어서 흘러간다(한 프레임에 튀지 않게). 정면에서 새로 다가갈 때와 컷신은 바로 그 자리 */
+    { const q = focus.hold || focus.k < 0.02 ? 1 : Math.min(1, dt * 7); spot.x += (focus.x - spot.x) * q; spot.z += (focus.z - spot.z) * q; }
     if (!focus.hold) focus.k += (focus.target - focus.k) * Math.min(1, dt * 9); debug.focusK = focus.k;   /* hold: 컷신이 focus.k 를 직접 몬다 */ dim.k += (dim.target - dim.k) * Math.min(1, dt * 9);
     const lit = 1 - dim.k * 0.85;
     hemi.intensity = lightBase.hemi * lit; key.intensity = lightBase.key * (1 - dim.k * 0.6); rim.intensity = lightBase.rim * lit;

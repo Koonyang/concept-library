@@ -257,6 +257,25 @@ const gl=await p.evaluate(async()=>{ Game.battle.leave(); Game.battle.begin("bec
 ok(gl.r1&&!gl.r2&&gl.mid===1&&gl.n===1,"기프트 빛: 한 번, 겹쳐 불러도 하나",gl);
 ok(gl.after===0&&gl.bad===false,"기프트 빛: 약 1초 뒤 사라짐, 모르는 유닛은 무시",gl);
 ok(gl.newProgs.length===0,"기프트 빛 재질은 미리 데워짐",gl);
+/* ---------- 카메라 연출(camwork.js, 2026-12-26): 희귀·전설 책장·큰 한 방·최후의 일격만 움직이고, 끝나면 정면 ---------- */
+await goStage();
+const cw=await p.evaluate(async()=>{ Game.battle.leave(); Game.battle.begin("beccaria"); const U=Game.battle.state.units, a=U.find(u=>u.side==="ally").id, E=U.find(u=>u.side==="enemy"), e=E.id;
+  const S=await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await S.setUnits(U, Game.data.GUEST_BY.beccaria); await new Promise(r=>setTimeout(r,300));
+  const C=S.debug.camwork, zero=()=>Object.values(C.value()).every(v=>Math.abs(v)<1e-3), wait=ms=>new Promise(r=>setTimeout(r,ms)), o={};
+  const ev=(card,hp,n=1,dead=[])=>({kind:"one",a:{unit:a,card},target:e,win:"ally",steps:Array.from({length:n},()=>({aDie:{type:"참격"},winner:"a",dmg:{unit:e,hp,stagger:1}})),result:{dead,staggered:[]}});
+  const run=async(x,opt)=>{ C.reset(); let lo=0,hi=0,push=0; const off=S.onFrame(()=>{ const v=C.value(); lo=Math.min(lo,v.yaw); hi=Math.max(hi,v.yaw); push=Math.max(push,v.push); }); await S.play(x,opt); off(); return {lo:+lo.toFixed(3),hi:+hi.toFixed(3),push:+push.toFixed(3),y:C.stat.y}; };
+  o.plain=await run(ev(null,1)); await wait(450); o.heavy=await run(ev(null,E.maxHp*0.4)); await wait(500); o.heavyRest=zero();
+  o.legend=await run(ev("three-seals",1,3)); await wait(700); o.legendRest=zero();
+  o.fast=await run(ev("three-seals",1,3),{fast:true}); await wait(300);
+  const pr=S.play(ev("three-seals",1,3)); await wait(700); S.finishNow(); await pr; o.skip=zero(); await wait(900); o.skipLater=zero();
+  o.fin=await run(ev(null,1,1,[e]),{final:true}); await S.sceneEnd(); await wait(600); o.end=zero(); o.focus=S.debug.focusK; return o; });
+ok(cw.plain.lo===0&&cw.plain.hi===0&&cw.plain.push===0,"카메라: 보통 공격은 정면 그대로",cw);
+ok(cw.heavy.push>0.03&&cw.heavy.lo===0&&cw.heavyRest,"카메라: 큰 한 방은 확 다가갔다 풀림",cw);
+ok(cw.legend.lo<-0.1&&cw.legend.hi>0.1&&cw.legend.push>0.2&&cw.legendRest,"카메라: 전설은 좌우로 휘돌며 다가가고 끝나면 정면",cw);
+ok(cw.legend.y>=1.1&&cw.fin.y>=1.1,"카메라: 바닥 가까이 내려가지 않음",cw);
+ok(Math.max(-cw.fast.lo,cw.fast.hi)<0.01,"카메라: 빨리 감기는 안 돎",cw);
+ok(cw.skip&&cw.skipLater,"카메라: 건너뛰면 바로 정면, 남은 동작 없음",cw);
+ok(Math.max(-cw.fin.lo,cw.fin.hi)>0.1&&cw.end,"카메라: 최후의 일격은 휘돌고 막이 끝나면 정면",cw);
 /* ---------- 연출 조립 세트(compose.js, 2026-12-23): 표로 짠 본보기를 아무 책장에 걸어 실제 교환으로 ---------- */
 await goStage();
 const cp=await p.evaluate(async()=>{ Game.battle.leave(); Game.battle.begin("beccaria"); const U=Game.battle.state.units, a=U.find(u=>u.side==="ally").id, e=U.find(u=>u.side==="enemy").id;

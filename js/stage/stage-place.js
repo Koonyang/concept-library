@@ -39,10 +39,11 @@ export function installPlace(hub) {
     hub.debug.placeSwitches = (hub.debug.placeSwitches || 0) + 1;
     if (!kind) for (const r of roses.values()) { r.target = 0; r.wilt = true; }
     const look = PLACE_LOOK[kind || hub.placeKind] || PLACE_LOOK.garden;
-    if (ms) { bloodWave(at, ms * 1.6, !kind, look); hub.dim.target = 0.9; await wait(ms); }
+    if (ms) { bloodWave(at, ms * 1.6, !kind, look); hub.dim.target = 0.9; if (!o.fast) { hub.camwork.aimAt(at); hub.focus.x = at.x; hub.focus.z = at.z; if (kind) { hub.focus.target = 0.7; hub.camwork.to({ yaw: 0, pitch: 0.24, push: 0.1 }, ms); } } await wait(ms); }
     hub.placeKind = kind; hub.debug.place = kind;
     hub.setFloor(kind ? { kind, accent: look.accent, props: [] } : (hub.floorCfg || {}), true);
     if (!kind) clearRoses();
+    if (ms && !o.fast) { hub.focus.target = 0; hub.camwork.home(ms * 1.3); }   /* 여는 사서에게 내려다보며 다가갔다가, 바뀐 무대에서 뒤로 물러나 전체를 보여 준다 */
     hub.dim.target = 0; if (kind && from) { const F = from.F; if (F.act) F.act("Spellcast_Long", { once: true }); }
     if (kind === "garden") bloomRoses();
     if (ms) await wait(ms);

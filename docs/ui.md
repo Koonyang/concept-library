@@ -18,6 +18,7 @@ js/stage/*            3D 무대 (규칙 모름)
   stage.js            createStage(canvas) → Stage: 장면·층·카메라·프레임·감정 빛. 나머지는 역할별 파일을 불러 붙인다(2026-12-25, 함께 쓰는 값은 hub.이름)
   stage-units.js      유닛 세우기·일상·움찔 / stage-play.js 교환 연출(playDefault·killUnit) / stage-books.js 소각·합치기·오답
   stage-wave.js       최후의 일격 충격파 / stage-arrows.js 대상 화살표 / stage-place.js 아공간 / stage-common.js 상수·고리
+  camwork.js          카메라 연출(휘돌기·다가가기·시선, 책장별 표 BY_CARD)
   sets/               무대 세트 10종(index.js 표, kit.js 공통 부품, <kind>.js 하나씩) — 7-4절
   props.js            공용 소품 PROP_KIT, buildProp(name, accent)
   looks.js            유닛 → 모델·색·장신구 (lookOf)
@@ -195,6 +196,7 @@ assets/models/characters/  KayKit Adventurers 5종 + anims.glb (tools/assets/bui
 - `SPECIAL_MOVES[pageId] = (F, ctx) => Promise` — 그 책장으로 막을 때 `Block_Hit` 대신. `ctx = {speed, tween, flash}`, 건너뛰기·빨리 감기에도 끝나면 몸 방향·크기 원래대로. `debug.special`(n·flash·live).
 - `mirror-turn`(등 뒤의 거울, 위계와 위력 장서복 전용): 적에게 등을 돌려 웅크림 → 등의 거울 번쩍 → 정면으로.
 - `step-in-fog`(안개 속의 한 걸음, 하산 장서복 전용): 웅크려 등불로 발밑을 좌우로 비춤 → 디디며 막고 번쩍 → 출렁임이 잦아듦.
+- **카메라 연출**(2026-12-26, `js/stage/camwork.js`): `focus`(합 자리로 다가감) 위에 덧붙는 층. `to({yaw,pitch,push,roll,aim,lift}, ms, {ease,creep})`·`jab`(한 방)·`home`·`cut`(건너뛰기). 책장 표 `BY_CARD`(three-seals·lifted-at-night), 없으면 SR 이상은 등급 세기 `rigCam`. 새 전설은 여기에 `open/beat/lock/click` 한 벌을 더한다. 보통 공격은 안 움직임, 최대 체력 25% 이상 한 방 = 확 다가갔다 풀림, 최후의 일격 = 휘돌기, 아공간 열기 = 연 사서에게 내려다보며 다가갔다 물러남. 무대 가장자리 쪽은 덜 돈다(세트 끝 빈 곳). 합 자리 이동은 `spot` 이 이어서 옮긴다. 확인 `node tools/shot.mjs cam:<책장 id>[:final|:foe]`·`cam:place`.
 - **희귀 책장 전용 연출**(2026-12-25, `js/stage/page-rigs.js` `PAGE_RIGS`): SR·SSR 책장마다 `composeRig` 하나. 그 책장 이름의 물건이 나타나 단계마다 다른 일을 하고 맺는다. 확인 `node tools/shot.mjs compose:<책장 id>`.
 - **걸린 상태 그림**(2026-12-25, `js/stage/status-aura.js`): 상태마다 작은 물건이 몸 곁에 떠 있다(글자·수 없음, 수는 체력 띠 칩). 확인 `shot.mjs aura`.
 - **상태가 일을 하는 순간**(2026-12-25, `js/stage/status-act.js`, `stage.statusAct(f)`): 터뜨림·씻김·덮개·표식·집중·회복·흐트러짐 회복·막 끝 화상·옮겨 감마다 움직임이 다르다. 머리 위 글자가 뜰 때 같이 나온다. 확인 `shot.mjs acts[:종류+종류]`(한 번에 2~3종).
