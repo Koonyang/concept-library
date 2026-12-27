@@ -12,3 +12,4 @@
 | 06 | 2026-12-24 | [손실함수와 경사하강법](06-loss-and-gradient-descent.md) |
 | 07 | 2026-12-25 | [과적합](07-overfitting.md) |
 | 08 | 2026-12-26 | [CNN (합성곱 신경망)](08-cnn.md) |
+| 09 | 2026-12-27 | [RNN과 시퀀스](09-rnn-sequence.md) |
