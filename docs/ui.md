@@ -100,7 +100,7 @@ assets/models/characters/  KayKit Adventurers 5종 + anims.glb (tools/assets/bui
 
 ## 6. 테스트
 - `node tests/run.mjs`: `tests/*.test.mjs` 와 overlap-check 전부. 모두 통과해야 배포한다.
-- 오프라인 캐시 `sw.js`: https 에서만 등록(로컬·자동 테스트는 `?sw=1` 일 때만). 코드는 네트워크 먼저, `assets/` 는 build 와 상관없이 두고 새 build 에서 처음 쓸 때 "바뀌었나?"만 물음(304 면 저장한 것), `vendor/`·폰트는 계속 보관, 소리는 손대지 않음.
+- 오프라인 캐시 `sw.js`: https 에서만 등록(로컬·자동 테스트는 `?sw=1` 일 때만). `index.html` 은 네트워크 먼저, 코드(js·css)는 그 build 에서 확인한 것이면 바로 저장한 것·build 가 바뀌면 하나씩 확인(2026-12-27), `assets/` 는 build 와 상관없이 두고 새 build 에서 처음 쓸 때 "바뀌었나?"만 물음(304 면 저장한 것), `vendor/`·폰트는 계속 보관, 소리는 손대지 않음.
 - `tests/battle.html?guest=<id>`: 전투만 띄우는 페이지. `tests/stage.html`: 무대만 띄우는 페이지.
 - 겹침 검사 `node tests/overlap-check.mjs`: 844×390 × (사서 1:적 3, 3:3) × (문제, 배정, 손패 8장, 전황 누름, 개막 중). 바닥 더미 줄·수정구슬도 전투 UI로 센다. 겹치면 `shots/overlap/`에 스크린샷.
 - 그림을 안 보는 테스트는 `launchBrowser(chromium,{noDraw:true,…})`(2026-12-25): 무대 논리는 그대로 돌고 WebGL 그리기 호출만 빈 동작. 진짜로 그리는 것은 `stage`(무대·캐릭터·도서관)·`stage-fx`(전투 연출·층 세트, 둘의 공통 준비는 `tests/lib/stage-page.mjs`)·`overlap-check`·`perf`·`tools/shot.mjs`·`npm run visual`. `DRAW=1` 이면 전부 그린다. 한 `evaluate` 안에서 수만 판을 돌리면 `joinSaves:true`(저장이 쌓여 메모리 12GB). 전투에 들어간 뒤 누르는 검사는 입장 연출(`.mo-open`)이 사라진 뒤에 누른다.
@@ -124,6 +124,7 @@ assets/models/characters/  KayKit Adventurers 5종 + anims.glb (tools/assets/bui
 - 크기: 표의 키 `h`(≤ 1.9) 에 맞추고, Idle 여러 순간을 합친 폭이 `maxW`(기본 1.9, 길쭉한 짐승 2.2, 공룡 2.6)를 넘으면 더 줄인다. 우두머리 1.1·따르는 적 0.9 배는 사람과 같음.
 - 색: 슬라임은 `Main` 재질만 손님 색(눈·이빨 그대로), 나머지는 원래 색을 손님 색으로 15% 물들임. 손님 장신구는 몸 밖 옆자리.
 - 꼭두각시(`puppet.js`): 사람·해골 모델(같은 뼈대)에 나무색·머리 위 십자 막대(키+0.35)·실 4줄(머리·두 손·가슴을 따라감)·관절 구슬 6개.
+- 켜기(2026-12-27): 메뉴를 먼저 그리고 → 홀(`setFloor` 의 `lazyWarm`) → 사서 → `stage.warmRest()` 가 이펙트 셰이더를 한 프레임에 한 조각씩 데운다(`debug.warm` wait·run·done). 다른 층으로 가면 예전처럼 `setFloor` 가 한 번에.
 - 로딩: `setUnits` 가 그 전투에 나오는 몬스터만 `loadMonsters` 로 받고, 못 받으면 사람 모델.
 - 확인: `node tools/shot.mjs monsters monsters-assign`, 겹침 `node tests/overlap-check.mjs --monsters`, 카탈로그 그림 `node tools/assets/catalog.mjs` → `docs/monsters/`.
 - **자작 물건 적(2026-12-17~, 분류 `object`)**: 이름이 물건인 손님을 Blender 스크립트로 직접 만든다(꼬마 몸은 사서 전용으로 남김). 만들기 `npm run assets:made [id…]`(`tools/assets/build-made.mjs` 의 `MADE` 표: id → 스크립트 `tools/assets/blender/monster-<이름>.py` + 인자), 공용 도구 `mkit.py`(begin·mat·add·blend·부품·tube·catmull·slope_frame·rig·clip·rattle·merge·pivot·finish, 맨 위 주석에 좌표·포즈 규칙).

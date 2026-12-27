@@ -17,6 +17,7 @@ const G = window.Game, root = document.getElementById("ui");
 bindPress(root);   /* 닿으면 눌리고 떼면 튕김 */
 bindPeek(root);   /* 길게 눌러 쪽지(덜 중요한 글) */
 const stage = await createStage(document.getElementById("stage"));
+let booting = true;   /* 켜고 첫 화면: 메뉴부터 보이고 무대는 그다음 */
 let battle = null, floorId = null, shownFloor = null, sub = null;   /* sub: 계시처럼 타이머가 있는 화면의 {unmount} */
 
 /* ---------- 소리 ---------- */
@@ -111,7 +112,9 @@ let way = "in";
 function turn(to, fn, kind) { way = kind || wayTo(to); if (to !== "battle") closeBook(); change(root, way, fn); }
 function showFloor(id, plain) { if (shownFloor === id) return; if (!plain) stageSwap(stage, way); shownFloor = id; stage.setFloor(G.data.floorStage(id)); }
 /* 도서관 중앙 홀(2026-12-09): 첫 화면·도서관 화면 무대. 화로가 있어 소각이 화로 정화 컷신이 된다 */
-function showHall(tab) { if (!tab) stageSwap(stage, way); if (shownFloor === "@hall") return; shownFloor = "@hall"; stage.setFloor({ kind: "hall", accent: "#b9a6ff", props: [] }); }
+function showHall(tab, lazyWarm) { if (!tab) stageSwap(stage, way); if (shownFloor === "@hall") return; shownFloor = "@hall"; stage.setFloor({ kind: "hall", accent: "#b9a6ff", props: [], lazyWarm }); }
+/* 지금 화면이 한 번 그려진 뒤(창이 가려져 있어 안 그려지면 0.3초 뒤) */
+function afterPaint(fn) { let done = false; const go = () => { if (!done) { done = true; fn(); } }; requestAnimationFrame(() => setTimeout(go)); setTimeout(go, 300); }
 function leaveBattle() { stage.orbit(false); leaveSub(); closePause(); battleGid = null; if (battle) { battle.unmount(); battle = null; } G.battle.leave(); }
 /* 접대 중 뒤로가기(2026-12-12 큐 양): 화면을 떠나지 않고 계속하기·재도전·나가기를 고른다.
    접대에 들어갈 때 기록 한 칸을 쌓아 두고, 뒤로가기(popstate)가 오면 그 칸을 다시 쌓으며 고르기 칸을 연다. 고르기 칸에서 또 뒤로가기 = 계속하기 */
@@ -141,10 +144,14 @@ const nav = {
   /* 내 공부로 하기: 큐 양 서고에서 부르면 내 서고로 바꿔 다시 연다 */
   own() { sfx.own(); if (!G.own.on) { if (G.own.enter()) reloadTo("own"); else { location.search = "?own=1"; } return; } turn("own", () => { leaveBattle(); showHall(); stage.setUnits([], null); renderOwn(root, nav); playBgm("lobby"); }); },
   /* 첫 화면: 무대에 지금 사서 한 명만, 층 카드 없음(메뉴 → 접대) */
-  home() { if (ownEmpty()) return nav.own(); turn("home", () => { leaveBattle(); renderHome(root, nav); chrome("home"); playBgm("lobby"); showHall(); stage.orbit(true);   /* 밀어서 홀을 돌려 보기(2026-12-22) */
+  home() { if (ownEmpty()) return nav.own(); turn("home", () => { leaveBattle(); renderHome(root, nav); chrome("home"); playBgm("lobby");
+    const hall = first => { showHall(false, first); stage.orbit(true);   /* 밀어서 홀을 돌려 보기(2026-12-22) */
     /* 첫 화면: 가진 사서 전원이 중앙 홀에서 지낸다(2026-12-10). 지금 고른 사서가 맨 앞 */
     const act = G.save.activeLibrarianId || "kyu", ids = [act, ...G.libs.list().map(x => x.id).filter(id => id !== act)];
-    if (stage.showLife) stage.showLife(ids).catch(() => {}); else if (stage.showLibrarian) stage.showLibrarian(act).catch(() => {});
+    const up = stage.showLife ? stage.showLife(ids) : stage.showLibrarian ? stage.showLibrarian(act) : Promise.resolve();
+    up.catch(() => {}).then(() => { if (first) stage.warmRest(); }); };
+    /* 켤 때(2026-12-27): 메뉴를 먼저 그린 다음 홀을 짓는다. 그새 다른 화면으로 갔으면 그 화면이 무대를 맡는다 */
+    if (!booting) hall(); else { booting = false; afterPaint(() => { if (root.dataset.screen === "home" && shownFloor === null) hall(true); }); }
     }); playStory(root); },   /* 본편: 열린 장이 있으면 한 장 */
   floors(by) { if (ownEmpty()) return nav.own(); if (by === "back") sfx.back(); else sfx.floors(); turn("floors", () => { leaveBattle(); if (floorId === shownFloor) stageSwap(stage, way); stage.showParty(G.save.party).catch(() => {}); renderFloors(root, nav); chrome("floors"); playBgm("lobby"); if (floorId) showFloor(floorId); }); },
   preview(id) { showFloor(id); },

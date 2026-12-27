@@ -129,7 +129,7 @@ export async function createStage(canvas) {
     const dg = new THREE.BufferGeometry(); dg.setAttribute("position", new THREE.BufferAttribute(pos, 3));
     dust = new THREE.Points(dg, new THREE.PointsMaterial({ color: T.dust, size: 0.04, transparent: true, opacity: 0.7 })); world.add(dust);
     debug.kind = kind; debug.mood = kind; debug.spark = T.spark; debug.setUpdates = setUpdate ? 1 : 0;
-    hub.warmFx();
+    if (cfg.lazyWarm) hub.warmLater(); else hub.warmFx();   /* lazyWarm: 앱을 켤 때 첫 화면만 — 이펙트 데우기는 S.warmRest() 를 부른 뒤 조금씩 */
   }
 
   function resize() {
@@ -262,7 +262,7 @@ export async function createStage(canvas) {
 
   const S = {
     ok: true, three: THREE, scene, camera: cam, renderer: hub.renderer, debug, camShake, tickers,
-    setFloor, resize, snapshot, glide, orbit: orbit.enable, orbitNow: orbit, setPlace: hub.setPlace, placeToll: hub.placeToll, place: () => hub.placeKind,
+    setFloor, warmRest: () => hub.warmRest(), resize, snapshot, glide, orbit: orbit.enable, orbitNow: orbit, setPlace: hub.setPlace, placeToll: hub.placeToll, place: () => hub.placeKind,
     timeScale: () => time.scale,
     setUnits: hub.setUnits, syncEmotion: hub.syncEmotion, syncStatus: hub.syncStatus, statusAct: hub.statusAct, showLibrarian: hub.showLibrarian, showParty: hub.showParty, showLife: hub.showLife, lifeNow: () => ({ life: hub.life, spots: hub.lifeSpots }), cheer: hub.cheer, unitPoint: hub.unitPoint, setArrows: hub.setArrows, flashUnit: hub.flashUnit, giftGlint: hub.giftGlint, ring: hub.ringInfo, figure: id => (hub.figures.get(id) || {}).F || null, figures: hub.figures,
     addUnits: hub.addUnits, play: hub.play, finishNow: hub.finishNow, sceneEnd: hub.sceneEnd, emoDrop, emoAbsorb, burnBook: hub.burnBook, mergeBooks: hub.mergeBooks, wrongBonk: hub.wrongBonk, setStaggered: hub.setStaggered, setCharging: hub.setCharging, chargingIds: hub.chargingIds, syncUnits: hub.syncUnits, fx,

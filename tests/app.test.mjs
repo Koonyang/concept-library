@@ -13,6 +13,11 @@ let fails=0; const ok=(c,n,o)=>{if(!c)fails++;console.log(c?"PASS":"FAIL",n,o===
 const p=await (await b.newContext({viewport:{width:844,height:390}})).newPage(); const errs=[]; p.on("pageerror",e=>errs.push(e.message+(process.env.STK?e.stack:""))); p.on("console",m=>{if(m.type()==="error")errs.push(m.text());});
 await p.goto(BASE); await p.evaluate(()=>localStorage.clear()); await p.goto(BASE);
 await p.waitForSelector('#ui[data-screen="home"]',{timeout:20000});
+/* 켜기(2026-12-27): 메뉴가 먼저 그려지고 홀·사서가 온 뒤 이펙트 셰이더를 조금씩 데운다 */
+{ const fcp=await p.evaluate(()=>performance.getEntriesByName("first-contentful-paint")[0]?.startTime);
+  const done=await p.waitForFunction(()=>window.__app&&window.__app.stage.debug.warm==="done"&&window.__app.stage.debug.lifeN>0,null,{timeout:60000}).then(()=>true,()=>false);
+  const w=await p.evaluate(()=>({warm:__app.stage.debug.warm,err:__app.stage.debug.warmErr||null,kind:__app.stage.debug.kind,life:__app.stage.debug.lifeN,frames:__app.stage.debug.frames}));
+  ok(done&&!w.err&&w.kind==="hall","켠 뒤 홀·사서가 서고 이펙트 데우기가 뒤에서 끝남",{...w,fcp}); }
 ok((await p.$$(".floor-card")).length===0&&!!(await p.$("#nav-bm")),"첫 화면엔 층 카드 없음(무대·제목·메뉴만)");
 /* 첫 화면 돌려 보기(2026-12-22) */
 const orb=()=>p.evaluate(()=>{ const S=window.__app.stage,o=S.orbitNow,c=S.camera.position,f=S.scene.getObjectByName("hallFront"); return {az:o.state.az,el:o.state.el,zoom:o.state.zoom,on:o.on,front:!!(f&&f.visible),x:c.x,y:c.y,z:c.z}; });

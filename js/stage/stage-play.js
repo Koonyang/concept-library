@@ -13,7 +13,7 @@ import { camPlan } from "./camwork.js";
 import { CLASH_MS, STEP_MS, MAX_MS, FAST_MS, HIT_AT, SLOW_MS, SLOW_SCALE, HITLAG_MS, HITLAG_HEAVY_MS, HITLAG_FAST_MS, HEAVY_HIT, HEAVY_SHAKE, KICK_MIN, KICK_MAX, HIT_POSE_S, ATTACK_ANIM } from "./stage-common.js";
 
 export function installPlay(hub) {
-  Object.assign(hub, { warmFx, setStaggered, setCharging, play, sceneEnd, finishNow });
+  Object.assign(hub, { warmFx, warmLater, warmRest, setStaggered, setCharging, play, sceneEnd, finishNow });
   /* ---------- 교환 연출 ---------- */
   let current = null;                                   /* 진행 중인 play 의 토큰 */
   hub.guestNow = null;
@@ -97,25 +97,50 @@ export function installPlay(hub) {
   /* 첫 타격·첫 쓰러짐·최후의 일격 때 셰이더를 만드느라 멈칫하지 않게, 쓰일 재질을 보이지 않는 곳에 한 번 붙여 미리 컴파일한다.
      셰이더는 안개·빛 구성(층마다 등불·소품 빛 수가 다름)에 따라 달라지므로 setFloor 끝에 부른다 */
   let dummyCover = null, warmKeep = null;
+  /* 데울 것 한 벌(보이지 않게) */
+  function warmSet() {
+    /* compile() 만으로는 실제 그릴 때와 셰이더 키가 어긋나는 재질이 있어(투명 여부 등), 카메라 앞에 두고 색을 쓰지 않게(colorWrite=false) 한 프레임 실제로 그린다 */
+    const warm = new THREE.Group(), fake = { add: obj => warm.add(obj) }, far = new THREE.Vector3(0, 0, 0); hub.fxRoot.add(warm);
+    warm.position.copy(hub.cam.position).add(hub.cam.getWorldDirection(new THREE.Vector3()).multiplyScalar(3));
+    for (const k of ["참격", "관통", "타격", "방어", "회피"]) typeFx(fake, k, far);
+    warmHitFx(fake);   /* Blender 타격 이펙트 셰이더(fxSweep): 모델을 받기 전이어도 미리 */
+    if (!dummyCover) { const c = document.createElement("canvas"); c.width = c.height = 1; dummyCover = c.toDataURL(); }
+    sealRig(fake, { obj: new THREE.Object3D(), height: 1.6 }).group.traverse(n => { n.visible = true; });   /* 전설 봉인 디졸브 재질 */
+    nightRig(fake, { obj: new THREE.Object3D(), height: 1.6 }).group.traverse(n => { n.visible = true; });   /* 「밤에 들어 올린 것」 달·손·보석·밤 웅덩이 */
+    burst(fake, far, 0xffffff, 2); flash(fake, far, 0xffffff); ring(fake, far, 0xffffff); fragments(fake, far, [0xffffff], 2); dropBook(fake, far, dummyCover, 0xffffff); bonkBook(fake, far); giftMotes(fake, null); warmAuras(warm); warmUnravel(fake, far); hub.emo.warm(warm);   /* 감정 빛 방울·물결 */
+    if (hub.furnace) { const B = furnaceCut(fake, hub.cam, { cover: dummyCover, n: 1 }); B.set(0.45); B.group.traverse(n => { n.visible = true; }); }   /* 화로 소각 컷신 */
+    warm.add(new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.1), new THREE.MeshBasicMaterial({ map: chargeTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })));   /* 큰 일격 경고 기운 */
+    warm.traverse(n => { if (n.material) [].concat(n.material).forEach(m => { m.colorWrite = false; m.depthWrite = false; }); if (n.isMesh || n.isPoints || n.isLine || n.isSprite) n.frustumCulled = false; });
+    return warm;
+  }
+  function warmWave() {
+    hub.waveMat.uniforms.tDiffuse.value = hub.waveTex(); hub.waveMat.colorWrite = false; const ac = hub.renderer.autoClear; hub.renderer.autoClear = false; hub.renderer.render(hub.waveScene, hub.waveCam); hub.renderer.autoClear = ac; hub.waveMat.colorWrite = true;
+  }
+  /* 재질을 지우면 three 가 그 셰이더도 버려 실제로 쓸 때 다시 만든다 → 마지막 데움 묶음 하나는 지우지 않고 쥐고 있는다(이전 묶음만 지움) */
+  function keepWarm(warm) {
+    hub.fxRoot.remove(warm); if (warmKeep) warmKeep.traverse(n => { if (n.material) [].concat(n.material).forEach(m => m.dispose()); if (n.geometry && !n.geometry.userData.keep) n.geometry.dispose(); }); warmKeep = warm;
+  }
+  const warmFail = e => { hub.debug.warmErr = String(e && e.stack || e); /* WebGL 없음 등 — 그냥 넘어감 */ };
   function warmFx() {
-    try {
-      /* compile() 만으로는 실제 그릴 때와 셰이더 키가 어긋나는 재질이 있어(투명 여부 등), 카메라 앞에 두고 색을 쓰지 않게(colorWrite=false) 한 프레임 실제로 그린다 */
-      const warm = new THREE.Group(), fake = { add: obj => warm.add(obj) }, far = new THREE.Vector3(0, 0, 0); hub.fxRoot.add(warm);
-      warm.position.copy(hub.cam.position).add(hub.cam.getWorldDirection(new THREE.Vector3()).multiplyScalar(3));
-      for (const k of ["참격", "관통", "타격", "방어", "회피"]) typeFx(fake, k, far);
-      warmHitFx(fake);   /* Blender 타격 이펙트 셰이더(fxSweep): 모델을 받기 전이어도 미리 */
-      if (!dummyCover) { const c = document.createElement("canvas"); c.width = c.height = 1; dummyCover = c.toDataURL(); }
-      sealRig(fake, { obj: new THREE.Object3D(), height: 1.6 }).group.traverse(n => { n.visible = true; });   /* 전설 봉인 디졸브 재질 */
-      nightRig(fake, { obj: new THREE.Object3D(), height: 1.6 }).group.traverse(n => { n.visible = true; });   /* 「밤에 들어 올린 것」 달·손·보석·밤 웅덩이 */
-      burst(fake, far, 0xffffff, 2); flash(fake, far, 0xffffff); ring(fake, far, 0xffffff); fragments(fake, far, [0xffffff], 2); dropBook(fake, far, dummyCover, 0xffffff); bonkBook(fake, far); giftMotes(fake, null); warmAuras(warm); warmUnravel(fake, far); hub.emo.warm(warm);   /* 감정 빛 방울·물결 */
-      if (hub.furnace) { const B = furnaceCut(fake, hub.cam, { cover: dummyCover, n: 1 }); B.set(0.45); B.group.traverse(n => { n.visible = true; }); }   /* 화로 소각 컷신 */
-      warm.add(new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.1), new THREE.MeshBasicMaterial({ map: chargeTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })));   /* 큰 일격 경고 기운 */
-      warm.traverse(n => { if (n.material) [].concat(n.material).forEach(m => { m.colorWrite = false; m.depthWrite = false; }); if (n.isMesh) n.frustumCulled = false; });
-      hub.renderer.compile(hub.scene, hub.cam); hub.renderer.render(hub.scene, hub.cam);
-      hub.waveMat.uniforms.tDiffuse.value = hub.waveTex(); hub.waveMat.colorWrite = false; const ac = hub.renderer.autoClear; hub.renderer.autoClear = false; hub.renderer.render(hub.waveScene, hub.waveCam); hub.renderer.autoClear = ac; hub.waveMat.colorWrite = true;
-      /* 재질을 지우면 three 가 그 셰이더도 버려 실제로 쓸 때 다시 만든다 → 마지막 데움 묶음 하나는 지우지 않고 쥐고 있는다(이전 묶음만 지움) */
-      hub.fxRoot.remove(warm); if (warmKeep) warmKeep.traverse(n => { if (n.material) [].concat(n.material).forEach(m => m.dispose()); if (n.geometry && !n.geometry.userData.keep) n.geometry.dispose(); }); warmKeep = warm;
-    } catch (e) { hub.debug.warmErr = String(e && e.stack || e); /* WebGL 없음 등 — 그냥 넘어감 */ }
+    dropLazy();   /* 조금씩 데우던 중이면 그만두고 새 층에 맞춰 한 번에 */
+    try { const warm = warmSet(); hub.renderer.compile(hub.scene, hub.cam); hub.renderer.render(hub.scene, hub.cam); warmWave(); keepWarm(warm); } catch (e) { warmFail(e); }
+  }
+  /* 앱을 켤 때(2026-12-27): 첫 화면·사서부터 보이고, 데우기는 warmRest() 뒤 한 프레임에 한 조각씩 — 평소 그리는 화면에 한 조각만 얹어 그린다.
+     debug.warm: "wait" → "run" → "done". 끝나기 전에 다른 층으로 가면 setFloor 가 한 번에 데운다 */
+  let lazy = null;
+  function dropLazy() { if (lazy) { hub.tickers.delete(lazy.tick); if (lazy.warm) keepWarm(lazy.warm); lazy = null; } hub.debug.warm = "done"; }
+  function warmLater() { dropLazy(); lazy = {}; hub.debug.warm = "wait"; }
+  function warmRest() {
+    if (!lazy || lazy.tick) return; let parts = null, i = -1; const me = lazy; hub.debug.warm = "run";   /* 층(layers)으로 가린다: visible 은 자식까지 가려서 */
+    me.tick = () => { try {
+      if (!parts) { me.warm = warmSet(); parts = []; me.warm.traverse(n => { if (n.material) { parts.push(n); n.layers.set(31); } }); return; }
+      const n = parts.length; i++;
+      if (i < n) { hub.renderer.compile(parts[i], hub.cam, hub.scene); return; }   /* 먼저 전부 주문만(그래픽 칩이 뒤에서 만든다) → 그다음 하나씩 그려 확정 */
+      if (i > n) parts[i - n - 1].layers.set(31);
+      if (i < n * 2) { parts[i - n].layers.set(0); return; }
+      warmWave(); dropLazy();
+    } catch (e) { warmFail(e); dropLazy(); } };
+    hub.tickers.add(me.tick);
   }
   const bodyPos = f => { const o = f.F.obj; return o.position.clone().add(new THREE.Vector3(0, f.F.height * o.scale.y * 0.55, 0.3)); };
   /* 이 단계에서 피해를 준 공격 종류(없으면 null). part "strike" = 공격 이펙트(맞는 순간보다 HIT_LEAD 먼저), "guard" = 방어·회피(맞는 순간) */
