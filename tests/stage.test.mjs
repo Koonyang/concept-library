@@ -370,7 +370,7 @@ const mf=await p.evaluate(async()=>{ const o={};
   }catch(e){ o.err=String(e&&e.stack||e); }
   return o; });
 ok(!mf.err,"몬스터 모듈 로드",mf.err);
-ok(mf.n===97&&mf.np===6&&!(mf.badH||[]).length&&!(mf.badKind||[]).length,"MONSTERS 97종(자작 34 포함), 키 ≤ 1.9, 분류 정상",mf);
+ok(mf.n===98&&mf.np===6&&!(mf.badH||[]).length&&!(mf.badKind||[]).length,"MONSTERS 98종(자작 34·보스 전용 1 포함), 키 ≤ 1.9, 분류 정상",mf);
 ok(mf.ready&&mf.ready.every(Boolean),"loadMonsters 뒤 monsterReady",mf.ready);
 const M_maxW=mf.maxW||{};
 ok(mf.fig&&Object.values(mf.fig).every(f=>!f.ph&&f.mon&&Math.abs(f.h-f.H)<0.06&&f.H<=f.want+0.01&&f.w<=(M_maxW[f.mon]||1.9)+0.01),"몬스터 figure: 실제 키 = F.height ≤ 표 키, 폭 ≤ 상한",mf.fig);
@@ -414,7 +414,19 @@ ok(ml.race.every(x=>x===null||x==="dragon"),"setUnits 연달아: 나중 호출(B
     const S=await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await (await import("/js/stage/characters.js")).loadCharacters();   /* 사람 모델은 미리(로비에서 받아 둠) — 몬스터 기다림만 잰다 */
     const t=performance.now(); await Promise.race([S.setUnits(Game.battle.state.units, Game.data.GUEST_BY.beccaria),new Promise(r=>setTimeout(r,8000))]);
     return {ms:performance.now()-t, figs:es.map(e=>{ const F=S.figure(e.id); return F?{mon:F.monster||null,ph:F.placeholder}:null; })}; });
-  ok(r.ms<3500*SLOW&&r.figs.every(f=>f&&!f.mon&&!f.ph),"몬스터 받기가 멈춰도 3.5초 안에 사람 모델로 섬",r); await ctx.close(); }
+  ok(r.ms<3500*SLOW&&r.figs.every(f=>f&&!f.mon&&!f.ph),"몬스터 받기가 멈춰도 3.5초 안에 전투가 열림",r); await ctx.close(); }
+/* 늦게 온 모델(2026-12-28 큐 양 "적 랜덤으로 바뀌는거 너무 짜침"): 대신할 사람을 보여 주지 않고, 오면 그 전투 안에서 진짜 모습으로. 그 사이 시작한 동작도 끝난다 */
+{ const ctx=await b.newContext({viewport:{width:844,height:390}}), q=await ctx.newPage(); const held=[];
+  await q.route("**/assets/models/monsters/**",r=>{ held.push(r); });
+  await q.goto(BASE+"tests/stage.html"); await q.waitForFunction(()=>window.__stageMod,null,{timeout:15000});
+  const r1=await q.evaluate(async()=>{ Game.battle.leave(); Game.battle.begin("beccaria"); const e=Game.battle.state.units.find(u=>u.side==="enemy"); e.model="redhand";
+    const S=await __stageMod.createStage(document.getElementById("stage")); window.__S=S; window.__e=e.id; S.setFloor(Game.data.floorStage("crime")); await (await import("/js/stage/characters.js")).loadCharacters();
+    await S.setUnits(Game.battle.state.units, Game.data.GUEST_BY.beccaria); const F=S.figure(e.id); window.__F=F;
+    const seen=()=>{ let n=0; F.obj.traverseVisible(m=>{ if(m.isMesh&&m.userData.fromModel) n++; }); return n; }; window.__seen=seen; window.__act=F.act("Hit_A",{once:true}).then(()=>true); return {mon:F.monster||null,seen:seen()}; });
+  for(const r of held) await r.continue();
+  const r2=await q.evaluate(async(SLOW)=>{ const t=performance.now(); while(!__F.monster&&performance.now()-t<5000*SLOW) await new Promise(r=>setTimeout(r,50));
+    const act=await Promise.race([__act,new Promise(r=>setTimeout(()=>r(false),5000*SLOW))]); return {mon:__F.monster,same:__S.figure(__e)===__F,seen:__seen(),act}; },SLOW);
+  ok(!r1.mon&&r1.seen===0&&r2.mon==="redhand"&&r2.same&&r2.seen>0&&r2.act,"늦게 온 적 모델: 대역 없이 기다렸다가 같은 전투에서 진짜 모습으로",{r1,r2}); await ctx.close(); }
 /* 몬스터 파일을 못 받으면 사람 모델로, 전투 연출도 끝까지 */
 { const ctx=await b.newContext({viewport:{width:844,height:390}}), q=await ctx.newPage(); const qe=[]; q.on("pageerror",e=>qe.push(e.message));
   await q.route("**/assets/models/monsters/**",r=>r.fulfill({status:404,body:""}));

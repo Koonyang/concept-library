@@ -150,6 +150,7 @@ description: 큐 양이 준 인강·강의 노트(텍스트, 사진, PDF)를 읽
 - 그림 보고 고르기: `docs/monsters/<분류>.png` (slime·monster·undead·robot·ghost·animal·puppet). id 목록은 `js/stage/monsters.js` `MONSTERS`.
 - 기준: 이름·소주제 뜻과 어울리게(예: "벼락치기의 밤"→zombie, "끼어드는 알림"→bee, "원형 감옥의 간수"→외눈 robot_large) /
   우두머리는 크고 눈에 띄는 것 / 한 무리 안에서 겹치지 않게(같은 model 3명 이상이면 검사 경고) / 실존 인물·사람이어야 말이 되는 적은 `model` 생략.
+- **보스 우두머리는 전용 모델을 새로 만든다**(2026-12-28 큐 양). 재고 모델을 고르지 않는다: 절차는 docs/ui.md "보스 전용 모델". 이름·이야기(lore)에 나온 모습 그대로.
 - 슬라임(slime_*, blob_*)은 몸이 손님 `palette` 색으로 바뀐다 → 같은 모델도 손님마다 다르게 보인다.
 - 꼭두각시(puppet_knight·barbarian·mage·rogue·hooded·skeleton): 착각·환상·조종당하는 개념에 어울린다.
 - `npm run check:content <손님id>` 가 없는 model id 를 잡는다.

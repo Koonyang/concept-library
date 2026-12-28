@@ -50,7 +50,7 @@ defineGuest({
         term:"죄명", why:"함께 죽이려는 살의까지 공모했다면 강도살인이다. 예견할 수만 있었다면 강도치사에 그친다." }
     ],
     enemies:[
-      { key:"robbery-boss-hand", name:"반항을 꺾는 붉은 손", topic:"강도·특수강도·준강도·강도살인치사·강도강간", leader:true, solo:3, model:"alien_big",
+      { key:"robbery-boss-hand", name:"반항을 꺾는 붉은 손", topic:"강도·특수강도·준강도·강도살인치사·강도강간", leader:true, solo:3, model:"redhand",
         q:["robbery-boss-q0","robbery-boss-q1","robbery-boss-q2","robbery-boss-q3","robbery-boss-q4","robbery-boss-q5","robbery-boss-q6","robbery-boss-q7","robbery-boss-q8","robbery-boss-q9","robbery-boss-q10","robbery-boss-q11","robbery-boss-q12","robbery-boss-q13","robbery-boss-q14","robbery-boss-q15","robbery-boss-q16","robbery-boss-q17","robbery-boss-k0","robbery-boss-q18","robbery-boss-k1"] }
     ]
   },

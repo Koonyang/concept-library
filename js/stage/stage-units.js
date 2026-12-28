@@ -1,14 +1,14 @@
 /* 무대 — 유닛: 세우기·일상·움찔·환호·정리(stage.js 가 부름) */
 import * as THREE from "three";
-import { loadCharacters, loadMonsters, makeFigure } from "./characters.js";
+import { loadCharacters, loadMonsters, makeFigure, monsterPending, lateFigure } from "./characters.js";
 import { lookOf } from "./looks.js";
 import { createLife } from "./life.js";
 import { burst, flash, ring, fragments, dropBook, loadHitFx, preloadCover, LEGEND_GOLD } from "./fx.js";
 import { loadLegendModels } from "./legend.js";
-import { RING, SLOTS, FACE, HITLAG_HEAVY_MS, KNOCK_MIN, KNOCK_MAX, KNOCK_MS, KNOCK_FAST_MS, KNOCK_ROOM, MON_WAIT_MS, sideRing, setEmotionRing, ringNumber } from "./stage-common.js";
+import { RING, SLOTS, FACE, HITLAG_HEAVY_MS, KNOCK_MIN, KNOCK_MAX, KNOCK_MS, KNOCK_FAST_MS, KNOCK_ROOM, MON_WAIT_MS, MON_LATE_MS, sideRing, setEmotionRing, ringNumber } from "./stage-common.js";
 
 export function installUnits(hub) {
-  Object.assign(hub, { setUnits, addUnits, placeUnits, placeLibrarian, showLibrarian, showParty, showLife, hitlag, knockOf, cheer, syncUnits, syncEmotion });
+  Object.assign(hub, { preloadGuest, setUnits, addUnits, placeUnits, placeLibrarian, showLibrarian, showParty, showLife, hitlag, knockOf, cheer, syncUnits, syncEmotion });
   /* ---------- 유닛 ---------- */
   const figures = new Map(); hub.figures = figures;   /* id → {F, home:Vector3, side} */
   hub.unitsReady = true;
@@ -24,7 +24,7 @@ export function installUnits(hub) {
     const my = ++unitsSeq; await loadCharacters(); if (my !== unitsSeq) return;   /* 그새 다른 setUnits/showLibrarian 이 불렸으면 그쪽이 이김 */
     /* 이 전투에 나오는 몬스터 모델만 받는다(못 받으면 그 적은 사람 모델로) */
     const monIds = (units || []).filter(u => u.side === "enemy").map(u => lookOf(u, guest).monster).filter(Boolean);
-    /* 느린 회선·멈춘 요청에도 전투가 기다리지 않게 MON_WAIT_MS 까지만 기다린다. 그때 못 받은 적은 사람 모델(받기는 뒤에서 계속 → 다음 전투엔 몬스터) */
+    /* 느린 회선·멈춘 요청에도 전투가 기다리지 않게 MON_WAIT_MS 까지만 기다린다. 그때도 오는 중이면 빈자리로 서 있다가 오는 순간 나타난다(lateFigure). 정말 못 받은 적만 사람 모델 */
     if (monIds.length) { await Promise.race([loadMonsters(monIds), new Promise(r => setTimeout(r, MON_WAIT_MS))]); if (my !== unitsSeq) return; }
     resetUnits(); hub.guestNow = guest || null; hub.debug.librarian = null; hub.sway = (units || []).length ? 0 : 0.3; hub.focus.target = 0; hub.focus.k = 0;
     for (const side of ["ally", "enemy"]) {
@@ -37,10 +37,14 @@ export function installUnits(hub) {
     loadHitFx();   /* 타격·방어·회피 이펙트 모델(hit-fx.glb 69KB) */
     if ((units || []).some(u => u.side === "ally")) loadLegendModels();   /* 전설 책장 장치 모델(봉인 36KB·밤 22KB): 사서가 있는 전투면 미리 */
   }
+  /* 늦은 모델이 온 순간: 번쩍 + 조각 */
+  function arrive(id) { const f = figures.get(id); if (!f || f.dead) return; const at = f.F.obj.position.clone().setY(0.9), c = new THREE.Color(f.look.palette.light).getHex(); flash(hub.fx, at, c, 1); burst(hub.fx, at, c, 12, 1); }
+  /* 접대할 손님을 고르는 동안 그 적 모델을 미리 받아 둔다(손님 정보 탭) */
+  function preloadGuest(guest) { return loadMonsters(((guest && guest.enemies) || []).map(e => e.model)); }
   /* 유닛 하나를 자리에 세운다(slot = 가운데에서의 거리·앞뒤, no = 바닥 번호) */
   function stand(u, guest, slot, no) {
     const side = u.side, [ax, z] = slot, x = side === "ally" ? -ax : ax;
-    const look = lookOf(u, guest), F = makeFigure(look);
+    const look = lookOf(u, guest), F = look.monster && monsterPending(look.monster) ? lateFigure(look, new Promise(r => setTimeout(r, MON_LATE_MS)), () => arrive(u.id)) : makeFigure(look);
     F.obj.scale.setScalar(look.scale);                    /* 뒷줄을 따로 줄이지 않는다(원근으로 충분) */
     F.obj.position.set(x * hub.slotSpread, 0, z); F.obj.rotation.y = side === "ally" ? FACE : -FACE;
     F.act("Idle"); unitsRoot.add(F.obj); hub.inFront(F.obj);

@@ -39,13 +39,13 @@ export const BURN_MS = 1400, BURN_FAST_MS = 400;
 export const BURN_HALL_MS = 4800, BURN_HALL_FAST_MS = 600, BURN_LEGEND_MS = 700;   /* 중앙 홀 화로 컷신(2026-12-25 불 속으로), 전설이 나오면 고요가 더 긴 시간 */
 /* 오답 연출 시간(ms): 책이 떨어져 맞고 튕겨 사라질 때까지 */
 export const BONK_MS = 600;
-export const MON_WAIT_MS = 2500;
+export const MON_WAIT_MS = 2500, MON_LATE_MS = 8000;   /* 늦은 적 모델: 여기까지는 전투를 붙잡고 기다림 / 그 뒤 여기까지는 빈자리로 두고 기다림(지나면 사람 모델로 끝까지) */
 export const FINISH_SLOW = 0.2, FINISH_HOLD_MS = 700, FINISH_WAVE_S = 0.9;   /* 최후의 일격: 슬로우 배율·유지(실제 ms)·충격파 길이(실제 초) */   /* 전투 시작 때 몬스터 모델을 기다리는 최대 시간 */
 const ATTACK_ANIM = { 참격: "1H_Melee_Attack_Slice_Diagonal", 관통: "1H_Melee_Attack_Stab", 타격: "2H_Melee_Attack_Chop" };
 
 function nullStage() {
   const done = () => Promise.resolve();
-  return { ok: false, snapshot: () => null, glide() {}, setFloor() {}, warmRest() {}, resize() {}, orbit() {}, setPlace: done, placeToll: done, place: () => null, setUnits: done, syncStatus() {}, addUnits: done, sceneEnd: done, showLibrarian: done, showParty: done, showLife: done, cheer: done, play: done, burnBook: done, mergeBooks: done, wrongBonk: done, emoDrop: () => 0, emoAbsorb: done, finishNow() {}, syncUnits() {}, syncEmotion() {}, setStaggered() {}, setCharging() {}, chargingIds: () => [], unitPoint: () => null, setArrows() {}, flashUnit: () => false, giftGlint: () => false, figure: () => null, timeScale: () => 1,
+  return { ok: false, snapshot: () => null, glide() {}, setFloor() {}, warmRest() {}, resize() {}, orbit() {}, setPlace: done, placeToll: done, place: () => null, preloadGuest: done, setUnits: done, syncStatus() {}, addUnits: done, sceneEnd: done, showLibrarian: done, showParty: done, showLife: done, cheer: done, play: done, burnBook: done, mergeBooks: done, wrongBonk: done, emoDrop: () => 0, emoAbsorb: done, finishNow() {}, syncUnits() {}, syncEmotion() {}, setStaggered() {}, setCharging() {}, chargingIds: () => [], unitPoint: () => null, setArrows() {}, flashUnit: () => false, giftGlint: () => false, figure: () => null, timeScale: () => 1,
     ring: () => null, onFrame() {}, dispose() {}, debug: { mood: null, props: [], frames: 0 } };
 }
 

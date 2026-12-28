@@ -368,7 +368,7 @@ export function loadMonsters(ids) {
         .finally(() => monLoading.delete(id));
       monLoading.set(id, pr); return pr;
     }
-    const pr = (m.kaykit ? loadCharacters() : Promise.resolve()).then(() => L.loadAsync(MBASE + m.file))
+    const pr = (m.kaykit ? loadCharacters() : Promise.resolve()).then(() => L.loadAsync(MBASE + m.file).catch(() => L.loadAsync(MBASE + m.file)))   /* 한 번 끊긴 건 다시 받아 본다 */
       .then(g => { if (m.kaykit && !clips) throw new Error("anims.glb 없음"); mons.set(id, { scene: g.scene, clips: m.kaykit ? clips : g.animations }); })
       .catch(e => console.warn("[stage] 몬스터 모델을 못 받음 — 사람 모델로", id, e && e.message))
       .finally(() => monLoading.delete(id));
@@ -376,6 +376,21 @@ export function loadMonsters(ids) {
   })).then(() => {});
 }
 export const monsterReady = id => mons.has(id);
+/* 아직 오는 중인 적 모델(2026-12-28 큐 양: 같은 적이 사람이었다 괴물이었다 하지 않게). makeFigure 와 같은 모양이지만 모델이 올 때까지 몸을 숨기고,
+   오면 같은 F 안에서 몸만 바꾼다(무대가 쥔 F·F.obj 는 그대로). 못 받거나 giveUp 이 먼저면 사람 모델로 끝까지. onShow(왔나) */
+export const monsterPending = id => monLoading.has(id);
+export function lateFigure(look, giveUp, onShow) {
+  const obj = new THREE.Group(), old = makeFigure(look); let inner = old, wait = 0, gone = false, last = ["Idle", {}];
+  old.obj.visible = false; obj.add(old.obj);
+  const own = { obj, act(name, o) { last = [name, o || {}]; const mine = inner, pr = Promise.resolve(mine.act(name, o)); if (mine === old) { wait++; pr.finally(() => { wait--; }); } return pr; },
+    update(dt) { inner.update(dt); if (inner !== old && wait) old.update(dt); },   /* 옛 몸에서 시작한 동작도 끝까지 돌려 기다리는 쪽이 멈추지 않게 */
+    dispose() { gone = true; for (const f of new Set([old, inner])) if (f.dispose) f.dispose(); } };
+  Promise.race([loadMonsters([look.monster]), giveUp]).then(() => { if (gone) return;
+    const ok = monsterReady(look.monster);
+    if (ok) { const f = makeFigure(look); obj.add(f.obj); inner = f; f.act(...(last[1].once && !/^Death/.test(last[0]) ? ["Idle"] : last)); } else old.obj.visible = true;
+    if (onShow) onShow(ok); });
+  return new Proxy(own, { get: (t, k) => k in t ? t[k] : inner[k], set: (t, k, v) => { (k in t ? t : inner)[k] = v; return true; }, has: (t, k) => k in t || k in inner });
+}
 
 /* 무대가 부르는 동작 이름 → 몬스터 표준 클립(빌드가 바꿔 둔 이름). 배열은 앞에서부터 있는 것 */
 const MON_ACT = { Idle: ["Idle"], Running_A: ["Run"], Hit_A: ["Hit"], Hit_B: ["Hit"], Block: ["Block", "Hit"], Block_Hit: ["Block", "Hit"], Dodge_Backward: ["Dodge", "Hit"], Death_A: ["Death"] };   /* 적 환호는 없음(2026-12-18): 무대가 적에게 Cheer 를 부르지 않는다 */

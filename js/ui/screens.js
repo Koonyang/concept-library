@@ -104,6 +104,7 @@ export function renderGuests(root, floorId, nav, openId, stage) {
   /* 정보 탭 */
   function drawDetail() {
     const g = guestById(view.id), I = G().guestInfo(view.id), m = masteryOf(g.id), isDone = done(g), isBoss = !!g.boss;
+    if (stage && stage.preloadGuest) stage.preloadGuest(g);   /* 적 모델을 미리: 전투가 열릴 때 이미 와 있게 */
     const open = !isBoss || G().boss.open(g.id), pool = (() => { try { return G().books.pool(g.id) || []; } catch (e) { return []; } })();
     const poolTx = pool.map(e => { if (e.count < 1) return `<span class="pl unk">○ ???</span>`;   /* 아직 못 얻은 것은 이름·등급을 가린다(2026-12-24 큐 양) */
       const own = e.count >= e.cap, P = entryOf(e), leg = rarOf(e) === "L";

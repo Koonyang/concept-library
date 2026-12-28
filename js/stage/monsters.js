@@ -6,7 +6,7 @@
           puppet?: { base }(파일 없이 바탕 모델에 꼭두각시 칠·막대·실, js/stage/puppet.js) }
    동작: 빌드(tools/assets/build-monsters.mjs)가 이름을 Idle·Run·Attack·Attack2·Hit·Death·Block·Dodge 로 바꿔 둔다(적 환호는 안 씀, 옛 파일엔 Cheer 가 남아 있음). 없는 건 무대가 코드 동작으로 대신.
    그림으로 고르기: docs/monsters/<kind>.png */
-export const MONSTER_KINDS = ["slime", "monster", "undead", "robot", "ghost", "animal", "puppet", "object"];
+export const MONSTER_KINDS = ["slime", "monster", "undead", "robot", "ghost", "animal", "puppet", "object", "boss"];
 
 const T = 0.15;   /* 원래 색을 손님 색으로 물들이는 정도 */
 const q = (kind, h, extra) => Object.assign({ kind, h, tint: T }, extra || {});
@@ -47,6 +47,8 @@ const TABLE = {
   safe: q("object", 1.6), gavel: q("object", 1.65), chessking: q("object", 1.8), umbrella: q("object", 1.75),
   owl: q("animal", 1.75), bookmoth: q("animal", 1.4), crane: q("animal", 1.45), neuron: q("monster", 1.6),
   glassknight: q("object", 1.9), lantern: q("object", 1.5), signpost: q("object", 1.7), angler: q("monster", 1.5), dicebeast: q("object", 1.45), loco: q("object", 1.5),
+  /* 보스 전용(2026-12-28 큐 양: 보스는 전용 모델링). 그 보스만 쓴다. 손님 색으로 물들이지 않음(tint 0) */
+  redhand: q("boss", 1.9, { tint: 0, maxW: 2.5, rotY: 0.5 }),
   /* 꼭두각시: 파일 없이 코드로 만든다(js/stage/puppet.js). base = 바탕 사람 모델(KayKit) 또는 해골 */
   puppet_knight: q("puppet", 1.75, { puppet: { base: "Knight" } }), puppet_barbarian: q("puppet", 1.75, { puppet: { base: "Barbarian" } }),
   puppet_mage: q("puppet", 1.75, { puppet: { base: "Mage" } }), puppet_rogue: q("puppet", 1.75, { puppet: { base: "Rogue" } }),

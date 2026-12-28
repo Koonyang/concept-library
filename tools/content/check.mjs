@@ -11,7 +11,7 @@ import { auditPages, report as pageReport } from "./page-power.mjs";
 const OWN = process.env.OWN ? loadCore({ __t: readFileSync(process.env.OWN, "utf8") }).run("ownParse(__t)") : null;
 const { run } = loadCore({ OWN_R: OWN }, [], OWN ? { "js/core/data.js": `var OWN_FLOORS=[ownFloor(OWN_R.subject,"own-f")]; GUEST_FILES.length=0; OWN_R.guests.forEach((g,i)=>GUEST_FILES.push(ownBuild({id:"own-"+i,subject:OWN_R.subject,floorId:"own-f",g})));` } : {});
 /* 적 겉모습 model 목록(순수 데이터 ES 모듈). package.json 에 type 이 없어 경고가 나므로 data URL 로 읽는다 */
-const { isMonster } = await import("data:text/javascript;charset=utf-8," + encodeURIComponent(readFileSync(join(root, "js/stage/monsters.js"), "utf8")));
+const { isMonster, MONSTERS } = await import("data:text/javascript;charset=utf-8," + encodeURIComponent(readFileSync(join(root, "js/stage/monsters.js"), "utf8")));
 const D = run(`({FLOORS,FLOOR_KINDS,WEAK_POINTS,KEY_QUESTIONS,COMBAT_PAGES,KEY_PAGES,BOOK_POOLS,EGO_GIFTS,EGO_GIFT_RULES,GUEST_COMBAT,ENEMY_BODY,MB,acqAudit,checkShort,keyQsOf,pageFxErrors,gmRuleErrors,imErrors,conceptErrors})`);
 
 /* 허용 값 (js/stage/looks.js, js/stage/props.js 와 맞춘다) */
@@ -176,6 +176,9 @@ for (const g of guests) {
     }
   }
   const gifts = D.EGO_GIFTS.filter(x => x.guestId === g.id);
+  /* 보스는 전용 모델(2026-12-28 큐 양). 그 전에 만든 둘은 예외. 전용 모델은 한 손님만 쓴다 */
+  if (g.boss && !["business-boss", "theft-boss"].includes(g.id)) { const e = g.enemies.find(e => e.leader) || g.enemies[0]; if ((MONSTERS[e.model] || {}).kind !== "boss") bad(W, `보스 우두머리는 전용 모델(kind "boss")이어야 함 — 지금 "${e.model}" (docs/ui.md 보스 전용 모델)`); }
+  for (const e of g.enemies) if ((MONSTERS[e.model] || {}).kind === "boss" && D.WEAK_POINTS.some(x => x !== g && x.enemies.some(y => y.model === e.model))) bad(W, `보스 전용 모델 "${e.model}"를 다른 손님도 씀`);
   if (g.boss) {   /* 보스: 하위 손님들의 책이 합쳐져 열린다. 기프트는 하위 손님 것이 나온다(자기 기프트 없음) */
     const parts = g.boss.parts || []; if (parts.length < 2) bad(W, "boss.parts 는 하위 손님 2명 이상");
     parts.forEach(id => { const pg = D.WEAK_POINTS.find(x => x.id === id); if (!pg) bad(W, `boss.parts "${id}" 손님 없음`); else if (pg.floorId !== g.floorId) warn(W, `boss.parts "${id}" 다른 층`); });
