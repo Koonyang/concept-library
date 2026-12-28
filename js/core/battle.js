@@ -91,6 +91,10 @@ function mbEnemyQ(e){ return Math.max(1,((e&&e.q)||[]).length); }
 function mbEnemyList(guest){ return guest.enemies&&guest.enemies.length?guest.enemies:[{leader:true,q:(guest.questions||[]).map(q=>q.id)}]; }
 /* 홀로 선 적(2026-12-21 큐 양): e.solo = n → 적 n명 몫의 체력·흐트러짐·속도 주사위를 한 몸에 몰아 받는다 */
 const mbSoloN=e=>Math.max(1,Math.min(MB.maxEnemies,(e&&e.solo)|0));
+/* 적 한 명의 속도 주사위 수: e.dice(1~soloMax, 2026-12-28 큐 양)가 있으면 그 값, 없으면 공식(우두머리 leaderDice[weakness]·졸개 followerDice, 홀로 선 적은 n명 몫) */
+function mbEnemyDice(guest,e,lead){ const D=MB.DICE, n=mbSoloN(e), f=D.followerDice||1, own=(e&&e.dice)|0;
+  if(own>0) return Math.min(D.soloMax,own);
+  return Math.max(1,Math.min(n>1?D.soloMax:3,(lead?D.leaderDice[guest.weakness||1]||2:f)+(n-1)*f)); }
 /* 0~1: 이 손님을 뺀, 정화해서 열린 각인 수 ÷ 6. 꽂은 수가 아니라 열린 수라 칸을 비워도 적은 약해지지 않는다 */
 const mbFoeUp=guest=>Math.min(IM.slots,(save.conqueredIds||[]).filter(id=>IMPRINTS[id]&&id!==guest.id).length)/IM.slots;
 function mbEnemyHp(guest,e,lead){ const H=MB.HP, w=guest.weakness||1, n=mbSoloN(e);
@@ -140,12 +144,11 @@ function enemyStats(guest,e,idx,ctx){
   kit.pages=kit.pages.map(p=>({name:p.name,dice:p.dice.map(sc)})); if(kit.big){ const bs=MB.DICE.bigScale||1; kit.big={...kit.big,dice:kit.big.dice.map(sc).map(d=>bs===1?d:{type:d.type,min:Math.max(1,Math.round(d.min*bs)),max:Math.max(2,Math.round(d.max*bs))})}; }
   const sh=d=>{ const lo=Math.max(1,d.min+MB.followerDie); return {type:d.type,min:lo,max:Math.max(lo,d.max+MB.followerDie)}; };
   const base=lead
-    ? {leader:true,maxHp:hp,maxStagger:st,speedDice:MB.DICE.leaderDice[w]||2,speed:MB.leaderSpeed.slice(),resist:kit.resist,pages:kit.pages,big:kit.big,bigEvery:kit.bigEvery}
-    : {leader:false,maxHp:hp,maxStagger:st,speedDice:MB.DICE.followerDice||1,speed:MB.followerSpeed.slice(),resist:kit.resist,
+    ? {leader:true,maxHp:hp,maxStagger:st,speedDice:mbEnemyDice(src,e,true),speed:MB.leaderSpeed.slice(),resist:kit.resist,pages:kit.pages,big:kit.big,bigEvery:kit.bigEvery}
+    : {leader:false,maxHp:hp,maxStagger:st,speedDice:mbEnemyDice(src,e,false),speed:MB.followerSpeed.slice(),resist:kit.resist,
        pages:kit.pages.map(p=>({name:p.name,dice:p.dice.map(sh)})),big:null,bigEvery:0};
-  if(n>1) base.speedDice+=(n-1)*(MB.DICE.followerDice||1);
   const o=Object.assign(base,ENEMY_STATS[e.key]||{});
-  o.speedDice=Math.max(1,Math.min(n>1?MB.DICE.soloMax:3,o.speedDice|0));
+  o.speedDice=Math.max(1,Math.min(n>1||e.dice?MB.DICE.soloMax:3,o.speedDice|0));
   return o;
 }
 /* 적 외형 분류 (UI 가 몸·표정 그림을 고를 때). guest.enemies[i].body/form 이 있으면 그대로.

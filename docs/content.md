@@ -268,6 +268,7 @@ enemies:[
 규칙:
 
 - 우두머리(`leader:true`)를 배열 첫 칸에 둡니다. 한 명만 우두머리입니다.
+- 적마다 속도 주사위 수는 `enemies[].dice`(1~5, 선택)로 정할 수 있다. 없으면 공식(2026-12-28). 새 손님은 앞 두 손님과 적 구성이 같으면 검사 ✗.
 - 손님당 적은 **최대 3명**(3명 고정은 아님: 적 하나에 `solo:n` 을 주면 n명 몫의 체력·흐트러짐·속도 주사위를 한 몸에 몰아 받는 홀로 선 적, 2026-12-21). 지금 엔진 기본 상한은 `MB.ENEMY_MAX`(3)입니다. 넘기면 `mbEnemyCap()`이 우두머리는 남기고 앞에서부터 자르며, 잘린 적의 문제는 남은 적에게 넘깁니다.
 - 3명을 넘기는 것은 기믹뿐이고, 큐 양이 그 손님에 기믹을 고른 뒤에만 만듭니다. 지금은 `guest.enemyMax`(1–5) 또는 `guest.manyEnemies===true`(상한 `MB.maxEnemies`=5)로만 예외가 열립니다. 계획된 `gimmick.extraUnits` / `unit.parentId`는 UI가 분신 칩으로 그릴 준비만 되어 있고, 엔진에는 아직 없습니다([docs/ui.md](ui.md), [docs/battle.md](battle.md)).
 - 적 한 명 = 노트 소주제 하나(`topic`). 그 적이 맡은 문항이 `q`입니다.
@@ -310,7 +311,7 @@ window.MOON_WORDS = [
 2. 새 과목이면 `FLOORS`에 층을 **예시 층 뒤에** 추가한다. 기존 층 `id`를 바꾸지 않는다. 새 층이면 `FLOORS`에 `stage:{kind, accent, props}`를 정한다(`kind`는 무대 세트 `FLOOR_KINDS`: court 법정 서고 · archive 등불 문서고 · clock 시계 기록실 · observatory 천문 열람실 · crypt 지하 서고 · greenhouse 온실 서고 · workshop 기계 공방 · scriptorium 필사실 · station 막차 대합실 · aquarium 수조 서고, 다른 층과 겹치지 않게 과목에 어울리는 것, `accent`는 포인트 색, 소품 이름은 `js/stage/props.js`의 `PROP_KIT`). 안 정하면 `floorStage()` 기본값이 쓰인다.
 3. `WEAK_POINTS`에 손님을 추가한다. `id`, `floorId`, `concept`, `subject`, `weakness`, `archetype`, `palette`, `accessory`, `book`(1–8), `explanation`, 필요하면 `sourceNote`.
 4. 일반 문항(`-q0`부터)과 핵심 문항(`KEY_QUESTIONS`, `-k0`부터. 보통 mc 하나 + short 하나)을 쓴다. 판례 O/X 표는 5절 규칙을 따른다.
-5. `enemies`를 만든다. 우두머리 먼저, 최대 3명, 소주제당 한 명, 모든 문항 `id`를 정확히 한 적의 `q`에 넣는다. `ENEMY_BODY`에 `key`와 몸을 등록한다.
+5. `enemies`를 만든다. 우두머리 먼저, 최대 3명(1·2명도 섞는다, 소주제 여럿을 한 적이 맡아도 됨), 모든 문항 `id`를 정확히 한 적의 `q`에 넣는다. `ENEMY_BODY`에 `key`와 몸을 등록한다.
 6. `GUEST_COMBAT`에 적 책장 이름을 넣는다.
 7. 새 `COMBAT_PAGES`를 추가하고(기존 책장은 수정하지 않음) `BOOK_POOLS[손님id]`에 넣는다.
 8. 장서복을 **하나** 새로 만든다: `KEY_PAGES` + `OUTFITS` + `KEY_LOOK`, 그리고 그 손님 풀에 `{k:"key", id, w}`.

@@ -46,7 +46,7 @@ function reviewGuest(){
   for(let i=0;i<nE;i++){ const part=pick.slice(Math.round(i*pick.length/nE),Math.round((i+1)*pick.length/nE)); let who=null;
     for(const all of [part,pick]) for(const x of all){ if(who) break; const g=GUEST_BY[x.gid], e=(g.enemies||[]).find(e=>(e.q||[]).includes(x.qid)&&!used.has(e.key))||(all===pick&&(g.enemies||[]).find(e=>!used.has(e.key))); if(e) who={g,e}; }
     if(!who) break; used.add(who.e.key);
-    enemies.push({...who.e,solo:undefined,extra:undefined,src:who.g.id,topic:who.g.concept,leader:i===0,q:part.map(x=>x.qid)}); }
+    enemies.push({...who.e,solo:undefined,dice:undefined,extra:undefined,src:who.g.id,topic:who.g.concept,leader:i===0,q:part.map(x=>x.qid)}); }
   const inPlay=new Set(enemies.flatMap(e=>e.q)), lead=GUEST_BY[enemies[0].src], qs=pick.filter(x=>inPlay.has(x.qid)), of=(x,L)=>L.find(q=>q.id===x.qid);
   const g={id:REVIEW.id,review:true,floorId:lead.floorId,concept:"다시 펼친 책장들",subject:"복습",weakness:2,archetype:lead.archetype,palette:lead.palette,accessory:lead.accessory,book:lead.book,explanation:"",
     questions:qs.map(x=>of(x,GUEST_BY[x.gid].questions||[])).filter(Boolean),enemies,combat:lead.combat,pick:qs,order};

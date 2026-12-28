@@ -608,9 +608,11 @@ ok(errs.length===0,"no errors",errs);
   const k=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi, g=G.data.WEAK_POINTS.find(x=>x.id==="robbery-boss"), e=g.enemies[0];
     const S=A.enemyStats(g,e,0), g2={...g,enemies:[{...e,solo:0}]}, S1=A.enemyStats(g2,g2.enemies[0],0);
     const P=G.engine.PAGE_BY["blood-garden"], pool=G.acq.BOOK_POOLS;
-    return {n:g.enemies.length,dice:S.speedDice,dice1:S1.speedDice,hp:S.maxHp,hp1:S1.maxHp,st:S.maxStagger,
+    const DW=(d,i)=>A.enemyStats(g,{key:"t"+i,q:[],leader:i===0,solo:0,dice:d},i).speedDice;
+    return {own:[DW(1,0),DW(3,1),DW(5,0),DW(9,1),DW(undefined,0),DW(undefined,1)].join(),n:g.enemies.length,dice:S.speedDice,dice1:S1.speedDice,hp:S.maxHp,hp1:S1.maxHp,st:S.maxStagger,
       L:P.rarity==="L"&&P.boundary===true, inBoss:pool["robbery-boss"].some(x=>x.id==="blood-garden"), inPart:pool["quasi-robbery"].some(x=>x.id==="blood-garden")}; });
   ok(k.n===1&&k.dice===k.dice1+2&&k.dice<=5&&k.hp>k.hp1*1.8&&k.st<k.hp,"홀로 선 적: 적 셋 몫의 주사위·체력을 한 몸에",k);
+  ok(k.own==="1,3,5,5,2,1","적마다 정한 주사위 수(dice)가 공식보다 먼저, 최대 5",k.own);
   ok(k.L&&k.inBoss&&!k.inPart,"핏빛 정원은 전설, 강도죄 보스 책에서만",k); }
 /* ---------- 동료에게 건네는 책장(2026-12-24): 합동 연타·맡겨 두기·빌려주기 ---------- */
 { const k=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi, S=G.save, o={};

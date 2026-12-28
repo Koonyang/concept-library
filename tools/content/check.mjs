@@ -12,7 +12,7 @@ const OWN = process.env.OWN ? loadCore({ __t: readFileSync(process.env.OWN, "utf
 const { run } = loadCore({ OWN_R: OWN }, [], OWN ? { "js/core/data.js": `var OWN_FLOORS=[ownFloor(OWN_R.subject,"own-f")]; GUEST_FILES.length=0; OWN_R.guests.forEach((g,i)=>GUEST_FILES.push(ownBuild({id:"own-"+i,subject:OWN_R.subject,floorId:"own-f",g})));` } : {});
 /* 적 겉모습 model 목록(순수 데이터 ES 모듈). package.json 에 type 이 없어 경고가 나므로 data URL 로 읽는다 */
 const { isMonster, MONSTERS } = await import("data:text/javascript;charset=utf-8," + encodeURIComponent(readFileSync(join(root, "js/stage/monsters.js"), "utf8")));
-const D = run(`({FLOORS,FLOOR_KINDS,WEAK_POINTS,KEY_QUESTIONS,COMBAT_PAGES,KEY_PAGES,BOOK_POOLS,EGO_GIFTS,EGO_GIFT_RULES,GUEST_COMBAT,ENEMY_BODY,MB,acqAudit,checkShort,keyQsOf,pageFxErrors,gmRuleErrors,imErrors,conceptErrors})`);
+const D = run(`({FLOORS,FLOOR_KINDS,WEAK_POINTS,KEY_QUESTIONS,COMBAT_PAGES,KEY_PAGES,BOOK_POOLS,EGO_GIFTS,EGO_GIFT_RULES,GUEST_COMBAT,ENEMY_BODY,MB,acqAudit,checkShort,keyQsOf,pageFxErrors,mbEnemyDice,gmRuleErrors,imErrors,conceptErrors})`);
 
 /* 허용 값 (js/stage/looks.js, js/stage/props.js 와 맞춘다) */
 const ARCH = ["knight", "scholar", "beast", "puppet", "fixer", "mage"];
@@ -33,6 +33,9 @@ const exclRoll = id => { let h = 2166136261; for (const c of id) h = Math.imul(h
 const WHY_MAX = 85;
 /* 단답은 부르는 이름이 하나로 굳은 것만(2026-12-24). 무엇의 이름인지 term 에 적는다. 적을 수 없으면 객관식·O/X 로 낸다 */
 const TERM = ["인명", "고유명사", "법률명", "죄명", "용어", "숫자"];
+/* 적 구성 검사(2026-12-28 큐 양: 앞으로는 적 3명·주사위 4개로 굳지 않게). 그 전 손님은 그대로 둔다 */
+const FOE_BEFORE = new Set("beccaria three-conditions bentham legality deterrence limits pomodoro active-recall spaced-repetition metacognition defamation-truth insult business-value credit-bid business-means business-dispute residence-intrusion business-boss property-theft theft-intent aggravated-theft robbery theft-boss quasi-robbery robbery-boss what-is-ai ml-vs-dl data-learning learning-types neural-network loss-gradient overfitting cnn rnn-sequence".split(" "));
+const foeDice = g => (g.enemies || []).map((e, i) => D.mbEnemyDice(g, e, !!e.leader || (i === 0 && !g.enemies.some(x => x.leader))));
 const errs = [], warns = [];
 const bad = (where, msg) => errs.push(`✗ ${where}: ${msg}`);
 const warn = (where, msg) => warns.push(`△ ${where}: ${msg}`);
@@ -116,6 +119,14 @@ for (const g of guests) {
   if (en.length > cap) bad(W, `적 ${en.length}명 > 상한 ${cap} (기믹은 큐 양이 고른 뒤에만)`);
   const leaders = en.filter(e => e.leader);
   if (leaders.length !== 1) bad(W, `우두머리(leader:true) ${leaders.length}명 (정확히 1명)`); else if (!en[0].leader) bad(W, "우두머리는 enemies 첫 칸");
+  for (const e of en) if (e.dice != null && !(Number.isInteger(e.dice) && e.dice >= 1 && e.dice <= D.MB.DICE.soloMax)) bad(W, `적 ${e.key} dice ${e.dice} (1~${D.MB.DICE.soloMax} 정수)`);
+  if (!OWN && en.length && !FOE_BEFORE.has(g.id)) {
+    const at = D.WEAK_POINTS.indexOf(g), prev = D.WEAK_POINTS.slice(Math.max(0, at - 2), at), dice = foeDice(g), sum = dice.reduce((a, b) => a + b, 0), key = L => [L[0], ...L.slice(1).sort()].join("+");
+    const same = prev.find(p => key(foeDice(p)) === key(dice));
+    if (same) bad(W, `적 구성(주사위 ${key(dice)})이 바로 앞 손님 ${same.id}와 같음 → 적 수나 enemies[].dice·solo 를 바꿀 것`);
+    if (prev.length === 2 && prev.every(p => p.enemies.length === en.length)) bad(W, `적 ${en.length}명이 세 손님 연속 → 적 수를 바꿀 것`);
+    if (sum < 3 || sum > 6) warn(W, `적 주사위 합 ${sum} (보통 3~6)`);
+  }
   const all = [...qs, ...ks].map(q => q.id), owner = {};
   for (const e of en) {
     const E = `${W} 적 ${e.key}`;
