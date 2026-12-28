@@ -105,7 +105,7 @@ export function installOpen(hub) {
     if (t.closed && (t.burst || []).length) { hub.barSnap = hub.snapUnits(); for (const b of t.burst) { const s = hub.barSnap[b.unit]; if (s) s.hp += b.hp; } hub.renderBars(hub.barSnap); }   /* 체력 막대는 꽃이 터질 때 줄어든다 */
     if (!hub.skipAll) { for (const p of t.pay || []) floatNum(p.unit, p.exempt ? "면제" : `출혈 ${p.n} 바침`, "fx bad"); for (const id of t.fail || []) floatNum(id, "못 바침", "fx"); }
     try {
-      if (hub.stage.placeToll) await hub.stage.placeToll({ pay: (t.pay || []).filter(p => !p.exempt).map(p => p.unit), fail: t.closed ? [] : t.fail }, { fast: quick, skip: hub.skipAll });
+      if (hub.stage.placeToll) await hub.stage.placeToll({ pay: (t.pay || []).map(p => p.unit), fail: t.closed ? [] : t.fail }, { fast: quick, skip: hub.skipAll });
       if (t.closed && hub.stage.placeClose) { hub.fast = false;   /* 접대에 한 번뿐인 순간: 앞에서 빨리 감았어도 제 박자로 시작(누르면 다시 빨라짐) */
         await hub.stage.placeClose({ fail: t.fail, burst: t.burst }, { quick: () => hub.fast, skip: () => hub.skipAll || !hub.alive, onCue: n => sfx[n] && sfx[n](),
           onBurst: () => { if (!hub.alive) return; hub.barSnap = null; hub.renderBars(); if (!hub.skipAll) for (const b of t.burst || []) floatNum(b.unit, "-" + b.hp, "hp"); } }); }

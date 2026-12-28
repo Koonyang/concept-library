@@ -581,7 +581,7 @@ ok(errs.length===0,"no errors",errs);
     return {dry:run(1,0),wet:run(1,3),two:run(2,3)}; });
   ok(!k.dry.open&&k.dry.win==="win"&&k.dry.fail===1&&!k.dry.ex,"핏빛 정원: 정답 막이라도 홀로 남은 적이 피가 없으면 터지고, 쓰러지면 승리",k.dry);
   ok(k.wet.open&&k.wet.fl===31&&!k.wet.ex,"핏빛 정원: 정답 막이라도 홀로 남은 적은 출혈을 바침(꽃 +1)",k.wet);
-  ok(k.two.open&&k.two.ex&&k.two.fl===31,"핏빛 정원: 적이 둘 이상이면 정답 막 면제 하나 그대로",k.two); }
+  ok(k.two.open&&k.two.ex&&k.two.fl===32,"핏빛 정원: 적이 둘 이상이면 정답 막 면제 하나, 면제받은 몫도 꽃에 쌓임",k.two); }
 /* ---------- 폭주 + [경계] 확률의 방(2026-12-21, 상주형) ---------- */
 { const c=await p.evaluate(()=>{ const G=__studyGame, E=G.engine, A=G.battleApi, s=G.save, o={};
     const mk=()=>E.mkUnit(99,99,E.FLAT_RESIST), rs=(boom)=>E.resolveScene({P:mk(),G:mk(),pDice:[{type:"타격",min:1,max:3}],gDice:[{type:"방어",min:1,max:2}],correct:false,rng:()=>0.99,

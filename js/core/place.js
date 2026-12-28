@@ -42,7 +42,7 @@ function mbGardenToll(){
   const need=u=>Math.max(0,G.toll-(P.credit[u.id]||0));
   let ex=null; if(G.exempt&&L.length>1&&B.question&&B.question.correct) ex=L.slice().sort((a,b)=>(mbSt(a,"bleed")-need(a))-(mbSt(b,"bleed")-need(b)))[0];   /* 정답 막: 가장 모자란 적 면제. 적이 하나만 남으면 면제 없음(2026-12-28 큐 양: 정답만 맞히면 영영 안 터진다) */
   const pay=[], fail=[];
-  for(const u of L){ if(u===ex){ pay.push({unit:u.id,n:0,exempt:true}); continue; }
+  for(const u of L){ if(u===ex){ P.flowers+=G.toll; pay.push({unit:u.id,n:0,exempt:true}); continue; }   /* 면제받은 몫도 꽃에 쌓인다(2026-12-29 큐 양: 정답이 손해면 안 된다) */
     const n=need(u), e=(u.status||[]).find(s=>s.id==="bleed"&&!s.pending);
     if(mbSt(u,"bleed")>=n){ if(n&&e) e.stacks-=n; P.flowers+=G.toll; pay.push({unit:u.id,n}); } else fail.push(u.id); }
   for(const u of L) u.status=(u.status||[]).filter(s=>s.stacks>0);
