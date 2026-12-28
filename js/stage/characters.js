@@ -23,12 +23,27 @@ const CLOTH = /Cape|Hat|Helmet|Hood/;       /* 옷 색을 바꿀 메시 */
 const ALL_WEAPONS = /Sword|Shield|Axe|Mug|Wand|Staff|Spellbook|Crossbow|Knife|Throwable/;
 
 let loading = null, models = null, clips = null, animRig = null, chibi = null, chibiClips = null;
-export function loadCharacters() {
+/* 응답이 멈춘 요청(2026-12-28: 하나만 멈춰도 사서가 영영 안 나오고 접대가 안 열렸다): RETRY_MS 안에 안 오면 한 번 더 부르고 먼저 온 쪽을 쓴다.
+   주소 끝 ?again 은 three·브라우저 캐시가 멈춘 첫 요청 뒤에 줄 세우지 않게(sw.js 도 이건 손대지 않음) */
+const RETRY_MS = 4000;
+function loadModel(L, url) {
+  return new Promise((res, rej) => {
+    let left = 1; const bad = e => { if (!--left) { clearTimeout(t); rej(e); } };
+    const t = setTimeout(() => { left++; L.loadAsync(url + "?again").then(res, bad); }, RETRY_MS);
+    L.loadAsync(url).then(g => { clearTimeout(t); res(g); }, bad);
+  });
+}
+/* maxMs 를 주면 거기까지만 기다린다(그 뒤엔 자리표시로 서고, 다 오면 다음 화면부터 제 모습) */
+export function loadCharacters(maxMs) {
+  const all = loadAll(); if (!maxMs) return all;
+  let t; return Promise.race([all, new Promise(r => { t = setTimeout(r, maxMs); })]).finally(() => clearTimeout(t));
+}
+function loadAll() {
   if (loading) return loading;
   const L = newLoader();
   /* 꼬마(Chibi.glb)도 같이 받기 시작한다(예전엔 KayKit 이 다 온 뒤에야 받아서 사서가 늦게 떴다). 뼈 길이 맞추기(measureKK)는 둘 다 온 뒤 */
-  const chibiP = L.loadAsync(BASE + "Chibi.glb").catch(e => { console.warn("[stage] 꼬마 사서 모델을 못 받음 — 사서는 자리표시로", e && e.message); return null; });
-  loading = Promise.all([...MODELS.map(m => L.loadAsync(BASE + m + ".glb")), L.loadAsync(BASE + "anims.glb")])
+  const chibiP = loadModel(L, BASE + "Chibi.glb").catch(e => { console.warn("[stage] 꼬마 사서 모델을 못 받음 — 사서는 자리표시로", e && e.message); return null; });
+  loading = Promise.all([...MODELS.map(m => loadModel(L, BASE + m + ".glb")), loadModel(L, BASE + "anims.glb")])
     .then(gs => { models = {}; MODELS.forEach((m, i) => { models[m] = gs[i].scene; flattenMouth(models[m]); }); const an = gs[gs.length - 1]; clips = an.animations; animRig = an.scene; })
     .then(() => chibiP.then(g => { if (!g) return; chibi = g.scene; chibiClips = null; measureKK(); })
       .catch(e => console.warn("[stage] 꼬마 사서 모델을 못 받음 — 사서는 자리표시로", e && e.message)))

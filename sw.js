@@ -23,7 +23,7 @@ const scope = new URL(self.registration.scope);
 function kind(req) {
   if (req.method !== "GET" || req.headers.has("range")) return null;
   const u = new URL(req.url);
-  if (u.origin !== scope.origin || !u.pathname.startsWith(scope.pathname)) return null;
+  if (u.search === "?again" || u.origin !== scope.origin || !u.pathname.startsWith(scope.pathname)) return null;
   const p = u.pathname.slice(scope.pathname.length);
   if (/^(legacy|tests|shots|docs|tools)\/|^sw\.js$|^assets\/audio\//.test(p)) return null;
   if (/^vendor\/|^assets\/fonts\//.test(p)) return "long";
@@ -70,6 +70,14 @@ async function checkedOnce(req, name, build, e) {
   }
   return check(c, req, hit, build, String(Date.now()));
 }
+/* 모델·그림: 저장해 둔 것이 있으면 확인을 STALL_MS 까지만 기다린다(2026-12-28: 배포 뒤 확인 응답이 멈추면 사서가 안 나오던 것). 늦으면 저장한 것을 쓰고 확인은 뒤에서 끝낸다 */
+const STALL_MS = 2500;
+async function assetOnce(req) {
+  const hit = await (await caches.open(ASSETS)).match(req), fresh = checkedOnce(req, ASSETS, BUILD);
+  if (!hit) return fresh;
+  let t; const late = new Promise(r => { t = setTimeout(() => r(hit), STALL_MS); });
+  return Promise.race([fresh, late]).finally(() => clearTimeout(t));
+}
 async function check(c, req, hit, build, at) {
   const h = {}, et = hit && hit.headers.get("etag"), lm = hit && hit.headers.get("last-modified");
   if (et) h["If-None-Match"] = et; else if (lm) h["If-Modified-Since"] = lm;
@@ -85,6 +93,6 @@ async function check(c, req, hit, build, at) {
 self.addEventListener("fetch", e => {
   const k = kind(e.request);
   if (k === "code") e.respondWith(code(e));
-  else if (k === "static") e.respondWith(checkedOnce(e.request, ASSETS, BUILD));
+  else if (k === "static") e.respondWith(assetOnce(e.request));
   else if (k === "long") e.respondWith(cacheFirst(e.request, LONG));
 });

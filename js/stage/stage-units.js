@@ -5,7 +5,7 @@ import { lookOf } from "./looks.js";
 import { createLife } from "./life.js";
 import { burst, flash, ring, fragments, dropBook, loadHitFx, preloadCover, LEGEND_GOLD } from "./fx.js";
 import { loadLegendModels } from "./legend.js";
-import { RING, SLOTS, FACE, HITLAG_HEAVY_MS, KNOCK_MIN, KNOCK_MAX, KNOCK_MS, KNOCK_FAST_MS, KNOCK_ROOM, MON_WAIT_MS, MON_LATE_MS, sideRing, setEmotionRing, ringNumber } from "./stage-common.js";
+import { RING, SLOTS, FACE, HITLAG_HEAVY_MS, KNOCK_MIN, KNOCK_MAX, KNOCK_MS, KNOCK_FAST_MS, KNOCK_ROOM, MON_WAIT_MS, MON_LATE_MS, CHAR_WAIT_MS, sideRing, setEmotionRing, ringNumber } from "./stage-common.js";
 
 export function installUnits(hub) {
   Object.assign(hub, { preloadGuest, setUnits, addUnits, placeUnits, placeLibrarian, showLibrarian, showParty, showLife, hitlag, knockOf, cheer, syncUnits, syncEmotion });
@@ -21,7 +21,7 @@ export function installUnits(hub) {
     hub.clearRoses(); figures.clear(); unitsRoot = new THREE.Group(); unitsRoot.name = "units"; hub.scene.add(unitsRoot);
   }
   async function setUnits(units, guest) {
-    const my = ++unitsSeq; await loadCharacters(); if (my !== unitsSeq) return;   /* 그새 다른 setUnits/showLibrarian 이 불렸으면 그쪽이 이김 */
+    const my = ++unitsSeq; await loadCharacters(CHAR_WAIT_MS); if (my !== unitsSeq) return;   /* 그새 다른 setUnits/showLibrarian 이 불렸으면 그쪽이 이김 */
     /* 이 전투에 나오는 몬스터 모델만 받는다(못 받으면 그 적은 사람 모델로) */
     const monIds = (units || []).filter(u => u.side === "enemy").map(u => lookOf(u, guest).monster).filter(Boolean);
     /* 느린 회선·멈춘 요청에도 전투가 기다리지 않게 MON_WAIT_MS 까지만 기다린다. 그때도 오는 중이면 빈자리로 서 있다가 오는 순간 나타난다(lateFigure). 정말 못 받은 적만 사람 모델 */

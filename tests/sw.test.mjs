@@ -9,7 +9,8 @@ const ROOT=LIB_ROOT;
 const MIME={".html":"text/html; charset=utf-8",".css":"text/css",".js":"text/javascript",".json":"application/json",".woff2":"font/woff2",".png":"image/png",".webp":"image/webp",".glb":"model/gltf-binary",".mp3":"audio/mpeg"};
 const swap={};   /* 배포 흉내: 주소 → 내용 바꾸기 */
 const hits={};   /* 파일별 전체 응답·304 횟수(GitHub Pages 처럼 ETag 를 준다) */
-const server=createServer((q,r)=>{const u=decodeURIComponent((q.url||"/").split("?")[0]);const a=normalize(join(ROOT,u==="/"?"/index.html":u));if(!a.startsWith(ROOT)||!existsSync(a)){r.writeHead(404);return r.end();}const st=statSync(a),sw=swap[u==="/"?"/index.html":u],body=sw?sw(readFileSync(a,"utf8")):null,tag='"'+st.size+"-"+st.mtimeMs+(sw?"-"+body.length+body.slice(-3,-1):"")+'"';hits[u]=hits[u]||{full:0,n304:0};if(q.headers["if-none-match"]===tag){hits[u].n304++;r.writeHead(304,{etag:tag});return r.end();}hits[u].full++;r.writeHead(200,{"content-type":MIME[extname(a)]||"application/octet-stream",etag:tag});r.end(body||readFileSync(a));});
+const stall={};   /* 응답이 멈춘 파일: 주소 → 앞으로 몇 번 멈출지 */
+const server=createServer((q,r)=>{const u=decodeURIComponent((q.url||"/").split("?")[0]);if(stall[u]>0){stall[u]--;return;}const a=normalize(join(ROOT,u==="/"?"/index.html":u));if(!a.startsWith(ROOT)||!existsSync(a)){r.writeHead(404);return r.end();}const st=statSync(a),sw=swap[u==="/"?"/index.html":u],body=sw?sw(readFileSync(a,"utf8")):null,tag='"'+st.size+"-"+st.mtimeMs+(sw?"-"+body.length+body.slice(-3,-1):"")+'"';hits[u]=hits[u]||{full:0,n304:0};if(q.headers["if-none-match"]===tag){hits[u].n304++;r.writeHead(304,{etag:tag});return r.end();}hits[u].full++;r.writeHead(200,{"content-type":MIME[extname(a)]||"application/octet-stream",etag:tag});r.end(body||readFileSync(a));});
 await new Promise(r=>server.listen(0,"127.0.0.1",r)); const BASE="http://127.0.0.1:"+server.address().port+"/";
 const b=await launchBrowser(chromium,{noDraw:true,args:["--no-sandbox","--use-gl=swiftshader","--enable-webgl","--ignore-gpu-blocklist"]});
 let fails=0; const ok=(c,n,o)=>{if(!c)fails++;console.log(c?"PASS":"FAIL",n,o===undefined?"":JSON.stringify(o).slice(0,700));};
@@ -66,6 +67,18 @@ ok(re.size>1000&&re.stamp==="test-next-build"&&d.full===0&&d.n304===1,"새 build
   await p.evaluate(async()=>{ const c=await caches.open("lib-code-v1"), r=await c.match("js/core/moon.js"), h=new Headers(r.headers); h.set("x-sw-at","1"); await c.put("js/core/moon.js",new Response(await r.blob(),{headers:h})); });
   await open(); await p.waitForTimeout(500); await open(); const c2=await p.evaluate(()=>window.__newCode);
   ok(c2===2,"확인한 지 10분이 지나면 뒤에서 한 번 더 확인",c2); }
+/* 3-3) 응답이 멈춘 모델(2026-12-28): 저장한 것이 있으면 그것으로, 없으면 다시 불러서, 계속 멈추면 자리표시로라도 접대가 열린다 */
+{ const M="/assets/models/characters/Mage.glb", figs=(q,ms)=>q.waitForFunction(()=>window.__app&&__app.stage.figures.size>0,null,{timeout:ms}).then(()=>true,()=>false);
+  const cached1=async()=>{ stall[M]=99;
+    const r=await p.evaluate(async()=>{ const c=await caches.open("lib-assets-v1"), u="assets/models/characters/Mage.glb", h0=await c.match(u); if(!h0) return {no:1}; const h=new Headers(h0.headers); h.set("x-sw-build","old"); await c.put(u,new Response(await h0.blob(),{headers:h}));
+      const t=performance.now(), b=await Promise.race([fetch(u).then(r=>r.arrayBuffer()),new Promise(r=>setTimeout(r,8000))]); return {size:b&&b.byteLength,ms:Math.round(performance.now()-t)}; });
+    ok(r.size>1000&&r.ms<6000,"새 build 확인이 멈춰도 저장한 모델을 씀",r); };
+  await cached1();
+  const fresh=async(n,name)=>{ stall[M]=n; const c=await b.newContext({viewport:{width:844,height:390}}), q=await c.newPage(); await q.goto(BASE); await q.waitForFunction(()=>window.__app,null,{timeout:30000});
+    if(n===1){ ok(await figs(q,20000),name); }
+    else { const r=await q.evaluate(async()=>{ const d=await Promise.race([__app.nav.battle("cnn").then(()=>true),new Promise(r=>setTimeout(()=>r(false),25000))]); return {d,figs:__app.stage.figures.size}; }); ok(r.d&&r.figs>1,name,r); }
+    await c.close(); };
+  await fresh(1,"모델 하나가 한 번 멈추면 다시 불러서 사서가 나옴"); await fresh(99,"모델이 계속 멈춰도 접대가 열림"); stall[M]=0; }
 /* GitHub Pages 는 .nojekyll 이 없으면 _ 로 시작하는 파일(js/core/guests/_define.js)을 빼고 올려 게임이 안 켜진다(2026-12-24) */
 ok(existsSync(join(LIB_ROOT,".nojekyll")),".nojekyll 있음(_ 로 시작하는 파일도 배포됨)");
 ok(!errs.length,"페이지 오류 없음",errs.slice(0,5));
