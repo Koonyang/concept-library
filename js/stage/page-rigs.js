@@ -237,3 +237,39 @@ rig("next-word", { color: 0xe6d4a4, edge: 0xfffbea,
     [at(0, show("p1", 140, { from: [1.7, 0.4, 1.05] })), at(20, show("ink", 40)), at(60, move("ink", 170, { to: [0.75, 0.66, 1.35], grow: 1.5 })), at(230, hide("ink", 90)), at(230, show("tip", 90, { grow: 0.3 })), at(330, move("tip", 100, { to: [-0.1, 0.62, 1.35], ease: "in" })), at(425, shake(0.1)), at(425, burst([0, 0.62, 1.3], 11)), at(425, sound("rig-layer")), at(425, hold(230))]],
   lose: [at(0, show("p0", 140)), at(180, shatter("p0", { color: PAPER, n: 8 }))],
   finish: [at(0, hide("tip", 140)), at(0, move("p0", 170, { to: [-0.28, 0.62, 1.15], rot: [0, 0, 0], ease: "in" })), at(0, move("ln", 170, { to: [-0.26, 0.66, 1.3], rot: [0, 0, 0], ease: "in" })), at(0, move("p1", 170, { to: [0.28, 0.62, 1.15], rot: [0, 0, 0], ease: "in" })), at(170, sound("gather")), at(170, shake(0.05)), at(200, hide(null, 200))], finishMs: 380 });
+
+/* 꼬리에서 떨어진 눈(전설, 관통): 상대 뒤로 눈 달린 깃 다섯이 부채처럼 펼쳐져 일제히 노려보고 → 가운데 깃 하나가 떨어져 나와 상대를 꿰뚫음 → 나머지는 접히고, 떨어진 깃은 쓴 사람 쪽으로 돌아감(거기서 곁눈이 됨, pet.js) */
+const FAN = [-0.9, -0.45, 0, 0.45, 0.9], fanAt = (a, r, z) => [Math.sin(a) * r * 1.5, 0.52 + Math.cos(a) * r * 0.62, z];
+rig("fallen-eye", { color: 0x8ff0dc, edge: 0xeafff8,
+  parts: Object.fromEntries(FAN.flatMap((a, i) => [["f" + i, { shape: "leaf", size: 0.78, at: fanAt(a, 1, -0.75), rot: [0, 0, -a], color: i % 2 ? 0x2a9a5a : 0x1c8a78, metal: 0.15 }], ["w" + i, { shape: "ball", size: 0.23, at: fanAt(a, 1.16, -0.62), color: 0xe0a02e, metal: 0.25 }], ["e" + i, { shape: "ball", size: 0.15, at: fanAt(a, 1.16, -0.4), color: 0x1a2f8a, metal: 0.2 }]])),
+  start: [at(0, ["cam", { k: 0.95 }]), at(0, wave({ size: 2.6 }))],
+  beats: [[...FAN.flatMap((a, i) => { const t = Math.abs(i - 2) * 45; return [at(t, show("f" + i, 170, { from: [0, 0.35, -0.75], grow: 0.4, ease: "back" })), at(t + 120, show("w" + i, 90, { grow: 0.2, ease: "back" })), at(t + 170, show("e" + i, 80, { grow: 0.2, ease: "back" }))]; }), at(290, sound("rig-stars")),
+    ...["f2", "w2", "e2"].map((p, k) => at(330, move(p, 90, { to: [0, 1.45, 0.4 + k * 0.12], rot: [0, 0, PI] }))), ...["f2", "w2", "e2"].map((p, k) => at(430, move(p, 90, { to: [0, k ? 0.52 : 0.7, 1.1 + k * 0.16], ease: "in" }))),
+    at(515, shake(0.13)), at(515, burst([0, 0.6, 1.3], 14, { spread: 1.1 })), at(515, ["light", {}]), at(515, sound("rig-aim")), at(515, ghost("foe", { ms: 460, drift: 0.2 })), at(515, hold(300))]],
+  lose: [at(0, show("f2", 150, { from: [0, 1.6, 0.9] })), at(180, shatter("f2", { n: 9 }))],
+  finish: [...[0, 1, 3, 4].flatMap((i, k) => [at(k * 40, move("f" + i, 170, { to: [0, 0.7, -0.75], rot: [0, 0, 0], ease: "in" })), at(k * 40, hide(["w" + i, "e" + i], 120)), at(k * 40 + 150, hide("f" + i, 130))]), ...["f2", "w2", "e2"].map(p => at(120, move(p, 330, { to: [-3.2, p === "f2" ? 1.05 : 1.2, 0.9], rot: [0, 0, -0.4], grow: 0.8, ease: "io" }))), at(150, sound("rig-swish")), at(420, hide(["f2", "w2", "e2"], 140))], finishMs: 580 });
+
+/* 챕터마다 한 사람씩(관통·참격·타격): 책 세 권이 한꺼번에 떠 있고, 주사위마다 한 권이 펼쳐져 부딪힘 → 셋이 한 권으로 겹침 */
+rig("all-at-once", { color: 0xc3a8ff, edge: 0xf4ecff,
+  parts: Object.fromEntries([-1.3, 0, 1.3].map((x, i) => ["b" + i, { shape: "book", size: 0.34, at: [x, i === 1 ? 1.2 : 0.95, 0.5], color: [0x6a4f9e, 0x4f7bb0, 0xb0719a][i] }])),
+  start: [0, 1, 2].map(i => at(0, show("b" + i, 170, { grow: 0.5, ease: "back" }))),
+  beats: [0, 1, 2].map(i => [at(60, move("b" + i, 110, { to: [[-1.6, 0, 1.6][i], i === 1 ? 1.5 : 1.1, 0.7] })), at(170, move("b" + i, 100, { to: [[-0.35, 0, 0.35][i], 0.6, 1.3], rot: [0, 0, [-0.5, 0, 0.5][i]], ease: "in" })), at(265, shake(0.07)), at(265, burst([[-0.3, 0, 0.3][i], 0.6, 1.3], 8)), at(265, sound("rig-layer")), at(265, hold(190))]),
+  lose: [at(0, ["shards", { at: [0, 0.6, 1.3], n: 7, color: PAPER }])],
+  finish: [at(0, move("b0", 150, { to: [0, 0.5, 1.2], rot: [0, 0, 0], ease: "in" })), at(0, move("b1", 150, { to: [0, 0.6, 1.25], rot: [0, 0, 0], ease: "in" })), at(0, move("b2", 150, { to: [0, 0.7, 1.3], rot: [0, 0, 0], ease: "in" })), at(150, sound("gather")), at(150, shake(0.08)), at(160, wave()), at(220, hide(null, 180))], finishMs: 400 });
+
+/* 목에 감긴 줄거리(참격·관통): 종이 띠가 돌며 감기고 → 띠가 조이며 잉크 방울이 튐 */
+rig("ink-necklace", { color: 0xe8dcc0, edge: 0xfffaf0,
+  parts: { s0: { shape: "band", size: 1.05, at: [0, 0.72, 0], rot: [0.25, 0, 0.1], color: PAPER, metal: 0, spin: 0.7 }, s1: { shape: "band", size: 1.15, at: [0, 0.48, 0], rot: [-0.2, 0, -0.12], color: INK, metal: 0.1, spin: -0.7 }, d0: { shape: "ball", size: 0.13, at: [-0.6, 0.4, 1.2], color: INK }, d1: { shape: "ball", size: 0.1, at: [0.55, 0.35, 1.2], color: INK } },
+  beats: [[at(0, show("s0", 240, { grow: 1.6, ease: "in" })), at(70, show("s1", 220, { grow: 1.7, ease: "in" })), at(290, shake(0.07)), at(290, sound("rig-tape")), at(290, burst([0, 0.6, 1.1], 8)), at(290, hold(200))],
+    [at(60, move("s0", 170, { grow: 0.72, ease: "in" })), at(60, move("s1", 170, { grow: 0.72, ease: "in" })), at(230, show("d0", 70, { from: [-0.2, 0.55, 1.1] })), at(230, show("d1", 70, { from: [0.2, 0.55, 1.1] })), at(230, shake(0.1)), at(230, burst([0, 0.55, 1.2], 12, { color: 0x4a4470 })), at(230, sound("rig-press")), at(230, hold(240))]],
+  lose: [at(0, show("s0", 130, { grow: 1.5 })), at(170, shatter("s0", { color: PAPER, n: 8 }))],
+  finish: [at(0, move("d0", 170, { to: [-0.65, 0.04, 1.2], ease: "in" })), at(30, move("d1", 170, { to: [0.6, 0.04, 1.2], ease: "in" })), at(180, wave({ size: 1.8, color: 0x4a4470 })), at(190, hide(null, 200))], finishMs: 380 });
+
+/* 백 갈래로 나눈 눈길(관통·타격): 눈 다섯이 빙 둘러 뜨고 → 하나로 모여 커다란 눈이 됨 */
+const GAZE = [0, 1, 2, 3, 4].map(i => { const a = i / 5 * PI * 2 + PI / 2; return [Math.cos(a) * 1.35, 0.6 + Math.sin(a) * 0.42, 1.05]; });
+rig("hundred-gazes", { color: 0x9fe8ff, edge: 0xf0fdff,
+  parts: { ...Object.fromEntries(GAZE.flatMap((p, i) => [["g" + i, { shape: "ball", size: 0.2, at: p, color: 0xfff3d8, metal: 0 }], ["p" + i, { shape: "ball", size: 0.105, at: [p[0] * 0.95, p[1], 1.28], color: 0x2a8fa0, metal: 0.2 }]])), rim: { shape: "hoop", size: 0.56, at: [0, 0.6, 1.3], color: GOLD, metal: 0.4 }, big: { shape: "ball", size: 0.3, at: [0, 0.6, 1.32], color: 0x35b6c4, metal: 0.2 } },
+  beats: [[...GAZE.flatMap((p, i) => [at(i * 38, show("g" + i, 110, { grow: 0.2, ease: "back" })), at(i * 38 + 60, show("p" + i, 80, { grow: 0.2, ease: "back" }))]), at(300, glow([0, 0.6, 1.3], 0.7)), at(300, shake(0.06)), at(300, sound("rig-aim")), at(300, burst([0, 0.6, 1.2], 8)), at(300, hold(200))],
+    [...GAZE.flatMap((p, i) => [at(20, move("g" + i, 180, { to: [0, 0.6, 1.1], grow: 0.5, ease: "in" })), at(20, move("p" + i, 180, { to: [0, 0.6, 1.2], grow: 0.5, ease: "in" }))]), at(180, show("rim", 90, { grow: 1.8 })), at(190, show("big", 90, { grow: 0.3, ease: "back" })), at(210, hide(GAZE.flatMap((p, i) => ["g" + i, "p" + i]), 90)), at(255, shake(0.11)), at(255, burst([0, 0.6, 1.3], 12)), at(255, sound("rig-overlap")), at(255, hold(240))]],
+  lose: [at(0, show("g0", 120)), at(160, shatter("g0", { color: 0xfff3d8, n: 7 }))],
+  finish: [at(40, move("big", 90, { grow: 0.3 })), at(150, move("big", 100, { grow: 1 })), at(240, hide(null, 180))], finishMs: 380 });

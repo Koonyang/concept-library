@@ -52,12 +52,12 @@ export function installOpen(hub) {
         sfx.hit(hd && hd.type, Math.min(1, hr / HEAVY_HIT), hr >= HEAVY_HIT); if (s.dmg.hp) floatNum(s.dmg.unit, "-" + s.dmg.hp, "hp" + (side === "ally" ? " ally" : "")); if (s.dmg.stagger) floatNum(s.dmg.unit, "-" + s.dmg.stagger, "st");
         hub.barSnap = null; hub.renderBars(); } });
       } catch (e) { console.warn("[battle] 연출 오류 — 건너뛰고 계속", e); }
-      if (!ev.idle) hub.revealClash(); hub.barSnap = null; hub.renderBars(); if (hub.stage.syncStatus) hub.stage.syncStatus(hub.B().units);
+      if (!ev.idle) hub.revealClash(); hub.barSnap = null; hub.renderBars(); if (hub.stage.syncStatus) hub.stage.syncStatus(hub.B().units); hub.syncPets();
       if (!hub.skipAll) hub.glintGifts(ev.giftPings);
-      if (window.__verdictHold && !ev.idle && (window.__verdictHold === "relay" ? ev.steps.some(s => (s.aDie && s.aDie.relay) || (s.bDie && s.bDie.relay)) : ev.b)) await new Promise(() => {});   /* 화면 확인용: 합 하나 뒤에서 멈춤(tools/shot.mjs verdict) */
+      if (window.__verdictHold && !ev.idle && (window.__verdictHold === "relay" ? ev.steps.some(s => (s.aDie && s.aDie.relay) || (s.bDie && s.bDie.relay)) : window.__verdictHold === "pet" ? ev.steps.some(s => s.aDie && s.aDie.pet) : ev.b)) await new Promise(() => {});   /* 화면 확인용: 합 하나 뒤에서 멈춤(tools/shot.mjs verdict) */
       if (!hub.skipAll) { hub.dropEmo(hub.fast); hub.gmWatch(); }   /* 이 교환에서 생긴 감정 코인 → 빛 / 도주 같은 기믹이 켜졌으면 표시 */
       /* 기믹 발동: 출혈로 잃은 체력, 걸린 상태, 얻은 빛을 머리 위에 잠깐 */
-      (ev.fx || []).forEach((f, n) => { const side = (hub.B().units.find(u => u.id === f.unit) || {}).side, txt = f.kind === "bleed" ? `출혈 -${f.hp}` : f.kind === "light" ? `빛 +${f.n}` : f.kind === "nextLight" ? `다음 막 빛 ${f.n > 0 ? "+" : "−"}${Math.abs(f.n)}` : f.kind === "draw" ? `책장 +${f.n}` : f.kind === "place" ? (hub.PLACE_NAME[f.place] || f.place) : f.im && hub.imWord(f) ? hub.imWord(f) : partyWord(f) ? partyWord(f) : stWord(f) ? stWord(f) : f.kind === "boom" ? (f.n > 1 ? `폭주 ×${f.n}` : "폭주!") : `${(hub.ST()[f.status] || {}).name || f.status} ${f.n}`;
+      (ev.fx || []).forEach((f, n) => { const side = (hub.B().units.find(u => u.id === f.unit) || {}).side, txt = f.kind === "bleed" ? `출혈 -${f.hp}` : f.kind === "light" ? `빛 +${f.n}` : f.kind === "nextLight" ? `다음 막 빛 ${f.n > 0 ? "+" : "−"}${Math.abs(f.n)}` : f.kind === "draw" ? `책장 +${f.n}` : f.kind === "place" ? (hub.PLACE_NAME[f.place] || f.place) : f.im && hub.imWord(f) ? hub.imWord(f) : partyWord(f) ? partyWord(f) : stWord(f) ? stWord(f) : f.kind === "pet" ? `곁눈 ${f.n}막` : f.kind === "boom" ? (f.n > 1 ? `폭주 ×${f.n}` : "폭주!") : `${(hub.ST()[f.status] || {}).name || f.status} ${f.n}`;
         const cls = f.kind === "bleed" || f.kind === "detonate" ? "hp" + (side === "ally" ? " ally" : "") : "fx" + (stWord(f) ? (stBad(f) ? " bad" : "") : (hub.ST()[f.status] || {}).bad || f.kind === "hurt" || f.kind === "jolt" ? " bad" : ""); if (f.im && !hub.skipAll) hub.imFlash(f.im);
         const ic = f.kind === "bleed" ? "bleed" : f.status;
         const show = () => { floatNum(f.unit, txt, cls, ic); if (!hub.skipAll && hub.stage.statusAct) hub.stage.statusAct(f, { fast: hub.fast }); };

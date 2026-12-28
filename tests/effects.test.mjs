@@ -12,7 +12,7 @@ const a = J(`const o=[]; const num=(x,w)=>{ if(!Number.isFinite(x)) o.push(w); }
   const all=[...COMBAT_PAGES.map(p=>[p,true]),...WEAK_POINTS.flatMap(g=>{ const c=g.combat||GUEST_COMBAT[g.id]||{}; return [...(c.pages||[]),...(c.big?[c.big]:[])].map(p=>[p,false]); })];
   for(const [p,al] of all) o.push(...pageFxErrors(p,al).map(m=>(p.id||p.name)+": "+m)); for(const g of WEAK_POINTS) o.push(...gmRuleErrors(g).map(m=>g.id+": "+m)); return o;`);
 ok(!a.length, "표의 모든 칸이 차 있고 모든 책장·기믹이 표에 있는 것만 씀", a);
-const b = J(`const V={give:{give:"bleed",n:2},light:{light:1},nextLight:{nextLight:1},draw:{draw:1},place:{place:"garden"},relay:{relay:true},lend:{lend:true},heal:{heal:3},calm:{calm:3},cleanse:{cleanse:1},shift:{shift:true},spread:{spread:"burn"},detonate:{detonate:"burn",k:2},steal:{steal:true}}, o={miss:FX_KINDS.filter(k=>!V[k]),fired:{},bad:[]};
+const b = J(`const V={give:{give:"bleed",n:2},light:{light:1},nextLight:{nextLight:1},draw:{draw:1},place:{place:"garden"},relay:{relay:true},lend:{lend:true},heal:{heal:3},calm:{calm:3},cleanse:{cleanse:1},shift:{shift:true},spread:{spread:"burn"},detonate:{detonate:"burn",k:2},steal:{steal:true},pet:{pet:3}}, o={miss:FX_KINDS.filter(k=>!V[k]),fired:{},bad:[]};
   save.unlockedKeyIds=KEY_PAGES.map(k=>k.id); save.pageCounts=Object.fromEntries(COMBAT_PAGES.map(p=>[p.id,2])); syncLibs(save); ["kyu","lib2","lib3"].forEach((id,i)=>libsEquipKey(save,id,KEY_PAGES[i].id)); libsSetParty(save,["kyu","lib2","lib3"]);
   for(const k of FX_KINDS){ const P={id:"t-"+k,name:"시험",cost:0,dice:[{type:"참격",min:20,max:20}],fx:[{on:"use",...V[k]}]}; PAGE_BY[P.id]=P; PAGE_BY[P.id+"~copy"]={...P,id:P.id+"~copy",copyOf:P.id};
     const T=pageTags(P,x=>x).join(" · "), w=pageFxWorth(P); if(/undefined|NaN|object/.test(T)) o.bad.push(k+" 글 "+T); if(!Number.isFinite(w)) o.bad.push(k+" 세기");
@@ -37,6 +37,14 @@ const d = J(`const o={}; const go=(dice,prep,extra)=>{ const P={id:"t-x",name:"�
   { let L0,e0; go([cut],(L,e)=>{ L0=L[0]; e0=e; const w=x=>mbPowerOn(x,L[0],e); o.power=[!w({when:"foeBad"}),!w({when:"hurt"}),!w({when:"barrier"}),!w({when:"combo",n:2})]; mbGive(e,"burn",1); mbGive(L[0],"barrier",1); L[0].hp=1; mb.combo=2; o.power.push(w({when:"foeBad"}),!w({when:"foeBad",n:2}),w({when:"hurt"}),w({when:"barrier"}),w({when:"combo",n:2}),w({when:"outnumbered"})===(mbLive("enemy").length>mbLive("ally").length)); L[0].hp=L[0].maxHp; }); }
   o.tags=pageTags({dice:[cut,{...cut,rise:2},{...cut,carry:true}],fx:[]},x=>x).join(" · "); o.die=pageDieWorth({dice:[cut,{...cut,rise:2},{...cut,carry:true}]}); return o;`);
 ok(Object.entries(d).every(([k, v]) => !Array.isArray(v) || v.every(Boolean)) && d.base > 0 && d.tags.includes("이길수록") && d.die > 0, "화상·덮개·표식·집중과 이어받는 주사위(rise·carry)", d);
+/* 2026-12-29 펫(곁눈): 부른 다음 막부터 3막, 정답 막에만, [적중] 상태 한 번 더 */
+const pt = J(`const o={}, one=(right,n,fx,setup)=>{ const P={id:"t-p",name:"시험",cost:0,dice:[{type:"참격",min:5,max:5}],fx}; PAGE_BY[P.id]=P; mb=mbCreate("beccaria",{}); const res=[]; let u,e;
+    for(let s=0;s<n;s++){ mbStartScene(); mbAnswer(s===0||right); u=mbLive("ally")[0]; e=mbLive("enemy")[0]; for(const x of mb.battle.units){ if(x.side==="enemy"){ x.dice=[]; x.maxHp=x.maxStagger=999; const c=mb.x[x.id].cu; c.hp=c.hpMax=x.hp=999; c.st=c.stMax=999; c.stag=0; x.status=[]; } }
+      if(s===0) PAGE_FX.pet.run({u,out:[]},{pet:3}); mb.x[u.id].handIds=[P.id]; mbAssign(u.id,0,P.id,{unit:e.id,die:null}); setup&&setup(u); const ev=mbResolve().filter(x=>x.steps&&x.steps.length)[0];
+      res.push({n:ev.steps.length,pet:!!(ev.steps[ev.steps.length-1].aDie||{}).pet,give:ev.fx.filter(f=>f.kind==="give").reduce((a,f)=>a+f.n,0),light:ev.fx.filter(f=>f.kind==="light").length,left:mbPetLeft(u)}); }
+    delete PAGE_BY[P.id]; return res; };
+  const bleed=[{on:"hit",give:"bleed",n:2}]; o.right=one(true,5,bleed); o.wrong=one(false,3,bleed); o.light=one(true,2,[{on:"hit",light:1}],u=>u.light=0); return o;`);
+ok(pt.right.map(r => r.n).join() === "1,2,2,2,1" && pt.right.map(r => r.give).join() === "2,4,4,4,2" && pt.right[1].pet && pt.right.map(r => r.left).join() === "3,3,2,1,0" && pt.wrong.every(r => r.n === 1 && r.give === 2) && pt.light[1].n === 2 && pt.light[1].light === 1, "곁눈: 다음 막부터 3막·정답 막에만 끝 주사위, [적중] 상태는 한 번 더·빛은 그대로", pt);
 const c = J(`return [pageFxErrors({fx:[{on:"hit",give:"없는상태"}]},true),pageFxErrors({fx:[{on:"언제",light:1}]},true),pageFxErrors({fx:[{on:"use",draw:1}]},false),pageFxErrors({fx:[{on:"use",dorw:1}]},true),pageFxErrors({power:{when:"x"}},true),gmRuleErrors({gimmick:{nigth:{}},enemies:[]}),gmRuleErrors({gimmick:{flee:{key:"없음"}},enemies:[{key:"a"}]})].map(x=>x.length);`);
 ok(c.every(n => n > 0), "잘못 적은 책장·기믹을 검사가 잡음", c);
 console.log("fails", fails); process.exitCode = fails ? 1 : 0;

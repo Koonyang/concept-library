@@ -9,6 +9,7 @@
      power:{when:"emotion"(n 이상)|"lastFoe"(살아 있는 상대가 하나)|"foeBleed"(상대에게 출혈), n, add}  — 조건이 맞으면 이 책장 주사위 모두 +add
      counter:true  — 반격 책장(사서만): 대상을 정하지 않는다. 이 사서를 일방 공격하는 상대가 있을 때만 맞선다(남은 회피처럼, 회피 주사위면 이기는 동안 계속)
      동료에게 건네는 책장(2026-12-24, 사서만. 동료가 없으면 아무 일도 없다):
+     fx {on:"use", pet:n}       — 다음 막부터 n막, 정답 막에 내 책장 끝에 약한 주사위 하나(PET_DIE)
      fx {on:"hit", relay:true}  — 합동 연타: 다음 순서 동료가 같은 적을 치면 내 마지막 공격 주사위(굴린 값 절반, 올림)가 그 책장 끝에 붙는다. 붙은 주사위는 다시 안 넘어감
      fx {on:"use", lend:true}   — 빌려주기: 손패가 가장 적은 동료에게 덮인 사본. 다음 막 문제를 맞히면 그 막 손패로(「id~copy」, data.js), 틀리면 사라짐
      entrust:{cap}              — 맡겨 두기: 대상 없이 제 순서에 첫 주사위를 굴려 값의 절반(올림, 최대 cap)을 맡긴다. 같은 종류 공격 주사위를 먼저 굴리는 동료가 찾아감. 다음 막 끝까지, 한 번에 하나. fx 는 [사용 시] draw 만 */
@@ -94,6 +95,9 @@ const PAGE_FX={
   lend:{   /* 빌려주기. 세기: 책장 1장 × 정답률 0.7 */
     run(C){ mbLend(C.u,C.page,C.out); },
     tag:()=>"사본 빌려줌", worth:()=>DRAW_WORTH*.7, sim:(f,c)=>c.mates?1.5:0 },
+  pet:{   /* 따라다니는 것(2026-12-29 큐 양, docs/design-space.md 연습 ⑲): 다음 막부터 n막. 세기: 막마다 책장 1.3장 × 정답률 0.7 × (약한 주사위 1.5 + 되풀이 1) */
+    run(C,f){ const X=mb.x[C.u.id], s=mb.battle.scene, on=X.pet&&s<=X.pet.until; X.pet={born:on?X.pet.born:s,until:s+f.pet}; C.out.push({unit:C.u.id,kind:"pet",n:f.pet}); },
+    tag:(f,on)=>`${on}곁눈 ${f.pet}막`, worth:f=>f.pet*2.3, sim:(f,c)=>{ const X=c.X, had=X.pet?Math.max(0,X.pet.until-mb.battle.scene):0; return Math.max(0,f.pet-had)*2.4; } },
   /* 2026-12-25 작업장: 몸을 추스르는 것(heal·calm·cleanse)과 상태를 다루는 것(spread 옮겨 퍼뜨림 · detonate 터뜨림 · shift 떠넘김 · steal 빼앗음) */
   heal:{ foe:true,
     run(C,f){ const cu=mb.x[C.u.id].cu, b=cu.hp; cu.hp=Math.min(C.u.maxHp,cu.hp+f.heal); if(cu.hp>b) C.out.push({unit:C.u.id,kind:"heal",n:cu.hp-b}); },
@@ -120,6 +124,12 @@ const PAGE_FX={
 const FX_KINDS=Object.keys(PAGE_FX);
 /* 교환 하나가 끝난 뒤 이 쪽 책장의 효과. when = {use,hit,win,lose} 참·거짓 */
 function mbFireFx(C,when){ const ally=C.u.side==="ally"; for(const f of C.page.fx) if(when[f.on]) for(const k of FX_KINDS) if(f[k]&&(ally||PAGE_FX[k].foe)) PAGE_FX[k].run(C,f); }
+
+/* 펫의 주사위: 불러낸 다음 막부터, 정답 막에만 내 책장 끝에 하나. 체력 피해를 주면 그 책장의 [적중] 상태가 한 번 더(빛·책장은 되풀이하지 않는다: 끝없이 돌지 않게) */
+const PET_DIE={type:"관통",min:1,max:2,pet:true};
+const mbPetLeft=u=>{ const p=u&&u.side==="ally"&&mb.x[u.id].pet; return p&&u.hp>0?Math.max(0,p.until-mb.battle.scene+(p.born<mb.battle.scene?1:0)):0; };
+const mbPetOn=u=>mbPetLeft(u)>0&&mb.x[u.id].pet.born<mb.battle.scene&&!!mbQState().correct;
+function mbPetBite(C){ for(const f of C.page.fx||[]) if(f.on==="hit"&&f.give) PAGE_FX.give.run(C,f); }
 
 /* ---------- 조건부 위력 power:{when, n?, add}: 조건이 맞으면 이 책장 주사위 모두 +add. p = 조건이 서는 비율 어림(책장 세기용) ---------- */
 const PAGE_POWER={
@@ -205,5 +215,6 @@ function mbEntrust(a,page){
 /* 체력바 칩: 맡긴 값(맡긴 사서)·덮인 사본(받은 사서). status 와 같은 모양 */
 function mbMarks(uid){ const out=[], X=mb&&mb.x[uid], e=mb&&mb.entrust; if(!X) return out;
   if(e&&e.from===uid) out.push({id:"entrust",name:`맡긴 ${e.type}`,stacks:e.n,text:"같은 종류 주사위를 먼저 굴리는 동료가 찾아간다"});
+  { const u=mbUnit(uid), n=mbPetLeft(u); if(n) out.push({id:"pet",name:"곁눈",stacks:n,text:"정답 막에 내 책장 끝에서 한 번 쪼고, 체력 피해를 주면 그 책장의 적중 효과가 한 번 더"}); }
   if(X.lentIn&&X.lentIn.length) out.push({id:"lent",name:"덮인 사본",stacks:X.lentIn.length,text:"문제를 맞히면 펼쳐지고 틀리면 사라진다"});
   return out; }

@@ -8,6 +8,8 @@
      aura              상태 표시(status-aura.js)가 몸에 붙은 모습 4 순간
      unravel[:ally] · levelup[:단계[:neg]]  쓰러짐(책장으로 풀림) / 감정 단계 오름 12 순간 한 장
      compose[:id]      조립 연출(compose.js) 12 순간 한 장
+     pet-open          곁눈이 있는 막: 배치 화면(pet-assign.png) + 쫀 교환의 합 패널
+     pet               곁눈(pet.js): 나타남·따라다님·쪼기·토라짐·떠남 16 순간 한 장
      spawn             분신·소환: 갈라지는 중 / 다 선 뒤
      review · review-battle · review-result   복습 접대: 층 화면 카드 / 첫 문제 / 결과
      nav · peek                          책갈피 서랍(목차)을 연 모습 / 층 카드를 길게 눌러 쪽지가 뜬 모습
@@ -246,7 +248,7 @@ async function run(scene, w, h) {
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
       if (scene !== "home") await p.evaluate(s => window.__app.nav[s](), scene);
       await p.waitForTimeout(1500);
-    } else if (["battle", "assign", "aim", "einfo", "hold", "gimmick", "resolve", "verdict", "monsters", "monsters-assign", "big", "emo", "emo-in", "gm", "gm-note", "garden", "hand8", "party", "party-open", "wrong", "key", "imprint", "imprint-on"].includes(scene)) {
+    } else if (["battle", "assign", "aim", "einfo", "hold", "gimmick", "resolve", "verdict", "monsters", "monsters-assign", "big", "emo", "emo-in", "gm", "gm-note", "garden", "hand8", "party", "party-open", "pet-open", "wrong", "key", "imprint", "imprint-on"].includes(scene)) {
       await p.goto(BASE + "tests/battle.html?guest=" + (scene === "gimmick" ? "insult" : scene === "gm" || (scene === "gm-note" && GUEST === "beccaria") ? "quasi-robbery" : GUEST)); await p.waitForFunction(() => window.__ready, null, { timeout: 30000 });
       await p.evaluate(party3);
       if (scene.startsWith("monsters")) await p.evaluate(([gid, ms]) => { ms.forEach((m, i) => { const e = Game.data.GUEST_BY[gid].enemies[i]; if (e) e.model = m; }); }, [GUEST, MONSTER_MODELS]);
@@ -283,6 +285,12 @@ async function run(scene, w, h) {
             X[e.id].cu.hp = X[e.id].cu.hpMax = 200; X[e.id].cu.st = X[e.id].cu.stMax = 200; X[e.id].cu.resist = X.a1.cu.resist;
             const t = { unit: e.id, die: null }; Game.battle.assign("a1", 0, "same-time-same-place", t); if (al[0].dice[1]) Game.battle.assign("a1", 1, "left-in-keeping", null); Game.battle.assign("a2", 0, "cover-slam", t); if (al[2]) Game.battle.assign("a3", 0, "turn-page", t); window.__battle.render(); });
           await p.evaluate(() => { window.__verdictHold = "relay"; }); await p.click("#btn-open"); await p.waitForFunction(() => [...document.querySelectorAll("#clash-panel .cp-die.shown")].some(n => /이어받음/.test(n.textContent)), null, { timeout: 40000 }); await p.waitForTimeout(1500); }
+        if (scene === "pet-open") {   /* 곁눈이 따라다니는 막: 배치 화면 → 곁눈이 쫀 교환의 합 패널 */
+          await p.evaluate(() => { const A = __studyGame.battleApi, X = A.internals(), B = Game.battle.state, a = B.units.find(u => u.id === "a1"), e = B.units.find(u => u.side === "enemy" && u.hp > 0);
+            a.dice.forEach((d, j) => Game.battle.unassign("a1", j)); X.a1.pet = { born: B.scene - 1, until: B.scene + 2 }; X.a1.handIds.splice(0, 9, "ink-necklace", "fallen-eye", "lens-peck", "turn-page"); a.light = a.maxLight = 6; a.emotion = 2; X[e.id].cu.hp = X[e.id].cu.hpMax = 200; X[e.id].cu.st = X[e.id].cu.stMax = 200;
+            Game.battle.assign("a1", 0, "ink-necklace", { unit: e.id, die: null }); window.__battle.render(); });
+          await p.waitForTimeout(2500); await p.screenshot({ path: join(OUT, "pet-assign.png") });
+          await p.evaluate(() => { window.__verdictHold = "pet"; }); await p.click("#btn-open"); await p.waitForFunction(() => [...document.querySelectorAll("#clash-panel .cp-die.shown")].some(n => /곁눈/.test(n.textContent)), null, { timeout: 40000 }); await p.waitForTimeout(1200); }
         if (scene === "gimmick") { await p.evaluate(() => { const A = __studyGame.battleApi, X = A.internals(), B = Game.battle.state;
           X.a1.handIds.splice(0, X.a1.handIds.length, "complaint-only", "press-megaphone", "intent-to-defame", "singled-out", "social-norm-shield"); const a = B.units.find(u => u.id === "a1"); a.light = 6; a.maxLight = 6; a.emotion = 2;
           Game.battle.give("a1", "haste", 2); Game.battle.give("a1", "bleed", 3); const e = B.units.find(u => u.side === "enemy"); Game.battle.give(e.id, "bleed", 4); Game.battle.give(e.id, "para", 1);
@@ -464,6 +472,16 @@ async function run(scene, w, h) {
       const cx = await p.evaluate(() => window.__cx); let el = 0;
       for (const t of times) { while (el < t) { const d = Math.min(16, t - el); await p.clock.runFor(d); el += d; } cells.push([t + "ms", (await p.screenshot({ clip: { x: Math.max(0, Math.min(444, (dead ? (foe ? 60 : 400) : cx - 200))), y: 40, width: 400, height: 290 } })).toString("base64")]); }
       await p.clock.resume(); await p.setContent(`<body style="margin:0;background:#111;display:grid;grid-template-columns:repeat(4,1fr);gap:2px;font:11px sans-serif;color:#fff">${cells.map(([t, b]) => `<div style="position:relative"><img style="width:100%;display:block" src="data:image/png;base64,${b}"><span style="position:absolute;left:4px;top:3px">${t}</span></div>`).join("")}`); await p.setViewportSize({ width: 1400, height: 770 }); await p.waitForTimeout(150);
+    } else if (scene === "pet") {   /* 곁눈(js/stage/pet.js): 떨어져 나타남 → 따라다님 → 책장 끝 주사위로 쪼기(실제 교환) → 토라짐 → 떠남, 가짜 시계 16 순간 */
+      const cells = []; await p.goto(BASE + "tests/stage.html"); await p.waitForFunction(() => window.__stageMod);
+      await p.evaluate(async () => { Game.battle.leave(); Game.battle.begin("beccaria"); const U = Game.battle.state.units, S = window.__S = await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await S.setUnits(U, Game.data.GUEST_BY.beccaria); await (await import("/js/stage/fx.js")).loadHitFx(); await S.preloadPet(); });
+      await p.waitForTimeout(800); await p.clock.install(); await p.clock.pauseAt(Date.now() + 3600e3);
+      const step = async (nm, times, fn) => { await p.evaluate(fn); let el = 0; for (const t of times) { while (el < t) { const d = Math.min(16, t - el); await p.clock.runFor(d); el += d; } cells.push([`${nm} ${t}`, (await p.screenshot({ clip: { x: 60, y: 60, width: 724, height: 290 } })).toString("base64")]); } };
+      await step("나타남", [150, 400, 520, 1100], () => { const a = Game.battle.state.units.find(u => u.side === "ally").id; __S.syncPets([{ unit: a, left: 3 }]); });
+      await step("교환", [300, 700, 900, 1000, 1100, 1250, 1500, 2300], () => { const U = Game.battle.state.units, e = U.find(u => u.side === "enemy"), a = U.find(u => u.side === "ally"), d = pet => ({ aDie: { type: pet ? "관통" : "참격", pet }, winner: "a", dmg: { unit: e.id, hp: 2, stagger: 1 } }); __S.play({ kind: "one", a: { unit: a.id }, target: e.id, win: "ally", steps: [d(false), d(true)], result: {} }); });
+      await step("토라짐", [300, 700], () => { const a = Game.battle.state.units.find(u => u.side === "ally").id; __S.syncPets([{ unit: a, left: 1, sulk: true }]); });
+      await step("떠남", [250, 480], () => __S.syncPets([])); console.log("pet", JSON.stringify(await p.evaluate(() => ({ pets: __S.debug.pets, hits: __S.debug.petHits }))));
+      await p.clock.resume(); await p.setContent(`<body style="margin:0;background:#111;display:grid;grid-template-columns:repeat(4,1fr);gap:2px;font:11px sans-serif;color:#fff">${cells.map(([t, b]) => `<div style="position:relative"><img style="width:100%;display:block" src="data:image/png;base64,${b}"><span style="position:absolute;left:4px;top:3px">${t}</span></div>`).join("")}`); await p.setViewportSize({ width: 1800, height: 730 }); await p.waitForTimeout(150);
     } else if (scene.startsWith("acts")) {   /* acts[:종류+종류…] 상태가 일을 하는 순간(status-act.js): 종류마다 한 줄 8 순간(가짜 시계) */
       const cells = [], times = [40, 130, 230, 330, 430, 540, 650, 760]; await p.goto(BASE + "tests/stage.html"); await p.waitForFunction(() => window.__stageMod);
       await p.evaluate(async () => { Game.battle.leave(); Game.battle.begin("beccaria"); const U = Game.battle.state.units, S = window.__S = await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await S.setUnits(U, Game.data.GUEST_BY.beccaria); });

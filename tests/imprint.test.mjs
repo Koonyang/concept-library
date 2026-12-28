@@ -52,6 +52,6 @@ ok(f[0] < f[1] && f[1] < f[2] && f[2] === f[3] && f[4] === f[0], "적은 열린 
 const z = J(`return [1,3].map(s=>[imCard("legality","good",s).text,imCard("beccaria","good",s).text])`);
 ok(z[0].every(t => t.length === 1) && z[1].every(t => t.length === 2) && !JSON.stringify(z).includes("+0"), "값 0 규칙은 없는 것: 별 3 에서만 한 줄 더", z);
 /* 고르는 때 */
-const w = J(`const at=[[],[]], len=[]; for(let i=0;i<30;i++){ save.imprints=T_ALL.slice(3,9); beginBattle(T_ALL[(i*4+11)%T_ALL.length]); let g=0; while(!mb.outcome&&g++<40){ if(mb.battle.phase==="imprint"){ at[mb.im.step-1].push(mb.battle.scene); imPick(0); } T_scene(i%10<7?g%10<7:g%2>0); } len.push(mb.battle.scene); } const m=a=>+(a.reduce((x,y)=>x+y,0)/a.length).toFixed(1); return {first:m(at[0]),second:m(at[1]),n:at.map(a=>a.length),len:m(len)};`);
-ok(w.first >= 2 && w.first <= 4 && w.second / w.len < .8 && w.n[1] >= 20, "첫 고르기는 초반, 두 번째는 판이 끝나기 전에", w);
+const w = J(`const at=[[],[]], len=[], ratio=[]; for(let i=0;i<60;i++){ save.imprints=T_ALL.slice(3,9); beginBattle(T_ALL[(i*4+11)%T_ALL.length]); let g=0, two=0; while(!mb.outcome&&g++<40){ if(mb.battle.phase==="imprint"){ at[mb.im.step-1].push(mb.battle.scene); if(mb.im.step===2) two=mb.battle.scene; imPick(0); } T_scene(i%10<7?g%10<7:g%2>0); } len.push(mb.battle.scene); if(two) ratio.push(two/mb.battle.scene); } const m=(a,d=1)=>+(a.reduce((x,y)=>x+y,0)/a.length).toFixed(d); return {first:m(at[0]),second:m(at[1]),n:at.map(a=>a.length),len:m(len),ratio:m(ratio,2)};`);   /* ratio = 두 번째 고르기가 있던 판만, 그 판 길이에 견줌(2026-12-29: 전엔 모든 판 평균 길이와 견주어 손님이 늘 때마다 흔들림) */
+ok(w.first >= 2 && w.first <= 4 && w.ratio < .8 && w.n[1] >= 36, "첫 고르기는 초반, 두 번째는 판이 끝나기 전에", w);
 console.log("fails", fails); process.exit(fails ? 1 : 0);

@@ -43,8 +43,10 @@ export function installPlay(hub) {
   }
   /* 사서 전투 몸동작(moves.js libMove): 그 단계 주사위 종류의 동작 여러 개 중 하나(pickMove). 사서가 아니거나 주사위가 없으면 false(손님은 attackClip 그대로)
      lead = 그 단계 맞는 순간까지 남은 ms. o = {big: 마무리 한 방, slow: 앞 단계 슬로우 초, next: 다음 단계}. 공격이 이어지면 두 동작이 한 벌(pickCombo, 지거나 비기면 끊김). 전용 책장 모션(막기)이 나올 단계는 건드리지 않는다 */
+  /* 곁눈의 주사위(pet.js): 주인은 휘두르지 않고 곁눈이 달려든다 */
+  const petDie = (st, which) => !!(st && st[which + "Die"] && st[which + "Die"].pet), petWon = st => !!(st && st.dmg && petDie(st, st.winner === "b" ? "b" : "a"));
   function libStep(tok, f, which, st, lead, card, fast, o = {}) {
-    if (!f || f.dead || !f.F.body || !st) return false;
+    if (!f || f.dead || !f.F.body || !st) return false; if (petDie(st, which)) return true;
     const kind = dieType(st, which); if (!LIB_KIND.test(kind || "")) return false;
     const res = st[which + "Result"]; if (res === "block" && SPECIAL_MOVES[card]) return true;
     const side = Math.sign(Math.sin(f.F.obj.rotation.y)) || 1, look = f.look || {};
@@ -58,7 +60,7 @@ export function installPlay(hub) {
   }
   /* 마무리 한 방: 주사위 둘 이상인 교환의 마지막 단계에서 이김, 또는 그 단계로 상대가 쓰러짐 → 큰 동작 */
   function bigStep(ev, i, which) {
-    const L = ev.steps || [], st = L[i]; if (!st || i !== L.length - 1 || !st.dmg || st[which + "Result"] === "lose") return false;
+    const L = (ev.steps || []).filter(s => !petDie(s, which)), st = (ev.steps || [])[i]; if (!st || st !== L[L.length - 1] || !st.dmg || st[which + "Result"] === "lose") return false;
     return st.dmg.unit !== (ev[which] && ev[which].unit) && (L.length > 1 || ((ev.result && ev.result.dead) || []).includes(st.dmg.unit));
   }
   /* 건너뛰기로 끊긴 교환 정리: 자리는 그대로 둔다(막이 끝날 때 sceneEnd 가 되돌림) */
@@ -211,7 +213,7 @@ export function installPlay(hub) {
     if (!begun.has(A)) A.F.act(attackClip(A, dieType(st0, "a")), { once: true, speed: fast ? 2.2 : 1.3, fadeMs: 60 });
     if (ev.kind === "clash" && B && !begun.has(B)) B.F.act(attackClip(B, dieType(st0, "b")), { once: true, speed: fast ? 2.2 : 1.3, fadeMs: 60 });
     /* 공격 이펙트를 먼저 띄우고(HIT_LEAD) 몸에 닿는 순간까지 기다린다. 달려가는 중엔 띄우지 않는다 */
-    const approach = async (i, at, from) => { const st = steps[i] || {}, t = strikeType(st);
+    const approach = async (i, at, from) => { const st = steps[i] || {}, t = petWon(st) ? null : strikeType(st);
       if (t) { await sleep(tok, left(Math.max(from, at - HIT_LEAD[t]))); if (tok.abort) return; if (hub.debug.hitClock.length > 40) hub.debug.hitClock.shift(); hub.debug.hitClock.push({ kind: t, fx: performance.now() }); typeFxStep(st, A, B, T, "strike"); }
       await sleep(tok, left(at)); };
     await approach(0, hitMs, runMs);
@@ -235,9 +237,9 @@ export function installPlay(hub) {
       if (tok.abort) break;
       const st = steps[i] || {};
       /* 맞는 순간은 종류별 이펙트(typeFx)와 전용 장치가 말한다. 그 위에 겹치던 옛 노란 도형·삼각 조각은 뺐다(2026-12-28 큐 양). 비김처럼 아무 이펙트도 없는 단계만 작은 빛 하나 */
-      if (!rig && !strikeType(st) && ![st.aResult, st.bResult].some(r => r === "block" || r === "evade")) flash(hub.fx, hp, spark, 0.7);
-      if (rank >= 3 && !rig) ring(hub.fx, hp, spark, 4);
-      if (rig) { rig.seal(i, !(st.dmg && holder && st.dmg.unit === holder.unit.id)); hub.debug.legend = (hub.debug.legend || 0) + 1; }
+      if (!rig && !strikeType(st) && !petWon(st) && ![st.aResult, st.bResult].some(r => r === "block" || r === "evade")) flash(hub.fx, hp, spark, 0.7);
+      if (rank >= 3 && !rig && !petWon(st)) ring(hub.fx, hp, spark, 4);
+      if (petWon(st)) { /* 콕 쪼는 것은 pet.js 가 그린다 */ } else if (rig) { rig.seal(i, !(st.dmg && holder && st.dmg.unit === holder.unit.id)); hub.debug.legend = (hub.debug.legend || 0) + 1; }
       else if (legendCard) { legendFx(hub.fx, legendCard, hp); hub.debug.legend = (hub.debug.legend || 0) + 1; }
       /* 히트렉 + 큰 피해(최대 체력의 HEAVY_HIT 이상)면 화면 흔들림 */
       const hitF = st.dmg && hub.figures.get(st.dmg.unit), heavy = !!(hitF && hitF.unit && hitF.unit.maxHp && st.dmg.hp >= hitF.unit.maxHp * HEAVY_HIT);
@@ -272,6 +274,7 @@ export function installPlay(hub) {
       if (i < steps.length - 1) {   /* 다음 단계: 사서는 그 주사위 종류 동작을 미리 시작(맞는 순간에 맞춰) */
         const nx = steps[i + 1] || {}, lead = left(hitMs + hitSpan * (i + 1));
         if (!tok.abort) { const so = w => ({ big: bigStep(ev, i + 1, w), next: steps[i + 2], slow: fast || rig ? 0 : 0.11 }); libStep(tok, A, "a", nx, lead, cardA, fast, so("a")); if (ev.kind === "clash") libStep(tok, B, "b", nx, lead, cardB, fast, so("b")); }
+        if (!tok.abort && hub.petStrike) for (const [w, f, x] of [["a", A, B || T], ["b", B, A]]) if (petDie(nx, w) && f && x && !x.dead) hub.petStrike(tok, f, x, lead, fast);
         await approach(i + 1, hitMs + hitSpan * (i + 1), 0);
       }
     }

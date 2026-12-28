@@ -53,3 +53,20 @@ def tome(w, d, leather, leather_d, page, page_d, gold, bone="Root", torn=9, hole
         P = plate([(-pw / 2, 0), (pw / 2, 0), (pw * 0.55, h * 0.7), (pw * 0.2, h * 0.86), (0, h * 1.05), (-pw * 0.28, h * 0.8), (-pw * 0.5, h * 0.92)], 0.012)
         add(P, page if i % 3 else page_d, T(math.cos(a) * hole, math.sin(a) * hole * 0.85, 0.13) @ R('Z', a + HALF) @ R('X', 0.42 + 0.16 * (i % 3)), bone, ang=30)
     return 0.17
+
+def gaze_feather(M, L, r, bone, vane, vane_d, gold, white, iris, pupil, look=(0, 0), px=None, lite=False):
+    """눈 달린 깃 하나(z 위로 자람, 앞 = -y): 깃대 → 깃판 → 금테 → 눈. px = 끝에서 흩어지는 네모 칸 재질(없으면 안 붙임)"""
+    add(tube([Vector((0, 0, 0)), Vector((0, 0.012, L * 0.5)), Vector((0, 0, L))], r * 0.16, 6, lambda t: 1 - 0.55 * t), gold, M, bone, ang=80)
+    n = 4 if lite else 7
+    for s in (-1, 1):   # 옆으로 갈라진 깃가지
+        for i in range(n):
+            t = 0.3 + 0.52 * i / (n - 1); w = r * (0.5 + 0.75 * math.sin(math.pi * (t - 0.12))); add(plate([(0, 0), (w * 0.45, r * 0.12), (w, r * 0.62), (w * 0.4, r * 0.42), (0, r * 0.36)] if s > 0 else [(0, 0), (0, r * 0.36), (-w * 0.4, r * 0.42), (-w, r * 0.62), (-w * 0.45, r * 0.12)], 0.014), vane_d if i % 2 else vane, M @ T(0, 0.004 * i, L * t), bone, ang=30)
+    C = M @ T(0, 0, L); h = []
+    for k in range(24):
+        a = TAU * k / 24; q = 1.32 + (0.32 * max(0, math.sin(a)) ** 3); h.append((math.cos(a) * r * 1.18 * (1 if q < 1.4 else 0.96), math.sin(a) * r * q))
+    add(plate(h, 0.03), vane, C, bone, ang=30); add(plate([(x * 0.84, z * 0.84) for x, z in h], 0.046), vane_d, C, bone, ang=30)
+    add(ring(r * 0.86, r * 0.1, 14 if lite else 20, 4 if lite else 5), gold, C @ F(0, -0.02, 0), bone, ang=80)
+    add(dome(r * 0.82, 0.38, 12 if lite else 18, 4 if lite else 5), white, C @ F(0, -0.012, 0), bone, ang=85); add(dome(r * 0.5, 0.42, 10 if lite else 14, 3 if lite else 4), iris, C @ F(look[0] * r, -0.012 - r * 0.19, look[1] * r), bone, ang=85); add(dome(r * 0.27, 0.5, 8 if lite else 10, 3 if lite else 4), pupil, C @ F(look[0] * r * 1.15, -0.012 - r * 0.33, look[1] * r * 1.15), bone, ang=85)
+    add(sphere(r * 0.09, 6, 4), white, C @ T(look[0] * r - r * 0.13, -0.012 - r * 0.47, look[1] * r + r * 0.16), bone, ang=85)
+    if px is not None:
+        for i, (x, z, q) in enumerate(((-0.5, 1.75, 0.2), (0.12, 1.95, 0.26), (0.62, 1.68, 0.17), (0.38, 2.28, 0.14))): add(cube(q * r, 0.02, q * r), px if i % 2 else vane, C @ T(x * r, 0, z * r), bone)

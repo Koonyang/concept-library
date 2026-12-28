@@ -69,6 +69,7 @@
 - `power:{when, n, add}` — 조건이 맞으면 그 책장 주사위 모두 +add. `when`: `emotion`(감정 n 이상) · `lastFoe`(살아 있는 상대 하나) · `foeBleed`(상대 출혈).
 - `counter:true` — 반격(사서만). 대상을 두지 않고(`ready()` 통과, 끌기 안 됨) 막 시작에 "남은 회피" 자리에 놓여, 그 사서를 일방 공격하는 교환에만 맞선다(`ev.counter`).
 - **동료에게 건네는 책장**(2026-12-24, 사서만. 동료가 없으면 아무 일도 없다). 받는 사람은 규칙이 정한다.
+  - `{on:"use", pet:n}` 곁눈(2026-12-29): 다음 막부터 n막 동안, 정답 막에 내 책장 끝에 관통 1~2 하나(`die.pet`, 연타 다음). 체력 피해를 주면 그 책장의 [적중] 상태 부여만 한 번 더(`mbPetBite`). 칩 `marks` 의 `pet`.
   - `{on:"hit", relay:true}` 합동 연타(`same-time-same-place`): 나 다음에 움직일 동료가 같은 적을 치면 내 마지막 공격 주사위의 굴린 값 절반(올림)이 그 책장 끝에 정해진 값으로 붙는다(`X.relay[die]`, `aDie/bDie.relay`). 다시 넘어가지 않고 힘·콤보·폭주를 받지 않는다.
   - `{on:"use", lend:true}` 빌려주기(`brief-borrowing`): 손패가 가장 적은 동료 `X.lentIn` 에 덮인 사본 → 다음 막 답에서 정답이면 손패, 오답이면 사라짐(`partyFx`). 사본 id 는 `id~copy`(`PAGE_BY` 에만, 열거 안 됨, `copyOf`). 비용은 같고 그 막이 끝나면 버린 더미 없이 사라진다.
   - `entrust:{cap}` 맡겨 두기(`left-in-keeping`): 대상 없이(`noTarget`) 제 속도 차례에 굴려 절반(올림, 최대 cap)을 `mb.entrust` 에 맡긴다. 이벤트 `kind:"entrust"`(a·b 없음, steps 빈 배열). 같은 종류 공격 주사위를 먼저 굴리는 동료가 더해 쓴다. 다음 막 끝까지, 한 번에 하나.

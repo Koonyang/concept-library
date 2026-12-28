@@ -57,6 +57,11 @@ import { installOpen } from "./battle-open.js";export async function mountBattle
   const kw = id => { const n = (ST()[id] || {}).name || id; return statusIcon(id, n) || esc(n); };
   const fxTag = P => G.battle.pageTags(P, kw).join(" · ");
   const PLACE_NAME = { garden: "핏빛 정원", chance: "확률의 방" }; hub.PLACE_NAME = PLACE_NAME;
+  /* 곁눈(전설 책장): 누구 곁에 몇 막 남았나. 오답 막엔 토라져 있다. 덱에 그 책장이 있으면 모델을 미리 받는다 */
+  let petLoad = false;
+  function syncPets() { if (!stage.syncPets || !G.battle.pets) return; const P = G.battle.pets(); if (P.soon && !petLoad) { petLoad = true; stage.preloadPet(); } const q = B().question || {};
+    stage.syncPets(P.list.map(x => ({ ...x, sulk: !!q.answered && !q.correct && !x.fresh })), { quick: hub.skipAll }); }
+  hub.syncPets = syncPets;
   /* 상태 칩: 이름 대신 아이콘 + 수(2026-12-24), 누르면 이름·효과 쪽지. 켜진 것은 진하게, 다음 막에 켜질 것(pending)은 흐리게 */
   /* 적 기믹 칩(2026-12-16 큐 양: 기믹이 있는지도 모르겠다): 금박 테 칩, 상태마다 모양이 다름(on 진하게 +N · wait 숨 쉬듯 · off 줄 그음 · idle 흐리게). 누르면 쪽지: 조건·효과·정답이면·지금(2026-12-24) */
   const gmOf = uid => (G.battle.gimmicks ? G.battle.gimmicks(uid) : []);
@@ -122,7 +127,7 @@ import { installOpen } from "./battle-open.js";export async function mountBattle
     if (!hub.alive) return;
     renderStatus(); hub.renderBars(hub.barSnap); if (!hub.imT) hub.renderImprint(); renderQuestion(); renderHand(); hub.renderDice(); hub.drawArrows();
     dropEmo(hub.busy && (hub.fast || hub.skipAll)); gmWatch();
-    if (stage.syncEmotion) stage.syncEmotion(B().units); if (stage.syncStatus) stage.syncStatus(B().units);   /* 발밑 감정 고리(2026-12-12). 바닥에 빛이 남은 캐릭터는 무대가 막 끝 흡수 때까지 미룬다 */
+    if (stage.syncEmotion) stage.syncEmotion(B().units); if (stage.syncStatus) stage.syncStatus(B().units); syncPets();   /* 발밑 감정 고리(2026-12-12). 바닥에 빛이 남은 캐릭터는 무대가 막 끝 흡수 때까지 미룬다 */
     el.skip.classList.toggle("on", hub.busy);
   }
 

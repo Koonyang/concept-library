@@ -187,7 +187,7 @@ OUTFITS["truth-robe"] = {
 - **전설 책장 설계**: SSR보다 약간 강한 수준. 고비용·파격 효과만 정답이 아니다 — `three-seals` 는 빛 1·감정 3, 주사위 3개(참격 2~4 · 방어 2~5 · 회피 2~4) + [합 승리] 보호 1 로 "아주 낮은 비용으로 2빛급 효과"(2026-12-02 책장 세기 검수로 주사위를 낮춤: 처음 값 3~6·3~6·3~5는 비용 3 SSR보다 셌다).
 - **전설(L)**: 책장 `rarity:"L"`(장서복도 `rarity:"L"` + `perk:"legend"` = 시작 빛 +1 · 감정 1 · 체력 +10 를 쓸 수 있고 무대에서 금빛 오라 — 지금 전설 장서복은 없음). 색은 노랑. 책장마다 전용 연출을 `js/stage/legend.js` `LEGEND_RIGS`(교환 내내 이어지는 장치, 「세 갈래의 봉인」·「밤에 들어 올린 것」) 또는 `js/stage/fx.js` `LEGEND_FX`에 등록.
 - **손님 정보 탭**: 접대 화면에서 손님(보스 포함)을 누르면 `Game.guestInfo(id)` 기반 정보 탭(적 무리·문항·내성·큰 공격·보상·해설) → [접대 시작]. 보스 하위 손님은 목록에서 빠지고 보스 탭의 서랍(`.drawer-row`)에서 고른다.
-- 지금 보스: `business-boss`(업무방해죄의 대서고) = business-value + business-means + business-dispute. 신용훼손·입찰방해(credit-bid)는 넣지 않음(큐 양).
+- 지금 보스: `business-boss`(업무방해죄의 대서고) = business-value + business-means + business-dispute. 신용훼손·입찰방해(credit-bid)는 넣지 않음(큐 양). 그 밖에 `theft-boss`·`robbery-boss`·`network-boss`(cnn + rnn-sequence + transformer, 2026-12-29).
   `theft-boss`(절도죄의 대서고, 2026-12-11) = property-theft + theft-intent + aggravated-theft. 강도죄(robbery)는 넣지 않음(절도가 아님).
 
 ## 5. 문제

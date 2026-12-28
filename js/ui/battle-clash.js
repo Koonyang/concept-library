@@ -13,7 +13,7 @@ export function installClash(hub) {
     const L = clashL = allyFirst ? "a" : "b", Rk = clashR = allyFirst ? "b" : "a";
     clashEv = ev; clashFast = !!isFast; clashShown = -1;
     const tgt = st.units.find(u => u.id === ev.target);
-    const die = (d, r, i) => `<div class="cp-die" data-i="${i}">${d ? `<span class="ty t-${d.type}">${d.type}${d.reused ? `<small class="reuse">재사용</small>` : ""}${d.retry ? `<small class="reuse">다시</small>` : ""}${d.relay ? `<small class="reuse">이어받음</small>` : ""}</span><span class="rng num">${d.relay ? "" : `${d.min}~${d.max}`}</span><b class="val num">?</b><i class="res${r ? " r-" + r : ""}" hidden>${RES[r] || ""}</i>` : `<span class="muted">—</span>`}</div>`;
+    const die = (d, r, i) => `<div class="cp-die" data-i="${i}">${d ? `<span class="ty t-${d.type}">${d.type}${d.reused ? `<small class="reuse">재사용</small>` : ""}${d.retry ? `<small class="reuse">다시</small>` : ""}${d.relay ? `<small class="reuse">이어받음</small>` : ""}${d.pet ? `<small class="reuse">곁눈</small>` : ""}</span><span class="rng num">${d.relay ? "" : `${d.min}~${d.max}`}</span><b class="val num">?</b><i class="res${r ? " r-" + r : ""}" hidden>${RES[r] || ""}</i>` : `<span class="muted">—</span>`}</div>`;
     const panel = (k, cls) => {
       const x = ev[k];
       if (!x) return `<div class="cp-side ${cls} none" data-unit="${tgt ? tgt.id : ""}"><span class="who">${esc(tgt ? tgt.name : "")}</span><b class="cp-card">대응 없음</b><p class="cp-out" hidden></p></div>`;

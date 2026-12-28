@@ -412,5 +412,20 @@ const pc=await p.evaluate(async()=>{ const o={}, S=await __stageMod.createStage(
 ok(pc.outside&&pc.kind==="chance"&&pc.place==="chance"&&pc.dice>=5,"확률의 방: 층 세트 밖, setPlace 로 바뀜, 떠 있는 주사위",pc);
 ok(pc.calls<=45&&pc.tris<=30000,"확률의 방: 그리기 호출 ≤45, 삼각형 ≤3만",{calls:pc.calls,tris:pc.tris});
 ok(pc.back===pc.base,"확률의 방 → 원래 층 무대로",pc);
+/* ---------- 곁눈(2026-12-29, js/stage/pet.js): 나타나 곁에 서고, 책장 끝 주사위를 대신 쪼고, 건너뛰어도 제자리로, 떠나면 남지 않음 ---------- */
+await goStage();
+const pt=await p.evaluate(async()=>{ Game.battle.leave(); Game.battle.begin("beccaria"); const U=Game.battle.state.units, a=U.find(u=>u.side==="ally").id, e=U.find(u=>u.side==="enemy").id, o={}, wait=ms=>new Promise(r=>setTimeout(r,ms));
+  const S=await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await S.setUnits(U, Game.data.GUEST_BY.beccaria); await S.preloadPet();
+  const until=async(f,ms=8000)=>{ const t=performance.now(); while(!f()&&performance.now()-t<ms) await wait(20); return !!f(); }, st=()=>((S.debug.pets||[])[0]||[])[1], F=S.figure(a);
+  S.syncPets([{unit:a,left:3}]); o.drop=st(); o.stay=await until(()=>st()==="stay"); o.near=S.petPos(a).distanceTo(F.obj.position);
+  const d=pet=>({aDie:{type:pet?"관통":"참격",...(pet?{pet:true}:{})},winner:"a",dmg:{unit:e,hp:1,stagger:1}}), ev=()=>({kind:"one",a:{unit:a},target:e,win:"ally",steps:[d(false),d(true)]});
+  const fx0=(S.debug.typeFx||[]).length; await S.play(ev()); o.hits=S.debug.petHits; o.own=S.debug.typeFx.slice(fx0); await S.play(ev(),{fast:true}); o.fastHits=S.debug.petHits;
+  const pr=S.play(ev()); await until(()=>st()==="strike"); S.finishNow(); await pr; o.skip=await until(()=>st()==="stay"&&S.petPos(a).y===0,3000);
+  S.syncPets([{unit:a,left:1,sulk:true}]); o.sulk=S.debug.pets[0][2]; S.syncPets([]); o.gone=await until(()=>!S.debug.pets.length); let n=0; S.scene.traverse(x=>{ if(x.name==="pet") n++; }); o.left=n;
+  S.syncPets([{unit:a,left:3}],{quick:true}); o.quick=st(); S.syncPets([],{quick:true}); o.quickGone=S.debug.pets.length; return o; });
+ok(pt.drop==="drop"&&pt.stay&&pt.near>0.3&&pt.near<1.4,"곁눈: 떨어져 나타나 주인 곁에 섬",pt);
+ok(pt.hits===1&&pt.fastHits===2&&JSON.stringify(pt.own)==='["참격"]',"곁눈: 끝 주사위는 곁눈이 쪼고 주인 이펙트는 없음",pt);
+ok(pt.skip&&pt.sulk===true,"곁눈: 건너뛰면 제자리, 오답 막엔 토라짐",pt);
+ok(pt.gone&&pt.left===0&&pt.quick==="stay"&&pt.quickGone===0,"곁눈: 떠나면 남지 않음, 빨리 맞추기",pt);
 /* @@NEXT@@ */
 await finish();

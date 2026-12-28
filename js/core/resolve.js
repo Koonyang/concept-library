@@ -1,7 +1,7 @@
 /* 개념의 서고 — 막 풀기: 속도 순으로 교환을 하나씩(mbResolveBegin → Next → End). battle.js 다음에 싣는다.
    책장 효과는 effects.js 표, 적 기믹은 gimmick.js 표가 맡고 여기서는 부르기만 한다 */
 function mbDiceOf(u,i){ if(u.side!=="ally") return mb.x[u.id].diePages[i].dice;
-  const ds=PAGE_BY[u.dice[i].card].dice, r=mb.x[u.id].relay[i]; return r?[...ds,r]:ds; }
+  const ds=PAGE_BY[u.dice[i].card].dice, r=mb.x[u.id].relay[i], pet=mbPetOn(u); return r||pet?[...ds,...(r?[r]:[]),...(pet?[PET_DIE]:[])]:ds; }
 /* 막 풀기: 모든 주사위를 속도 순(빠른 것부터)으로. 서로 노린 두 주사위는 합(기존 resolveScene), 아니면 일방 공격.
    한 번에 하나씩: mbResolveBegin() → mbResolveNext(R) (교환 하나를 풀어 상태에 반영하고 그 이벤트를 돌려줌, 끝이면 null) → mbResolveEnd(R).
    mbResolve() 는 이것을 한 번에 다 도는 동기 경로(테스트·즉시 진행).
@@ -98,7 +98,8 @@ function mbResolveNext(R){
         /* [사용 시] 는 책장을 낸 첫 교환에서만: 남겨 둔 회피가 다시 맞선 교환(held)에선 또 발동하지 않는다 (2026-12-09, 다시 숨 고르기 드로우 불어남) */
         const reusedHere=!!held&&(side==="ally"?tu===ally:tu===enemy);
         const used=!reusedHere&&steps.some(st=>st[key]), hit=steps.some(st=>st.events.some(e=>e.target===tgt&&e.kind==="hit"&&e.hp>0));
-        mbFireFx({u,foe,page,steps,R,out:fxOut},{use:used,hit,win:winSide===side,lose:!!winSide&&winSide!==side&&winSide!=="tie"}); }
+        mbFireFx({u,foe,page,steps,R,out:fxOut},{use:used,hit,win:winSide===side,lose:!!winSide&&winSide!==side&&winSide!=="tie"});
+        if(side==="ally"&&!reusedHere&&steps.some(st=>st.pd&&pDice[st.pIdx]&&pDice[st.pIdx].pet&&st.events.some(e=>e.target==="G"&&e.kind==="hit"&&e.hp>0))) mbPetBite({u,foe,page,steps,R,out:fxOut}); }
       gmHook("exchange",{enemy,ally,page:pPage,winSide,out:fxOut});   /* 적 기믹(gimmick.js) */
       if(mb.place&&mb.place.kind==="garden") mbGardenHits(steps,ally,enemy,pPage,gPage,fxOut);
       /* 장서복 효과: 방어로 합 승리 → 다음 막 힘 / 합 패배 → 다음 막 힘 */
@@ -147,7 +148,7 @@ function mbResolveNext(R){
     { const mulP=1+((AX.mods&&AX.mods.dmgPct)||0), mulG=(!qc.correct&&MB.WRONG&&MB.WRONG.hp)||1;
       const tierHp=(cu,type)=>TIER[(cu.resist&&cu.resist.hp&&cu.resist.hp[type])||"보통"];
       const dmgOf=(k,type,v)=>{ const def=k==="pd"?EX.cu:AX.cu, rh=tierHp(def,type); return v>0&&rh>0?Math.max(1,Math.floor(v*rh*(k==="pd"?mulP:mulG))):0; };
-      const dieOf=(s,k)=>{ const d=s[k]; if(!d) return null; const r=k==="pd"?s.pRange:s.gRange; return {type:d.type,min:r?r[0]:d.roll,max:r?r[1]:d.roll,value:d.roll,idx:k==="pd"?s.pIdx:s.gIdx,reused:!!d.reused,retry:!!s.retry,...(k==="pd"&&pDice&&pDice[s.pIdx]&&pDice[s.pIdx].relay?{relay:pDice[s.pIdx].relay}:{})}; };   /* retry: 비겨서 다시 굴린 줄 */
+      const dieOf=(s,k)=>{ const d=s[k]; if(!d) return null; const r=k==="pd"?s.pRange:s.gRange; return {type:d.type,min:r?r[0]:d.roll,max:r?r[1]:d.roll,value:d.roll,idx:k==="pd"?s.pIdx:s.gIdx,reused:!!d.reused,retry:!!s.retry,...(k==="pd"&&pDice&&pDice[s.pIdx]&&pDice[s.pIdx].relay?{relay:pDice[s.pIdx].relay}:{}),...(k==="pd"&&pDice&&pDice[s.pIdx]&&pDice[s.pIdx].pet?{pet:true}:{})}; };   /* retry: 비겨서 다시 굴린 줄 */
       steps.forEach(s=>{
         const res={pd:"none",gd:"none"}; let blocked=0, recovered=0;
         const pd=s.pd, gd=s.gd;
