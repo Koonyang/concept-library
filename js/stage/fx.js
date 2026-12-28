@@ -24,10 +24,10 @@ export function burst(fx, pos, color, n = 14, spread = 1.5) {
   fx.add(g, 450, k => { parts.forEach(({ s, d }) => { s.position.copy(d).multiplyScalar(k); s.rotation.set(k * 6, k * 4, 0); }); m.opacity = 1 - k; }, () => m.dispose());
 }
 export function flash(fx, pos, color, size = 1.6) {
-  const m = new THREE.MeshBasicMaterial({ color, transparent: true }), s = new THREE.Mesh(new THREE.IcosahedronGeometry(0.4, 0), m); s.position.copy(pos);
+  const m = new THREE.SpriteMaterial({ map: glowTex(), color, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), s = new THREE.Sprite(m); s.position.copy(pos);   /* 각진 다면체 대신 부드러운 빛 번짐(2026-12-28 큐 양: 노란 육각형 빼기) */
   const L = borrow(fx, color, 6, pos.clone().add(new THREE.Vector3(0, 0, 0.6)));
   const g = new THREE.Group(); g.add(s);
-  fx.add(g, 380, k => { s.scale.setScalar(0.4 + k * size); m.opacity = 1 - k; if (L) L.intensity = (1 - k) * 4; }, () => { s.geometry.dispose(); m.dispose(); L && L.release(); });
+  fx.add(g, 380, k => { s.scale.setScalar(0.8 + k * size * 1.2); m.opacity = Math.min(1, k * 8) * (1 - k); if (L) L.intensity = (1 - k) * 4; }, () => { m.dispose(); L && L.release(); });
 }
 export function ring(fx, pos, color, size = 3) {
   const m = new THREE.MeshBasicMaterial({ color, transparent: true, side: THREE.DoubleSide }), r = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.05, 4, 24), m);

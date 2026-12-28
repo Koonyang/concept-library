@@ -87,6 +87,19 @@ const c0=await p.$$eval("#deck-pool .pool-card",e=>e.map(x=>x.querySelector(".co
 ok(c0.length<types2.length&&c0.every(c=>c==="0"),"서랍끼리 = 그리고",{n:c0.length});
 await p.click('.chip.clear[data-f="cost"]'); await p.click('.drawer[data-drawer="type"]'); await p.click('.chip.clear[data-f="type"]');
 ok((await p.$$("#deck-pool .pool-card")).length>types2.length,"비우기 → 전부");
+/* 키워드 서랍·검색 칸(2026-12-28) */
+{ const own=await p.evaluate(()=>{ window.__ownKeep={...__studyGame.save.pageCounts}; for(const q of Game.data.COMBAT_PAGES) __studyGame.save.pageCounts[q.id]=1; Game.persist(); return Game.data.COMBAT_PAGES.length; }); await lib("deck");
+  const shown=()=>p.$$eval("#deck-pool .pool-card",e=>e.map(x=>({id:x.dataset.page,tx:x.textContent})));
+  const all=(await shown()).length; await p.click('.drawer[data-drawer="kw"]'); const chips=await p.$$eval('.chip[data-f="kw"][data-v]:not(.clear)',e=>e.map(x=>x.dataset.v));
+  await p.click('.chip[data-f="kw"][data-v="출혈"]'); const bl=await shown();
+  ok(chips.includes("출혈")&&chips.includes("경계")&&bl.length>3&&bl.length<all&&bl.every(c=>/출혈/.test(c.tx))&&bl.some(c=>c.id==="blood-garden"),"키워드 서랍: 출혈 책장만(핏빛 정원 포함)",{own,all,n:bl.length,chips});
+  await p.click('.chip.clear[data-f="kw"]');
+  await p.evaluate(()=>{ window.__fi=document.querySelector(".find input"); }); await p.click(".find input"); await p.keyboard.type("핏빛"); const nm=await shown();
+  ok(nm.length===1&&nm[0].id==="blood-garden"&&await p.evaluate(()=>document.activeElement===window.__fi),"검색: 이름으로, 치는 동안 입력 칸은 그대로",nm.map(c=>c.id));
+  await p.fill(".find input","관통 속박"); const two=await shown(); ok(two.length>0&&two.every(c=>/관통/.test(c.tx)&&/속박/.test(c.tx)),"검색: 띄어 쓰면 둘 다 맞는 책장",{n:two.length});
+  await p.click(".find-x"); ok((await shown()).length===all&&await p.$eval(".find input",e=>e.value)==="","× = 전부");
+  const ov=await p.evaluate(()=>{ const f=document.querySelector(".find").getBoundingClientRect(), s=document.querySelector(".sorts").getBoundingClientRect(); return {gap:s.left-f.right,edge:innerWidth-s.right,w:f.width}; }); ok(ov.gap>=0&&ov.edge>=10&&ov.w>=60,"검색 칸·정렬 탭이 안 겹치고 화면 안",ov);
+  await p.click('.drawer[data-drawer="type"]'); await p.evaluate(()=>{ __studyGame.save.pageCounts=window.__ownKeep; Game.persist(); }); await p.click('.drawer[data-drawer="type"]'); await p.waitForTimeout(260); await lib("deck"); }
 /* NEW 도장 책장은 정렬과 상관없이 맨 위(2026-12-09), 나머지가 정렬을 따른다 */
 const poolCards=async()=>p.$$eval("#deck-pool .pool-card",e=>e.map(x=>({n:x.querySelector(".top b").textContent,nw:!!x.querySelector(".new-stamp")})));
 const newTop=l=>{ const i=l.findIndex(c=>!c.nw); return i<0||l.slice(i).every(c=>!c.nw); }, rest=l=>l.filter(c=>!c.nw).map(c=>c.n);
@@ -155,6 +168,14 @@ await p.setViewportSize({width:844,height:390});
   await p.click('.lib-tab[data-tab="books"]'); await p.waitForSelector('.lib-pane[data-tab="books"]');
   ok(/slide-from-l/.test(await p.$eval(".lib-pane",e=>e.className)),"탭: 왼쪽 탭으로 가면 왼쪽에서");
   ok(s.drawer&&s.boss==="assets/audio/bgm-boss.mp3"&&Array.isArray(s.normal)&&s.normal.length===3&&s.normalFiles&&s.bossFile,"서랍 소리 파일, 보스전은 보스 음악·일반 접대는 접대 음악",s); }
+/* 핏빛 정원 전용 배경음(2026-12-28): 겹치며 넘어갔다가 닫히면 앞 곡이 멈췄던 자리부터, 접대를 떠난 뒤의 닫힘은 곡을 안 바꿈 */
+{ const s=await p.evaluate(async()=>{ const {bgm,__debug}=await import("/js/ui/bgm.js"), S=__app.stage, w=ms=>new Promise(r=>setTimeout(r,ms)), on=()=>__debug().filter(t=>t.playing).map(t=>t.src), o={}, keep=Game.save.bgmMuted;
+    const until=async(f,ms=9000)=>{ const t0=performance.now(); while(!f()&&performance.now()-t0<ms) await w(30); };
+    Game.save.bgmMuted=false; bgm.play("assets/audio/bgm.mp3"); await until(()=>on().includes("bgm.mp3")); await w(1200);
+    S.onPlace("garden",{}); await until(()=>on().length===2); o.both=on(); await until(()=>on().length===1); o.garden=on(); o.v=__debug().find(t=>t.src==="bgm-garden.mp3").v;
+    S.onPlace(null,{}); await until(()=>on().length===2); await until(()=>on().length===1); o.back=on();
+    S.onPlace(null,{}); S.onPlace("chance",{}); await w(200); o.still=on(); bgm.stop(); Game.save.bgmMuted=keep; return o; });
+  ok(s.both.length===2&&s.garden.join()==="bgm-garden.mp3"&&s.v>0.3&&s.back.length===1&&s.back[0]!=="bgm-garden.mp3"&&s.still.join()===s.back.join(),"핏빛 정원: 전용 곡으로 겹쳐 넘어갔다 돌아옴",s); }
 /* @@NEXT@@ */
 ok(errs.length===0,"오류 없음",errs);
 console.log("fails",fails); await b.close(); server.close(); process.exit(fails?1:0);

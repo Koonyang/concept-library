@@ -1,7 +1,9 @@
 /* 배경음: 곡을 바꿀 때 뚝 끊지 않고 페이드 아웃 → 페이드 인.
    곡마다 <audio> 하나씩(돌려 쓰기). Web Audio 의 GainNode 로 소리 크기를 부드럽게 바꾼다
    (iOS 는 audio.volume 을 무시하므로). Web Audio 가 없으면 audio.volume 을 조금씩 바꾼다.
-   bgm.play(src) · bgm.stop() */
+   bgm.play(src) · bgm.stop()
+   bgm.play(src, {cross: 초}) 두 곡이 겹치며 넘어간다(전투 도중 아공간 곡, 2026-12-28). 새 곡이 실제로 나기 시작할 때 앞 곡을 줄여 빈틈이 없다. resume: true 면 멈췄던 자리부터
+   bgm.load(src) 미리 받아 두기 */
 const VOL = 0.45, OUT = 0.6, IN = 0.9;   /* 크기, 페이드 아웃·인 시간(초) */
 let ctx = null, cur = null;               /* cur: {src, el, gain} */
 const tracks = new Map();
@@ -30,18 +32,27 @@ function ramp(t, to, sec, delay = 0) {
   t.timer = setInterval(() => { const k = Math.min(1, Math.max(0, (performance.now() - t0) / (sec * 1000)));
     t.el.volume = from + (to - from) * k; if (k >= 1) { clearInterval(t.timer); t.timer = 0; } }, 30);
 }
-function fadeOut(t) {
-  ramp(t, 0, OUT); clearTimeout(t.stopAt);
-  t.stopAt = setTimeout(() => { if (cur !== t) t.el.pause(); }, OUT * 1000 + 80);
+function fadeOut(t, sec = OUT) {
+  ramp(t, 0, sec); clearTimeout(t.stopAt);
+  t.stopAt = setTimeout(() => { if (cur !== t) t.el.pause(); }, sec * 1000 + 80);
 }
 
 export const bgm = {
-  play(src) {
+  load(src) { track(src); },
+  play(src, o = {}) {
     const c = context(); if (c && c.state === "suspended") c.resume().catch(() => {});
     if (cur && cur.src === src) { if (cur.el.paused) { cur.el.play().catch(() => {}); } ramp(cur, VOL, IN); clearTimeout(cur.stopAt); return; }
     const prev = cur, next = track(src); cur = next;
     clearTimeout(next.stopAt); clearTimeout(next.startAt);
-    if (prev) fadeOut(prev);
+    if (prev) clearTimeout(prev.startAt);
+    const others = () => { for (const t of tracks.values()) if (t !== next && !t.el.paused) fadeOut(t, o.cross || OUT); };
+    if (o.cross && prev) {
+      if (next.el.paused) { if (next.gain) next.gain.gain.setValueAtTime(0, ctx.currentTime); else next.el.volume = 0; if (!o.resume) try { next.el.currentTime = 0; } catch (e) {} }
+      const go = () => { if (cur !== next) return; others(); ramp(next, VOL, o.cross); };
+      if (!next.el.paused) go(); else next.el.play().then(go, go);
+      return;
+    }
+    others();
     if (!next.el.paused) { ramp(next, VOL, IN); return; }   /* 줄어들던 곡으로 바로 돌아오면 그 자리에서 다시 키운다 */
     /* 앞 곡이 다 줄어든 뒤 새 곡을 처음부터 0 에서 키운다 */
     const wait = prev && !prev.el.paused ? OUT : 0;

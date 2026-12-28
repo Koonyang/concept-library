@@ -234,8 +234,8 @@ export function installPlay(hub) {
     for (let i = 0; i < Math.max(1, steps.length); i++) {
       if (tok.abort) break;
       const st = steps[i] || {};
-      /* 전설 장치가 있으면 큰 번쩍임·고리는 빼고 장치가 그 단계를 말한다(화면을 덮지 않게) */
-      burst(hub.fx, hp, spark, rig ? 12 : rank >= 1 ? 28 : 14, rig ? 1.2 : rank >= 1 ? 2 : 1.5); flash(hub.fx, hp, spark, rig ? 1 : rank >= 3 ? 2.6 : 1.6);
+      /* 맞는 순간은 종류별 이펙트(typeFx)와 전용 장치가 말한다. 그 위에 겹치던 옛 노란 도형·삼각 조각은 뺐다(2026-12-28 큐 양). 비김처럼 아무 이펙트도 없는 단계만 작은 빛 하나 */
+      if (!rig && !strikeType(st) && ![st.aResult, st.bResult].some(r => r === "block" || r === "evade")) flash(hub.fx, hp, spark, 0.7);
       if (rank >= 3 && !rig) ring(hub.fx, hp, spark, 4);
       if (rig) { rig.seal(i, !(st.dmg && holder && st.dmg.unit === holder.unit.id)); hub.debug.legend = (hub.debug.legend || 0) + 1; }
       else if (legendCard) { legendFx(hub.fx, legendCard, hp); hub.debug.legend = (hub.debug.legend || 0) + 1; }

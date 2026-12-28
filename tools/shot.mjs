@@ -10,7 +10,7 @@
      spawn             분신·소환: 갈라지는 중 / 다 선 뒤
      review · review-battle · review-result   복습 접대: 층 화면 카드 / 첫 문제 / 결과
      nav · peek                          책갈피 서랍(목차)을 연 모습 / 층 카드를 길게 눌러 쪽지가 뜬 모습
-     deck · deck-drawer                  도서관 덱 탭: 책장 전부 2장씩 보유, 덱 20장(같은 책장 ×2 포함), NEW 2장 / 종류 서랍 열고 참격·관통 고름
+     deck · deck-drawer                  도서관 덱 탭: 책장 전부 2장씩 보유, 덱 20장(같은 책장 ×2 포함), NEW 2장 / 종류 서랍 열고 참격·관통 고름 / deck-kw = 키워드 서랍 출혈 + 검색 「관통」
      big                                 큰 일격 경고(첫 적 주사위 하나를 큰 일격으로 바꿈)
      battle · assign · resolve           전투 3:3(문제 / 책장 하나 놓은 뒤 / 개막 뒤 합 중), tests/battle.html
      verdict                             합 판정: 내 주사위 전부 적 주사위와 합 → 이긴 쪽 가장자리 빛이 뜬 뒤 120ms(VERDICT_MS 로 바꿈)
@@ -149,12 +149,13 @@ async function run(scene, w, h) {
       await p.goto(BASE + "index.html" + (scene === "story" ? "?story=0" : "")); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
       if (scene === "story-book") await p.evaluate(() => { Game.save.story = { seen: STORY.map(c => c.n), starsAt: 0 }; window.__app.nav.library("story"); });
       await p.waitForTimeout(1200);
-    } else if (scene === "deck" || scene === "deck-drawer") {
+    } else if (scene === "deck" || scene === "deck-drawer" || scene === "deck-kw") {
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
       await p.evaluate(() => { const s = Game.save, D = Game.data, all = Object.values(D.PAGE_BY); for (const p of all) s.pageCounts[p.id] = 2;
         const d = Game.deck.active(); d.pageIds.length = 0; const two = [...all.filter(p => p.starter).slice(0, 4), ...all.filter(p => !p.starter && (p.dice || []).some(x => x.type === "참격")).slice(0, 2)];
         for (const p of two) { Game.deck.toggle(p.id); Game.deck.toggle(p.id); } for (const p of all.filter(p => !p.starter && !two.includes(p))) if (d.pageIds.length < 20) Game.deck.toggle(p.id);
         all.forEach((p, i) => { s.pageGot = { ...(s.pageGot || {}), [p.id]: 1e12 + i }; }); s.pageNew = all.filter(p => !p.starter && (p.dice || []).some(x => x.type === "관통")).slice(0, 2).map(p => p.id); Game.persist(); window.__app.nav.library("deck"); });
+      if (scene === "deck-kw") { await p.click('.drawer[data-drawer="kw"]'); await p.click('.chip[data-v="출혈"]'); await p.fill(".find input", "관통"); }
       if (scene === "deck-drawer") { await p.click('.drawer[data-drawer="type"]'); await p.click('.chip[data-v="참격"]'); await p.click('.chip[data-v="관통"]'); }
       await p.waitForTimeout(1500);
     } else if (scene === "books") {   /* 책 탭: 손님 책 9종, 첫 책을 펼친 모습 */

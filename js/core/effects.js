@@ -148,6 +148,12 @@ function pageTags(P,kw){ if(!P) return []; const t=[];
   if(P.power) t.push(PAGE_POWER[P.power.when].tag(P.power));
   for(const f of P.fx||[]) for(const k of FX_KINDS) if(f[k]){ const s=PAGE_FX[k].tag(f,(FX_ON[f.on]||{tag:""}).tag,kw); if(s) t.push(s); }
   return t; }
+/* 덱 필터·검색용 키워드(2026-12-28 큐 양): 상태 이름 + 책장 갈래. 상태는 효과 칸과 카드 글 둘 다에서 찾는다(경계 책장처럼 글에만 있는 것). 새 상태는 저절로 들어간다 */
+const PAGE_KEYS={ "회복":P=>(P.fx||[]).some(f=>f.heal), "빛 얻기":P=>(P.fx||[]).some(f=>f.light>0||f.nextLight>0), "책장 뽑기":P=>(P.fx||[]).some(f=>f.draw>0),
+  "반격":P=>!!P.counter, "폭주":P=>(P.dice||[]).some(d=>d.boom), "동료":P=>!!P.entrust||(P.fx||[]).some(f=>f.relay||f.lend), "경계":P=>!!P.boundary };
+function pageKeywords(P){ if(!P) return []; const tx=P.text||"";
+  return Object.keys(MB_STATUS).filter(id=>{ const nm=MB_STATUS[id].name; return (P.fx||[]).some(f=>FX_KINDS.some(k=>f[k]===id))||(nm.length>1?tx.includes(nm):new RegExp("(^|[\\s.])"+nm+" ?\\d").test(tx)); }).map(id=>MB_STATUS[id].name)
+    .concat(Object.keys(PAGE_KEYS).filter(k=>PAGE_KEYS[k](P))); }
 /* 효과의 세기(발동 확률까지) · 조건부 위력의 세기 — tools/content/page-power.mjs */
 const pageFxWorth=P=>(P.fx||[]).reduce((t,f)=>t+FX_KINDS.reduce((s,k)=>s+(f[k]?PAGE_FX[k].worth(f,P):0),0)*FX_ON[f.on].p,0);
 const pagePowerWorth=P=>P.power?(P.power.add||0)*(P.dice||[]).length*PAGE_POWER[P.power.when].p:0;

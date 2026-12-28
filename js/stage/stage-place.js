@@ -36,6 +36,7 @@ export function installPlace(hub) {
   async function setPlace(kind, o = {}) {
     kind = kind || null; if (kind === hub.placeKind) return;
     const ms = o.skip ? 0 : o.fast ? 240 : 720, from = o.from && hub.figures.get(o.from), at = from ? from.F.obj.position : new THREE.Vector3(0, 0, 0);
+    if (hub.S && hub.S.onPlace) hub.S.onPlace(kind, { fast: !!o.fast, skip: !!o.skip });   /* 배경음(app.js) */
     hub.debug.placeSwitches = (hub.debug.placeSwitches || 0) + 1;
     if (!kind) for (const r of roses.values()) { r.target = 0; r.wilt = true; }
     const look = PLACE_LOOK[kind || hub.placeKind] || PLACE_LOOK.garden;
