@@ -226,8 +226,10 @@ await p.setViewportSize({width:844,height:390}); await go("beccaria"); await p.w
   await p.click('.im-card[data-i="1"]'); await p.waitForSelector("#question.on",{timeout:3000});
   const z=await p.evaluate(()=>({on:document.querySelector("#imprint").classList.contains("on"),ims:[...document.querySelectorAll("#status .ims i")].map(i=>i.dataset.im+i.className),taken:Game.battle.imprint().taken.length,phase:Game.battle.state.phase}));
   ok(a.n===3&&a.stain===1&&!a.q&&a.img&&!z.on&&z.ims.length===1&&/^ml-vs-dl.*stain/.test(z.ims[0])&&z.taken===1&&z.phase==="question","각인: 세 권 → 탭 한 번 → 바로 문제, 막 아래 표지",{a,z});
-  const f=await p.evaluate(()=>{ const m=__studyGame.battleApi.mb; m.im.taken=[{id:"active-recall",side:"stain",star:1}]; window.__battle.render(); return Game.battle.question().type; });
-  await answer(true); const fl=await p.evaluate(()=>({fire:!!document.querySelector(".ims i.fire"),tx:[...document.querySelectorAll(".float-num.fx")].map(e=>e.textContent)})); ok(fl.fire&&fl.tx.some(t=>/책장 \+1/.test(t)),"각인이 켜지면 표지 반짝 + 머리 위 글자",{fl,f}); }
+  const f=await p.evaluate(()=>{ const m=__studyGame.battleApi.mb; m.im.taken=[{id:"active-recall",side:"stain",star:1}]; window.__battle.render();
+    window.__fx=[]; new MutationObserver(L=>{ for(const r of L) for(const n of r.addedNodes) if(n.matches&&n.matches(".float-num.fx")) __fx.push(n.textContent); }).observe(document.body,{childList:true,subtree:true});   /* 글자는 0.95초 뒤 사라진다 → 느린 기계에서도 뜬 것을 놓치지 않게 */
+    return Game.battle.question().type; });
+  await answer(true); await p.waitForFunction(()=>__fx.length,null,{timeout:3000}).catch(()=>{}); const fl=await p.evaluate(()=>({fire:!!document.querySelector(".ims i.fire"),tx:__fx})); ok(fl.fire&&fl.tx.some(t=>/책장 \+1/.test(t)),"각인이 켜지면 표지 반짝 + 머리 위 글자",{fl,f}); }
 /* 상태 칩(2026-12-24): 키워드마다 아이콘 하나 + 수, 이름은 누르면 쪽지로 */
 { await go("beccaria"); const c=await p.evaluate(()=>{ const B=Game.battle.state, ids=Object.keys(Game.battle.statusInfo), u=B.units.find(u=>u.side==="enemy"); ids.forEach((id,i)=>Game.battle.give(u.id,id,i+1)); window.__battle.render();
     const L=[...document.querySelectorAll(`.unit-bar[data-unit="${u.id}"] .sts i:not(.gm)`)]; return {ids:ids.length,n:L.length,svg:new Set(L.map(i=>(i.querySelector("svg.kw")||{}).innerHTML)).size,txt:L.map(i=>i.textContent).join(""),bar:document.querySelector(`.unit-bar[data-unit="${u.id}"]`).getBoundingClientRect().height}; });
