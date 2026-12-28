@@ -47,13 +47,15 @@ const pa = await p.evaluate(async () => { const { PARTY } = await import("/js/st
   const wait = ms => new Promise(r => setTimeout(r, ms)), art = () => { let g = null; S.scene.traverse(n => { if (n.name === "party-act") g = n; }); return g; }, al = U.filter(u => u.side === "ally"), a = al[0].id, b = al[al.length - 1].id, o = { n: al.length, r: {} };
   for (let i = 0; i < 80 && S.debug.frames < 4; i++) await wait(100); const p0 = new Set(S.renderer.info.programs.map(p => p.cacheKey));
   const ev = k => ({ kind: k, type: "참격", n: 3, unit: k === "entrust" ? a : b, from: k === "entrust" ? undefined : a });
+  for (const k of Object.keys(PARTY)) await S.partyAct(ev(k)); o.fresh = S.renderer.info.programs.filter(p => !p0.has(p.cacheKey)).map(p => p.name + p.cacheKey.slice(0, 60));
+  S.renderer.render = () => {};   /* 셰이더는 위에서 실제로 그려 확인했고, 아래는 동작·시간만: 느린 기계에서 프레임이 밀려도 흔들리지 않게 그리지 않는다 */
   for (const k of Object.keys(PARTY)) { const A = S.figure(a), B = S.figure(b), ry = [A.obj.rotation.y, B.obj.rotation.y], r = { shown: 0, move: [0, 0], bad: 0 }, t0 = performance.now(); let on = true; const pr = S.partyAct(ev(k)).then(v => { on = false; r.ok = v; r.ms = performance.now() - t0; });
     while (on) { await wait(20); const g = art(); if (g) { let n = 0; g.traverse(m => { if (m.isMesh && m.visible) { n++; if (![m.scale.x, m.position.x, m.position.y].every(Number.isFinite)) r.bad++; } }); r.shown = Math.max(r.shown, n); } [A, B].forEach((F, i) => { if (F.current !== "Idle") r.move[i]++; }); }
     await pr; r.left = !!art(); r.back = [A, B].every((F, i) => F.current === "Idle" && F.obj.rotation.y === ry[i] && (!F.body || F.body.position.length() === 0)); r.want = [!!PARTY[k].give, !!PARTY[k].take]; o.r[k] = r; }
   const t1 = performance.now(); await S.partyAct(ev("lend"), { fast: true }); o.fast = performance.now() - t1;
   const t2 = performance.now(), sk = S.partyAct(ev("lend")); await wait(60); S.finishNow(); await sk; o.skip = performance.now() - t2; o.skipLeft = !!art();
   o.none = [await S.partyAct(ev("lend"), { skip: true }), await S.partyAct({ kind: "lend", unit: "zz", from: a }), await S.partyAct({ kind: "light", unit: a })];
-  o.fresh = S.renderer.info.programs.filter(p => !p0.has(p.cacheKey)).map(p => p.name + p.cacheKey.slice(0, 60)); S.dispose(); return o; });
+  S.dispose(); return o; });
 ok(pa.n === 3 && Object.keys(pa.r).length === 6 && Object.values(pa.r).every(r => r.ok && r.shown && !r.bad && !r.left && r.back && r.want.every((w, i) => !!r.move[i] === w)), "지원 책장 여섯 순간: 그림이 나왔다 치워지고 건네는·받는 사서가 움직였다 돌아옴", pa.r);
 ok(pa.fast < 400 * SLOW && pa.fast < pa.r.lend.ms && pa.skip < 300 * SLOW && !pa.skipLeft && pa.none.every(x => x === false), "지원 연출: 빨리 감기·건너뛰기·없는 유닛", pa);
 ok(!pa.fresh.length, "지원 연출: 새 셰이더 없음", pa.fresh);

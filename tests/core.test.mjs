@@ -179,7 +179,8 @@ const mem=await p.evaluate(()=>{ const G=Game, o={}; G.battle.leave(); G.battle.
 ok(mem.first==="idle:2"&&mem.scene===2&&mem.again==="on:2"&&mem.fresh==="idle:2"&&mem.right==="off:2"&&mem.other==="none","통째로 외우기: 같은 책장 on +2 · 새 책장 idle · 정답 off · 다른 적엔 없음",mem);
 /* 간식(2026-12-22 지도·비지도·강화학습): 그 막 첫 합을 개가 이기면 다음 막 +2(정답이면 풀림), 사서가 이기면 개는 그대로 */
 const trt=await p.evaluate(()=>{ const G=Game, o={dog:0,lib:0,bad:[]}; for(let n=0;n<12&&(o.dog<1||o.lib<1);n++){ G.battle.leave(); G.battle.begin("learning-types"); const B=G.battle.state, e=B.units.find(u=>u.side==="enemy"&&u.key==="learning-types-shiba"), a=B.units.find(u=>u.side==="ally");
-    for(let t=0;t<4&&!G.battle.outcome&&e.hp>0&&a.hp>0;t++){ if(B.phase==="question") G.battle.answer(false); const c=__studyGame.battleApi.hand(a.id)[0]; if(!c||!a.dice[0]) break;
+    for(let t=0;t<4&&!G.battle.outcome&&e.hp>0&&a.hp>0;t++){ if(B.phase==="imprint") G.battle.pickImprint(0);   /* 감정이 차면 문제보다 먼저 각인을 고른다 */
+      if(B.phase==="question") G.battle.answer(false); const c=__studyGame.battleApi.hand(a.id)[0]; if(!c||!a.dice[0]) break;
       a.dice[0].card=c; a.dice[0].target={unit:e.id,die:0}; if(e.dice[0]) e.dice[0].target={unit:a.id,die:0};
       const R=G.battle.stepBegin(); let ev, first=null; while((ev=G.battle.stepNext(R))) if(!first&&ev.enemy===e.id&&ev.kind==="clash"&&(ev.win==="ally"||ev.win==="enemy")) first=ev; G.battle.stepEnd(R);
       if(!first||G.battle.outcome||!(e.hp>0)) continue; const x=G.battle.gimmicks(e.id).find(x=>x.id==="treat"), want=first.win==="enemy"?"wait":"idle"; if(x.state!==want) o.bad.push([first.win,x.state]); o[first.win==="enemy"?"dog":"lib"]++;
