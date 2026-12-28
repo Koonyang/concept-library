@@ -1,5 +1,5 @@
 /* 작업장(2026-12-25)에서 만든 모습들: 사서 머리·장신구·옷이 모델에 있는지, 꼬리머리 흔들림, 새 적 */
-import { p, ok, goStage, finish, BASE } from "./lib/stage-page.mjs";
+import { p, ok, goStage, finish, BASE, SLOW } from "./lib/stage-page.mjs";
 await goStage();
 const r = await p.evaluate(async () => { const o = {}, C = await import("/js/stage/characters.js"), L = await import("/js/stage/looks.js"); await C.loadCharacters();
   const vis = F => { const rig = F.obj.getObjectByName("Rig"); return rig.children.filter(c => !c.isBone && c.visible && !/:outline$/.test(c.name)).map(c => c.name); };
@@ -55,7 +55,7 @@ const pa = await p.evaluate(async () => { const { PARTY } = await import("/js/st
   o.none = [await S.partyAct(ev("lend"), { skip: true }), await S.partyAct({ kind: "lend", unit: "zz", from: a }), await S.partyAct({ kind: "light", unit: a })];
   o.fresh = S.renderer.info.programs.filter(p => !p0.has(p.cacheKey)).map(p => p.name + p.cacheKey.slice(0, 60)); S.dispose(); return o; });
 ok(pa.n === 3 && Object.keys(pa.r).length === 6 && Object.values(pa.r).every(r => r.ok && r.shown && !r.bad && !r.left && r.back && r.want.every((w, i) => !!r.move[i] === w)), "지원 책장 여섯 순간: 그림이 나왔다 치워지고 건네는·받는 사서가 움직였다 돌아옴", pa.r);
-ok(pa.fast < 800 && pa.skip < 500 && !pa.skipLeft && pa.none.every(x => x === false), "지원 연출: 빨리 감기·건너뛰기·없는 유닛", pa);
+ok(pa.fast < 400 * SLOW && pa.fast < pa.r.lend.ms && pa.skip < 300 * SLOW && !pa.skipLeft && pa.none.every(x => x === false), "지원 연출: 빨리 감기·건너뛰기·없는 유닛", pa);
 ok(!pa.fresh.length, "지원 연출: 새 셰이더 없음", pa.fresh);
 /* 쓰러짐 = 몸이 책장으로 풀려 떨어지는 책에 모임, 감정 단계 오름 = 단계 수만큼 조각(unravel.js) */
 const un = await p.evaluate(async () => { const T = await import("three"), M = await import("/js/stage/unravel.js"), o = {}, mk = () => ({ add(obj, ms, step, done) { const e = { obj, ms }; step(0, 0, 0); e.to = el => { step(Math.min(1, el / ms), 0.016, el); if (el >= ms) done(); }; return e; } });
