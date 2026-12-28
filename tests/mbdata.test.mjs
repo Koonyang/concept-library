@@ -573,6 +573,15 @@ ok(errs.length===0,"no errors",errs);
   ok(k.first[0]===0&&k.first[1],"핏빛 정원: 1막 감정 0 에 바로 쓸 수 있음",k.first);
   ok(k.lose.win==="enemy"&&k.lose.open&&k.lose.hand===0,"핏빛 정원: 합에서 져도 열림",k.lose);
   ok(k.before.skip&&!k.before.open&&k.before.hand===1,"[경계] 책장: 제 차례 전에 흐트러지면 사라지지 않고 손패로 돌아옴",k.before); }
+{ /* 2026-12-28 큐 양: 적이 하나만 남으면 정답 막 면제 없음(면제면 정답만 맞히는 동안 영영 안 터진다) */
+  const k=await p.evaluate(()=>{ const A=__studyGame.battleApi, run=(n,blood)=>{ A.create("beccaria",{rng:()=>0.5}); const m=A.mb, B=m.battle; A.answer(true);
+      B.units.filter(u=>u.side==="enemy").forEach((e,i)=>{ A.internals()[e.id].cu.hp=e.hp=i<n?5:0; e.status=blood?[{id:"bleed",stacks:blood,pending:false}]:[]; }); for(const u of B.units) u.dice=[];
+      m.place={kind:"garden",by:"a1",page:"blood-garden",at:B.scene-1,flowers:30,credit:{},last:null}; A.resolveOnly(); const P=m.place||m.placeClosed;
+      return {open:!!m.place,win:m.outcome,fl:P.flowers,ex:P.last.exempt||null,fail:P.last.fail.length}; };
+    return {dry:run(1,0),wet:run(1,3),two:run(2,3)}; });
+  ok(!k.dry.open&&k.dry.win==="win"&&k.dry.fail===1&&!k.dry.ex,"핏빛 정원: 정답 막이라도 홀로 남은 적이 피가 없으면 터지고, 쓰러지면 승리",k.dry);
+  ok(k.wet.open&&k.wet.fl===31&&!k.wet.ex,"핏빛 정원: 정답 막이라도 홀로 남은 적은 출혈을 바침(꽃 +1)",k.wet);
+  ok(k.two.open&&k.two.ex&&k.two.fl===31,"핏빛 정원: 적이 둘 이상이면 정답 막 면제 하나 그대로",k.two); }
 /* ---------- 폭주 + [경계] 확률의 방(2026-12-21, 상주형) ---------- */
 { const c=await p.evaluate(()=>{ const G=__studyGame, E=G.engine, A=G.battleApi, s=G.save, o={};
     const mk=()=>E.mkUnit(99,99,E.FLAT_RESIST), rs=(boom)=>E.resolveScene({P:mk(),G:mk(),pDice:[{type:"타격",min:1,max:3}],gDice:[{type:"방어",min:1,max:2}],correct:false,rng:()=>0.99,

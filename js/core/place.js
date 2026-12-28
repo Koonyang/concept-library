@@ -40,7 +40,7 @@ function mbGardenToll(){
   const G=MB.GARDEN, P=mb.place, B=mb.battle, L=mbLive("enemy"); if(!L.length) return;
   if(P.at===B.scene){ P.credit={}; P.last={scene:B.scene,grace:true}; return; }   /* 연 막은 통행세 없음(출혈을 깔 시간) */
   const need=u=>Math.max(0,G.toll-(P.credit[u.id]||0));
-  let ex=null; if(G.exempt&&B.question&&B.question.correct) ex=L.slice().sort((a,b)=>(mbSt(a,"bleed")-need(a))-(mbSt(b,"bleed")-need(b)))[0];   /* 정답 막: 가장 모자란 적 면제 */
+  let ex=null; if(G.exempt&&L.length>1&&B.question&&B.question.correct) ex=L.slice().sort((a,b)=>(mbSt(a,"bleed")-need(a))-(mbSt(b,"bleed")-need(b)))[0];   /* 정답 막: 가장 모자란 적 면제. 적이 하나만 남으면 면제 없음(2026-12-28 큐 양: 정답만 맞히면 영영 안 터진다) */
   const pay=[], fail=[];
   for(const u of L){ if(u===ex){ pay.push({unit:u.id,n:0,exempt:true}); continue; }
     const n=need(u), e=(u.status||[]).find(s=>s.id==="bleed"&&!s.pending);
