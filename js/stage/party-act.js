@@ -18,14 +18,14 @@ const solid = (c, metalness = 0.2) => new THREE.MeshStandardMaterial({ color: c,
 const FORCE = { 참격: ["moon", 0.3], 관통: ["sabre", 0.42], 타격: ["gem", 0.26] };
 const GOLD = 0xd08a1e, INK = 0x4a3a78;
 
-/* 끝나는 시각(ms)·건네는 쪽 동작·받는 쪽 동작. 동작 = moves.js 와 같은 형식, lead = 시작부터 손이 닿는 순간까지 */
+/* 끝나는 시각(ms)·소리 자리 cues [ms, js/ui/sfx.js 이름](그림이 움직이는 순간. 찾아감은 받는 때가 타격음과 겹쳐 튀어나올 때만)·건네는 쪽 동작·받는 쪽 동작. 동작 = moves.js 와 같은 형식, lead = 시작부터 손이 닿는 순간까지 */
 export const PARTY = {
-  entrust: { ms: 1000, give: { lead: 480, move: { id: "party-stow", clip: "PickUp", at: 0.55, wind: [-0.06, 0.08, 0, -0.18, 0, 0, -0.05], hit: [0.14, -0.05, 0, 0.3, 0, 0, 0.14] } } },
-  claim: { ms: 700, give: { lead: 130, move: { id: "party-send", clip: "Throw", at: 0.75, wind: [-0.08, 0.02, 0, -0.2, -0.3, 0, -0.03], hit: [0.16, 0.05, 0, 0.22, 0.3, 0, -0.03] } } },
-  lend: { ms: 960, give: { lead: 400, move: { id: "party-lend", clip: "Throw", at: 0.75, wind: [-0.12, -0.05, 0, -0.22, -0.55, 0, 0.1], hit: [0.2, 0.06, 0, 0.26, 0.4, 0, -0.05] } }, take: { at: 480, lead: 240, move: { id: "party-catch", clip: "Interact", at: 0.45, wind: [0.08, 0.1, 0, -0.14, 0, 0, -0.08], hit: [-0.12, -0.03, 0, 0.12, 0, 0, 0.12] } } },
-  relay: { ms: 680, give: { lead: 200, move: { id: "party-pass", clip: "Dualwield_Melee_Attack_Slice", at: 0.7, wind: [-0.08, -0.08, 0, 0.26, -0.4, 0, 0.16], hit: [0.18, 0.12, 0, -0.18, 0.4, 0, -0.08] } }, take: { at: 250, lead: 190, move: { id: "party-take", clip: "Block", at: 0.35, wind: [0.1, -0.06, 0, 0.16, -0.4, 0, 0.14], hit: [-0.12, 0.06, 0, -0.12, 0.35, 0, -0.06] } } },
-  open: { ms: 860, take: { at: 60, lead: 300, move: { id: "party-open", clip: "Use_Item", at: 0.6, wind: [0, -0.06, 0, 0.14, 0, 0, 0.14], hit: [0.04, 0.12, 0, -0.14, 0, 0, -0.1] } } },
-  gone: { ms: 900 }
+  entrust: { ms: 1000, cues: [[90, "party-lid"], [690, "party-shut"]], give: { lead: 480, move: { id: "party-stow", clip: "PickUp", at: 0.55, wind: [-0.06, 0.08, 0, -0.18, 0, 0, -0.05], hit: [0.14, -0.05, 0, 0.3, 0, 0, 0.14] } } },
+  claim: { ms: 700, cues: [[140, "party-claim"]], give: { lead: 130, move: { id: "party-send", clip: "Throw", at: 0.75, wind: [-0.08, 0.02, 0, -0.2, -0.3, 0, -0.03], hit: [0.16, 0.05, 0, 0.22, 0.3, 0, -0.03] } } },
+  lend: { ms: 960, cues: [[110, "party-copy"], [390, "party-toss"], [690, "party-catch"]], give: { lead: 400, move: { id: "party-lend", clip: "Throw", at: 0.75, wind: [-0.12, -0.05, 0, -0.22, -0.55, 0, 0.1], hit: [0.2, 0.06, 0, 0.26, 0.4, 0, -0.05] } }, take: { at: 480, lead: 240, move: { id: "party-catch", clip: "Interact", at: 0.45, wind: [0.08, 0.1, 0, -0.14, 0, 0, -0.08], hit: [-0.12, -0.03, 0, 0.12, 0, 0, 0.12] } } },
+  relay: { ms: 680, cues: [[160, "party-relay"], [440, "party-grab"]], give: { lead: 200, move: { id: "party-pass", clip: "Dualwield_Melee_Attack_Slice", at: 0.7, wind: [-0.08, -0.08, 0, 0.26, -0.4, 0, 0.16], hit: [0.18, 0.12, 0, -0.18, 0.4, 0, -0.08] } }, take: { at: 250, lead: 190, move: { id: "party-take", clip: "Block", at: 0.35, wind: [0.1, -0.06, 0, 0.16, -0.4, 0, 0.14], hit: [-0.12, 0.06, 0, -0.12, 0.35, 0, -0.06] } } },
+  open: { ms: 860, cues: [[290, "party-open"]], take: { at: 60, lead: 300, move: { id: "party-open", clip: "Use_Item", at: 0.6, wind: [0, -0.06, 0, 0.14, 0, 0, 0.14], hit: [0.04, 0.12, 0, -0.14, 0, 0, -0.1] } } },
+  gone: { ms: 900, cues: [[320, "party-gone"]] }
 };
 export const partyKind = f => f && PARTY[f.kind] ? f.kind : null;
 
@@ -94,7 +94,7 @@ export function installParty(hub) {
     if (!f.dead && F.current === w.move.clip) F.act("Idle", { fadeMs: 140 });
   }
   /* f = 규칙 이벤트 {unit, kind, type, n, from}. busy = 지금 교환에 끼는 유닛 id(그 몸은 건드리지 않음) */
-  hub.partyAct = async (f, { fast = false, skip = false, busy = [] } = {}) => {
+  hub.partyAct = async (f, { fast = false, skip = false, busy = [], onCue = null } = {}) => {
     const kind = partyKind(f); if (!kind || skip) return false;
     const self = kind === "entrust", b = self ? null : alive(f.unit), a = self ? alive(f.unit) : alive(f.from); if (self ? !a : !b) return false; if ((kind === "lend" || kind === "relay") && !a) return false;
     const P = PARTY[kind], sp = fast ? 3 : 1, tok = { abort: false, waits: new Set() }, g = new THREE.Group(), mats = []; toks.add(tok); g.name = "party-act";
@@ -102,6 +102,7 @@ export function installParty(hub) {
     const done = () => { mats.forEach(m => m.dispose()); }, e = hub.fx.add(g, Infinity, () => step(k), done); (hub.debug.party = hub.debug.party || []).push(kind);
     if (!fast && (self || kind === "lend" || kind === "relay")) { const p = a.F.obj.position, q = b ? b.F.obj.position : p; hub.focus.x = (p.x + q.x) / 2; hub.focus.z = (p.z + q.z) / 2; hub.focus.target = self ? 0.45 : 0.12; hub.camwork.home(320); }   /* 건네는 둘이 함께 보이게 */
     const free = x => x && !busy.includes(x.unit.id) && (kind !== "claim" || x.F.obj.position.distanceTo(x.home) < 0.05), turned = [a, b].filter(free).map(x => [x, x.F.obj.rotation.y]), box = a && new THREE.Vector3(a.F.obj.position.x + A.side * 0.2, 0, a.F.obj.position.z + 1);
+    if (onCue) for (const [at, n] of fast ? P.cues.slice(-1) : P.cues) hub.sleep(tok, at / sp).then(() => { if (!tok.abort) onCue(n); });   /* 빨리 감기는 마지막 소리 하나만 */
     try { await Promise.all([hub.tween(tok, P.ms / sp, x => { k = x; }), free(a) && gesture(tok, a, P.give, sp, self ? box : b && b.F.obj.position), free(b) && gesture(tok, b, P.take, sp, a && a.F.obj.position)]); }
     finally { toks.delete(tok); hub.fx.kill(e); for (const [x, ry] of turned) if (!x.dead) x.F.obj.rotation.y = ry; }
     return true;

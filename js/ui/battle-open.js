@@ -20,7 +20,7 @@ export function installOpen(hub) {
   const stWord = f => f.kind === "heal" ? `+${f.n}` : f.kind === "calm" ? `흐트러짐 +${f.n}` : f.kind === "cleanse" ? "지움" : f.kind === "detonate" ? `-${f.hp}` : f.kind === "burn" ? `-${f.hp}` : f.kind === "cover" ? `막음 ${f.n}` : f.kind === "marked" ? `표식 +${f.n}` : f.kind === "focused" ? "집중!" : "", stBad = f => ["detonate", "burn", "marked"].includes(f.kind); hub.stWord = stWord;
   const partyWord = f => f.kind === "relay" ? `이어받음 ${f.type} ${f.n}` : f.kind === "entrust" ? `맡김 ${f.type} ${f.n}` : f.kind === "claim" ? `찾아감 +${f.n}` : f.kind === "lend" ? "덮인 사본" : f.kind === "open" ? "사본 펼침" : f.kind === "gone" ? "사본 사라짐" : ""; hub.partyWord = partyWord;
   /* 동료를 돕는 책장의 연출(stage/party-act.js). busy = 그 순간 교환에 끼는 유닛 */
-  const partyAct = async (f, busy) => { if (hub.skipAll || !hub.stage.partyAct) return; try { await hub.stage.partyAct(f, { fast: hub.fast, busy }); } catch (e) { console.warn(e); } }; hub.partyAct = partyAct;
+  const partyAct = async (f, busy) => { if (hub.skipAll || !hub.stage.partyAct) return; try { await hub.stage.partyAct(f, { fast: hub.fast, busy, onCue: n => sfx[n] && sfx[n]() }); } catch (e) { console.warn(e); } }; hub.partyAct = partyAct;
   async function runOpen() {
     if (hub.busy || hub.B().phase !== "assign") return;
     if (!hub.G.battle.ready()) { hub.setMsg("대상을 정하지 않은 주사위가 있어", "bad", 2400); return; }
@@ -35,7 +35,7 @@ export function installOpen(hub) {
       if (ev.kind === "skip") continue;
       if (hub.skipAll) { hub.barSnap = null; continue; }
       if (ev.kind === "entrust") {   /* 맡겨 두기: 치지 않고 값만 남긴다 → 상자에 담아 닫는 연출 + 머리 위 값 */
-        for (const f of ev.fx.filter(partyWord)) { sfx.tap(); floatNum(f.unit, partyWord(f), "fx"); }
+        for (const f of ev.fx.filter(partyWord)) { floatNum(f.unit, partyWord(f), "fx"); }
         hub.barSnap = null; hub.renderBars(); const en = ev.fx.find(f => f.kind === "entrust"); if (en) { hub.hideClash(); await partyAct(en); if (!hub.alive) return; } continue; }
       hub.barSnap = before; hub.renderBars(hub.barSnap);
       /* 바닥 더미에서 지금 교환의 줄을 치운다(남은 줄이 다음 순서) */

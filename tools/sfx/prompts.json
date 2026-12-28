@@ -556,5 +556,93 @@
     "peak": -4,
     "cut": 0,
     "tail": 0.65
+  },
+  "party-lid": {
+    "seconds": 0.9,
+    "text": "opening the lid of a small old wooden box, short gentle wooden creak then a soft knock, loud, close microphone, dry, no music",
+    "lowpass": 4500,
+    "highpass": 140,
+    "peak": -6,
+    "cut": 0.12,
+    "tail": 0.42
+  },
+  "party-shut": {
+    "seconds": 0.6,
+    "text": "a small sturdy wooden box lid dropped shut once, one round wooden thump, loud, close microphone, dry, no music",
+    "lowpass": 3000,
+    "highpass": 130,
+    "peak": -4,
+    "cut": 0,
+    "tail": 0.24
+  },
+  "party-claim": {
+    "seconds": 0.8,
+    "text": "a small wooden box lid popping open, then a short soft breathy whoosh of something flying out, loud, close microphone, dry, no music",
+    "lowpass": 3500,
+    "highpass": 140,
+    "peak": -5,
+    "cut": 0,
+    "tail": 0.2
+  },
+  "party-copy": {
+    "seconds": 0.5,
+    "text": "sliding one stiff paper card off the top of another card, single soft papery swipe, loud, close microphone, dry, no music",
+    "lowpass": 4500,
+    "highpass": 180,
+    "peak": -6,
+    "cut": 0.14,
+    "tail": 0.2
+  },
+  "party-toss": {
+    "seconds": 0.8,
+    "text": "a stiff paper card thrown spinning, soft papery fluttering whoosh, loud, close microphone, dry, no music",
+    "lowpass": 4500,
+    "highpass": 200,
+    "peak": -7,
+    "cut": 0.1,
+    "tail": 0.5
+  },
+  "party-catch": {
+    "seconds": 0.5,
+    "text": "a single paper card caught flat against a cloth shirt with an open palm, one soft muffled pat, close microphone, dry, no music",
+    "lowpass": 4000,
+    "highpass": 100,
+    "peak": -5,
+    "cut": 0.05,
+    "tail": 0.24
+  },
+  "party-relay": {
+    "seconds": 0.8,
+    "text": "a stiff paper card thrown spinning, soft papery fluttering whoosh, loud, close microphone, dry, no music",
+    "lowpass": 3000,
+    "highpass": 180,
+    "peak": -6,
+    "cut": 0.17,
+    "tail": 0.3
+  },
+  "party-grab": {
+    "seconds": 0.5,
+    "text": "catching a thick wooden stick in the palm of a hand, one warm woody clap, loud, close microphone, dry, no music",
+    "lowpass": 2600,
+    "highpass": 130,
+    "peak": -4,
+    "cut": 0,
+    "tail": 0.16
+  },
+  "party-open": {
+    "seconds": 0.5,
+    "text": "one stiff paper card snapped over onto a wooden table, single crisp papery flick, loud, close microphone, dry, no music",
+    "lowpass": 5000,
+    "highpass": 180,
+    "peak": -6,
+    "cut": 0.09,
+    "tail": 0.24
+  },
+  "party-gone": {
+    "seconds": 1.0,
+    "text": "one dry old paper sheet crumbling into small pieces that flutter down, soft quiet papery crackle, close microphone, dry, no music",
+    "lowpass": 5500,
+    "highpass": 200,
+    "peak": -6
   }
 }

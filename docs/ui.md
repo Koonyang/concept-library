@@ -203,7 +203,7 @@ assets/models/characters/  KayKit Adventurers 5종 + anims.glb (tools/assets/bui
 - **희귀 책장 전용 연출**(2026-12-25, `js/stage/page-rigs.js` `PAGE_RIGS`): SR·SSR 책장마다 `composeRig` 하나. 그 책장 이름의 물건이 나타나 단계마다 다른 일을 하고 맺는다. 확인 `node tools/shot.mjs compose:<책장 id>`.
 - **걸린 상태 그림**(2026-12-25, `js/stage/status-aura.js`): 상태마다 작은 물건이 몸 곁에 떠 있다(글자·수 없음, 수는 체력 띠 칩). 확인 `shot.mjs aura`.
 - **상태가 일을 하는 순간**(2026-12-25, `js/stage/status-act.js`, `stage.statusAct(f)`): 터뜨림·씻김·덮개·표식·집중·회복·흐트러짐 회복·막 끝 화상·옮겨 감마다 움직임이 다르다. 머리 위 글자가 뜰 때 같이 나온다. 확인 `shot.mjs acts[:종류+종류]`(한 번에 2~3종).
-- **동료를 돕는 책장**(2026-12-28, `js/stage/party-act.js`, `stage.partyAct(f)`): 맡겨 두기(상자에 힘을 담아 닫음)·찾아감(상자에서 튀어나와 달리는 동료에게, 안 기다림)·빌려줌(책장이 갈라져 사본을 던짐)·이어받음(친 힘을 낮게 던짐)·사본 펼침·사본 사라짐. 건네는 쪽·받는 쪽 몸동작은 `PARTY` 표(`libMove` 형식). 0.7~1초, 빨리 감기 1/3. 확인 `shot.mjs support[:종류+종류]`.
+- **동료를 돕는 책장**(2026-12-28, `js/stage/party-act.js`, `stage.partyAct(f)`): 맡겨 두기(상자에 힘을 담아 닫음)·찾아감(상자에서 튀어나와 달리는 동료에게, 안 기다림)·빌려줌(책장이 갈라져 사본을 던짐)·이어받음(친 힘을 낮게 던짐)·사본 펼침·사본 사라짐. 건네는 쪽·받는 쪽 몸동작은 `PARTY` 표(`libMove` 형식). 0.7~1초, 빨리 감기 1/3. 소리는 같은 표의 `cues`(`sfx["party-…"]`, 화면이 `onCue` 로 넘김). 확인 `shot.mjs support[:종류+종류]`.
 - **쓰러짐·감정 단계**(2026-12-25, `js/stage/unravel.js`): `unravel` 적은 몸이 책장으로 풀려 떨어지는 책에 모이고 사서는 흩날린다. `levelUp` 감정 단계 수만큼 조각이 떠올라 몸을 감고 스민다(글자 없음). 확인 `shot.mjs unravel[:ally]` · `levelup[:단계[:neg]]`.
 
 ## 7-7. 사서 전투 몸동작 (2026-12-04, 다양화 2026-12-23, `js/stage/moves.js`)
