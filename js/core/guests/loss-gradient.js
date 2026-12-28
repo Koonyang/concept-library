@@ -96,6 +96,6 @@ defineGuest({
   keyPages: [
     {id:"descent-coat",name:"하산의 장서복",text:"발밑을 비춘 뒤에 내딛는다. 「안개 속의 한 걸음」을 쓴 막엔 공격 주사위 +2.",perk:"none",stats:{hp:73,st:31,speed:[3,6]},passive:{exclusiveAdd:2,page:"step-in-fog"},coat:24,exclusivePage:"step-in-fog",look:{hat:"Cap",hand:"lantern",top:"Rogue",cloth:"#5c8a5a",body:"#2c4434",hide:["cape"],props:[{name:"scroll",bone:"back",scale:0.42,pos:[0.28,0.42,-0.22]}]}},
   ],
-  imprint: {name:"틀린 만큼 고치기",good:[{on:"lose",do:"str",k:[2,3]}],stain:[{on:"lose",do:"str",k:[4,5]}],bad:[{on:"win",do:"jolt",k:[3,2]}]},   /* 각인(js/core/imprint.js) */
+  imprint: {name:"틀린 만큼 고치기",good:[{on:"lose",do:"str",k:[2,3]}],stain:[{on:"lose",do:"str",k:[3,4]}],bad:[{on:"win",do:"jolt",k:[3,2]}]},   /* 각인(js/core/imprint.js) */
   pool: [{k:"page",id:"measured-miss",w:10},{k:"page",id:"right-stride",w:10},{k:"page",id:"blame-backward",w:6},{k:"page",id:"step-in-fog",w:6},{k:"key",id:"descent-coat",w:4}],
 });

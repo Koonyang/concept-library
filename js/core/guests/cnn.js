@@ -90,6 +90,6 @@ defineGuest({
   keyPages: [
     {id:"lens-coat",name:"돋보기를 미는 장서복",text:"어디에 숨어 있어도 훑다 보면 나온다. 감정 단계 1로 시작.",perk:"emotion",stats:{hp:72,st:30,speed:[3,6]},coat:26,look:{hat:"Watch",hand:"wand",top:"Rogue",cloth:"#2e7f86",body:"#17393e",hide:["cape"],props:[{name:"mirror",bone:"back",scale:0.42,pos:[0.28,0.42,-0.22]}]}},
   ],
-  imprint: {name:"같은 돋보기",good:[{on:"strike",do:"str",k:[2,3]}],stain:[{on:"strike",do:"str",k:[4,5]}],bad:[{on:"lose",do:"feeble",k:[2,1]}]},   /* 각인(js/core/imprint.js) */
+  imprint: {name:"같은 돋보기",good:[{on:"strike",do:"str",k:[2,3]}],stain:[{on:"strike",do:"str",k:[3,4]}],bad:[{on:"lose",do:"feeble",k:[2,1]}]},   /* 각인(js/core/imprint.js) */
   pool: [{k:"page",id:"slide-lens",w:10},{k:"page",id:"keep-the-max",w:10},{k:"page",id:"line-to-face",w:6},{k:"key",id:"lens-coat",w:4}],
 });

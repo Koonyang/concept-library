@@ -86,6 +86,6 @@ defineGuest({
   keyPages: [
     {id:"memo-coat",name:"메모를 두른 장서복",text:"첫 줄을 잊기 전에 펼친다. 접대 시작 빛 +1.",perk:"light",stats:{hp:70,st:30,speed:[3,6]},coat:27,look:{hat:"Cap",hand:"book",top:"Mage",cloth:"#b8a98a",body:"#4a4234",hide:["cape"],props:[{name:"quill",bone:"back",scale:0.42,pos:[0.28,0.42,-0.22]}]}},
   ],
-  imprint: {name:"지난 줄거리",good:[{on:"scene",n:2,do:"str",k:[2,3]}],stain:[{on:"scene",n:2,do:"str",k:[3,4]}],bad:[{on:"scene",n:3,do:"feeble",k:[2,1]}]},   /* 각인(js/core/imprint.js) */
+  imprint: {name:"지난 줄거리",good:[{on:"scene",n:2,do:"str",k:[1,2]}],stain:[{on:"scene",n:2,do:"str",k:[2,3]}],bad:[{on:"scene",n:3,do:"feeble",k:[2,1]}]},   /* 각인(js/core/imprint.js) */
   pool: [{k:"page",id:"story-so-far",w:10},{k:"page",id:"gate-of-keeping",w:10},{k:"page",id:"next-word",w:6},{k:"key",id:"memo-coat",w:4}],
 });

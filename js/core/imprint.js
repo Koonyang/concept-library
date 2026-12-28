@@ -2,6 +2,7 @@
    설계 docs/superpowers/specs/2026-12-24-imprint-design.md. 카드 데이터는 손님 파일의 imprint(보스 빼고 손님마다 하나) → IMPRINTS(js/core/data.js).
      imprint:{ name, good:[규칙] 각인 면, stain:[규칙] 얼룩 면(더 셈), bad:[규칙] 얼룩의 대가 }
    규칙 둘 중 하나. 숫자는 값 하나 또는 [기본, 별 오른 값]: good·stain 은 ★3, bad 는 ★2 부터 둘째 값.
+     k 가 0 인 쪽에서는 그 규칙이 없는 것(글에도 안 나옴): [0,1] = ★3 에서만 붙는 작은 규칙. ★3 이 ★1 의 두 배가 되지 않게 쓴다(2026-12-28).
      ① {on, n?, do, k, to?}           때가 되면 한 번: on = IM_ON, do = IM_DO, to = self(기본)|all 사서 전원|foe 그 적
         합·피해로 켜지는 것(IM_ON[].ex)은 사서마다 한 막에 한 번
      ② {dice, when?, n?, k, only?}    사서 주사위 범위 +k: dice = 전부|공격|방어|회피, when = IM_WHEN, only = "min"|"max" 면 한쪽만
@@ -49,7 +50,7 @@ function imToggle(gid){
   if(L.includes(gid)) save.imprints=L.filter(x=>x!==gid); else if(L.length>=IM.slots) return {ok:false,why:`${IM.slots}권이 다 찼어`}; else save.imprints=[...L,gid];
   persist(); return {ok:true,on:save.imprints.includes(gid)}; }
 /* 그 면의 규칙 [규칙, 별 올랐나, 대가인가] */
-const imRules=(gid,side,star)=>{ const C=IMPRINTS[gid]; if(!C) return []; return side==="stain"?[...C.stain.map(r=>[r,star>=3,false]),...C.bad.map(r=>[r,star>=2,true])]:C.good.map(r=>[r,star>=3,false]); };
+const imRules=(gid,side,star)=>{ const C=IMPRINTS[gid]; if(!C) return []; return (side==="stain"?[...C.stain.map(r=>[r,star>=3,false]),...C.bad.map(r=>[r,star>=2,true])]:C.good.map(r=>[r,star>=3,false])).filter(([r,up])=>imVal(r.k,up)!==0); };
 const imSign=k=>k<0?`−${-k}`:`+${k}`;
 function imText(r,up){
   const k=imVal(r.k,up), n=imVal(r.n,up), only=r.only==="min"?"최솟값 ":r.only==="max"?"최댓값 ":"";

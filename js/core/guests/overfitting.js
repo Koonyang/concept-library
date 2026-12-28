@@ -89,6 +89,6 @@ defineGuest({
   keyPages: [
     {id:"rest-coat",name:"멈출 줄 아는 장서복",text:"한 바퀴 더 돌기 전에 숨을 고른다. 체력 +10.",perk:"hp10",stats:{hp:74,st:30,speed:[3,6]},coat:25,look:{hat:"Night",hand:"book",top:"Mage",cloth:"#a03a4a",body:"#3c1c26",hide:["cape"],props:[{name:"hourglass",bone:"back",scale:0.42,pos:[0.28,0.42,-0.22]}]}},
   ],
-  imprint: {name:"조기 종료",good:[{dice:"전부",when:"until",n:[6,7],k:2}],stain:[{dice:"전부",when:"until",n:[6,7],k:3}],bad:[{dice:"전부",when:"from",n:7,k:[-2,-1]}]},   /* 각인(js/core/imprint.js) */
+  imprint: {name:"조기 종료",good:[{dice:"전부",when:"until",n:6,k:[1,2]}],stain:[{dice:"전부",when:"until",n:6,k:[2,3]}],bad:[{dice:"전부",when:"from",n:7,k:[-2,-1]}]},   /* 각인(js/core/imprint.js) */
   pool: [{k:"page",id:"memorized-tune",w:10},{k:"page",id:"early-stop",w:10},{k:"page",id:"random-off",w:6},{k:"key",id:"rest-coat",w:4}],
 });
