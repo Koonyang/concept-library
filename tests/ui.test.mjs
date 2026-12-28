@@ -198,12 +198,13 @@ await p.setViewportSize({width:844,height:390}); await go("beccaria"); await p.w
 /* 2026-12-28 핏빛 정원이 닫힘: 앞에서 빨리 감았어도 닫힘은 제 박자로, 터지는 순간 피해 숫자, 끝나면 원래 층·배정 단계 */
 { await go("beccaria"); await answer(true);
   const r=await p.evaluate(async()=>{ const A=__studyGame.battleApi, m=A.mb, B=m.battle, X=A.internals(), o={cue:[]};
-    m.place={kind:"garden",by:"a1",page:"blood-garden",at:B.scene-1,flowers:6,credit:{},last:null}; m.placeUsed={"blood-garden":1}; await __stage.setPlace("garden",{skip:true}); window.__battle.render();
+    m.place={kind:"garden",by:"a1",page:"blood-garden",at:B.scene-1,flowers:6,credit:{},last:null}; m.placeUsed={"blood-garden":1}; await __stage.setPlace("garden",{skip:true}); window.__battle.render(); { const f=document.querySelector("#status .flowers"); o.fl=f.hidden?"":f.textContent+"|"+f.dataset.peek; o.en=B.units.filter(u=>u.side==="enemy"&&u.hp>0).length; }
     for(const u of B.units){ u.dice.forEach((d,i)=>{ if(u.side==="ally"&&d.card) A.unassign(u.id,i); }); if(u.side==="enemy"){ u.dice=[]; X[u.id].cu.hp=u.hp=Math.max(u.hp,20); } }
     const pc=__stage.placeClose; __stage.placeClose=(t,q)=>{ o.quick=q.quick(); o.burst=t.burst.length; const ob=q.onBurst; return pc(t,{...q,onCue:n=>{ o.cue.push(n); q.onCue(n); },onBurst:()=>{ ob(); o.at=__stage.place(); o.num=[...document.querySelectorAll("#battle *, #ui *")].filter(e=>!e.children.length&&/^-\d+$/.test(e.textContent)).length; }}); };
     const t=performance.now(); document.getElementById("btn-open").click(); await new Promise(z=>{ const q=()=>Game.battle.state.phase!=="resolve"&&__stage.place()===null&&!document.querySelector("#btn-skip.on")||performance.now()-t>25000?z():setTimeout(q,50); setTimeout(q,300); });
     __stage.placeClose=pc; o.place=__stage.place(); o.scene=B.scene; o.phase=Game.battle.state.phase; o.api=Game.battle.place(); return o; });
-  ok(r.quick===false&&r.burst>0&&r.cue.join()==="garden-gather,garden-burst"&&r.at==="garden"&&r.num>=r.burst&&r.place===null&&r.phase!=="resolve","핏빛 정원 닫힘: 전투에서 꽃이 터지며 피해 숫자, 원래 층으로",r); }
+  ok(r.quick===false&&r.burst>0&&r.cue.join()==="garden-gather,garden-burst"&&r.at==="garden"&&r.num>=r.burst&&r.place===null&&r.phase!=="resolve","핏빛 정원 닫힘: 전투에서 꽃이 터지며 피해 숫자, 원래 층으로",r);
+  ok(r.fl===`6|꽃 6\n닫히면 적마다 피해 ${Math.floor(6/r.en)}`&&await p.$eval("#status .flowers",e=>e.hidden),"핏빛 정원: 거둔 꽃 수가 막 아래에, 닫히면 사라짐",r); }
 /* 2026-11-28 연속 정답 콤보 칩 */
 { await go("beccaria"); await answer(true);
   const c=await p.evaluate(()=>{ const A=__studyGame.battleApi, o={}; A.mb.combo=2; window.__battle.render(); o.two=document.querySelector("#status .combo")?.textContent||"";

@@ -305,6 +305,8 @@ async function run(scene, w, h) {
           await p.click("#btn-open"); await p.waitForFunction(() => __stage.place() === "garden" && Game.battle.state.phase !== "resolve" && !document.querySelector("#clash-panel.on"), null, { timeout: 120000 });
           await p.waitForSelector("#question.on"); const ci2 = await p.evaluate(() => Game.battle.question().correctIndex);
           await p.evaluate(ci => { const b = document.querySelector(`.q-opt[data-i="${ci}"]`); if (b) b.click(); else Game.battle.answer(true); }, ci2);
+          await p.evaluate(() => { const m = __studyGame.battleApi.mb; m.place.flowers = 8; m.combo = 5; m.im.taken = [{ id: "beccaria", side: "good", star: 1 }, { id: "insult", side: "stain", star: 1 }]; for (const u of m.battle.units) for (const s of ["bleed", "haste"]) Game.battle.give(u.id, s, 2); window.__battle.render(); });   /* 막 아래 줄(각인·꽃 수·연속)이 가장 찰 때 */
+          await p.click('.speed-die[data-side="ally"]'); await p.click('.speed-die[data-side="enemy"]');
           await p.waitForTimeout(2500);
           console.log(scene, w + "x" + h, JSON.stringify(await p.evaluate(() => ({ place: Game.battle.place(), roses: __stage.debug.roses }))));
         }

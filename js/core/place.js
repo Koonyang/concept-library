@@ -6,6 +6,8 @@ function mbPlaceOpen(kind,u,page){
   if(mb.trace) mb.trace.place=(mb.trace.place||0)+1;
   mb.log.push(`${mb.battle.scene}막 — ${u.name}이(가) 핏빛 정원을 열었다.`);
 }
+/* 지금 닫히면 산 적마다 터질 피해(꽃이 없으면 0) */
+const mbFlowerEach=()=>{ const n=mbLive("enemy").length, F=mb.place?mb.place.flowers:0; return F>0&&n?Math.max(1,Math.floor(F/n)):0; };
 const mbGivesBleed=P=>!!(P&&P.fx&&P.fx.some(f=>f.give==="bleed"&&f.to!=="self"));
 /* [경계] 책장(2026-12-20 큐 양): 아공간 책장. 덱에서 뽑지 않고, 접대에서 처음 쓸 조건이 갖춰진 막에 손패로 따로 들어온다
    (손패 상한과 따로). 쓴 뒤엔 버린 더미로 가지 않는다. 조건: mbBoundReady — 핏빛 정원은 조건이 없어 1막에 바로 */
@@ -48,7 +50,7 @@ function mbGardenToll(){
   P.last={scene:B.scene,pay,fail,exempt:ex&&ex.id};
   if(!fail.length) return;
   /* 닫힘: 꽃이 적 전원에게 나눠 터진다 */
-  const d=Math.max(1,Math.floor(P.flowers/L.length)), burst=[];
+  const d=mbFlowerEach(), burst=[];
   if(P.flowers>0) for(const u of L){ const X=mb.x[u.id]; X.cu.hp=Math.max(0,X.cu.hp-d); mbSync(u); burst.push({unit:u.id,hp:d}); }
   P.last.burst=burst; P.last.closed=true;
   mb.placeClosed={...P,closedAt:B.scene}; if(mb.trace) mb.trace.placeActs=(mb.trace.placeActs||0)+(B.scene-P.at+1);

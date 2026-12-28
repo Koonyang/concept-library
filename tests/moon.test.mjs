@@ -21,7 +21,10 @@ await p.click("#moon-start"); await p.waitForSelector("#moon-q");
 ok(!(await p.$("#nav-bm")),"퀴즈 중엔 서랍 없음");
 /* 3개 정답, 2개 오답 */
 for(let i=0;i<5;i++){ const ci=await p.evaluate(()=>Game.moon.current().correctIndex); const pick=i<3?ci:(ci+1)%4;
-  await p.click(`.moon-opt[data-i="${pick}"]`); await p.waitForFunction(n=>Game.moon.state.i>=n||Game.moon.state.phase!=="quiz",i+1); await p.waitForTimeout(i<3?200:700); }
+  const pre=i===3&&await p.$eval(`.moon-opt[data-i="${pick}"]`,e=>[e.offsetWidth,e.offsetHeight,getComputedStyle(e).borderRadius].join());
+  await p.click(`.moon-opt[data-i="${pick}"]`);
+  if(pre){ const post=await p.$eval(".moon-opt.no",e=>[e.offsetWidth,e.offsetHeight,getComputedStyle(e).borderRadius].join()); ok(pre===post,"틀린 보기도 버튼 모양·크기 그대로",{pre,post}); }
+  await p.waitForFunction(n=>Game.moon.state.i>=n||Game.moon.state.phase!=="quiz",i+1); await p.waitForTimeout(i<3?200:700); }
 ok(await p.$eval("#moon-score",e=>e.textContent.includes("3")),"점수 3");
 await p.evaluate(()=>{ window.__moonUI&&window.__moonUI.timeUp(); });   /* 남은 시간을 0으로 */
 await p.waitForSelector("#moon-bridge",{timeout:5000});

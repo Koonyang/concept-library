@@ -134,8 +134,10 @@ export function installBoard(hub) {
     "enemy focus": { color: cssVar("--enemy"), width: 2.5 }, clash: { color: cssVar("--accent"), width: 2.5 } };
   function drawArrows() {
     const st = hub.B(); if (!st || hub.busy || st.phase !== "assign" || hub.peek) { if (hub.el.arrows.firstChild) { hub.el.arrows.innerHTML = ""; hub.el.arrows.dataset.h = ""; } if (viaStage) hub.stage.setArrows([]); return; }
-    const paths = [], specs = [], curve = (a, b, cls) => { const lift = Math.max(30, Math.abs(b.x - a.x) * 0.22), lim = barsFloor(Math.min(a.x, b.x), Math.max(a.x, b.x)) + 8;
+    const sub = hub.el.status.querySelector(".sub").getBoundingClientRect(), paths = [], specs = [], curve = (a, b, cls) => { const lift = Math.max(30, Math.abs(b.x - a.x) * 0.22), lim = barsFloor(Math.min(a.x, b.x), Math.max(a.x, b.x)) + 8;
       let cy = Math.min(a.y, b.y) - lift; cy = Math.max(cy, 2 * lim - (a.y + b.y) / 2);
+      /* 막 아래 줄(각인·장소·꽃·연속)이 길면 비스듬한 선의 옆구리가 글자를 스친다: 그 폭 안에서는 줄 아래로 */
+      if (sub.width) for (let t = 0.15; t < 0.86; t += 0.05) { const x = a.x + (b.x - a.x) * t; if (x > sub.left - 4 && x < sub.right + 4) cy = Math.max(cy, (sub.bottom + 4 - (1 - t) ** 2 * a.y - t * t * b.y) / (2 * t * (1 - t))); }
       const c = { x: (a.x + b.x) / 2, y: cy }; specs.push({ a, c, b, ...(ARROW[cls] || ARROW.ally) });
       paths.push(`<path class="${cls}" d="M${a.x.toFixed(1)} ${a.y.toFixed(1)} Q${c.x.toFixed(1)} ${cy.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}"/>`); };
     /* 정보창을 연 적 주사위의 선은 실선으로(누가 노리는지 글 대신 선으로 보여 줌) */

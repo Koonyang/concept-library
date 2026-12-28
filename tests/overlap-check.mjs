@@ -50,7 +50,9 @@ async function scene(gid, setup, phase, fullHand, peek){
   if(phase==="imprint"){ /* 각인 고르기(2026-12-24): 글이 가장 긴 카드 세 장, 모두 얼룩 면 */
     const cut=await p.evaluate(()=>{ const m=__studyGame.battleApi.mb, S=Game.save, keep=S.conqueredIds, all=(S.conqueredIds=Game.data.WEAK_POINTS.map(g=>g.id),Game.imprint.list()), L=(S.conqueredIds=keep,all).sort((a,b)=>b.stain.text.concat(b.stain.bad).join("").length-a.stain.text.concat(a.stain.bad).join("").length).slice(0,3); m.battle.phase="imprint"; m.im.offer=L.map(c=>({id:c.id,side:"stain",star:3})); window.__battle.render(); return document.querySelectorAll(".im-card").length!==3||[...document.querySelectorAll(".im-card, .im-card *")].some(x=>x.scrollWidth>x.clientWidth+1&&getComputedStyle(x).display!=="inline"); });
     if(cut){ fails++; console.log("FAIL 각인 카드 글이 잘림"); } }
-  if(phase==="assign") await p.evaluate(()=>{ const m=__studyGame.battleApi.mb; m.im.taken=[{id:"beccaria",side:"good",star:1},{id:"insult",side:"stain",star:1}]; m.combo=4; });   /* 고른 각인 표지 둘이 막 아래에 */
+  if(phase==="assign") await p.evaluate(()=>{ const m=__studyGame.battleApi.mb; m.im.taken=[{id:"beccaria",side:"good",star:1},{id:"insult",side:"stain",star:1}]; m.combo=4;
+    m.place={kind:"garden",by:"a1",page:"blood-garden",at:m.battle.scene,flowers:12,credit:{},last:null}; m.placeUsed={"blood-garden":1};   /* 막 아래 줄이 가장 길 때: 각인 표지 둘 + 핏빛 정원 + 꽃 수 + 연속 */
+    for(const u of m.battle.units) for(const s of ["bleed","str","haste"]) Game.battle.give(u.id,s,2); });   /* 체력 띠마다 상태 칩 셋 */
   if(phase==="question"){ /* 가장 긴 문제(사례형 핵심 문제, 2026-12-24)로 바꿔 놓고 잰다 */
     const cut=await p.evaluate(()=>{ const D=Game.data, len=q=>q.prompt.length+q.options.join("").length, q=D.WEAK_POINTS.flatMap(g=>g.questions.concat(D.KEY_QUESTIONS[g.id]||[])).filter(q=>q.type==="mc").sort((a,b)=>len(b)-len(a))[0];
       __studyGame.battleApi.mb.cur.q={...q,options:q.options.slice()}; window.__battle.render(); const e=document.getElementById("question"); return [e,...e.querySelectorAll(".q-opt")].some(x=>x.scrollHeight>x.clientHeight+1); });

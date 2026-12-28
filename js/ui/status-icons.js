@@ -16,4 +16,6 @@ const ICON = {
   entrust: `<path d="M5.4 1h5.2L9.4 3.4h-2.8ZM6.2 4.4h3.6c2.8 1.5 4.4 4 4.4 6.6 0 2.8-2 4-6.2 4s-6.2-1.2-6.2-4c0-2.6 1.6-5.1 4.4-6.6Z"/>`,   /* 맡긴 주머니 */
   lent: `<path fill-rule="evenodd" d="M4 .8h8A1.2 1.2 0 0 1 13.2 2v12a1.2 1.2 0 0 1-1.2 1.2H4A1.2 1.2 0 0 1 2.8 14V2A1.2 1.2 0 0 1 4 .8ZM8 4.4 5.6 8 8 11.6 10.4 8Z"/>`,   /* 덮인 책장 */
 };
+/* 핏빛 정원이 거둔 꽃 수(막 아래 「핏빛 정원」 옆) */
+ICON.flower = `<path fill-rule="evenodd" d="M8 .8a3 3 0 0 1 2.900 3.700 3 3 0 0 1 3.600 4.400 3 3 0 0 1-2.500 1.400 3 3 0 0 1-4 4.200 3 3 0 0 1-4-4.200A3 3 0 0 1 1.500 5.900a3 3 0 0 1 3.600-1.400A3 3 0 0 1 8 .8ZM8 6a2.200 2.200 0 1 0 0 4.400A2.200 2.200 0 0 0 8 6Z"/>`;
 export const statusIcon = (id, label) => ICON[id] ? `<svg class="kw" viewBox="0 0 16 16" fill="currentColor" ${label ? `role="img" aria-label="${label}"` : `aria-hidden="true"`}>${ICON[id]}</svg>` : "";

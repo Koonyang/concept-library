@@ -27,7 +27,7 @@ import { installOpen } from "./battle-open.js";export async function mountBattle
     <svg id="target-arrows" aria-hidden="true"></svg>
     <div id="dice-layer"></div>
     <div id="dice-stack" aria-label="이번 막 합 순서"></div>
-    <div id="status"><span class="scene num"></span><span class="sub"><span class="ims"></span><span class="place"></span><span class="combo num" hidden></span><span class="msg"></span></span></div>
+    <div id="status"><span class="scene num"></span><span class="sub"><span class="ims"></span><span class="place"></span><span class="flowers" data-peek-tap hidden></span><span class="combo num" hidden></span><span class="msg"></span></span></div>
     <div id="learn" role="note"></div>
     <div id="enemy-info" role="note" aria-live="polite"></div>
     <div id="card-detail" role="note" aria-live="polite"></div>
@@ -76,6 +76,9 @@ import { installOpen } from "./battle-open.js";export async function mountBattle
   const liveAllies = () => units("ally").filter(u => u.hp > 0); hub.liveAllies = liveAllies;
   function setMsg(text, cls, ms) { const m = el.status.querySelector(".msg"); m.textContent = text || ""; m.className = "msg " + (cls || ""); clearTimeout(msgT); if (ms) msgT = setTimeout(() => setMsg(""), ms); }
   function renderStatus() { const pl = G.battle.place ? G.battle.place() : null; el.status.querySelector(".scene").textContent = `${B().scene}막`; el.status.querySelector(".place").textContent = [B().night ? "밤" : "", pl && pl.open ? PLACE_NAME[pl.kind] || pl.kind : ""].filter(Boolean).join(" · ");
+    /* 거둔 꽃: 무대의 장미는 손패 뒤로 갈 수 있어 수는 늘 여기(2026-12-28) */
+    const fl = el.status.querySelector(".flowers"), garden = !!(pl && pl.open && pl.kind === "garden"); fl.hidden = !garden;
+    if (garden) { fl.innerHTML = `${statusIcon("flower", "꽃")}<b class="num">${pl.flowers}</b>`; fl.dataset.peek = `꽃 ${pl.flowers}\n닫히면 적마다 피해 ${pl.each}`; }
     /* 연속 정답 콤보: 2부터 보이고, 주사위가 커지는 3부터 강조 */
     const c = G.battle.combo ? G.battle.combo() : 0, ce = el.status.querySelector(".combo"); ce.hidden = c < 2; ce.classList.toggle("hot", c >= 3); ce.textContent = c >= 3 ? `연속 ${c} · 주사위 +1` : `연속 ${c}`; }
 
