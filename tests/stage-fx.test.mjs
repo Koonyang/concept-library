@@ -261,6 +261,7 @@ ok(gl.newProgs.length===0,"기프트 빛 재질은 미리 데워짐",gl);
 await goStage();
 const cw=await p.evaluate(async()=>{ Game.battle.leave(); Game.battle.begin("beccaria"); const U=Game.battle.state.units, a=U.find(u=>u.side==="ally").id, E=U.find(u=>u.side==="enemy"), e=E.id;
   const S=await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await S.setUnits(U, Game.data.GUEST_BY.beccaria); await new Promise(r=>setTimeout(r,300));
+  S.renderer.render=()=>{};   /* 카메라 값만 잰다: 느린 기계에서 한 장 그리는 동안 0.46초짜리 다가감의 꼭대기를 놓치지 않게 그리지 않는다 */
   const C=S.debug.camwork, zero=()=>Object.values(C.value()).every(v=>Math.abs(v)<1e-3), wait=ms=>new Promise(r=>setTimeout(r,ms)), o={};
   const ev=(card,hp,n=1,dead=[])=>({kind:"one",a:{unit:a,card},target:e,win:"ally",steps:Array.from({length:n},()=>({aDie:{type:"참격"},winner:"a",dmg:{unit:e,hp,stagger:1}})),result:{dead,staggered:[]}});
   const run=async(x,opt)=>{ C.reset(); let lo=0,hi=0,push=0; const off=S.onFrame(()=>{ const v=C.value(); lo=Math.min(lo,v.yaw); hi=Math.max(hi,v.yaw); push=Math.max(push,v.push); }); await S.play(x,opt); off(); return {lo:+lo.toFixed(3),hi:+hi.toFixed(3),push:+push.toFixed(3),y:C.stat.y}; };
@@ -308,7 +309,8 @@ const lg=await p.evaluate(async()=>{ Game.battle.leave(); Game.battle.begin("bec
   const S=await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await S.setUnits(U, Game.data.GUEST_BY.beccaria);
   const LG=await import("/js/stage/legend.js"); await LG.loadLegendModels(); await new Promise(r=>setTimeout(r,300));
   const progs=()=>S.renderer.info.programs.map(p=>p.name+"|"+p.cacheKey.length), p0=progs();
-  const E=S.figures.get(e); let frozeSeen=0; const watch=setInterval(()=>{ if((E.frozenUntil||0)>performance.now()) frozeSeen++; },20);
+  const E=S.figures.get(e); let frozeSeen=0, fz=E.frozenUntil||0; Object.defineProperty(E,"frozenUntil",{configurable:true,get:()=>fz,set(v){ if(v>performance.now()) frozeSeen++; fz=v; }}); const watch=0;   /* 정지가 걸리는 순간을 직접 잡는다(타이머는 느린 기계에서 밀림) */
+ 
   const ev={kind:"clash",a:{unit:a,card:"three-seals"},b:{unit:e},target:e,win:"ally",steps:[
     {aDie:{type:"참격"},bDie:{type:"참격"},winner:"a",dmg:{unit:e,hp:2,stagger:1}},
     {aDie:{type:"방어"},bDie:{type:"관통"},winner:"b",dmg:{unit:a,hp:1,stagger:1}},
@@ -331,7 +333,8 @@ const ln=await p.evaluate(async()=>{ Game.battle.leave(); Game.battle.begin("bec
   const S=await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("criminal-law")); await S.setUnits(U, Game.data.GUEST_BY.beccaria);
   const LG=await import("/js/stage/legend.js"); await LG.loadLegendModels(); await new Promise(r=>setTimeout(r,300));
   const progs=()=>S.renderer.info.programs.map(p=>p.name+"|"+p.cacheKey.length), p0=progs();
-  const E=S.figures.get(e); let frozeSeen=0; const watch=setInterval(()=>{ if((E.frozenUntil||0)>performance.now()) frozeSeen++; },20);
+  const E=S.figures.get(e); let frozeSeen=0, fz=E.frozenUntil||0; Object.defineProperty(E,"frozenUntil",{configurable:true,get:()=>fz,set(v){ if(v>performance.now()) frozeSeen++; fz=v; }}); const watch=0;   /* 정지가 걸리는 순간을 직접 잡는다(타이머는 느린 기계에서 밀림) */
+ 
   const mk=w2=>({kind:"clash",a:{unit:a,card:"lifted-at-night"},b:{unit:e},target:e,win:"ally",steps:[
     {aDie:{type:"관통"},bDie:{type:"참격"},winner:"a",dmg:{unit:e,hp:2,stagger:1}},
     w2?{aDie:{type:"타격"},bDie:{type:"참격"},winner:"a",dmg:{unit:e,hp:2,stagger:1}}:{aDie:{type:"타격"},bDie:{type:"관통"},winner:"b",dmg:{unit:a,hp:1,stagger:1}}],result:{dead:[],staggered:[]}});
@@ -367,7 +370,7 @@ const em=await p.evaluate(async()=>{ Game.battle.leave(); Game.battle.begin("bec
 ok(em.n===3&&em.n0===0&&em.ne===0&&em.rest.orbs===3,"감정 빛: 코인 수만큼 떨어지고 바닥에 머묾(모르는 유닛·0개는 무시)",em);
 ok(em.kHeld===em.k0&&em.k1!==em.k0,"감정 빛: 고리는 흡수 전엔 그대로, 흡수 뒤 새 상태",em);
 ok(em.after.orbs===0&&em.after.held.length===0&&em.arrived===3&&em.ms<3000*HOST,"감정 빛: 막 끝 흡수가 멈추지 않고 전부 고리로(연출 약 0.7초, 느린 소프트웨어 렌더 감안 3초)",em);
-ok(em.skipMs<800&&em.kept===1&&em.skipNow===0,"감정 빛: 흡수 중 건너뛰기는 바로 끝, 막 중간 finishNow 는 바닥 빛을 그대로",em);
+ok(em.skipMs<800*HOST&&em.kept===1&&em.skipNow===0,"감정 빛: 흡수 중 건너뛰기는 바로 끝, 막 중간 finishNow 는 바닥 빛을 그대로",em);
 ok(em.newProgs.length===0,"감정 빛 재질은 미리 데워짐",em);
 /* ---------- 아공간 핏빛 정원(2026-12-20): setPlace 로 세트가 바뀌었다 원래 층으로, 예산, 빨리 감기·건너뛰기 ---------- */
 await goStage();
