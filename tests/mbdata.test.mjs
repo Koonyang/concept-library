@@ -560,6 +560,19 @@ ok(errs.length===0,"no errors",errs);
   ok(k.cap.join()==="1,1"&&k.tag,"[경계] 책장은 2장 얻었어도 1장으로(보유·덱 상한 1)",k.cap);
   ok(!k.deck&&k.hand===1&&k.n===5&&k.boundIn&&k.boundIn.includes("blood-garden"),"[경계] 책장은 덱에서 뽑지 않고 1막에 손패로 따로 들어옴(시작 손패 4 + 1)",k);
   ok(!k.discard&&k.gone,"쓴 [경계] 책장은 버린 더미로 가지 않음",k); }
+{ /* 2026-12-28 큐 양: 1막 감정 0 에 바로 쓰고, 합에서 져도 열리고, 제 차례 전에 흐트러지면 손패로 돌아온다 */
+  const k=await p.evaluate(()=>{ const A=__studyGame.battleApi, o={};
+    for(const c of ["lose","before"]){ A.create("theft-intent",{rng:()=>0.5}); const m=A.mb, B=m.battle, X=A.internals().a1, u=B.units.find(x=>x.id==="a1"), e=B.units.find(x=>x.side==="enemy"&&x.dice.length), EX=A.internals()[e.id];
+      if(!X.handIds.includes("blood-garden")) X.handIds.push("blood-garden"); A.answer(true); if(c==="lose") o.first=[u.emotion,A.usable("a1","blood-garden").usable];
+      X.cu.hp=u.hp=u.maxHp=9999; X.cu.st=c==="lose"?9999:1; EX.diePages[0]={...EX.diePages[0],dice:[{type:"참격",min:90,max:90}]};
+      for(const x of B.units) if(x.side==="enemy"&&x!==e) x.dice=[];
+      e.dice.length=1; u.dice[0].speed=c==="lose"?99:1; A.assign("a1",0,"blood-garden",{unit:e.id,die:0});
+      if(c==="before"){ u.dice[0].target={unit:e.id,die:null}; e.dice[0].target={unit:"a1",die:null}; e.dice[0].speed=99; }
+      A.resolveOnly(); const cl=m.events.find(v=>v.allyCard==="blood-garden"); o[c]={open:!!m.place,win:cl&&cl.win,skip:m.events.some(v=>v.kind==="skip"),hand:X.handIds.filter(i=>i==="blood-garden").length}; }
+    return o; });
+  ok(k.first[0]===0&&k.first[1],"핏빛 정원: 1막 감정 0 에 바로 쓸 수 있음",k.first);
+  ok(k.lose.win==="enemy"&&k.lose.open&&k.lose.hand===0,"핏빛 정원: 합에서 져도 열림",k.lose);
+  ok(k.before.skip&&!k.before.open&&k.before.hand===1,"[경계] 책장: 제 차례 전에 흐트러지면 사라지지 않고 손패로 돌아옴",k.before); }
 /* ---------- 폭주 + [경계] 확률의 방(2026-12-21, 상주형) ---------- */
 { const c=await p.evaluate(()=>{ const G=__studyGame, E=G.engine, A=G.battleApi, s=G.save, o={};
     const mk=()=>E.mkUnit(99,99,E.FLAT_RESIST), rs=(boom)=>E.resolveScene({P:mk(),G:mk(),pDice:[{type:"타격",min:1,max:3}],gDice:[{type:"방어",min:1,max:2}],correct:false,rng:()=>0.99,

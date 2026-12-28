@@ -644,5 +644,19 @@
     "lowpass": 5500,
     "highpass": 200,
     "peak": -6
+  },
+  "garden-gather": {
+    "seconds": 1.6,
+    "text": "thousands of dry rose petals lifting off the ground and swirling inward faster and faster, soft rustling whirl rising in intensity, close microphone, dry, no music",
+    "lowpass": 5500,
+    "highpass": 150,
+    "peak": -6
+  },
+  "garden-burst": {
+    "seconds": 1.8,
+    "text": "big loud whoosh of a heavy pile of dry leaves thrown into the air by a sudden gust, soft thud at the start, then leaves rustling and raining down for a second, close microphone, dry, no music",
+    "lowpass": 5500,
+    "highpass": 60,
+    "peak": -3
   }
 }

@@ -17,6 +17,7 @@
      S.sceneEnd({fast})     막 끝: 합 치러 나간 유닛을 제자리로 되돌리고 카메라를 원래대로 → Promise (fast·건너뛰기는 바로)
      S.setPlace(kind|null, {fast, skip, from})  아공간(2026-12-20): 무대를 임시 세트로 바꿨다가(null) 원래 층으로. 여는 사서(from) 발밑에서 핏물 물결이 퍼지며 어두워졌다 바뀜 → Promise
      S.placeToll({pay, fail, burst}, {fast})  핏빛 정원 막 끝: 바친 적 꽃은 맥박, 못 바친 적 꽃은 시듦, burst 면 꽃이 터져 꽃잎 → Promise
+     S.placeClose({fail, burst}, {quick(), skip(), onBurst, onCue})  핏빛 정원이 닫힘: 꽃잎이 적을 감싸 터지고 화면을 덮은 사이 원래 층으로 → Promise
      S.debug                {kind, props, frames, ...} 테스트용 */
 import { install as installAura } from "./status-aura.js";
 import { installParty } from "./party-act.js";
@@ -264,7 +265,7 @@ export async function createStage(canvas) {
 
   const S = {
     ok: true, three: THREE, scene, camera: cam, renderer: hub.renderer, debug, camShake, tickers,
-    setFloor, warmRest: () => hub.warmRest(), resize, snapshot, glide, orbit: orbit.enable, orbitNow: orbit, setPlace: hub.setPlace, placeToll: hub.placeToll, place: () => hub.placeKind,
+    setFloor, warmRest: () => hub.warmRest(), resize, snapshot, glide, orbit: orbit.enable, orbitNow: orbit, setPlace: hub.setPlace, placeToll: hub.placeToll, placeClose: hub.placeClose, place: () => hub.placeKind,
     timeScale: () => time.scale,
     preloadGuest: hub.preloadGuest, setUnits: hub.setUnits, syncEmotion: hub.syncEmotion, syncStatus: hub.syncStatus, statusAct: hub.statusAct, partyAct: hub.partyAct, showLibrarian: hub.showLibrarian, showParty: hub.showParty, showLife: hub.showLife, lifeNow: () => ({ life: hub.life, spots: hub.lifeSpots }), cheer: hub.cheer, unitPoint: hub.unitPoint, setArrows: hub.setArrows, flashUnit: hub.flashUnit, giftGlint: hub.giftGlint, ring: hub.ringInfo, figure: id => (hub.figures.get(id) || {}).F || null, figures: hub.figures,
     addUnits: hub.addUnits, play: hub.play, finishNow: hub.finishNow, sceneEnd: hub.sceneEnd, emoDrop, emoAbsorb, burnBook: hub.burnBook, mergeBooks: hub.mergeBooks, wrongBonk: hub.wrongBonk, setStaggered: hub.setStaggered, setCharging: hub.setCharging, chargingIds: hub.chargingIds, syncUnits: hub.syncUnits, fx,

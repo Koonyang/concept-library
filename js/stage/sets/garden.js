@@ -49,6 +49,14 @@ export function gardenRose(items, solid, glow) {
   const grp = new THREE.Group(); if (!P.empty()) grp.add(P.mesh(solid, "rose", 1)); if (!G.empty()) grp.add(G.mesh(glow, "rose-g")); return grp;
 }
 
+/* 꽃잎 묶음(인스턴스 하나, 꽃잎마다 붉기가 조금씩 다름). 떨어지는 꽃잎과 닫힘 연출(garden-close.js)이 같이 쓴다 */
+export function petalMesh(items, n) {
+  const pl = items && items.get("petal"), geo = pl ? pl[0].geo.clone() : new THREE.PlaneGeometry(0.12, 0.14);
+  return new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, toneMapped: false }), n);
+}
+const TINT = [new THREE.Color(0x5e0a16), new THREE.Color(0xa01828), new THREE.Color(0xc4283a)];
+export function petalTint(k) { return new THREE.Color().lerpColors(TINT[k < 0.5 ? 0 : 1], TINT[k < 0.5 ? 1 : 2], (k * 2) % 1); }
+
 export function build(g, K) {
   const { P, G, R } = K;
   K.dais("round");
@@ -81,8 +89,7 @@ export function build(g, K) {
     if (!A.empty()) { const me = A.mesh(K.solid(), "garden", 1); me.castShadow = me.receiveShadow = true; g.add(me); }
     if (!B.empty()) g.add(B.mesh(K.glow(), "garden-g"));
     /* 떨어지는 꽃잎: 인스턴스 하나(그리기 1번) */
-    const pl = items.get("petal"); if (pl) { const geo = pl[0].geo.clone(); geo.scale(1.6, 1.6, 1.6);
-      const im = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: 0xa01828, side: THREE.DoubleSide, toneMapped: false }), PETALS);
+    if (items.get("petal")) { const im = petalMesh(items, PETALS); im.geometry.scale(1.6, 1.6, 1.6); for (let i = 0; i < PETALS; i++) im.setColorAt(i, petalTint(i / PETALS));
       im.name = "petals"; im.frustumCulled = false; g.add(im); petals = im; }
   });
   let petals = null; const PETALS = 46, seeds = Array.from({ length: PETALS }, () => [R() * 16 - 8, R() * 7, R() * 9 - 8, R() * 6.28, 0.25 + R() * 0.35]);

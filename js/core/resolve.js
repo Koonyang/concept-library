@@ -192,7 +192,8 @@ function mbResolveEnd(R){
   if(R.ended) return R.events; R.ended=true;
   const B=mb.battle, events=R.events;
   for(const u of B.units) mb.x[u.id].heldEvade=[];   /* 남은 회피는 그 막에서만 */
-  for(const u of mbSide("ally")){ const X=mb.x[u.id]; u.dice.forEach(d=>{ if(d.card){ if(!(PAGE_BY[d.card]&&(PAGE_BY[d.card].boundary||PAGE_BY[d.card].copyOf))) X.discardIds.push(d.card); if(d.card==="breathe") X.breathe++; } });
+  for(const u of mbSide("ally")){ const X=mb.x[u.id]; u.dice.forEach(d=>{ if(d.card){ if(mbBoundUnused(PAGE_BY[d.card])) X.handIds.push(d.card);   /* 제 차례 전에 흐트러져 못 연 [경계] 책장은 손패로 돌아온다(2026-12-28) */
+      else if(!(PAGE_BY[d.card]&&(PAGE_BY[d.card].boundary||PAGE_BY[d.card].copyOf))) X.discardIds.push(d.card); if(d.card==="breathe") X.breathe++; } });
     X.handIds=X.handIds.filter(c=>!(PAGE_BY[c]&&PAGE_BY[c].copyOf)); }   /* 빌린 사본은 그 막뿐 */
   if(mb.entrust&&B.scene>mb.entrust.scene) mb.entrust=null;   /* 다음 막까지 안 찾아간 값은 사라진다 */
   if(mb.place&&mb.place.kind==="garden"&&!mb.outcome)mbGardenToll();

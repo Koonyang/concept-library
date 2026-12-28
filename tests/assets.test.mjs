@@ -76,6 +76,7 @@ ok(errs.length===0,"오류 없음",errs);
   const have=readdirSync(join(ROOT,"assets/audio/sfx")).map(f=>f.replace(".mp3","")).sort(), made=Object.keys(JSON.parse(readFileSync(join(ROOT,"tools/sfx/prompts.json"),"utf8"))).filter(k=>k[0]!=="_").sort();
   ok(used.join()===have.join()&&have.join()===made.join(),"효과음: 쓰는 이름 = 파일 = 프롬프트",{used:used.length,have:have.length,made:made.length});
   { const pc=[...readFileSync(join(ROOT,"js/stage/party-act.js"),"utf8").matchAll(/\[\d+, "(party-[\w-]+)"\]/g)].map(m=>m[1]).sort(), pf=have.filter(n=>n.startsWith("party-")); ok(pc.length===10&&pc.join()===pf.join(),"효과음: 동료를 돕는 책장의 순간마다 전용 소리 하나",{pc,pf}); }
+  { const gc=[...readFileSync(join(ROOT,"js/stage/stage-place.js"),"utf8").matchAll(/cue\("(garden-[\w-]+)"\)/g)].map(m=>m[1]).sort(), gf=have.filter(n=>n.startsWith("garden-")); ok(gc.length===2&&gc.join()===gf.join(),"효과음: 정원이 닫히는 순간마다 전용 소리 하나",{gc,gf}); }
   const cue=[...readFileSync(join(ROOT,"js/stage/page-rigs.js"),"utf8").matchAll(/sound\("([\w-]+)"/g)].map(m=>m[1]);
   ok(cue.length>30&&cue.every(n=>rigs.includes(n)||n==="slab"||n==="gather")&&rigs.every(n=>cue.includes(n)),"효과음: 희귀 책장 연출의 소리는 모두 파일이 있고 전용",cue.filter(n=>!rigs.includes(n)));
   ok(/\n  slab\(/.test(src)&&/\n  gather\(/.test(src)&&/\n  fall\(/.test(src)&&!/sfx\.book\(/.test(["screens","motion","library","battle-open","battle-imprint","app"].map(f=>readFileSync(join(ROOT,"js/ui",f+".js"),"utf8")).join("")),"효과음: 책 펼치는 소리 돌려쓰기 없음"); }

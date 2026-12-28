@@ -68,8 +68,9 @@ export function installOpen(hub) {
       if ((ev.result && ev.result.dead || []).some(id => id[0] === "e") && !fell) sfx.fall();   /* 보통은 무대가 몸이 풀리는 순간 알린다. 건너뛰었을 때만 여기서 */
       if (!hub.alive) return;
     }
+    const was = hub.B().scene;   /* stepEnd 는 다음 막까지 연다 → 통행세는 방금 끝난 막 번호로 찾는다 */
     hub.G.battle.stepEnd(R); hub.barSnap = null; hub.hideClash(); hub.renderStack([]);
-    await placeEnd(); if (!hub.alive) return;
+    await placeEnd(was); if (!hub.alive) return;
     if (hub.stage.chargingIds) for (const id of hub.stage.chargingIds()) hub.stage.setCharging(id, false);
     /* 막 끝: 합 치러 나갔던 캐릭터·카메라를 한 번에 제자리로 */
     hub.dropEmo(hub.fast || hub.skipAll);
@@ -96,18 +97,20 @@ export function installOpen(hub) {
     if (born.length && hub.stage.addUnits) { if (!hub.skipAll) sfx.clash(); try { await hub.stage.addUnits(born, { fast: hub.fast, skip: hub.skipAll }); } catch (e) { console.warn(e); } }
   }
   /* 아공간 막 끝(핏빛 정원 통행세): 바친 수·면제·못 바침을 머리 위에, 닫히면 꽃이 터지고 원래 무대로 */
-  async function placeEnd() {
+  async function placeEnd(was) {
     const pl = hub.G.battle.place ? hub.G.battle.place() : null, t = pl && pl.last;
     const sync = async () => { if (!hub.stage.place || !hub.stage.setPlace) return; const want = pl && pl.open ? pl.kind : null; if (hub.stage.place() !== want) await hub.stage.setPlace(want, { skip: true }); };
-    if (!t || t.scene !== hub.B().scene || t.grace) { await sync(); return; }
-    const quick = hub.fast || hub.skipAll;
+    if (!t || t.scene !== was || t.grace) { await sync(); return; }
+    const quick = hub.fast || hub.skipAll; if (!hub.alive) return;
+    if (t.closed && (t.burst || []).length) { hub.barSnap = hub.snapUnits(); for (const b of t.burst) { const s = hub.barSnap[b.unit]; if (s) s.hp += b.hp; } hub.renderBars(hub.barSnap); }   /* 체력 막대는 꽃이 터질 때 줄어든다 */
     if (!hub.skipAll) { for (const p of t.pay || []) floatNum(p.unit, p.exempt ? "면제" : `출혈 ${p.n} 바침`, "fx bad"); for (const id of t.fail || []) floatNum(id, "못 바침", "fx"); }
     try {
-      if (hub.stage.placeToll) await hub.stage.placeToll({ pay: (t.pay || []).filter(p => !p.exempt).map(p => p.unit), fail: t.fail, burst: t.burst }, { fast: quick, skip: hub.skipAll });
-      if (!hub.skipAll) for (const b of t.burst || []) floatNum(b.unit, "-" + b.hp, "hp");
-      if (t.closed && hub.stage.setPlace) await hub.stage.setPlace(null, { fast: quick, skip: hub.skipAll });
+      if (hub.stage.placeToll) await hub.stage.placeToll({ pay: (t.pay || []).filter(p => !p.exempt).map(p => p.unit), fail: t.closed ? [] : t.fail }, { fast: quick, skip: hub.skipAll });
+      if (t.closed && hub.stage.placeClose) { hub.fast = false;   /* 접대에 한 번뿐인 순간: 앞에서 빨리 감았어도 제 박자로 시작(누르면 다시 빨라짐) */
+        await hub.stage.placeClose({ fail: t.fail, burst: t.burst }, { quick: () => hub.fast, skip: () => hub.skipAll || !hub.alive, onCue: n => sfx[n] && sfx[n](),
+          onBurst: () => { if (!hub.alive) return; hub.barSnap = null; hub.renderBars(); if (!hub.skipAll) for (const b of t.burst || []) floatNum(b.unit, "-" + b.hp, "hp"); } }); }
     } catch (e) { console.warn(e); }
-    await sync(); hub.renderBars(); hub.renderStatus();
+    hub.barSnap = null; await sync(); hub.renderBars(); hub.renderStatus();
   }
   hub.el.open.addEventListener("click", () => { sfx.tap(); runOpen(); });
 }

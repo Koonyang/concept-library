@@ -89,7 +89,7 @@ defineGuest({
     {id:"night-entry-robbery",name:"야간주거침입강도",cost:2,emotion:2,dice:[{type:"관통",min:3,max:5},{type:"타격",min:2,max:5}],fx:[{on:"win",give:"bleed",n:2}],text:"[합 승리] 출혈 2.",rarity:"SR",floorId:"criminal-law",subject:"형법",sourceGuest:"robbery-boss",flavor:"문을 넘는 그 밤부터 이미 강도였다."},
     {id:"armed-night",name:"흉기를 든 밤",cost:2,emotion:2,dice:[{type:"참격",min:3,max:5},{type:"참격",min:2,max:5}],fx:[{on:"hit",give:"bleed",n:1}],power:{when:"foeBleed",add:1},text:"[적중] 출혈 1. [상대 출혈] 위력 +1.",rarity:"SR",floorId:"criminal-law",subject:"형법",sourceGuest:"robbery-boss",flavor:"칼을 쥔 것은 휘두른 그 순간부터였다."},
     {id:"foreseeable-death",name:"예견할 수 있었던 죽음",cost:1,emotion:0,dice:[{type:"관통",min:3,max:5}],fx:[{on:"hit",give:"bleed",n:1}],text:"[적중] 출혈 1.",rarity:"R",floorId:"criminal-law",subject:"형법",sourceGuest:"robbery-boss",flavor:"공모하지 않았어도, 알 수는 있었다."},
-    {id:"blood-garden",name:"핏빛 정원",boundary:true,cost:1,emotion:1,dice:[{type:"참격",min:2,max:5}],text:"[경계] 덱에서 뽑지 않고 1막에 손패로 들어온다. [사용 시] 핏빛 정원을 연다(접대당 한 번). 열린 동안 맞으면 출혈 1, 출혈을 거는 책장이면 2 더. 막 끝 적마다 출혈 1을 바치고, 하나라도 못 바치면 닫히며 바친 출혈이 적 전원에게 터진다.",rarity:"L",floorId:"criminal-law",subject:"형법",sourceGuest:"robbery-boss",
+    {id:"blood-garden",name:"핏빛 정원",boundary:true,cost:1,emotion:0,dice:[{type:"참격",min:2,max:5}],text:"[경계] 덱에서 뽑지 않고 1막에 손패로 들어온다. [사용 시] 핏빛 정원을 연다(접대당 한 번). 열린 동안 맞으면 출혈 1, 출혈을 거는 책장이면 2 더. 막 끝 적마다 출혈 1을 바치고, 하나라도 못 바치면 닫히며 바친 출혈이 적 전원에게 터진다.",rarity:"L",floorId:"criminal-law",subject:"형법",sourceGuest:"robbery-boss",
       fx:[{on:"use",place:"garden"}],flavor:"강도의 폭행이 남긴 상처는, 바라지 않은 결과까지 강도치상으로 묻는다. 한번 핀 상처는 저절로 지지 않는다."},
   ],
   pool: [{k:"page",id:"blood-garden",w:4},{k:"page",id:"night-entry-robbery",w:10},{k:"page",id:"armed-night",w:10},{k:"page",id:"foreseeable-death",w:8}],

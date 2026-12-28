@@ -16,6 +16,8 @@ function mbBoundReady(P){
   if(pf.place==="chance"&&(mb.boomLast||0)<MB.CHANCE.need) return false;   /* 지난 막 폭주 수 */
   return true;
 }
+/* 냈지만 아공간을 열지 못한 [경계] 책장(제 차례 전에 흐트러짐, 다른 아공간이 먼저 열림). 버린 더미로 안 가니 돌려주지 않으면 접대에서 사라진다 */
+const mbBoundUnused=P=>!!(P&&P.boundary&&!P.copyOf&&P.fx&&P.fx.some(f=>f.place)&&!(mb.placeUsed&&mb.placeUsed[P.id]));
 function mbBoundDeal(u,X){
   X.boundIn=[];
   for(const pid of (X.boundIds||[]).slice()){ if(!mbBoundReady(PAGE_BY[pid])) continue;

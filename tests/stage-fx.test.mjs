@@ -384,6 +384,10 @@ const pg=await p.evaluate(async()=>{ const o={}, S=await __stageMod.createStage(
   await S.placeToll({pay:["없음"],fail:["없음"],burst:[{unit:"없음",hp:3}]},{fast:true});
   t=performance.now(); await S.setPlace(null,{fast:true}); o.closeMs=performance.now()-t; o.back=S.debug.kind; o.place2=S.place();
   t=performance.now(); await S.setPlace("garden",{skip:true}); await S.setPlace(null,{skip:true}); o.skipMs=performance.now()-t;
+  /* 닫힘 연출(garden-close.js) */
+  { const run=async op=>{ await S.setPlace("garden",{skip:true}); const c=[], t0=performance.now(), pr=S.placeClose({fail:["없음"],burst:[]},{...op,onBurst:()=>c.push("burst@"+S.place()),onCue:n=>c.push(n)}); let seen=false; const off=S.onFrame(()=>{ if(S.scene.getObjectByName("garden-close")) seen=true; });
+      await pr; off(); return {c:c.join(),ms:performance.now()-t0,seen,left:!!S.scene.getObjectByName("garden-close"),place:S.place(),kind:S.debug.kind,dim:S.debug.closeT}; };
+    o.cl=await run({}); o.clQ=await run({quick:()=>true}); o.clS=await run({skip:()=>true}); let n=0; o.clMid=await run({skip:()=>++n>5}); }
   await S.setPlace("garden",{skip:true}); S.setFloor(Game.data.floorStage("crime")); o.reset=S.place();
   return o; });
 ok(pg.outside&&pg.base!=="garden","정원은 층 세트 목록 밖(PLACE_KINDS)",pg);
@@ -391,6 +395,9 @@ ok(pg.kind==="garden"&&pg.place==="garden"&&pg.loaded&&pg.garden,"setPlace: 무�
 ok(pg.calls<=45&&pg.tris<=30000,"정원: 그리기 호출 ≤45, 삼각형 ≤3만",{calls:pg.calls,tris:pg.tris});
 ok(pg.back===pg.base&&pg.place2===null,"setPlace(null): 원래 층 무대로",pg);
 ok(pg.openMs>1400&&pg.closeMs<pg.openMs-500&&pg.skipMs<pg.closeMs,"박자: 보통 0.72초×2(+세트 짓기), 빨리 감기 짧게, 건너뛰기는 세트 짓기만",pg);
+ok(pg.cl.c==="garden-gather,garden-burst,burst@garden"&&pg.cl.seen&&pg.cl.ms>3000,"정원 닫힘: 꽃잎이 모였다 터지고(무대가 바뀌기 전) 원래 층으로",pg.cl);
+ok([pg.cl,pg.clQ,pg.clS,pg.clMid].every(x=>!x.left&&x.place===null&&x.kind===pg.base&&x.c.split("burst@").length===2),"정원 닫힘: 보통·빨리·건너뛰기·도중 건너뛰기 모두 치우고 터짐은 한 번",pg);
+ok(pg.clQ.ms<pg.cl.ms-1000&&pg.clS.ms<pg.clQ.ms&&!pg.clS.seen,"정원 닫힘: 빨리 감기는 짧게, 건너뛰기는 바로",{n:pg.cl.ms,q:pg.clQ.ms,s:pg.clS.ms,mid:pg.clMid.ms});
 ok(pg.reset===null,"층을 새로 정하면 아공간 상태가 풀림",pg);
 /* ---------- 아공간 확률의 방(2026-12-21): 키트 세트, 떠 있는 주사위, 예산 ---------- */
 await goStage();

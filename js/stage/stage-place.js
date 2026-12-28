@@ -3,9 +3,10 @@ import * as THREE from "three";
 import { standardMat, glowMat } from "./sets/kit.js";
 import { loadGarden, gardenRose } from "./sets/garden.js";
 import { burst, flash } from "./fx.js";
+import { closeGarden, CLOSE } from "./garden-close.js";
 
 export function installPlace(hub) {
-  Object.assign(hub, { clearRoses, setPlace, placeToll });
+  Object.assign(hub, { clearRoses, setPlace, placeToll, placeClose });
   /* ---------- 아공간(2026-12-20) ---------- */
   const roses = new Map();   /* unitId → {g, k, target, wilt, pulse} 적 발밑 장미 */
   const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -45,7 +46,7 @@ export function installPlace(hub) {
     hub.setFloor(kind ? { kind, accent: look.accent, props: [] } : (hub.floorCfg || {}), true);
     if (!kind) clearRoses();
     if (ms && !o.fast) { hub.focus.target = 0; hub.camwork.home(ms * 1.3); }   /* 여는 사서에게 내려다보며 다가갔다가, 바뀐 무대에서 뒤로 물러나 전체를 보여 준다 */
-    hub.dim.target = 0; if (kind && from) { const F = from.F; if (F.act) F.act("Spellcast_Long", { once: true }); }
+    hub.dim.target = 0; if (kind && from && !from.dead) { const F = from.F; if (F.act) F.act("Spellcast_Long", { once: true }); }
     if (kind === "garden") bloomRoses();
     if (ms) await wait(ms);
   }
@@ -57,5 +58,27 @@ export function installPlace(hub) {
     for (const b of t.burst || []) { const f = hub.figures.get(b.unit), r = roses.get(b.unit); if (r) { r.pulse = 1; r.target = 0; r.wilt = false; }
       if (f) { const p = f.F.obj.position.clone().add(new THREE.Vector3(0, 0.5, 0.2)); burst(hub.fx, p, 0xc4283a, 18, 1.6); flash(hub.fx, p, 0xff3a4a, 1.2); } }
     if ((t.burst || []).length && !o.skip) await wait(o.fast ? 150 : 480);
+  }
+  /* 정원이 닫힘(garden-close.js): 꽃잎이 적을 감싸 조여들다 터지고, 화면을 덮은 사이 원래 층으로.
+     t = {fail:[id], burst:[{unit,hp}]}, o = {quick(), skip()} 도는 중에도 읽음, onBurst 터지는 순간, onCue(소리 이름) */
+  async function placeClose(t = {}, o = {}) {
+    if (hub.placeKind !== "garden" || (o.skip && o.skip())) { if (o.onBurst) o.onBurst(); return setPlace(null, { skip: true }); }
+    const items = await loadGarden(), hits = (t.burst || []).map(b => b.unit), ids = hits.length ? hits : t.fail || [], cue = n => { if (o.onCue) o.onCue(n); };
+    const figs = ids.map(id => hub.figures.get(id)).filter(f => f && !f.dead), T = figs.map(f => ({ pos: f.F.obj.position, h: Math.min(2.6, f.F.height * f.F.obj.scale.y) }));
+    if (!T.length) T.push({ pos: new THREE.Vector3(0, 0, -0.6), h: 1.7 });
+    const mid = T.reduce((v, x) => v.add(x.pos), new THREE.Vector3()).divideScalar(T.length), calm = () => !(o.quick && o.quick());
+    for (const [id, r] of roses) if ((t.fail || []).includes(id)) { r.wilt = true; r.target = 0.35; }
+    hub.dim.target = 0.45; if (calm()) { hub.focus.x = mid.x; hub.focus.z = mid.z; hub.focus.target = 0.3; hub.camwork.aimAt(mid); hub.camwork.to({ yaw: 0, pitch: 0.08, push: 0.1 }, CLOSE.burst, { ease: "io" }); }
+    hub.debug.placeCloses = (hub.debug.placeCloses || 0) + 1;
+    await closeGarden(hub, items, T, { quick: o.quick, skip: o.skip,
+      onGather() { for (const r of roses.values()) { r.target = 0; r.wilt = true; } cue("garden-gather"); },
+      onBurst() {
+        if (hub.S && hub.S.onPlace) hub.S.onPlace(null, { fast: !calm(), skip: !!(o.skip && o.skip()) });   /* 배경음은 터질 때부터 앞 곡으로 */
+        hub.dim.target = 0.2; if (calm()) hub.camwork.jab(0.12, 420); cue("garden-burst");
+        for (const x of hits.length ? T : []) { const p = x.pos.clone().add(new THREE.Vector3(0, x.h * 0.55, 0.3)); flash(hub.fx, p, 0xff3a4a, 1.7); burst(hub.fx, p, 0xc4283a, 16, 1.7); }
+        if (hits.length) hub.camShake.amp = Math.max(hub.camShake.amp, 0.09);
+        if (o.onBurst) o.onBurst(); },
+      onSwap() { hub.dim.target = 0; hub.focus.target = 0; hub.camwork.home(700); if (hub.placeKind !== "garden") return;   /* 그사이 화면을 떠나 이미 닫힘 */
+        hub.debug.placeSwitches = (hub.debug.placeSwitches || 0) + 1; hub.placeKind = null; hub.debug.place = null; hub.setFloor(hub.floorCfg || {}, true); clearRoses(); } });
   }
 }
