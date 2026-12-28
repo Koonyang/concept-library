@@ -19,6 +19,8 @@ export function installOpen(hub) {
   /* 상태를 다루는 효과·회복의 짧은 글(effects.js 2026-12-25). 그림(아이콘)이 있는 것은 숫자만 */
   const stWord = f => f.kind === "heal" ? `+${f.n}` : f.kind === "calm" ? `흐트러짐 +${f.n}` : f.kind === "cleanse" ? "지움" : f.kind === "detonate" ? `-${f.hp}` : f.kind === "burn" ? `-${f.hp}` : f.kind === "cover" ? `막음 ${f.n}` : f.kind === "marked" ? `표식 +${f.n}` : f.kind === "focused" ? "집중!" : "", stBad = f => ["detonate", "burn", "marked"].includes(f.kind); hub.stWord = stWord;
   const partyWord = f => f.kind === "relay" ? `이어받음 ${f.type} ${f.n}` : f.kind === "entrust" ? `맡김 ${f.type} ${f.n}` : f.kind === "claim" ? `찾아감 +${f.n}` : f.kind === "lend" ? "덮인 사본" : f.kind === "open" ? "사본 펼침" : f.kind === "gone" ? "사본 사라짐" : ""; hub.partyWord = partyWord;
+  /* 동료를 돕는 책장의 연출(stage/party-act.js). busy = 그 순간 교환에 끼는 유닛 */
+  const partyAct = async (f, busy) => { if (hub.skipAll || !hub.stage.partyAct) return; try { await hub.stage.partyAct(f, { fast: hub.fast, busy }); } catch (e) { console.warn(e); } }; hub.partyAct = partyAct;
   async function runOpen() {
     if (hub.busy || hub.B().phase !== "assign") return;
     if (!hub.G.battle.ready()) { hub.setMsg("대상을 정하지 않은 주사위가 있어", "bad", 2400); return; }
@@ -32,9 +34,9 @@ export function installOpen(hub) {
       const ev = hub.G.battle.stepNext(R); if (!ev) break;
       if (ev.kind === "skip") continue;
       if (hub.skipAll) { hub.barSnap = null; continue; }
-      if (ev.kind === "entrust") {   /* 맡겨 두기: 치지 않고 값만 남긴다 → 발밑 고리 반짝 + 머리 위 값 */
-        for (const f of ev.fx.filter(partyWord)) { sfx.tap(); if (hub.stage.flashUnit) hub.stage.flashUnit(f.unit); floatNum(f.unit, partyWord(f), "fx"); }
-        hub.barSnap = null; hub.renderBars(); if (ev.fx.length) { await new Promise(r => setTimeout(r, hub.fast ? 120 : 420)); if (!hub.alive) return; } continue; }
+      if (ev.kind === "entrust") {   /* 맡겨 두기: 치지 않고 값만 남긴다 → 상자에 담아 닫는 연출 + 머리 위 값 */
+        for (const f of ev.fx.filter(partyWord)) { sfx.tap(); floatNum(f.unit, partyWord(f), "fx"); }
+        hub.barSnap = null; hub.renderBars(); const en = ev.fx.find(f => f.kind === "entrust"); if (en) { hub.hideClash(); await partyAct(en); if (!hub.alive) return; } continue; }
       hub.barSnap = before; hub.renderBars(hub.barSnap);
       /* 바닥 더미에서 지금 교환의 줄을 치운다(남은 줄이 다음 순서) */
       const at = plan.findIndex(r => (r.a.unit === ev.a.unit && r.a.die === ev.a.die) || (r.b && ev.b && r.b.unit === ev.a.unit && r.b.die === ev.a.die));
@@ -42,6 +44,7 @@ export function installOpen(hub) {
       /* 흐트러진 적 상대 방어·회피만 남은 교환(ev.idle): 합 패널·무대 연출 없이 넘긴다. 책장 효과 표시(아래 fx)는 그대로 */
       for (const x of [ev.a, ev.b]) if (x && x.unit && x.unit[0] === "e" && hub.isBig(x.card, x.unit) && hub.stage.setCharging) hub.stage.setCharging(x.unit, false);   /* 일격이 나간다 */
       let fell = false;
+      for (const f of ev.fx || []) if (f.kind === "claim") partyAct(f, [ev.a.unit, ev.b && ev.b.unit, ev.target]);   /* 맡긴 힘은 달려가는 동안 손에 닿는다(기다리지 않음) */
       if (!ev.idle) { sfx.clash(); hub.showClash(ev, hub.fast); }
       if (!ev.idle) try { await hub.stage.play(ev, { fast: hub.fast || hub.skipAll, final: hub.G.battle.outcome === "win", onStep: i => hub.revealClash(i), onCue: n => { if (n === "fall") fell = true; if (sfx[n]) sfx[n](); }, onHit: i => {
         const s = ev.steps[i]; if (!s || !s.dmg) return; const side = (hub.B().units.find(u => u.id === s.dmg.unit) || {}).side;
@@ -59,6 +62,7 @@ export function installOpen(hub) {
         const ic = f.kind === "bleed" ? "bleed" : f.status;
         const show = () => { floatNum(f.unit, txt, cls, ic); if (!hub.skipAll && hub.stage.statusAct) hub.stage.statusAct(f, { fast: hub.fast }); };
         if (hub.fast || hub.skipAll) show(); else setTimeout(() => hub.alive && show(), 140 * n); });
+      if (!hub.G.battle.outcome) { const pass = (ev.fx || []).filter(f => f.kind === "lend" || f.kind === "relay"); if (pass.length && !hub.skipAll) { await Promise.all(pass.map(f => partyAct(f))); if (!hub.alive) return; } }   /* 빌려줌·이어받음: 건네는 순간을 보여 주고 다음 합으로 */
       { const op = (ev.fx || []).find(f => f.kind === "place"); if (op && hub.stage.setPlace) { try { await hub.stage.setPlace(op.place, { fast: hub.fast, skip: hub.skipAll, from: op.unit }); } catch (e) { console.warn(e); } if (!hub.alive) return; hub.renderStatus(); } }
       if ((ev.result && ev.result.staggered || []).length) sfx.stagger();
       if ((ev.result && ev.result.dead || []).some(id => id[0] === "e") && !fell) sfx.fall();   /* 보통은 무대가 몸이 풀리는 순간 알린다. 건너뛰었을 때만 여기서 */

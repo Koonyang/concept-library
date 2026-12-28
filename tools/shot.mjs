@@ -4,6 +4,7 @@
      books                               책 탭: 손님 책 9종
      libs · gifts                        사서 탭(이름 칸·장서복) / 기프트 탭(12개 보유·6개 착용)
      acts[:종류+종류]   상태가 일을 하는 순간(status-act.js) 종류마다 8 순간
+     support[:종류+종류] 동료를 돕는 책장(party-act.js: entrust·claim·lend·relay·open·gone) 종류마다 10 순간
      aura              상태 표시(status-aura.js)가 몸에 붙은 모습 4 순간
      unravel[:ally] · levelup[:단계[:neg]]  쓰러짐(책장으로 풀림) / 감정 단계 오름 12 순간 한 장
      compose[:id]      조립 연출(compose.js) 12 순간 한 장
@@ -80,7 +81,7 @@ await new Promise(r => server.listen(0, "127.0.0.1", r)); const BASE = "http://1
 const browser = await launchBrowser(chromium, { args: ["--no-sandbox", "--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist", "--enable-unsafe-swiftshader"] });
 const errs = [], saved = [];
 const SIZES = { land: [844, 390], port: [390, 844] };
-const sizesFor = s => (/^(acts|faces|outfit:|pose:|special:|libmove:|moves:|combo:|fx:|hit:|cam:|legend|finisher|glint|burnk)/.test(s) || SIZE === "land") ? [SIZES.land] : SIZE === "port" ? [SIZES.port] : [SIZES.land, SIZES.port];
+const sizesFor = s => (/^(acts|support|faces|outfit:|pose:|special:|libmove:|moves:|combo:|fx:|hit:|cam:|legend|finisher|glint|burnk)/.test(s) || SIZE === "land") ? [SIZES.land] : SIZE === "port" ? [SIZES.port] : [SIZES.land, SIZES.port];
 
 /* monsters 장면: 적 차례대로 이 모델(우두머리가 첫 적) — 겹침 검사 --monsters 와 같음 */
 const MONSTER_MODELS = ["dragon", "slime_pink", "puppet_mage", "robot_large"];
@@ -471,6 +472,14 @@ async function run(scene, w, h) {
         const wide = kd === "give", w = wide ? 420 : 170, h = wide ? 380 : 154, clip = { x: Math.max(0, Math.min(844 - w, wide ? 200 : x[0] - w / 2)), y: Math.max(0, Math.min(390 - h, wide ? 0 : x[1] - h / 2)), width: w, height: h };
         for (const t of times) { while (el < t) { const d = Math.min(55, t - el); await p.clock.runFor(d); el += d; } cells.push([`${kd} ${t}`, (await p.screenshot({ clip, type: "jpeg", quality: 88 })).toString("base64")]); } await p.clock.fastForward(900); await p.clock.runFor(30); }
       await p.clock.resume(); await p.setContent(`<body style="margin:0;background:#111;display:grid;grid-template-columns:repeat(8,1fr);gap:2px;font:11px sans-serif;color:#fff">${cells.map(([t, b]) => `<div style="position:relative"><img style="width:100%;display:block" src="data:image/jpeg;base64,${b}"><span style="position:absolute;left:4px;top:3px">${t}</span></div>`).join("")}`); await p.setViewportSize({ width: 1500, height: Math.ceil(cells.length / 8) * 171 }); await p.waitForTimeout(150);
+    } else if (scene.startsWith("support")) {   /* support[:종류+종류…] 동료를 돕는 책장(party-act.js): 종류마다 한 줄 10 순간(가짜 시계) */
+      const cells = []; await p.goto(BASE + "tests/stage.html"); await p.waitForFunction(() => window.__stageMod);
+      await p.evaluate(party3); await p.evaluate(async () => { Game.battle.leave(); Game.battle.begin("beccaria"); const U = Game.battle.state.units, S = window.__S = await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await S.setUnits(U, Game.data.GUEST_BY.beccaria); });
+      await p.waitForTimeout(500); await p.clock.install(); await p.clock.pauseAt(Date.now() + 3600e3);
+      const kinds = scene.includes(":") ? scene.split(":")[1].split("+") : ["entrust", "claim", "lend", "relay", "open", "gone"], types = { entrust: "관통", claim: "관통", relay: "참격" };
+      for (const kd of kinds) { let el = 0; const ms = await p.evaluate(async ([kind, type]) => { const { PARTY } = await import("/js/stage/party-act.js"), A = Game.battle.state.units.filter(u => u.side === "ally"); __S.partyAct({ kind, type, n: 3, unit: kind === "entrust" ? A[0].id : A[A.length - 1].id, from: kind === "entrust" ? undefined : A[0].id }); return PARTY[kind].ms; }, [kd, types[kd]]);
+        for (let i = 1; i <= 10; i++) { const t = ms * (i - 0.4) / 10; while (el < t) { const d = Math.min(33, t - el); await p.clock.runFor(d); el += d; } cells.push([`${kd} ${Math.round(t)}`, (await p.screenshot({ clip: { x: 0, y: 90, width: 460, height: 300 }, type: "jpeg", quality: 88 })).toString("base64")]); } await p.clock.runFor(900); }
+      await p.clock.resume(); await p.setContent(`<body style="margin:0;background:#111;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;font:11px sans-serif;color:#fff">${cells.map(([t, b]) => `<div style="position:relative"><img style="width:100%;display:block" src="data:image/jpeg;base64,${b}"><span style="position:absolute;left:4px;top:3px">${t}</span></div>`).join("")}`); await p.setViewportSize({ width: 1500, height: Math.ceil(cells.length / 5) * 196 }); await p.waitForTimeout(150);
     } else if (scene === "aura") {   /* 상태가 몸에 붙은 모습: 첫 적·사서 셋에 나눠 걸고 여섯 순간 */
       const cells = []; await p.goto(BASE + "tests/stage.html"); await p.waitForFunction(() => window.__stageMod);
       await p.evaluate(async () => { Game.battle.leave(); Game.battle.begin("beccaria"); const U = Game.battle.state.units, S = window.__S = await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await S.setUnits(U, Game.data.GUEST_BY.beccaria);

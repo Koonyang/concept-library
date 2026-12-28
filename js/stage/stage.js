@@ -19,6 +19,7 @@
      S.placeToll({pay, fail, burst}, {fast})  핏빛 정원 막 끝: 바친 적 꽃은 맥박, 못 바친 적 꽃은 시듦, burst 면 꽃이 터져 꽃잎 → Promise
      S.debug                {kind, props, frames, ...} 테스트용 */
 import { install as installAura } from "./status-aura.js";
+import { installParty } from "./party-act.js";
 import * as THREE from "three";
 import { SETS, resolveKind } from "./sets/index.js";
 import { makeKit, finish as finishSet } from "./sets/kit.js";
@@ -258,13 +259,14 @@ export async function createStage(canvas) {
   installPlay(hub);   /* 교환 연출: stage-play.js */
   installBooks(hub);   /* 책 연출·오답·반짝임: stage-books.js */
   installPlace(hub);   /* 아공간: stage-place.js */
+  installParty(hub);   /* 동료를 돕는 책장: party-act.js */
   installAura(hub);   /* 몸에 붙는 상태 표시: status-aura.js */
 
   const S = {
     ok: true, three: THREE, scene, camera: cam, renderer: hub.renderer, debug, camShake, tickers,
     setFloor, warmRest: () => hub.warmRest(), resize, snapshot, glide, orbit: orbit.enable, orbitNow: orbit, setPlace: hub.setPlace, placeToll: hub.placeToll, place: () => hub.placeKind,
     timeScale: () => time.scale,
-    preloadGuest: hub.preloadGuest, setUnits: hub.setUnits, syncEmotion: hub.syncEmotion, syncStatus: hub.syncStatus, statusAct: hub.statusAct, showLibrarian: hub.showLibrarian, showParty: hub.showParty, showLife: hub.showLife, lifeNow: () => ({ life: hub.life, spots: hub.lifeSpots }), cheer: hub.cheer, unitPoint: hub.unitPoint, setArrows: hub.setArrows, flashUnit: hub.flashUnit, giftGlint: hub.giftGlint, ring: hub.ringInfo, figure: id => (hub.figures.get(id) || {}).F || null, figures: hub.figures,
+    preloadGuest: hub.preloadGuest, setUnits: hub.setUnits, syncEmotion: hub.syncEmotion, syncStatus: hub.syncStatus, statusAct: hub.statusAct, partyAct: hub.partyAct, showLibrarian: hub.showLibrarian, showParty: hub.showParty, showLife: hub.showLife, lifeNow: () => ({ life: hub.life, spots: hub.lifeSpots }), cheer: hub.cheer, unitPoint: hub.unitPoint, setArrows: hub.setArrows, flashUnit: hub.flashUnit, giftGlint: hub.giftGlint, ring: hub.ringInfo, figure: id => (hub.figures.get(id) || {}).F || null, figures: hub.figures,
     addUnits: hub.addUnits, play: hub.play, finishNow: hub.finishNow, sceneEnd: hub.sceneEnd, emoDrop, emoAbsorb, burnBook: hub.burnBook, mergeBooks: hub.mergeBooks, wrongBonk: hub.wrongBonk, setStaggered: hub.setStaggered, setCharging: hub.setCharging, chargingIds: hub.chargingIds, syncUnits: hub.syncUnits, fx,
     onFrame(f) { tickers.add(f); return () => tickers.delete(f); },
     dispose() { cancelAnimationFrame(raf); ro.disconnect(); orbit.dispose(); document.removeEventListener("visibilitychange", wake); if (world) disposeTree(world); hub.renderer.dispose(); },

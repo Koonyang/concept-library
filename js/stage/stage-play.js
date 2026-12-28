@@ -391,6 +391,6 @@ export function installPlay(hub) {
     finally { back.forEach(f => { f.F.obj.position.copy(f.home); f.F.obj.rotation.y = f.homeRy; if (!f.dead && f.F.current !== "Cheer") f.F.act("Idle", { fadeMs: 120 }); });
       if (sceneTok === tok) sceneTok = null; }
   }
-  function finishNow() { for (const tok of [current, hub.burnTok, hub.mergeTok, hub.bonkTok]) { if (!tok) continue; tok.abort = true; for (const w of [...tok.waits]) w(); hub.endJolts(); }
+  function finishNow() { for (const tok of [current, hub.burnTok, hub.mergeTok, hub.bonkTok, ...(hub.partyToks || [])]) { if (!tok) continue; tok.abort = true; for (const w of [...tok.waits]) w(); hub.endJolts(); }
     if (hub.emo.busy()) hub.emo.finish(); }   /* 감정 빛은 흡수 중일 때만 바로 넣는다(막 중간의 바닥 빛은 그대로) */
 }

@@ -1,5 +1,5 @@
 /* 작업장(2026-12-25)에서 만든 모습들: 사서 머리·장신구·옷이 모델에 있는지, 꼬리머리 흔들림, 새 적 */
-import { p, ok, goStage, finish } from "./lib/stage-page.mjs";
+import { p, ok, goStage, finish, BASE } from "./lib/stage-page.mjs";
 await goStage();
 const r = await p.evaluate(async () => { const o = {}, C = await import("/js/stage/characters.js"), L = await import("/js/stage/looks.js"); await C.loadCharacters();
   const vis = F => { const rig = F.obj.getObjectByName("Rig"); return rig.children.filter(c => !c.isBone && c.visible && !/:outline$/.test(c.name)).map(c => c.name); };
@@ -42,6 +42,21 @@ const act = await p.evaluate(async () => { const T = await import("three"), M = 
     const left = Math.max(...e.obj.children.filter(c => c.visible).map(c => (c.material.opacity ?? 1) * c.scale.x), 0); if (e.ms > 1000 || !shown || bad || left > 0.06) o.bad.push([k, st, e.ms, shown, bad, left]); e.done(); }
   return o; });
 ok(!act.bad.length && act.none.every(x => x === null), "상태가 일을 하는 순간: 9종 모두 1초 안에 나타났다 사라짐", act);
+/* 동료를 돕는 책장(party-act.js): 여섯 종류 모두 나타났다 치워지고, 건네는·받는 몸이 움직였다 제자리로, 빨리 감기·건너뛰기, 새 셰이더 없음 */
+const pa = await p.evaluate(async () => { const { PARTY } = await import("/js/stage/party-act.js"); Game.battle.leave(); Game.battle.begin("beccaria"); const U0 = Game.battle.state.units, a0 = U0.find(u => u.side === "ally"), U = ["a1", "a2", "a3"].map((id, i) => ({ ...a0, id, slot: i })).concat(U0.filter(u => u.side === "enemy")), S = await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await S.setUnits(U, Game.data.GUEST_BY.beccaria);
+  const wait = ms => new Promise(r => setTimeout(r, ms)), art = () => { let g = null; S.scene.traverse(n => { if (n.name === "party-act") g = n; }); return g; }, al = U.filter(u => u.side === "ally"), a = al[0].id, b = al[al.length - 1].id, o = { n: al.length, r: {} };
+  for (let i = 0; i < 80 && S.debug.frames < 4; i++) await wait(100); const p0 = new Set(S.renderer.info.programs.map(p => p.cacheKey));
+  const ev = k => ({ kind: k, type: "참격", n: 3, unit: k === "entrust" ? a : b, from: k === "entrust" ? undefined : a });
+  for (const k of Object.keys(PARTY)) { const A = S.figure(a), B = S.figure(b), ry = [A.obj.rotation.y, B.obj.rotation.y], r = { shown: 0, move: [0, 0], bad: 0 }, t0 = performance.now(); let on = true; const pr = S.partyAct(ev(k)).then(v => { on = false; r.ok = v; r.ms = performance.now() - t0; });
+    while (on) { await wait(20); const g = art(); if (g) { let n = 0; g.traverse(m => { if (m.isMesh && m.visible) { n++; if (![m.scale.x, m.position.x, m.position.y].every(Number.isFinite)) r.bad++; } }); r.shown = Math.max(r.shown, n); } [A, B].forEach((F, i) => { if (F.current !== "Idle") r.move[i]++; }); }
+    await pr; r.left = !!art(); r.back = [A, B].every((F, i) => F.current === "Idle" && F.obj.rotation.y === ry[i] && (!F.body || F.body.position.length() === 0)); r.want = [!!PARTY[k].give, !!PARTY[k].take]; o.r[k] = r; }
+  const t1 = performance.now(); await S.partyAct(ev("lend"), { fast: true }); o.fast = performance.now() - t1;
+  const t2 = performance.now(), sk = S.partyAct(ev("lend")); await wait(60); S.finishNow(); await sk; o.skip = performance.now() - t2; o.skipLeft = !!art();
+  o.none = [await S.partyAct(ev("lend"), { skip: true }), await S.partyAct({ kind: "lend", unit: "zz", from: a }), await S.partyAct({ kind: "light", unit: a })];
+  o.fresh = S.renderer.info.programs.filter(p => !p0.has(p.cacheKey)).map(p => p.name + p.cacheKey.slice(0, 60)); S.dispose(); return o; });
+ok(pa.n === 3 && Object.keys(pa.r).length === 6 && Object.values(pa.r).every(r => r.ok && r.shown && !r.bad && !r.left && r.back && r.want.every((w, i) => !!r.move[i] === w)), "지원 책장 여섯 순간: 그림이 나왔다 치워지고 건네는·받는 사서가 움직였다 돌아옴", pa.r);
+ok(pa.fast < 800 && pa.skip < 500 && !pa.skipLeft && pa.none.every(x => x === false), "지원 연출: 빨리 감기·건너뛰기·없는 유닛", pa);
+ok(!pa.fresh.length, "지원 연출: 새 셰이더 없음", pa.fresh);
 /* 쓰러짐 = 몸이 책장으로 풀려 떨어지는 책에 모임, 감정 단계 오름 = 단계 수만큼 조각(unravel.js) */
 const un = await p.evaluate(async () => { const T = await import("three"), M = await import("/js/stage/unravel.js"), o = {}, mk = () => ({ add(obj, ms, step, done) { const e = { obj, ms }; step(0, 0, 0); e.to = el => { step(Math.min(1, el / ms), 0.016, el); if (el >= ms) done(); }; return e; } });
   const run = (book) => { const body = new T.Object3D(); body.scale.setScalar(1.2); body.position.set(1, 0, 2); const e = M.unravel(mk(), { body, pos: body.position.clone(), h: 1.8, book, ms: 900 }), r = { shown: 0, top: 0, wide: 0 };
@@ -54,4 +69,17 @@ ok(un.lv.map(x => x[0]).join() === "1,3,5" && un.lv.every(x => x[1] === 3) && un
 /* 망토도 꼬리머리처럼 끌림 */
 const cp = await p.evaluate(async () => { const C = await import("/js/stage/characters.js"); await C.preloadModels?.(); const keys = Game.data.KEY_PAGES.filter(k => k.look && !(k.look.hide || []).includes("cape")).map(k => k.id); return { n: keys.length, bone: !!C.CAPE_TAIL && C.CAPE_TAIL[0][0] }; });
 ok(cp.n > 0 && cp.bone === "capeb", "망토를 두른 장서복이 있고 망토 뼈가 있음", cp);
+const PARTY3 = () => { const G = __studyGame, s = G.save; s.pageCounts=Object.assign(s.pageCounts||{},Object.fromEntries(__studyGame.data.COMBAT_PAGES.filter(x=>!x.starter&&!x.exclusiveKey&&x.rarity==="R").slice(0,4).map(x=>[x.id,2])));    s.unlockedKeyIds = ["novice", "reading-room", "midnight", "archivist", "classical-robe", "panopticon-coat", "truth-robe", "pad8", "pad9", "pad10"]; G.libs.sync(s);
+  G.libs.equipKey(s, "lib2", "archivist"); G.libs.equipKey(s, "lib3", "classical-robe"); G.libs.setParty(s, ["kyu", "lib2", "lib3"]); Game.persist(); };
+/* 실제 막: 맡겨 두기·합동 연타·빌려주기·찾아가기가 규칙 이벤트에서 무대로 이어지고, 다음 막 답에서 사본이 펼쳐짐 */
+await p.goto(BASE + "tests/battle.html?guest=beccaria"); await p.waitForFunction(() => window.__ready, null, { timeout: 30000 });
+await p.evaluate(PARTY3); await p.evaluate(async () => { window.__battle.unmount(); Game.battle.leave(); window.__battle = await window.__mount(); }); await p.waitForSelector("#question.on");
+const flow = await p.evaluate(async () => { const until = async (f, ms = 60000) => { for (const t = performance.now(); performance.now() - t < ms;) { if (f()) return true; await new Promise(r => setTimeout(r, 50)); } return false; }, A = __studyGame.battleApi, B = Game.battle.state, o = {};
+  const click = ok => { const q = Game.battle.question(); const b = [...document.querySelectorAll(".q-opt")].find(b => (+b.dataset.i === q.correctIndex) === ok); if (b) b.click(); else { const f = document.getElementById("q-short"); f.value = ok ? q.answer : "모름"; f.form.requestSubmit(); } };
+  click(true); await until(() => B.phase === "assign"); const X = A.internals(), al = B.units.filter(u => u.side === "ally"), es = B.units.filter(u => u.side === "enemy"), e = es[0]; o.n = al.length; A.setRng(() => 0.6);
+  for (const x of es) { x.dice = []; X[x.id].cu.hp = X[x.id].cu.hpMax = 999; X[x.id].cu.st = X[x.id].cu.stMax = 999; X[x.id].cu.resist = X.a1.cu.resist; }
+  const C = [["left-in-keeping"], ["brief-borrowing"], ["same-time-same-place"]]; al.forEach((u, i) => { u.dice.length = 1; u.dice[0].speed = 12 - i * 3; X[u.id].handIds.splice(0, 9, ...C[i]); u.light = u.maxLight = 6; u.emotion = 2; }); X.a1.handIds.push("turn-page", "turn-page"); X.a2.handIds.push("turn-page", "turn-page");
+  al.forEach((u, i) => Game.battle.assign(u.id, 0, C[i][0], { unit: e.id, die: null })); window.__battle.render(); window.__stage.debug.party = []; document.getElementById("btn-open").click();
+  o.end = await until(() => B.phase === "question"); o.open = window.__stage.debug.party.slice(); await until(() => document.querySelector("#question.on")); click(true); await until(() => window.__stage.debug.party.includes("open"), 5000); o.all = window.__stage.debug.party.slice(); return o; });
+ok(flow.n === 3 && flow.end && flow.open.join() === "entrust,claim,lend" && flow.all.at(-1) === "open", "실제 막: 맡김 → 찾아감 → 빌려줌 → 다음 막 사본 펼침이 무대에 나옴", flow);
 await finish();

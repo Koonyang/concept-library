@@ -158,7 +158,7 @@ import { installOpen } from "./battle-open.js";export async function mountBattle
       el.learn.classList.add("on");
     }
     const heal = B().question && B().question.heal; if (heal) setTimeout(() => hub.alive && hub.floatNum(heal.unit, "+" + heal.hp, "fx"), 300);   /* 헷갈림 쌍: 짝 적이 회복 */
-    for (const f of G.battle.partyFx ? G.battle.partyFx() : []) setTimeout(() => hub.alive && hub.floatNum(f.unit, hub.partyWord(f), "fx" + (f.kind === "gone" ? " bad" : "")), 300);
+    for (const f of G.battle.partyFx ? G.battle.partyFx() : []) setTimeout(() => { if (!hub.alive) return; hub.floatNum(f.unit, hub.partyWord(f), "fx" + (f.kind === "gone" ? " bad" : "")); hub.partyAct(f, hub.busy || !correct ? [f.unit] : []); }, 300);   /* 덮인 사본이 펼쳐지거나 흩어진다. 오답이면 몸은 책 맞는 동작(wrongBonk) 그대로 */
     hub.sel = hub.firstEmptyDie(); hub.selCard = null; render(); hub.imShow();
   }
   el.q.addEventListener("click", e => {
