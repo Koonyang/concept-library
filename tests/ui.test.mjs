@@ -204,7 +204,7 @@ await p.setViewportSize({width:844,height:390}); await go("beccaria"); await p.w
     const t=performance.now(); document.getElementById("btn-open").click(); await new Promise(z=>{ const q=()=>Game.battle.state.phase!=="resolve"&&__stage.place()===null&&!document.querySelector("#btn-skip.on")||performance.now()-t>25000?z():setTimeout(q,50); setTimeout(q,300); });
     __stage.placeClose=pc; o.place=__stage.place(); o.scene=B.scene; o.phase=Game.battle.state.phase; o.api=Game.battle.place(); return o; });
   ok(r.quick===false&&r.burst>0&&r.cue.join()==="garden-gather,garden-burst"&&r.at==="garden"&&r.num>=r.burst&&r.place===null&&r.phase!=="resolve","핏빛 정원 닫힘: 전투에서 꽃이 터지며 피해 숫자, 원래 층으로",r);
-  ok(r.fl===`6|꽃 6\n닫히면 적마다 피해 ${Math.floor(6/r.en)}`&&await p.$eval("#status .flowers",e=>e.hidden),"핏빛 정원: 거둔 꽃 수가 막 아래에, 닫히면 사라짐",r); }
+  ok(r.fl===`6|꽃 6\n닫히면 적마다 피해 ${Math.floor(6/r.en)}`&&await p.waitForFunction(()=>document.querySelector("#status .flowers").hidden,null,{timeout:8000}).then(()=>true,()=>false),"핏빛 정원: 거둔 꽃 수가 막 아래에, 닫히면 사라짐",r); }
 /* 2026-11-28 연속 정답 콤보 칩 */
 { await go("beccaria"); await answer(true);
   const c=await p.evaluate(()=>{ const A=__studyGame.battleApi, o={}; A.mb.combo=2; window.__battle.render(); o.two=document.querySelector("#status .combo")?.textContent||"";
