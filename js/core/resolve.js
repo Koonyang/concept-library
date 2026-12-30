@@ -80,6 +80,7 @@ function mbResolveNext(R){
       pRangeFn:wrap(ally,pPage,enemy,d=>playerDieRange(d,qc.correct,qc.isKey,ally.emotion||0,AX.mods&&AX.mods.dieMin)),
       gRangeFn:wrap(enemy,gPage,ally,d=>guestDieRange(d,qc.correct,qc.isKey)),
       pFlat:mbSt(ally,"frag")-mbSt(ally,"prot"), gFlat:mbSt(enemy,"frag")-mbSt(enemy,"prot"), gCut:mbCutAt(enemy),
+      pPick:d=>d.pick?(qc.correct?2:1):0,
       pBoom:d=>!d.relay&&d!==numb&&(!!d.boom||!!(mb.place&&mb.place.kind==="chance"))});
     /* 기믹 발동: 출혈(굴린 공격 주사위 수만큼) → 책장 효과(fx). 결과는 res.fx=[{unit,kind:"bleed",hp}|{unit,kind:"give",status,n}|{unit,kind:"light",n}] */
     const fxOut=[];
@@ -123,6 +124,7 @@ function mbResolveNext(R){
       if(before[enemy.id].alive&&EX.cu.hp<=0) fire("kill"); }
     { const hpTo=t=>steps.some(st=>st.events.some(e=>e.kind==="hit"&&e.target===t&&e.hp>0)), w=steps.filter(st=>st.outcome==="P").length, l=steps.filter(st=>st.outcome==="G").length, clash=!!(pDice&&gDice);
       imExchange(ally,enemy,{clash,acted:!!pDice,win:clash&&w>l,lose:clash&&l>w,guard:clash&&w>l&&steps.some(st=>st.outcome==="P"&&st.pd&&st.pd.type==="방어"),hit:hpTo("G"),hurt:hpTo("P"),kill:before[enemy.id].alive&&EX.cu.hp<=0},fxOut); }   /* 각인 */
+    for(const [u,foe,pg] of [[ally,enemy,pPage],[enemy,ally,gPage]]) if(pg&&fresh(u)&&steps.length){ const s=mb.x[foe.id].shots; mb.x[foe.id].shots={scene:B.scene,n:(s&&s.scene===B.scene?s.n:0)+1}; }   /* 견본: 이번 막 이 상대에게 쓰인 책장 수 */
     mbSync(ally); mbSync(enemy); mbSpawnFall();
     const clash=!!(pDice&&gDice);
     const res={kind:clash?"clash":"one-sided",by:{unit:a.u.id,die:a.i},speed:a.d.speed,ally:ally.id,allyDie,enemy:enemy.id,enemyDie,

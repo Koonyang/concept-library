@@ -202,6 +202,7 @@ assets/models/characters/  KayKit Adventurers 5종 + anims.glb (tools/assets/bui
 - `SPECIAL_MOVES[pageId] = (F, ctx) => Promise` — 그 책장으로 막을 때 `Block_Hit` 대신. `ctx = {speed, tween, flash}`, 건너뛰기·빨리 감기에도 끝나면 몸 방향·크기 원래대로. `debug.special`(n·flash·live).
 - `mirror-turn`(등 뒤의 거울, 위계와 위력 장서복 전용): 적에게 등을 돌려 웅크림 → 등의 거울 번쩍 → 정면으로.
 - `step-in-fog`(안개 속의 한 걸음, 하산 장서복 전용): 웅크려 등불로 발밑을 좌우로 비춤 → 디디며 막고 번쩍 → 출렁임이 잦아듦.
+- `written-steps`(적어 가며 푸는 식, 주문서 장서복 전용): 한 줄씩 적듯 세 번 훑으며 한 칸씩 낮아짐 → 막고 두루마리 번쩍 → 일어섬.
 - **카메라 연출**(2026-12-26, `js/stage/camwork.js`): `focus`(합 자리로 다가감) 위에 덧붙는 층. `to({yaw,pitch,push,roll,aim,lift}, ms, {ease,creep})`·`jab`(한 방)·`home`·`cut`(건너뛰기). 책장 표 `BY_CARD`(three-seals·lifted-at-night), 없으면 SR 이상은 등급 세기 `rigCam`. 새 전설은 여기에 `open/beat/lock/click` 한 벌을 더한다. 보통 공격은 안 움직임, 최대 체력 25% 이상 한 방 = 확 다가갔다 풀림, 최후의 일격 = 휘돌기, 아공간 열기 = 연 사서에게 내려다보며 다가갔다 물러남. 무대 가장자리 쪽은 덜 돈다(세트 끝 빈 곳). 합 자리 이동은 `spot` 이 이어서 옮긴다. 확인 `node tools/shot.mjs cam:<책장 id>[:final|:foe]`·`cam:place`.
 - **희귀 책장 전용 연출**(2026-12-25, `js/stage/page-rigs.js` `PAGE_RIGS`): SR·SSR 책장마다 `composeRig` 하나. 그 책장 이름의 물건이 나타나 단계마다 다른 일을 하고 맺는다. 확인 `node tools/shot.mjs compose:<책장 id>`.
 - **걸린 상태 그림**(2026-12-25, `js/stage/status-aura.js`): 상태마다 작은 물건이 몸 곁에 떠 있다(글자·수 없음, 수는 체력 띠 칩). 확인 `shot.mjs aura`.

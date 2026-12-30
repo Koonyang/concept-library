@@ -45,6 +45,13 @@ const pt = J(`const o={}, one=(right,n,fx,setup)=>{ const P={id:"t-p",name:"시�
     delete PAGE_BY[P.id]; return res; };
   const bleed=[{on:"hit",give:"bleed",n:2}]; o.right=one(true,5,bleed); o.wrong=one(false,3,bleed); o.light=one(true,2,[{on:"hit",light:1}],u=>u.light=0); return o;`);
 ok(pt.right.map(r => r.n).join() === "1,2,2,2,1" && pt.right.map(r => r.give).join() === "2,4,4,4,2" && pt.right[1].pet && pt.right.map(r => r.left).join() === "3,3,2,1,0" && pt.wrong.every(r => r.n === 1 && r.give === 2) && pt.light[1].n === 2 && pt.light[1].light === 1, "곁눈: 다음 막부터 3막·정답 막에만 끝 주사위, [적중] 상태는 한 번 더·빛은 그대로", pt);
+/* 2026-12-31 골라 굴리기(pick)·견본(shots) */
+const ps = J(`const o={}, run=(right,dice,power)=>{ const P={id:"t-q",name:"시험",cost:0,dice,...(power?{power}:{})}; PAGE_BY[P.id]=P; mb=mbCreate("beccaria",{}); mbStartScene(); mbAnswer(right); const L=mbLive("ally"), e=mbLive("enemy")[0]; mbLive("enemy").forEach(x=>x.dice=[]); const c=mb.x[e.id].cu; c.hp=e.hp=e.maxHp=999; c.st=c.stMax=e.maxStagger=999;
+    for(const a of L){ mb.x[a.id].handIds=[P.id]; mbAssign(a.id,0,P.id,{unit:e.id,die:null}); } const ev=mbResolve().filter(x=>x.steps&&x.steps.length); delete PAGE_BY[P.id]; return ev.map(x=>x.steps[0]); };
+  const mean=(right,pick)=>{ let t=0,n=0; for(let i=0;i<150;i++) for(const s of run(right,[{type:"참격",min:1,max:9,...(pick?{pick:true}:{})}])){ t+=(s.pd.roll-s.pRange[0])/(s.pRange[1]-s.pRange[0]); n++; } return t/n; };
+  o.mean=[mean(false,false),mean(false,true),mean(true,true)]; o.lows=run(true,[{type:"참격",min:5,max:5}],{when:"shots",n:2,add:2}).map(s=>s.pRange[0]); return o;`);
+ok(Math.abs(ps.mean[0] - .5) < .06 && ps.mean[1] > ps.mean[0] + .08 && ps.mean[2] > ps.mean[1] + .02, "골라 굴리기: 두 번 중 나은 눈, 정답 막엔 세 번", ps.mean);
+ok(ps.lows.length >= 3 && ps.lows[0] === ps.lows[1] && ps.lows[2] === ps.lows[0] + 2, "견본: 이번 막 먼저 쓰인 책장이 둘이면 셋째부터 위력", ps.lows);
 const c = J(`return [pageFxErrors({fx:[{on:"hit",give:"없는상태"}]},true),pageFxErrors({fx:[{on:"언제",light:1}]},true),pageFxErrors({fx:[{on:"use",draw:1}]},false),pageFxErrors({fx:[{on:"use",dorw:1}]},true),pageFxErrors({power:{when:"x"}},true),gmRuleErrors({gimmick:{nigth:{}},enemies:[]}),gmRuleErrors({gimmick:{flee:{key:"없음"}},enemies:[{key:"a"}]})].map(x=>x.length);`);
 ok(c.every(n => n > 0), "잘못 적은 책장·기믹을 검사가 잡음", c);
 console.log("fails", fails); process.exitCode = fails ? 1 : 0;

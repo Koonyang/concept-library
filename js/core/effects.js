@@ -140,13 +140,16 @@ const PAGE_POWER={
   hurt:{ on:(w,u)=>u.hp<=u.maxHp*(w.r||.5), p:.35, tag:w=>`내 체력 ${Math.round((w.r||.5)*100)}% 이하면 +${w.add}` },
   combo:{ on:w=>(mb.combo||0)>=(w.n||2), p:.4, tag:w=>`연속 정답 ${w.n||2} +${w.add}` },
   barrier:{ on:(w,u)=>mbSt(u,"barrier")>0, p:.35, tag:w=>`덮개가 있으면 +${w.add}` },
+  shots:{ on:(w,u,foe)=>{ const s=foe&&mb.x[foe.id].shots; return !!s&&s.scene===mb.battle.scene&&s.n>=(w.n||1); }, p:.35, tag:w=>`먼저 쓰인 책장 ${w.n||1} +${w.add}` },   /* 이번 막 이 상대에게 먼저 쓰인 책장 수(resolve.js 가 셈) */
   outnumbered:{ on:(w,u)=>mbLive(u.side==="ally"?"enemy":"ally").length>mbLive(u.side).length, p:.3, tag:w=>`수가 밀리면 +${w.add}` }
 };
 /* ---------- 주사위 하나에 붙는 성질(die.rise·die.carry, 2026-12-25). 같은 책장의 앞 주사위를 이어받는다. steps = 이 교환에서 이미 굴린 단계, w 이긴 쪽 글자, k 내 주사위 칸 ----------
+   pick:true  두 번(정답 막엔 세 번) 굴려 가장 큰 눈(사서만, 2026-12-31)
    rise:n   이 교환에서 앞서 이긴 주사위마다 +n     carry:true  앞 주사위가 굴린 값이 이 주사위의 최솟값(최댓값은 넘지 않음) */
 const DIE_FX={
   rise:{ range(d,lo,hi,steps,w){ const n=d.rise*steps.filter(s=>s.outcome===w).length; return [lo+n,hi+n]; }, tag:d=>`이길수록 +${d.rise}`, worth:(d,i)=>d.rise*i*.5 },
-  carry:{ range(d,lo,hi,steps,w,k){ const p=steps.filter(s=>s[k]).pop(); return p?[Math.min(hi,Math.max(lo,p[k].roll)),hi]:[lo,hi]; }, tag:()=>"앞 눈 이어받음", worth:(d,i)=>i?(d.max-d.min)*.25:0 }
+  carry:{ range(d,lo,hi,steps,w,k){ const p=steps.filter(s=>s[k]).pop(); return p?[Math.min(hi,Math.max(lo,p[k].roll)),hi]:[lo,hi]; }, tag:()=>"앞 눈 이어받음", worth:(d,i)=>i?(d.max-d.min)*.25:0 },
+  pick:{ range:(d,lo,hi)=>[lo,hi], tag:()=>"나은 눈 고르기", worth:d=>(d.max-d.min+1)*.23 }   /* 굴리기는 engine.js o.pPick. 세기: 두 번 중 나은 눈 = 범위/6, 세 번 = 범위/4 */
 };
 const DIE_KINDS=Object.keys(DIE_FX);
 function mbPowerOn(pw,u,foe){ const W=pw&&PAGE_POWER[pw.when]; return !!W&&W.on(pw,u,foe); }

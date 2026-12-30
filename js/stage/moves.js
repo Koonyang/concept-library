@@ -43,7 +43,20 @@ export async function slopeBlock(F, ctx) {
   } finally { pose(0, 0, 0); }
 }
 
-export const SPECIAL_MOVES = { "mirror-turn": mirrorBlock, "confidence-interval": intervalBlock, "step-in-fog": slopeBlock };
+/* 주문서(적어 가며 푸는 식): 두루마리에 한 줄·두 줄·세 줄 적듯 왼쪽에서 오른쪽으로 세 번 훑고, 줄마다 한 칸씩 몸을 낮춤 → 다 적은 자리에서 막고 두루마리가 번쩍 → 고개를 들며 일어섬 */
+export async function stepsBlock(F, ctx) {
+  const o = F.obj, sp = ctx.speed || 1, ry0 = o.rotation.y, y0 = o.position.y, sy0 = o.scale.y, sx0 = o.scale.x;
+  const pose = (turn, crouch, hop) => { o.rotation.y = ry0 + turn; o.position.y = y0 - 0.08 * crouch + 0.08 * hop; o.scale.y = sy0 * (1 - 0.12 * crouch); o.scale.x = o.scale.z = sx0 * (1 + 0.04 * crouch); };
+  try {
+    for (let i = 0; i < 3; i++) await ctx.tween(110 / sp, k => pose(0.42 * (1 - 2 * ease(k)), (i + ease(k)) / 3, 0));   /* 한 줄씩 */
+    F.act("Block", { once: true, speed: sp, fadeMs: 40 });
+    const h = F.parts && (F.parts.scroll || F.parts.hand); if (ctx.flash) { const p = o.position.clone(); p.y += 0.8; if (h && h.getWorldPosition) { h.updateMatrixWorld(true); h.getWorldPosition(p); } ctx.flash(p); }
+    await ctx.tween(200 / sp, k => pose(-0.42 * (1 - ease(k)), 1, 0));   /* 막고 버팀 */
+    await ctx.tween(190 / sp, k => pose(0, 1 - ease(k), Math.sin(Math.PI * k)));   /* 일어섬 */
+  } finally { pose(0, 0, 0); }
+}
+
+export const SPECIAL_MOVES = { "mirror-turn": mirrorBlock, "confidence-interval": intervalBlock, "step-in-fog": slopeBlock, "written-steps": stepsBlock };
 
 /* ---------- 사서 전투 몸동작(2026-12-04, 다양화 2026-12-23) ----------
    꼬마는 팔다리가 짧아 KayKit 클립만으로는 종류가 잘 안 갈려서, 클립 + 몸 전체 움직임(F.body, 사서만)을 함께 쓴다.
