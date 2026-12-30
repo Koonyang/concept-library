@@ -69,7 +69,7 @@ import { extname, join, normalize } from "path";
 import { LIB_ROOT, launchBrowser } from "../tests/lib/browser.mjs";
 
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf("--" + k); return i >= 0 ? args.splice(i, 2)[1] : d; };
-const LIBS_N = opt("libs", "0");
+const LIBS_N = opt("libs", "0"), INJECT = opt("inject", "");   /* --inject <js>: 시안을 찍기 직전 실제 화면에 입힌다 */
 const CLOSE = args.includes("--close") && !!args.splice(args.indexOf("--close"), 1);
 const SCALE = +opt("scale", "1"), YAW = +opt("yaw", "0"), SIZE = opt("size", "land"), GUEST = opt("guest", "beccaria"), LIB = opt("lib", "kyu"), FLOOR = opt("floor", "crime"), OUT = join(LIB_ROOT, opt("out", "shots/shot"));
 let scenes = args.filter(a => !a.startsWith("--")); if (!scenes.length) scenes = ["deploy"];
@@ -601,6 +601,7 @@ async function run(scene, w, h) {
           r.setViewport(ci * cw, H - (ri + 1) * ch, cw, ch); r.setScissor(ci * cw, H - (ri + 1) * ch, cw, ch); r.render(s, cam); }));
       }, [w, h]);
     } else { errs.push(`모르는 장면: ${scene}`); return; }
+    if (INJECT) { await p.addScriptTag({ path: INJECT }); await p.waitForTimeout(250); }
     await shoot(p, scene, w, h);
     if (process.env.VISUAL) { await p.addStyleTag({ content: "canvas#stage{visibility:hidden!important}*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}html,body{background:#000!important}" }); await p.waitForTimeout(120); await shoot(p, scene + "-ui", w, h); }
   } catch (e) { errs.push(`${scene} ${w}x${h}: ${e.message.split("\n")[0]}`); }
