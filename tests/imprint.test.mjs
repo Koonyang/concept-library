@@ -33,9 +33,9 @@ ok(p.both.join() === "imprint,true,imprint,true,question", "둘 다 넘어도 �
 const r = J(`const o={err:[],bad:[],silent:[],n:0}; const run0=imFire;
   for(const id of T_ALL) for(const side of ["good","stain"]) for(const star of [1,3]){ o.n++; let fired=0; try{ const c=imCard(id,side,star); if([...c.text,...c.bad].some(t=>/undefined|NaN|\\[|\\+−/.test(t))||(side==="stain")!==c.bad.length>0) o.bad.push(id+" "+c.text);
       save.imprints=[]; for(let g=0;g<3;g++){ beginBattle(id==="beccaria"?"insult":"beccaria"); mb.im.taken.push({id,side,star}); mb.im.step=9;
-        const orig=mbResolveNext; for(let k=0;k<8&&!mb.outcome;k++){ T_heal(); if(k>4) mbSide("ally").forEach(u=>{ if(u.hp>0){ mb.x[u.id].cu.hp=Math.floor(u.maxHp*.4); mbSync(u); } }); mbLive("enemy").forEach(u=>mbGive(u,"bleed",1));
-          mbAnswer(k%4!==3); SimAI.act(); for(const u of mb.battle.units) if(u.hp>0) for(const t of ["참격","방어","회피"]) for(const cl of [true,false]) for(const cost of [0,3]) if(imDice(u,u.side==="ally"?mbLive("enemy")[0]:mbLive("ally")[0],{cost},{type:t},cl).some(Boolean)) fired++;
-          const ev=mbResolve()||[]; fired+=ev.flatMap(e=>e.fx||[]).filter(f=>f.im===id).length+mb.imEvents.length; mb.imEvents=[]; for(const u of mb.battle.units) if(!Number.isFinite(u.hp)||u.hp<0||u.hp>u.maxHp||u.stagger>u.maxStagger) o.bad.push(id+" 체력 "+u.hp); if(!mb.outcome) mbStartScene(); } } }
+        const orig=mbResolveNext, probe=()=>{ for(const u of mb.battle.units) if(u.hp>0) for(const t of ["참격","방어","회피"]) for(const cl of [true,false]) for(const cost of [0,3]) if(imDice(u,u.side==="ally"?mbLive("enemy")[0]:mbLive("ally")[0],{cost},{type:t},cl).some(Boolean)) fired++; }; for(let k=0;k<8&&!mb.outcome;k++){ T_heal(); if(k>4) mbSide("ally").forEach(u=>{ if(u.hp>0){ mb.x[u.id].cu.hp=Math.floor(u.maxHp*.4); mbSync(u); } }); mbLive("enemy").forEach(u=>mbGive(u,"bleed",1));
+          mbAnswer(k%4!==3); SimAI.act(); probe();
+          const ev=mbResolve()||[]; if(!mb.outcome) probe(); /* 교환 뒤에만 켜지는 조건(later) */ fired+=ev.flatMap(e=>e.fx||[]).filter(f=>f.im===id).length+mb.imEvents.length; mb.imEvents=[]; for(const u of mb.battle.units) if(!Number.isFinite(u.hp)||u.hp<0||u.hp>u.maxHp||u.stagger>u.maxStagger) o.bad.push(id+" 체력 "+u.hp); if(!mb.outcome) mbStartScene(); } } }
     catch(e){ o.err.push(id+" "+side+": "+e.message); } if(!fired) o.silent.push(id+" "+side); } return o;`);
 ok(!r.err.length && !r.bad.length, `카드 ${r.n}가지 오류 없음, 글·체력 멀쩡`, [r.err, r.bad.slice(0, 4)]); ok(!r.silent.length, "모두 한 번은 발동", r.silent);
 /* 효과 값 */
