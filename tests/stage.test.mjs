@@ -271,7 +271,7 @@ const hb=await p.evaluate(async()=>{ const o={}, S=await __stageMod.createStage(
 ok(hb.kinds===10&&hb.hasHub&&hb.hub==="hall","중앙 홀은 층 세트 목록 밖(SET_KINDS 10종), SETS.hall 있음",hb);
 ok(hb.set.kind==="hall"&&Array.isArray(hb.set.furnace)&&hb.set.furnace.length===3&&hb.set.fire,"중앙 홀: 화로·불꽃, debug.furnace = 입구 좌표",hb.set);
 ok(hb.set.calls<=45&&hb.set.tris<=50000,"중앙 홀: 그리기 호출 ≤45, 삼각형 ≤5만(2026-12-24 리뉴얼, 전투가 없는 화면이라 층 세트보다 넉넉히)",hb.set);
-ok(hb.models===5&&hb.spots===11&&hb.hit.length===0,"중앙 홀: 모델 5묶음이 붙고 사서 자리 11곳이 비어 있음",{m:hb.models,s:hb.spots,hit:hb.hit});
+ok(hb.models===5&&hb.spots===14&&hb.hit.length===0,"중앙 홀: 모델 5묶음이 붙고 사서 자리 14곳이 비어 있음",{m:hb.models,s:hb.spots,hit:hb.hit});
 ok(hb.set.lights===hb.set.lights0,"중앙 홀: 빛 수가 층 세트와 같음(셰이더 다시 안 만듦)",hb.set);
 ok(hb.mode==="furnace"&&hb.ms>=4300&&hb.ms<=5600*SLOW,"홀 소각 = 화로 컷신, 약 4.8초",hb);
 ok(hb.peak.focus>0.5&&hb.peak.smudge>0&&hb.peak.papers===2&&hb.peak.inside>0.9,"컷신 중 카메라가 화로로 다가가 불 속에 들어가고(장막이 다 덮음) 불티·얻은 책장 수만큼 책장이 보임",hb.peak);
@@ -298,7 +298,7 @@ const lf=await p.evaluate(async()=>{ const o={}, S=await __stageMod.createStage(
   const g0=S.renderer.info.memory.geometries; await S.setUnits([],null); o.afterReset={life:S.debug.life,figs:S.figures.size};
   S.setFloor(Game.data.floorStage("crime")); await S.showLife(ids); o.floorFigs=S.figures.size;
   return o; });
-ok(lf.n===8&&lf.figs===8,"일상: 사서 8명이 홀에 나옴(자리 11곳 − 1까지)",lf);
+ok(lf.n===8&&lf.figs===8,"일상: 사서 8명이 홀에 나옴(자리 14곳 − 1까지)",lf);
 ok(lf.distinct===8,"일상: 4번째부터도 머리 모양·머리색·옷 색 조합이 서로 다름",lf.distinct);
 ok(lf.peakW>=1&&lf.peakW<=2&&lf.moved>=1,"일상: 누군가 일어나 걸어감(한 번에 2명까지)",lf);
 ok(lf.inFire===0,"일상: 화로 안을 지나가지 않음",lf);

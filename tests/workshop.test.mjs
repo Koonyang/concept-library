@@ -85,4 +85,20 @@ const flow = await p.evaluate(async () => { const until = async (f, ms = 60000) 
   al.forEach((u, i) => Game.battle.assign(u.id, 0, C[i][0], { unit: e.id, die: null })); window.__battle.render(); window.__stage.debug.party = []; document.getElementById("btn-open").click();
   o.end = await until(() => B.phase === "question"); o.open = window.__stage.debug.party.slice(); await until(() => document.querySelector("#question.on")); click(true); await until(() => window.__stage.debug.party.includes("open"), 5000); o.all = window.__stage.debug.party.slice(); return o; });
 ok(flow.n === 3 && flow.end && flow.open.join() === "entrust,claim,lend" && flow.all.at(-1) === "open", "실제 막: 맡김 → 찾아감 → 빌려줌 → 다음 막 사본 펼침이 무대에 나옴", flow);
+/* 중앙 홀 일상의 몸짓·물건(hall-acts.js, 2026-12-30): 동작마다 물건이 나왔다 다 치워지고 몸·손 물건·표정이 제자리, 톡 건드리면 반응, 종이새는 끝에 사라짐 */
+await goStage();
+const ha = await p.evaluate(async () => { const { ACTS } = await import("/js/stage/hall-acts.js"), S = await __stageMod.createStage(document.getElementById("stage")), o = { bad: [], n: 0 }; S.renderer.render = () => {}; S.setFloor({ kind: "hall", props: [] });
+  const ids = __studyGame.libs.ORDER.slice(0, 3), SPOT = { chair: "chairL", floor: "floor", shelf: "shelfL", warm: "warmL", desk: "desk", talk: "talkA", train: "train", star: "star", sweep: "sweep" }, tick = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); });
+  const drive = async (L, up, secs, each) => { for (let t = 0; t < secs; t += 1 / 20) { for (const l of L.people) l.F.update(1 / 20); up(1 / 20); await tick(); if (each && each(t)) return true; } return false; };
+  const count = r => { let n = 0; r.traverse(m => { if (m.isMesh && m.userData.noGhost) n++; }); return n; };
+  for (const kind of Object.keys(ACTS)) for (const [name] of ACTS[kind]) { o.n++; await S.showLife(ids, { want: [SPOT[kind], kind === "talk" ? "talkB" : "chairR", "floor"].filter((x, i, a) => a.indexOf(x) === i), wantAct: [name], first: [99, 99] }); const L = S.lifeNow().life, up = L.update, l = L.people[0], b = l.F.body, base = 0; L.update = () => {};
+    let more = 0, moved = 0, nan = 0; const done = await drive(L, up, 45, t => { more = Math.max(more, count(l.F.obj) - base); moved = Math.max(moved, b.position.length() + Math.abs(b.rotation.x) + Math.abs(b.rotation.y) + Math.abs(b.rotation.z)); if (![b.position.x, b.position.y, b.rotation.x, b.scale.y].every(Number.isFinite)) nan++; return t > 1 && !l.busy; }), hand = l.F.parts.hand;
+    if (!done || nan || moved < 0.03 || (!more && !["bask", "drill"].includes(name)) || count(l.F.obj) !== base || (hand && !hand.visible) || l.pose.some(v => v)) o.bad.push([kind, name, { done, nan, moved, more, left: count(l.F.obj) - base }]);
+    if (name === "bird") { o.flew = L.birds.list.size; let perch = false; const B = [...L.birds.list][0]; await drive(L, up, 24, () => { if (B.phase === "perch") perch = true; return !L.birds.list.has(B); }); o.perch = perch; o.birdLeft = +L.birds.list.has(B); } }
+  { await S.showLife(ids, { want: ["star"], wantAct: ["orbit"], first: [99, 99] }); const L = S.lifeNow().life, up = L.update, l = L.people[0]; L.update = () => {}; await drive(L, up, 1.5); const f0 = l.face; o.poke = [L.poke(l.id), L.poke(l.id), L.poke("nobody")]; let hop = 0; await drive(L, up, 0.5, () => { hop = Math.max(hop, l.F.body.position.y); return false; }); o.hop = hop; o.turned = l.face !== f0; await drive(L, up, 1.2); o.backFace = l.face === l.spot.ry; }
+  /* 정리: 동작 도중에 화면을 옮겨도 남는 것 없음 */
+  await S.setUnits([], null); let left = 0; S.scene.traverse(n => { if (n.name === "life") left = n.children.length; }); o.left = left; S.dispose(); return o; });
+ok(ha.n >= 13 && !ha.bad.length, "홀 일상: 동작마다 물건이 나왔다 치워지고 몸이 제자리로", ha);
+ok(ha.flew === 1 && ha.perch && ha.birdLeft === 0 && ha.left === 0, "종이새: 날아올라 다른 사서 머리에 앉았다가 사라짐, 남는 것 없음", ha);
+ok(ha.poke.join() === "true,false,false" && ha.hop > 0.1 && ha.turned && ha.backFace, "톡 건드리면 폴짝 뛰며 이쪽을 보고 다시 제자리를 봄", ha);
 await finish();

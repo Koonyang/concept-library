@@ -79,7 +79,7 @@ export async function createStage(canvas) {
     L.userData.free = false; L.color.set(color); L.distance = distance; L.intensity = 0; L.position.copy(pos);
     return { get intensity() { return L.intensity; }, set intensity(v) { L.intensity = v; }, release() { L.intensity = 0; L.userData.free = true; } };
   }
-  const camShake = { amp: 0 }, camKick = { x: 0, z: 0, t0: 0, hold: 0 }, orbit = createOrbit(canvas), camwork = createCamwork(); hub.camShake = camShake; hub.camwork = camwork; debug.camwork = camwork;
+  const camShake = { amp: 0 }, camKick = { x: 0, z: 0, t0: 0, hold: 0 }, orbit = createOrbit(canvas, (x, y) => hub.tapLife ? hub.tapLife(x, y) : false), camwork = createCamwork(); hub.camShake = camShake; hub.camwork = camwork; debug.camwork = camwork;
   const camBase = { pos: CAM.pos.clone(), look: CAM.look.clone() }; hub.camBase = camBase;   /* 화면 비율에 따라 resize 가 정한다 */
   const FOCUS0 = { dz: 3.4, dy: -0.7, ly: 0.15 }; hub.FOCUS0 = FOCUS0;   /* 당길 때 카메라가 앞으로·아래로 가는 거리, 바라보는 높이 */
   const focus = { k: 0, target: 0, x: 0, z: 0, ...FOCUS0 }, dim = { k: 0, target: 0 }, time = { scale: 1 }, spot = { x: 0, z: 0 }; Object.assign(hub, { focus, dim, time });

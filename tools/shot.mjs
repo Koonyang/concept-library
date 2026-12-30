@@ -56,6 +56,7 @@
      set:<kind> · sets                   무대 세트 하나(전투 3:3, UI 숨김) / 세트 10종 전부. kind: court archive clock observatory crypt greenhouse workshop scriptorium station aquarium
      orbit[:도[:높이[:줌]]]              첫 화면을 돌려 본 모습(기본 180도)
      life[:초]                           첫 화면 중앙 홀 일상(장서복 전부 해금 → 사서 4명), 초(기본 2) 뒤
+     hallact:<자리>=<동작>[+…][:초,초,…]   홀에서 그 자리·그 동작을 하는 모습을 순간마다 찍어 한 장(자리 id 는 sets/hall.js, 동작은 hall-acts.js). --crop x,y,w,h 로 그 부분만
      burnk:<k>[:권수[:등급,…]]           화로 소각 컷신을 진행도 k(0~1)에 세워 두고 찍음. k 를 쉼표로 여러 개 주면 한 장(burn-sheet.png)으로
      burn[:ms]                           도서관 책 탭에서 1권 소각 → ms(기본 1500) 뒤 중앙 홀 화로 정화 컷신 한 순간
      deploy                              = home floors library moon battle assign resolve (배포 전 확인용)
@@ -69,6 +70,7 @@ import { extname, join, normalize } from "path";
 import { LIB_ROOT, launchBrowser } from "../tests/lib/browser.mjs";
 
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf("--" + k); return i >= 0 ? args.splice(i, 2)[1] : d; };
+const CROP = opt("crop", "");
 const LIBS_N = opt("libs", "0"), INJECT = opt("inject", "");   /* --inject <js>: 시안을 찍기 직전 실제 화면에 입힌다 */
 const CLOSE = args.includes("--close") && !!args.splice(args.indexOf("--close"), 1);
 const SCALE = +opt("scale", "1"), YAW = +opt("yaw", "0"), SIZE = opt("size", "land"), GUEST = opt("guest", "beccaria"), LIB = opt("lib", "kyu"), FLOOR = opt("floor", "crime"), OUT = join(LIB_ROOT, opt("out", "shots/shot"));
@@ -175,6 +177,16 @@ async function run(scene, w, h) {
       await p.evaluate(party3); await p.evaluate(async () => { window.__battle.unmount(); Game.battle.leave(); window.__battle = await window.__mount(); });
       await p.evaluate(k => { window.__stage.setFloor({ kind: k, accent: "#d9a35a", props: ["scales", "candles"] }); document.getElementById("ui").style.visibility = "hidden"; }, scene.slice(4));
       await p.evaluate(() => window.__stage.debug.kkReady); await p.waitForTimeout(1500);
+    } else if (scene.startsWith("hallact:")) {
+      const [, list, ts = "1,2,3,4,5,6,7,8"] = scene.split(":"), want = list.split("+").map(x => x.split("="));
+      await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
+      await p.evaluate(() => { const G = __studyGame, s = G.save; s.unlockedKeyIds = G.data.KEY_PAGES.map(k => k.id); G.libs.sync(s); Game.persist(); window.__app.nav.home(); }); await p.waitForTimeout(1500);
+      await p.evaluate(async w => { const S = window.__app.stage; await S.showLife(__studyGame.libs.ORDER.slice(0, w.length), { want: w.map(x => x[0]), wantAct: w.map(x => x[1]), first: [60, 60] }); const L = S.lifeNow().life, up = L.update; window.__lt = 0; window.__lgo = 0; L.update = () => {}; window.__lstep = to => { while (window.__lt < to) { for (const l of L.people) l.F.update(1 / 30); up(1 / 30); window.__lt += 1 / 30; } }; }, want);
+      const parts = [], crop = CROP.split(",").map(Number);
+      for (const t of ts.split(",").map(Number)) { await p.evaluate(async t => { for (let k = window.__lt; k < t; k += 0.1) { window.__lstep(Math.min(t, k + 0.1)); await new Promise(r => setTimeout(r, 0)); } window.__lstep(t); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); }, t); parts.push(await p.screenshot(crop.length === 4 ? { clip: { x: crop[0], y: crop[1], width: crop[2], height: crop[3] } } : {})); }
+      { const { default: sharp } = await import("sharp"), m = await sharp(parts[0]).metadata(), C = m.width > 600 ? 2 : 4, W = m.width, H = m.height, f = `${OUT}/hallact.png`;
+        await sharp({ create: { width: C * (W + 4), height: Math.ceil(parts.length / C) * (H + 4), channels: 3, background: "#000" } }).composite(parts.map((input, i) => ({ input, left: i % C * (W + 4), top: Math.floor(i / C) * (H + 4) }))).png().toFile(f); console.log(f); }
+      await ctx.close(); return;
     } else if (scene.startsWith("life")) {   /* life[:초] 첫 화면 중앙 홀 일상: 장서복 전부 해금(사서 4명) 뒤 초(기본 2) 지나서 */
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
       await p.evaluate(() => { const G = __studyGame, s = G.save; s.unlockedKeyIds = G.data.KEY_PAGES.map(k => k.id); G.libs.sync(s); Game.persist(); window.__app.nav.home(); });

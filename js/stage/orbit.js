@@ -7,7 +7,7 @@ import * as THREE from "three";
 const PX = 0.0048, PX_EL = 0.0026, EL = [-0.14, 0.5], ZOOM = [0.5, 1], TAU = Math.PI * 2, FRICTION = 3.2, FOLLOW = 14, TAP_MS = 320, TAP_PX = 10;
 const clamp = (v, [a, b]) => Math.max(a, Math.min(b, v));
 
-export function createOrbit(canvas) {
+export function createOrbit(canvas, onTap = null) {   /* onTap(x, y): 짧은 탭 자리(캔버스 안 0~1). 참을 돌려주면 두 번 톡톡으로 세지 않는다 */
   const cur = { az: 0, el: 0, zoom: 1 }, tgt = { az: 0, el: 0, zoom: 1 }, pts = new Map(), look = new THREE.Vector3(), pos = new THREE.Vector3();
   let on = false, view = null, vel = 0, lastMove = 0, moved = 0, lastTap = 0, pinch = 0;
   const active = () => !!view && (Math.abs(cur.az) > 1e-3 || Math.abs(cur.el) > 1e-3 || cur.zoom < 0.999);
@@ -39,7 +39,7 @@ export function createOrbit(canvas) {
     const now = performance.now(); canvas.style.cursor = on && !pts.size ? "grab" : canvas.style.cursor;
     if (pts.size) { vel = 0; return; }
     if (now - lastMove > 90) vel = 0;      /* 멈췄다 놓으면 그 자리 */
-    if (e.type === "pointerup" && moved < TAP_PX) { if (now - lastTap < TAP_MS) { home(); lastTap = 0; } else lastTap = now; }
+    if (e.type === "pointerup" && moved < TAP_PX) { const r = canvas.getBoundingClientRect(), hit = onTap && onTap((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); if (hit) lastTap = 0; else if (now - lastTap < TAP_MS) { home(); lastTap = 0; } else lastTap = now; }
   }
   function wheel(e) { if (!on || !view) return; e.preventDefault(); tgt.zoom = clamp(tgt.zoom * Math.exp(e.deltaY * 0.001), ZOOM); }
   const EV = [["pointerdown", down], ["pointermove", move], ["pointerup", up], ["pointercancel", up], ["wheel", wheel]];

@@ -114,6 +114,14 @@ export function installUnits(hub) {
   }
   /* 중앙 홀 일상(2026-12-10): 가진 사서 전원이 홀 자리(세트 spots)에서 지내고 오간다(life.js). 자리가 없는 무대면 첫 사서 한 명만.
      자리보다 사서가 많으면 자리 수 − 1 명까지(한 자리는 비워 둬야 오갈 수 있음) */
+  const lifeRoot = new THREE.Group(); lifeRoot.name = "life"; hub.scene.add(lifeRoot);
+  /* 종이가 들어가면 화로 불길이 훅(소각 컷신 중엔 손대지 않음) */
+  let fireT = -1; const firePulse = () => { fireT = 0; };
+  hub.tickers.add(dt => { if (fireT < 0) return; fireT += dt; const k = Math.min(1, fireT / 0.9); if (hub.burnTok) { fireT = -1; return; } if (hub.furnace) hub.furnace.surge(0.42 * Math.sin(Math.PI * Math.sqrt(k)) * (k < 1 ? 1 : 0)); if (k >= 1) fireT = -1; });
+  /* 첫 화면에서 사서를 톡 건드리면 반응(orbit.js 의 짧은 탭). x·y 는 캔버스 안 0~1 */
+  hub.tapLife = (x, y) => { if (!hub.life) return false; let best = null, bd = 0.09; const v = new THREE.Vector3(), asp = hub.cam.aspect || 2;
+    for (const l of hub.life.people) { if (!l.F.obj.visible) continue; for (const h of [0.35, 0.75, 1.1]) { v.copy(l.F.obj.position); v.y += h; v.project(hub.cam); if (v.z > 1) continue; const d = Math.hypot((v.x + 1) / 2 - x, ((1 - v.y) / 2 - y) / asp); const r = 0.6 / Math.max(3, hub.cam.position.distanceTo(l.F.obj.position)) * 0.55; if (d < Math.max(0.028, r) && d < bd) { bd = d; best = l; } } }
+    return best ? hub.life.poke(best.id) : false; };
   async function showLife(ids, o = {}) {   /* o.first: 첫 이동까지 초 범위(테스트용) */
     ids = (ids || []).filter(Boolean); if (!ids.length) ids = ["kyu"];
     if (!hub.lifeSpots) return showLibrarian(ids[0]);
@@ -127,7 +135,7 @@ export function installUnits(hub) {
       figures.set(u.id, f); if (look.aura) attachAura(f);
       return { F, id };
     });
-    hub.life = createLife({ figs, spots: hub.lifeSpots, avoid: hub.lifeAvoid, ...(o.first ? { first: o.first } : {}) }); hub.debug.life = hub.life.info; hub.debug.lifeN = figs.length;
+    hub.life = createLife({ figs, spots: hub.lifeSpots, avoid: hub.lifeAvoid, root: lifeRoot, mouth: hub.furnace && hub.furnace.mouth, pulse: firePulse, eye: () => hub.cam.position, want: o.want, wantAct: o.wantAct, ...(o.first ? { first: o.first } : {}) }); hub.debug.life = hub.life.info; hub.debug.lifeN = figs.length;
   }
   hub.tickers.add(dt => { if (hub.life) hub.life.update(dt * hub.time.scale); });
   /* 히트렉: freezeUntil 까지 캐릭터 동작 0배(슬로우 배율 time.scale 과 따로 둔다), 맞은 쪽은 제자리에서 좌우로 떨리다가

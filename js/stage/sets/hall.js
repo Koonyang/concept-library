@@ -179,6 +179,7 @@ export function build(g, K) {
     spot("floor", "floor", -2.8, -0.9, 0.5),
     spot("talkA", "talk", 2.3, -1.1, look(2.3, -1.1, 3.4, -1.8)), spot("talkB", "talk", 3.4, -1.8, look(3.4, -1.8, 2.3, -1.1)),
     spot("desk", "desk", -4.95, -4.85, look(-4.95, -4.85, -5.4, -5.4)), spot("cabinet", "desk", 5.65, -5.75, look(5.65, -5.75, 6.2, -6.4)),
+    spot("train", "train", 3.3, 0.9, -0.9), spot("star", "star", -3.7, 1.5, 0.55), spot("sweep", "sweep", 4.6, -0.9, -0.5),
   ];
   /* 앞쪽 홀(첫 화면을 돌려 볼 때만 보임, 2026-12-22) */
   const front = new THREE.Group(); front.name = "hallFront"; front.visible = false; g.add(front); buildFront(front, K.sub(front));
