@@ -701,13 +701,17 @@ button { font: inherit; color: inherit; }
 .set-panel textarea { width: 100%; box-sizing: border-box; resize: none; font: 10px/1.35 monospace; color: var(--fg); background: rgba(0,0,0,.35); border: 1px solid var(--line); border-radius: 3px; padding: 6px; user-select: text; -webkit-user-select: text; }
 
 /* ---------- 전설(L) 등급 · 보스 (2026-12-02) ---------- */
-@keyframes legend-shine { 0% { background-position: 160% 0; } 100% { background-position: -60% 0; } }
 @keyframes legend-pulse { 0%, 100% { box-shadow: 0 4px 10px rgba(0,0,0,.45), 0 0 6px var(--legend-glow); } 50% { box-shadow: 0 4px 10px rgba(0,0,0,.45), 0 0 14px var(--legend-glow); } }
-.card.r-L { --rare: var(--legend-deep); border-color: var(--legend-deep); animation: legend-pulse 2.2s ease-in-out infinite; }
-.card.r-L .nm { color: #5a3c00; } .card.r-L::after { border-color: rgba(184,134,11,.55); }
-.card.r-L::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 1;
-  background: linear-gradient(105deg, transparent 35%, rgba(255,240,170,.55) 48%, rgba(255,255,255,.75) 50%, rgba(255,240,170,.55) 52%, transparent 65%) no-repeat; background-size: 220% 100%; animation: legend-shine 2.8s linear infinite; }
-.card.r-L.sel { box-shadow: 0 10px 18px rgba(0,0,0,.5), 0 0 0 2px var(--legend), 0 0 16px var(--legend-glow); animation: none; }
+/* 손패 전설 = 금박 장정(2026-12-30): 제본·판면 선·귀퉁이에만 금박. 등불 빛이 금박 위로만 천천히 미끄러지고 한참 쉰다(종이·글자 위로는 안 지나감, 바깥 맥동 없음). 여러 장이면 왼쪽부터 차례로 */
+@keyframes legend-gilt { 0%, 20% { background-position: 100% 100%, 0 0; } 80%, 100% { background-position: 0 0, 0 0; } }
+.card.r-L { --rare: var(--legend-deep); box-shadow: 0 1px 0 rgba(255,255,255,.5) inset, 0 4px 10px rgba(0,0,0,.45), 0 0 7px rgba(214,160,60,.32); }
+.card.r-L .nm { color: #5a3c00; } .card.r-L.one.gimmick .dice .d b { font-size: 18px; }   /* 두 자리 범위가 금선에 안 닿게 */
+.card.r-L::before { content: ""; position: absolute; inset: 0 0 0 -3px; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(125deg, transparent 40%, #f3c65c 46%, #ffe59a 50%, #f3c65c 54%, transparent 60%) 100% 100% / 320% 320% no-repeat, linear-gradient(160deg, #b8862a, #94681a 45%, #b07d24 70%, #8a5f16);
+  --leaf: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 84 101' preserveAspectRatio='none'%3E%3Cpath d='M0 0h3v101h-3z'/%3E%3Cpath fill='none' stroke='%23000' d='M12.5 3.5H74.5A5 5 0 0 0 80.5 9.5V91.5A5 5 0 0 0 74.5 97.5H12.5A5 5 0 0 0 6.5 91.5V9.5A5 5 0 0 0 12.5 3.5Z'/%3E%3Cpath d='M7.5 2.6l1.9 1.9-1.9 1.9-1.9-1.9zM79.5 2.6l1.9 1.9-1.9 1.9-1.9-1.9zM79.5 94.6l1.9 1.9-1.9 1.9-1.9-1.9zM7.5 94.6l1.9 1.9-1.9 1.9-1.9-1.9z'/%3E%3C/svg%3E"); -webkit-mask: var(--leaf) 0 0 / 100% 100% no-repeat; mask: var(--leaf) 0 0 / 100% 100% no-repeat;
+  animation: legend-gilt 9s cubic-bezier(.4,.2,.6,.8) calc((var(--o, 0) + 4) * .16s) infinite; }
+.card.r-L.disabled::before { animation: none; }
+.card.r-L.sel { box-shadow: 0 10px 18px rgba(0,0,0,.5), 0 0 0 2px var(--gilt-hi); }
 .slot-card.r-L, .pool-card.r-L { border-color: var(--legend); box-shadow: 0 0 10px var(--legend-glow); }
 .pool-card.r-L .top b, .slot-card.r-L { color: var(--legend); }
 .key-card.r-L:not(.locked) { border-color: var(--legend); background: linear-gradient(135deg, rgba(242,197,48,.18), rgba(242,197,48,.04) 55%), var(--glass-hi); box-shadow: 0 0 12px var(--legend-glow); }
@@ -728,7 +732,7 @@ button { font: inherit; color: inherit; }
 .guest-card.boss.locked .boss-tag { background: rgba(242,197,48,.35); color: #fff4cc; }
 .guest-card.boss.locked .sub { white-space: normal; line-height: 1.35; }
 .guest-card.merged { opacity: .75; }
-@media (prefers-reduced-motion: reduce) { .card.r-L, .card.r-L::before { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .card.r-L::before { animation: none; } }
 
 /* ---------- 손님 정보 탭 (2026-12-02) ---------- */
 .guest-detail { position: absolute; right: max(16px, env(safe-area-inset-right)); top: max(14px, env(safe-area-inset-top)); bottom: max(14px, env(safe-area-inset-bottom));
