@@ -99,7 +99,7 @@
 
 ### 복습 접대 (2026-12-23, `js/core/review.js`)
 가상 손님 `review`: 정화한 손님들의 문제 중 때가 된 것을 섞어 최대 12문제(손님마다 4문제까지), 적 셋은 문제 주인 손님의 적·약점·책장. 기록은 원래 손님 이름으로 쌓인다.
-- 문제별 기억 `save.qmem[문제 id]`: 맞히면 다음 간격(1·3·7·14·30·60일), 틀리면 처음으로. 없으면 플레이 기록에서 채운다. 하루 경계는 서울 6시.
+- 문제별 기억 `save.qmem[문제 id]`: 맞히면 다음 간격(1·3·7·14·30·60일, OX 는 절반), 틀리면 처음으로. 없으면 플레이 기록에서 채운다. 하루 경계는 서울 6시.
 - 때가 된 문제가 6개 이상이면 층 화면에 카드. 그날 첫 승리만 책 1권(`save.reviewDay`).
 
 ### 아공간 (2026-12-20, `MB.GARDEN`)
@@ -205,6 +205,8 @@
 - 키 `SAVE_KEY` = `"concept-library-game-v1"`(바꾸지 않음), 기본값 `defaultSave`, 불러오기 `loadSave`, 쓰기 `persist`.
 - `saveV: 2` — 사서 레벨 제거. `loadSave` 가 예전 `level`, `xp`, `exp`, `maxHp` 를 **변환 없이 삭제**하고 `saveV=2`. 다른 진행(정복, 책, 기프트, 장서복 등)은 그대로.
 - **보호**(2026-12-30): 읽을 때 모양이 틀린 칸만 `mendSave` 가 기본값으로 고친다. 원본은 `SAVE_KEY+"-broken"` 에 처음 것만 남는다. 저장할 때마다 `SAVE_KEY+"-rev"` 에 도장을 찍고, 다른 창이 더 새로 저장했으면(`Game.saveStale()`) `persist` 는 쓰지 않는다. 화면(`js/ui/app.js` `freshen`)이 다시 보일 때 새로 읽는다. 시험 `tests/save.test.mjs`.
+- **이어하기**(2026-12-31, `js/core/resume.js`): `SAVE_KEY+"-battle"` 에 `mb`·`reception` 을 통째로(약 10~수십 KB). 담는 때 = 막 시작·답·각인 고름, 화면이 `begin(id,{keep:true})` 로 연 접대만. `Game.battle.resumable()`·`resume()`. `mb` 에 넣는 값은 데이터·배열·객체·Set·Map 만(함수는 버려짐). 시험 `tests/resume.test.mjs` 가 모든 손님을 막마다 껐다 켜 견준다. 담는 모양이 바뀌면 `KEEP_V` 를 올린다.
+- **단어 기억**: `moonMem` `{단어 열쇠:[단계, 다시 볼 날, 약함]}`, `moonPos` 다음 새 단어 자리(예전 `moonChunk`×30 에서 이어짐).
 - 그 밖의 버전 필드: `acqV`(책 획득, `migrateAcq`), `libV`(사서별 기프트, `migrateLibrarians`/`sanitizeLibrarians`). 다대다 끄기 `multiBattle:false`.
 - **플레이 기록 `playLog`**(2026-12-02): 접대 한 판 = 한 줄, 최근 `PLAYLOG_MAX`(300)판. `battleSettle` 이 승·패를, `battleLeave` 가 도중에 나간 판(문제를 하나라도 푼 판)을 `mbPlayRecord` 로 적는다.
   한 줄 = `{v:1, at, end, g:손님, r:"win"|"lose"|"quit", re:재방문, sc:막 수, n:사서 수, hp:사서 남은 체력 %, ehp:적 남은 체력 %, a:[[문제id, 정답, 핵심, 바꾼판], …](낸 순서), p:{책장id:쓴 횟수}, deck:[[사서별 덱]], ms:[숙달 전,후], gift}`.

@@ -12,13 +12,15 @@ function beginBattle(guestId,o){
   if(!isDeckReady(save)) return {ok:false,why:`책장을 ${DECK_MIN}장 이상 장착해야 접대할 수 있습니다`};
   if(guestId===REVIEW.id&&!reviewGuest()) return {ok:false,why:"복습할 문제가 아직 모자란다"};
   if(guestId!==REVIEW.id&&!bossOpen(save,guestId)) return {ok:false,why:"아직 하위 손님들의 책을 모두 모으지 못했다"};
+  if(o.keep) battleDrop();
   mb=mbCreate(guestId,o); if(!mb) return {ok:false,why:"없는 손님"};
+  mb.keep=!!o.keep;   /* 이어하기(resume.js) */
   if(o.rng) mb.rng=o.rng;
   reception={guestId,multi:true,isRecall:mb.isRecall,librarianIds:mbSide("ally").map(u=>u.libId),sessionCorrect:0,sessionTotal:0,
     droppedGift:null,phase:"multi",log:mb.log,bookGain:0,levelUpMessage:"",settled:false};
   mb.log.push(`${mb.guest.concept} 손님 무리(${mbSide("enemy").length})가 서고 문 앞에 서 있다.`);
   mbStartScene();
-  persist();
+  persist(); battleKeep();
   return {ok:true,battle:mb.battle};
 }
 /* 막 하나를 끝까지 처리: 이번 막의 합 결과 목록(ev)을 돌려준다. 연출은 화면이 ev 를 보고 한다. 끝나지 않았으면 다음 막을 연다. */
@@ -26,6 +28,7 @@ function battleResolve(o){
   if(!mb||mb.battle.phase!=="assign") return null;
   const events=mbResolve(); if(!events) return null;
   if(!mb.outcome&&!(o&&o.holdNextScene)) mbStartScene();
+  battleKeep();
   return events;
 }
 /* 승패가 난 뒤 한 번: 회상 기록, 사서별 E.G.O 기프트 판정, 저장. 결과 화면에 쓸 값을 돌려준다. */
@@ -61,7 +64,7 @@ function battleSettle(){
     correct:rec.sessionCorrect||0,total:rec.sessionTotal||0,explanation:guest.explanation,mastery,revisit};
   return rec.result;
 }
-function battleLeave(){ if(mb&&!mb.outcome&&mb.trace&&mb.trace.ans.length){ mbPlayRecord("quit"); persist(); } mb=null; reception=null; }
+function battleLeave(){ if(mb&&!mb.outcome&&mb.trace&&mb.trace.ans.length){ mbPlayRecord("quit"); persist(); } if(mb&&mb.keep) battleForget(); mb=null; reception=null; }
 /* 다음에 싸울 손님(같은 층에서 아직 책이 안 된 손님 → 아무 층) */
 function nextGuestAfter(guestId){
   const cur=GUEST_BY[guestId], open=x=>!save.conqueredIds.includes(x.id)&&bossOpen(save,x.id);
@@ -90,7 +93,7 @@ function battleLightOf(unitId){
   return {light:u.light||0,maxLight:u.maxLight||0,emotion:u.emotion||0,spent:u.dice.reduce((n,d)=>n+(d.card&&d.paid||0),0)};
 }
 /* ---------- 개막을 한 교환씩 (연출용) ---------- */
-function battleStepEnd(R){ const ev=mbResolveEnd(R); if(mb&&!mb.outcome) mbStartScene(); return ev; }
+function battleStepEnd(R){ const ev=mbResolveEnd(R); if(mb&&!mb.outcome) mbStartScene(); battleKeep(); return ev; }
 
 /* ---------- 책 소각 ---------- */
 /* 책을 times 권 태운다. {ok, n, cards:[{k,id,name,n,isNew}], why} */
@@ -229,8 +232,9 @@ const Game={
     gmEvents:()=>{ if(!mb) return []; const e=(mb.gmEvents||[]).slice(); mb.gmEvents=[]; return e; },   /* 막 끝 기믹 효과(회복·상태·빛·소환). 읽으면 비움 */
     gimmicks:uid=>mb?mbGimmicks(uid):[],   /* 적 기믹 칩: [{id,name,add,state:on|wait|off|idle,text}] */
     giftPings:()=>{ if(!mb) return []; const p=(mb.giftPings||[]).slice(); mb.giftPings=[]; return p; },   /* 막 시작·답에서 기프트가 발동한 사서(읽으면 비움) */
-    imprint:imBattle, pickImprint:i=>imPick(i), imEvents:()=>{ if(!mb) return []; const e=mb.imEvents; mb.imEvents=[]; return e; },   /* 각인: {offer:[카드]|null, taken:[카드]} · 고르기 · 막 시작·답에서 생긴 효과(읽으면 비움) */
-    begin:beginBattle, answer:mbAnswer, assign:mbAssign, unassign:mbUnassign, target:mbTarget, plan:mbPlan, ready:mbReady, untargeted:mbUntargeted, resolve:battleResolve, stepBegin:()=>(mb?mbResolveBegin():null), stepNext:R=>mbResolveNext(R), stepEnd:battleStepEnd, settle:battleSettle, leave:battleLeave,
+    imprint:imBattle, pickImprint:i=>{ const r=imPick(i); if(r) battleKeep(); return r; }, imEvents:()=>{ if(!mb) return []; const e=mb.imEvents; mb.imEvents=[]; return e; },   /* 각인: {offer:[카드]|null, taken:[카드]} · 고르기 · 막 시작·답에서 생긴 효과(읽으면 비움) */
+    begin:beginBattle, resumable:battleResumable, resume:battleResume,   /* 접대 이어하기(js/core/resume.js) */
+    answer:c=>{ const r=mbAnswer(c); if(r) battleKeep(); return r; }, assign:mbAssign, unassign:mbUnassign, target:mbTarget, plan:mbPlan, ready:mbReady, untargeted:mbUntargeted, resolve:battleResolve, stepBegin:()=>(mb?mbResolveBegin():null), stepNext:R=>mbResolveNext(R), stepEnd:battleStepEnd, settle:battleSettle, leave:battleLeave,
     cardInfo:mbCardInfo, usable:(uid,cid)=>mbUsable(mbUnit(uid),PAGE_BY[cid]||(mb&&mb.cards[cid])), hand:uid=>mb?mb.x[uid].handIds:[], boundIn:uid=>(mb&&mb.x[uid]&&mb.x[uid].boundIn)||[],
     question:()=>mb&&mb.cur?mb.cur.q:null, questionInfo:battleQuestionInfo, explain:battleExplain, lightOf:battleLightOf, isClash:mbIsClash, unit:mbUnit, isCounter:(uid,i)=>mbIsCounter(mbUnit(uid),i), noTarget:(uid,i)=>mbNoTarget(mbPageOf(mbUnit(uid),i)), marks:mbMarks, pets:()=>{ if(!mb) return {soon:false,list:[]}; const A=mbSide("ally"); return {soon:A.some(u=>{ const X=mb.x[u.id]; return [...X.deckIds,...X.handIds].some(id=>((PAGE_BY[id]||{}).fx||[]).some(f=>f.pet)); }), list:A.filter(u=>mbPetLeft(u)>0).map(u=>({unit:u.id,left:mbPetLeft(u),fresh:mb.x[u.id].pet.born===mb.battle.scene}))}; }, partyFx:()=>{ if(!mb) return []; const p=mb.partyFx||[]; mb.partyFx=[]; return p; },   /* 맡긴 값·덮인 사본 칩 / 답에서 펼쳐지거나 사라진 사본(읽으면 비움) */
     pageKeywords,   /* 덱 필터·검색용 키워드(effects.js) */
@@ -249,7 +253,7 @@ const Game={
   imprint:{list:imList,slots:()=>imSlots().slice(),toggle:imToggle,max:IM.slots},   /* 각인 편성(js/core/imprint.js) */
   moon:MoonCore, moonBonus:()=>moonBonus(save,todaySeoul()),
   checkShort, setAudio, persist, saveStale, exportSave, importSave, exportPlayLog, playLog:()=>(save.playLog||[]).slice(),
-  reset(){ save=defaultSave(); ensureDecks(save); persist(); return save; }
+  reset(){ battleForget(); save=defaultSave(); ensureDecks(save); persist(); return save; }
 };
 window.Game=Game;
 

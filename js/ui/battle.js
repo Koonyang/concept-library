@@ -13,11 +13,11 @@ import { installImprint } from "./battle-imprint.js";
 import { installBoard } from "./battle-board.js";
 import { installClash } from "./battle-clash.js";
 import { installAssign } from "./battle-assign.js";
-import { installOpen } from "./battle-open.js";export async function mountBattle(root, stage, guestId, { onEnd, onReady } = {}) {
+import { installOpen } from "./battle-open.js";export async function mountBattle(root, stage, guestId, { onEnd, onReady, resume } = {}) {
   const hub = {};   /* 나눈 파일들이 함께 쓰는 것 */
   Object.assign(hub, { root, stage, onEnd, setMsg, renderStatus, render, dropEmo, gmWatch });
   const G = window.Game, B = () => G.battle.state; Object.assign(hub, { G, B });
-  const res = G.battle.begin(guestId);
+  const res = resume ? G.battle.resume() : G.battle.begin(guestId, { keep: true });   /* keep: 앱이 꺼져도 이어하기(core/resume.js) */
   if (!res.ok) { root.innerHTML = `<div id="status"><span class="msg bad">${esc(res.why)}</span></div>`; return { unmount() { root.innerHTML = ""; }, error: res.why }; }
   const guest = G.data.GUEST_BY[guestId], floor = G.data.floorStage(guest.floorId);
   root.dataset.screen = "battle"; root.style.setProperty("--accent", floor.accent);
@@ -44,7 +44,11 @@ import { installOpen } from "./battle-open.js";export async function mountBattle
   const rootAC = new AbortController(); hub.rootAC = rootAC;   /* root 는 화면끼리 같이 쓰므로 떠날 때 이 전투의 root 리스너를 뗀다 */
   hub.sel = null; hub.selCard = null; hub.busy = false; hub.alive = true; let raf = 0; hub.barSnap = null; let msgT = 0;
 
-  await stage.setUnits(B().units, guest);
+  if (!resume) await stage.setUnits(B().units, guest);
+  else {   /* 이어하기: 처음 무리를 세운 뒤 도중에 나타난 적·아공간을 연출 없이 */
+    await stage.setUnits(B().units.filter(u => !u.parentId), guest); const born = B().units.filter(u => u.parentId);
+    try { if (born.length && stage.addUnits) await stage.addUnits(born, { skip: true }); if (stage.syncUnits) stage.syncUnits(B().units); const pl = G.battle.place(); if (pl && pl.open && stage.setPlace) await stage.setPlace(pl.kind, { skip: true }); } catch (e) { console.warn(e); }
+  }
   if (onReady) onReady();   /* 무대가 섰다: 입장 연출이 걷혀도 됨(app.js) */
   /* 손님 이야기: 이 회차의 발현을 처음 만날 때 한 번(1차는 탈출·도서관 상황부터) */
   const intro = loreOn() && G.lore ? G.lore.intro(guestId) : null;
@@ -196,7 +200,8 @@ import { installOpen } from "./battle-open.js";export async function mountBattle
     for (const n of root.querySelectorAll(".speed-die[data-k]")) n.classList.toggle("linked", want.has(n.dataset.k));
   }
   const loop = () => { if (!hub.alive) return; hub.layoutTop(); hub.placeDice(); hub.placeStack(); hub.placeClash(); hub.drawArrows(); markLinks(); raf = requestAnimationFrame(loop); };
-  render(); raf = requestAnimationFrame(loop);
+  if (resume && B().phase === "assign") hub.sel = hub.firstEmptyDie();
+  render(); if (resume) hub.imShow(); raf = requestAnimationFrame(loop);
   return { render: () => { if (hub.alive) render(); },   /* 화면 밖(API·도구)에서 상태를 바꾼 뒤 다시 그리기 */
     unmount() { hub.alive = false; if (stage.setPlace && stage.place && stage.place()) stage.setPlace(null, { skip: true }); rootAC.abort(); cancelAnimationFrame(raf); if (stage.setArrows) stage.setArrows([]); clearTimeout(msgT); hub.flashT.forEach(clearTimeout); root.innerHTML = ""; delete root.dataset.screen; } };
 }

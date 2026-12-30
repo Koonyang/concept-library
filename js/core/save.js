@@ -104,7 +104,7 @@ function defaultSave(){
     decks:[], activeDeckId:"deck-1",
     librarians:{[LIB_DEFAULT_ID]:mkLibrarian(LIB_DEFAULT_ID,"큐 양"),...Object.fromEntries(start.map((id,i)=>[id,{...mkLibrarian(id,LIB_NAMES[id]),keyPage:OWN_START_KEYS[i]}]))}, activeLibrarianId:LIB_DEFAULT_ID, libV:2, party:[LIB_DEFAULT_ID,...start],
     recallStats:{}, mastery:{}, bossMerged:{}, loreSeen:{}, missed:{},
-    moon:null, moonChunk:0, moonShards:[],
+    moon:null, moonChunk:0, moonShards:[], moonMem:null, moonPos:null,
     playLog:[], story:cleanStory(), imprints:[]
   };
 }
@@ -160,6 +160,9 @@ function loadSave(){
       const mo=r.moon;
       s.moon=(mo&&typeof mo==="object"&&/^\d{4}-\d{2}-\d{2}$/.test(mo.date||""))?{date:mo.date,reveal:Math.max(0,mo.reveal|0),replay:Math.max(0,mo.replay|0),used:!!mo.used}:null;
       s.moonChunk=Number.isFinite(r.moonChunk)&&r.moonChunk>=0?Math.floor(r.moonChunk):0;
+      /* 단어 기억(moon.js): {단어 열쇠:[단계, 다시 볼 날, 약함]}. 없으면 MoonCore 가 지나온 단어로 채운다 */
+      s.moonMem=r.moonMem&&typeof r.moonMem==="object"&&!Array.isArray(r.moonMem)?Object.fromEntries(Object.entries(r.moonMem).filter(([,m])=>Array.isArray(m)&&Number.isFinite(m[0])&&Number.isFinite(m[1]))):null;
+      s.moonPos=Number.isFinite(r.moonPos)&&r.moonPos>=0?Math.floor(r.moonPos):null;
       if(!(s.moonLast&&typeof s.moonLast==="object")) delete s.moonLast;
       /* 서고의 편린: 단어 열쇠(문자열) 목록, 중복 없이 */
       s.moonShards=Array.isArray(r.moonShards)?[...new Set(r.moonShards.filter(x=>typeof x==="string"&&x))]:[];
@@ -225,7 +228,7 @@ async function importSave(text,apply){
   if(!o||typeof o!=="object"||Array.isArray(o)||!(Array.isArray(o.conqueredIds)||o.librarians)) return {ok:false,why:"저장 내용이 이상해"};
   const info={conquered:(o.conqueredIds||[]).length, books:Object.values(o.bookCounts||{}).reduce((a,b)=>a+(+b||0),0)};
   if(!apply) return {ok:true,info};
-  try{ const cur=localStorage.getItem(SAVE_KEY); if(cur) localStorage.setItem(SAVE_KEY+"-backup",cur); localStorage.setItem(SAVE_KEY,JSON.stringify(o)); stampSave(); }
+  try{ const cur=localStorage.getItem(SAVE_KEY); if(cur) localStorage.setItem(SAVE_KEY+"-backup",cur); localStorage.setItem(SAVE_KEY,JSON.stringify(o)); localStorage.removeItem(SAVE_KEY+"-battle"); stampSave(); }
   catch(e){ return {ok:false,why:"이 브라우저가 저장을 막고 있어"}; }
   saveFrozen=true; return {ok:true,info,applied:true};
 }

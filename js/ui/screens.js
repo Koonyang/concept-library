@@ -33,7 +33,9 @@ function bossCard(g, ready, fresh) {
    층 카드는 책갈피 메뉴의 [접대]를 눌러야 나온다 ---------- */
 export function renderHome(root, nav) {
   root.dataset.screen = "home"; root.style.removeProperty("--accent");
-  root.innerHTML = `<header class="lobby-head">${LOGO}</header><button type="button" id="btn-own">${G().own.on ? "손님 만들기" : "내 공부로 하기"}</button>`;
+  const R = G().battle.resumable();   /* 도중에 꺼진 접대(core/resume.js) */
+  root.innerHTML = `<header class="lobby-head">${LOGO}</header><button type="button" id="btn-own">${G().own.on ? "손님 만들기" : "내 공부로 하기"}</button>${R ? `<button type="button" id="btn-resume"><b>이어하기</b><span>${esc(R.concept)}</span><span class="num">${R.scene}막</span></button>` : ""}`;
+  if (R) root.querySelector("#btn-resume").addEventListener("click", () => nav.resume());
   root.querySelector("#btn-own").addEventListener("click", () => nav.own());
 }
 

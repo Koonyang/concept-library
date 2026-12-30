@@ -1,23 +1,24 @@
 /* 개념의 서고 — 문제별 기억 기록과 복습 접대 (2026-12-23, 화면 없음)
    기억 기록 save.qmem = { 문제id: {b, d, t, k, n, l} }
      b 단계(0~6) · d 다시 볼 날(서고 날짜 번호) · t 마지막으로 푼 날 · k 맞힌 수 · n 푼 수 · l 한 번 익힌 뒤 다시 틀린 수
-     맞히면(다시 볼 날이 됐을 때만) 한 단계 오르고 STEP[b]일 뒤에 다시. 같은 날 여러 번 맞혀도 한 단계만. 틀리면 0단계·오늘 다시.
+     맞히면(다시 볼 날이 됐을 때만) 한 단계 오르고 STEP[b]일(OX 는 절반) 뒤에 다시. 같은 날 여러 번 맞혀도 한 단계만. 틀리면 0단계·오늘 다시.
      서고 날짜 = 서울 오전 6시에 바뀜(달의 계시와 같음). 모든 접대(다대다)의 답이 쌓인다. 처음 켤 때 플레이 기록(save.playLog)으로 채운다.
    복습 접대 = 가짜 손님 하나(GUEST_BY.review, WEAK_POINTS 에는 없음). 접대한 적 있는(책이 된) 손님들의 문제에서 때가 된 것부터 골라,
      그 문제를 냈던 적들이 섞여 찾아온다(능력치·책장은 각자 원래 손님 것, e.src). 책·숙달 별·기프트는 없고, 하루 첫 승리에 책 1권. */
-const REVIEW={ id:"review", step:[0,1,3,7,14,30,60], size:12, min:6, perGuest:4, enemies:3 };
+const REVIEW={ id:"review", step:[0,1,3,7,14,30,60], ox:.5, size:12, min:6, perGuest:4, enemies:3 };
 const libDay=ms=>Math.floor((ms+3*3600e3)/DAY_MS);   /* 서울(+9시간) 오전 6시 기준 날짜 번호 */
 const REVIEW_SRC=(()=>{ const m={}; for(const g of WEAK_POINTS) for(const q of [...(g.questions||[]),...keyQsOf(g)]) m[q.id]=g.id; return m; })();   /* 문제 → 손님 */
-function qmemNext(m,ok,day){
+const REVIEW_OX=new Set(WEAK_POINTS.flatMap(g=>[...(g.questions||[]),...keyQsOf(g)]).filter(q=>q.type==="ox").map(q=>q.id));   /* 찍어도 반은 맞는 문제: 다시 볼 간격이 절반(올림) */
+function qmemNext(m,ok,day,ox){
   m=m||{b:0,d:day,t:day,k:0,n:0,l:0}; const o={...m,t:day,n:m.n+1,k:m.k+(ok?1:0)};
   if(!ok){ if(m.b>=2) o.l=m.l+1; o.b=0; o.d=day; }
-  else if(day>=m.d){ o.b=Math.min(REVIEW.step.length-1,m.b+1); o.d=day+REVIEW.step[o.b]; }
+  else if(day>=m.d){ o.b=Math.min(REVIEW.step.length-1,m.b+1); o.d=day+Math.ceil(REVIEW.step[o.b]*(ox?REVIEW.ox:1)); }
   return o; }
 function qmemAll(s){
   if(s.qmem&&typeof s.qmem==="object"&&!Array.isArray(s.qmem)) return s.qmem;
-  const M={}; for(const r of s.playLog||[]) for(const a of r.a||[]) if(REVIEW_SRC[a[0]]) M[a[0]]=qmemNext(M[a[0]],!!a[1],libDay(r.end||r.at||0));
+  const M={}; for(const r of s.playLog||[]) for(const a of r.a||[]) if(REVIEW_SRC[a[0]]) M[a[0]]=qmemNext(M[a[0]],!!a[1],libDay(r.end||r.at||0),REVIEW_OX.has(a[0]));
   return s.qmem=M; }
-function qmemSee(qid,ok){ if(!REVIEW_SRC[qid]) return; const M=qmemAll(save); save.qmem={...M,[qid]:qmemNext(M[qid],ok,libDay(nowMs()))}; }
+function qmemSee(qid,ok){ if(!REVIEW_SRC[qid]) return; const M=qmemAll(save); save.qmem={...M,[qid]:qmemNext(M[qid],ok,libDay(nowMs()),REVIEW_OX.has(qid))}; }
 /* 복습할 수 있는 문제(책이 된 손님의 것)와 급한 정도. 기록이 없는 문제는 오래전에 본 것으로 친다 */
 function reviewPool(){
   const M=qmemAll(save), day=libDay(nowMs()), out=[], near=conceptNear(M,day);   /* near = 최근 틀린 문제와 같은 개념의 다른 문제(concepts.js) */

@@ -49,6 +49,7 @@ assets/models/characters/  KayKit Adventurers 5종 + anims.glb (tools/assets/bui
 - 내 공부로 하기 `own`(`js/ui/own.js`, 2026-12-25): 왼쪽 = 1 지시문 복사 → 2 AI 에 보내기 → 3 답 붙여넣기(바로 검사) → [손님 만들기], 오른쪽 = 내 손님·파일·지우기. 더하고 지운 것은 `reloadTo()` 로 다시 열 때 게임에 들어온다. 내 서고에 손님이 없으면 모든 이동이 이 화면으로 온다. 사진: `node tools/shot.mjs own-empty own own-list own-home`.
 - 달의 계시(`js/ui/moon.js`): intro → quiz(시간 막대, 정답 0.17초·오답 0.65초 표시 중 시계 멈춤) → bridge(재현시/건너뛰기) → result. 떠나면 시계를 정리한다.
 - 서고의 편린(2026-11-19): 그날 끝내 정답이 못 된 단어(재현시에서 틀림·못 품, 재현시를 건너뛰면 계시에서 틀린 것)는 `save.moonShards`(단어 열쇠 목록)에 쌓이고, 정화할 때까지 계시·재현시에 안 나온다(오늘 묶음은 다음 단어로 채워 30개, `MoonCore.todaysWords`). 시작·결과 카드의 [서고의 편린 N] → 단어 카드 목록(시간 제한 없음, 눌러 고름, 전부 고르기) → [정화] = 고른 단어만 보상 없는 재현시(`MoonCore.startPurify(ids)`, 단어당 2.5초) → 맞힌 단어만 편린에서 빠짐(`phase "purified"`). 오늘 점수·보너스(`save.moon`)는 그대로.
+- 첫 화면 [이어하기](2026-12-31, `#btn-resume`): 도중에 꺼진 접대가 있을 때만. `nav.resume()` → `mountBattle(…,{resume:true})` 가 처음 무리를 세운 뒤 분신·아공간을 연출 없이 다시 세운다.
 - 층을 고르면 `stage.setFloor(Game.data.floorStage(id))`. 층 겉모습은 `FLOORS[].stage {kind, accent, props}` 한 줄이다(무대 세트, 7-4절)(`docs/content.md`). `accent`가 UI의 `--accent`도 된다.
 - 설정(오른쪽 위)은 층·손님 화면에만 있다. 배경음은 기본 꺼짐이다(`save.bgmMuted`). [저장 옮기기]·[플레이 기록](접대 기록 복사, 2026-12-02)은 설정 칸 안에서 펼쳐진다(팝업 없음).
 

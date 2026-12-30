@@ -17,14 +17,14 @@ mkdirSync(LOGS, { recursive: true });
 /* 바뀐 파일 → 돌릴 테스트(이름 일부). 표에 없는 파일이면 전부. 문서·그림만 바뀌면 없음 */
 const AFFECTS = [
   [/^(docs\/|legacy\/|shots\/|\.claude\/|[^/]+\.md$|tools\/(sfx|content|deploy|gimmick|playlog|lib)\/|tools\/shot\.mjs$)/, []],
-  [/^js\/core\/moon\.js$|^js\/ui\/moon\.js$|^assets\/data\//, ["moon", "core", "app", "mbdata"]],
+  [/^js\/core\/moon\.js$|^js\/ui\/moon\.js$|^assets\/data\//, ["moon", "core", "app", "mbdata", "resume"]],
   [/^js\/core\/own\/|^js\/ui\/own\.js$/, ["own", "core"]],
   [/^js\/core\/guests\//, ["core", "imprint", "mbdata", "library", "libs", "decks", "gifts"]],
   [/^js\/core\//, ["*"]],
   [/^js\/stage\//, ["workshop", "stage", "ui", "app", "library", "assets", "overlap", "save"]],
   [/^js\/ui\/library\.js$/, ["library", "app", "overlap", "save"]],
-  [/^js\/ui\/(battle[\w-]*\.js|style\.css)$/, ["ui", "app", "library", "moon", "overlap", "save"]],
-  [/^js\/ui\//, ["app", "landscape", "library", "moon", "save"]],
+  [/^js\/ui\/(battle[\w-]*\.js|style\.css)$/, ["ui", "app", "library", "moon", "overlap", "save", "resume"]],
+  [/^js\/ui\//, ["app", "landscape", "library", "moon", "save", "resume"]],
   [/^(assets\/(models|audio|fonts)|vendor)\//, ["assets", "app", "workshop"]],
   [/^tools\/sim\//, ["sim"]],
   [/^tools\/assets\//, ["assets", "stage", "workshop"]],

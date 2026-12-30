@@ -1056,6 +1056,9 @@ button { font: inherit; color: inherit; }
    왼쪽 판 = 1·2·3 순서로 만들기, 오른쪽 판 = 내 손님. 가로 844×390 기준, 판 안에서만 넘긴다 */
 #btn-own { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); min-height: 38px; padding: 0 16px; border: 1px solid var(--line); border-radius: var(--r); background: var(--grain), var(--glass); color: var(--gilt-hi); font-size: 12.5px; font-weight: 600; cursor: pointer; }
 #btn-own:hover, #btn-own:focus-visible { border-color: var(--gilt-dim); }
+#btn-resume { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 48px); display: flex; align-items: baseline; gap: 9px; max-width: 46%; min-height: 44px; padding: 11px 16px 0; border: 1px solid var(--gilt-dim); border-radius: var(--r); background: var(--grain), var(--glass-hi); color: var(--fg); font-size: 12.5px; cursor: pointer; }
+#btn-resume b { flex: none; font-size: 14px; color: var(--gilt-hi); } #btn-resume span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #btn-resume .num { flex: none; color: var(--muted); }
+#btn-resume:hover, #btn-resume:focus-visible { border-color: var(--gilt); }
 .own-make, .own-list { position: absolute; top: calc(max(14px, env(safe-area-inset-top)) + 44px); bottom: max(14px, env(safe-area-inset-bottom)); box-sizing: border-box; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 3px; background: var(--grain), rgba(28,19,24,.93); padding: 12px 14px; }
 .own-make { left: max(16px, env(safe-area-inset-left)); width: calc(54% - 22px); gap: 7px; }
 .own-list { right: max(16px, env(safe-area-inset-right)); width: calc(46% - 22px); gap: 8px; }

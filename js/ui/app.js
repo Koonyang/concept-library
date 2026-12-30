@@ -165,8 +165,10 @@ const nav = {
   library(tab, pick, o) { if (ownEmpty()) return nav.own(); if (!(o && o.quiet)) sfx.library(); turn("library", () => { leaveBattle(); showHall(o && o.way); renderLibrary(root, stage, nav, tab, pick); chrome("library"); playBgm("lobby"); }, o && o.way); },   /* pick: 책 탭에서 미리 고를 손님 id */
   moon() { sfx.moon(); turn("moon", () => { leaveBattle(); stageSwap(stage, way); stage.setUnits([], null); shownFloor = null; stage.setFloor({ kind: "observatory", accent: "#a99be0", props: ["orb", "bookpile"] });
     sub = renderMoon(root, stage, nav, { chrome: on => { const n = root.querySelector("#nav"); if (on && !n) chrome("moon"); if (!on) { n && n.remove(); setBtn.remove(); } } }); playBgm("lobby"); }); },
-  async battle(gid) {
-    const g = gid === G.review.id ? G.review.guest() : G.data.GUEST_BY[gid]; if (!g) return nav.floors();
+  /* 접대 도중 앱이 꺼졌으면 첫 화면에서 이어서(2026-12-31) */
+  resume() { const R = G.battle.resumable(); if (!R) return nav.home(); return nav.battle(R.guestId, true); },
+  async battle(gid, resume) {
+    const g = resume ? (G.battle.resumable() || {}).guest : gid === G.review.id ? G.review.guest() : G.data.GUEST_BY[gid]; if (!g) return nav.floors();
     /* 입장(2026-12-24 큐 양): 손님 책이 날아와 펼쳐지고 그 속으로. 같은 손님을 바로 다시 하면 짧게 */
     const again = lastGid === gid && /^(battle|result)$/.test(root.dataset.screen || ""), my = ++battleSeq; lastGid = gid;
     const book = openBook(root, stage, { cover: g.review ? "" : new URL(G.data.bookCoverSrc(g), document.baseURI).href, from: coverRect(root), again });
@@ -175,7 +177,7 @@ const nav = {
     if (my !== battleSeq || battleGid !== gid) return;
     if (!g.review) floorId = g.floorId; showFloor(g.floorId, true); battlePick = BGM.battle[Math.floor(Math.random() * BGM.battle.length)]; playBgm(bgmOf(g)); if (bgmOn() && G.deck.owned().includes("blood-garden")) bgm.load(BGM.garden);
     root.innerHTML = "";
-    battle = await mountBattle(root, stage, gid, { onReady: book.ready, onEnd: r => { change(root, "in", () => { closePause(); battleGid = null; battle && battle.unmount(); battle = null; renderResult(root, r, nav); }); playBgm("lobby"); } });
+    battle = await mountBattle(root, stage, gid, { resume, onReady: book.ready, onEnd: r => { change(root, "in", () => { closePause(); battleGid = null; battle && battle.unmount(); battle = null; renderResult(root, r, nav); }); playBgm("lobby"); } });
     book.ready();
   },
 };

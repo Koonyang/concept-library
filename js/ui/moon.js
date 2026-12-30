@@ -25,9 +25,9 @@ export function renderMoon(root, stage, nav, o = {}) {
   const bindShardBtn = () => { const b = root.querySelector("#moon-shards"); if (b) b.addEventListener("click", () => { sfx.tap(); shardsView(); }); };
 
   function intro() {
-    const n = M.todaysWords().length, sample = M.isSample();
+    const n = M.todaysWords().length, sample = M.isSample(), rev = M.todaysReview();
     root.innerHTML = head("") + `<div class="moon-card moon-intro">
-      <p class="big num">${n}<small> 단어</small></p>      ${sample ? `<p class="muted">예시 단어</p>` : ""}
+      <p class="big num">${n}<small> 단어</small></p>${rev ? `<p class="muted">복습 <b class="num">${rev}</b></p>` : ""}      ${sample ? `<p class="muted">예시 단어</p>` : ""}
       <div class="acts">${shardBtn()}<button type="button" id="moon-start" class="primary">시작</button></div></div>`;
     root.querySelector("#moon-start").addEventListener("click", () => { sfx.tap(); start("reveal"); }); bindShardBtn();
     chrome(true);   /* innerHTML 을 바꾼 뒤에 서랍·설정을 붙인다 */
