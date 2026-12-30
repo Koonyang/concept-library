@@ -9,7 +9,6 @@ import * as THREE from "three";
 import { attachKK } from "./kaykit.js";
 import { woodTex, stoneTex, clothTex, metalTex, spineTex, pagesTex, whiteTex, cheapBump } from "./textures.js";
 
-export const lam = (c, o) => new THREE.MeshLambertMaterial(Object.assign({ color: c, flatShading: true }, o || {}));
 export const box = new THREE.BoxGeometry(1, 1, 1); box.userData.keep = true;   /* 인스턴스용 단위 상자(공유) */
 export function rnd(seed) { let s = seed; return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
 
@@ -59,7 +58,6 @@ export function standardMat(k, env) {
   if (env) { m.envMap = env; m.envMapIntensity = d.env; }
   return m;
 }
-export const solidMat = () => lam(0xffffff, { vertexColors: true });
 export const glowMat = () => new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
 
 /* 세트 하나를 짓는 도구 상자 */

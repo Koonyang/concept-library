@@ -1,12 +1,5 @@
 /* 전투 화면 공용: 글자 다듬기·주사위 종류 아이콘·시간 */
-
-
 const HEAVY_HIT = 0.25;   /* 한 방이 최대 체력의 이만큼이면 묵직한 소리를 겹친다(js/stage/stage-common.js HEAVY_HIT 와 같게) */
-import { RAR } from "./pageinfo.js";
-import { statusIcon } from "./status-icons.js";
-import { playLore, loreOn, LORE_LABEL, coverWrap } from "./lore.js";
-import { burnPick, pickUp, putDown, PICK_MS } from "./motion.js";
-
 const HOLD_MS = 450;
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const TYPE_KO = { slash: "참격", pierce: "관통", blunt: "타격", guard: "방어", evade: "회피" };

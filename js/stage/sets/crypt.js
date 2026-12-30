@@ -11,7 +11,7 @@ export const T = {
   spark: 0xd8ffb0, dust: 0xb8c8a0, foot: 0xffd9a0, spot: 0xffd0a0, pool: 0.4,
   lights: [[-5.0, 2.0, -4.6, 0xffa760, 2.4, 9], [5.0, 2.0, -4.6, 0xffa760, 2.4, 9], [0, 2.0, -9.6, 0x6fdf9a, 4.2, 11]], flicker: true,
 };
-const ST = 0x56524a, ST_L = 0x6e695e, ST_D = 0x2e2c28, IRON = 0x3a3c40, CANDLE = 0xe0d4b4, FLAME = 0xffb860, GREEN = 0x7fe8a0;
+const ST = 0x56524a, ST_L = 0x6e695e, ST_D = 0x2e2c28, IRON = 0x3a3c40, CANDLE = 0xe0d4b4, FLAME = 0xffb860;
 
 export function build(g, K) {
   const { P, G, R } = K;

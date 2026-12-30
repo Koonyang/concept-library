@@ -38,7 +38,6 @@ export function loadPack(id) {
   }).catch(e => { console.warn("[stage] 소품 팩을 못 받음 — 소품 없이", id, e && e.message); return null; });
   packs.set(id, p); return p;
 }
-export const preloadKK = () => Promise.all(Object.values(KK_PACKS).map(loadPack));
 
 /* 소품 한 개의 놓는 행렬 */
 function placeM(it, o) {

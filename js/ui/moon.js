@@ -5,7 +5,7 @@
 import { sfx } from "./sfx.js";
 
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const OK_MS = 170, BAD_MS = 650, SEC_PER_WORD = 2.5;
+const OK_MS = 170, BAD_MS = 650;
 const POS = { v: "동사", n: "명사", adj: "형용사", adv: "부사", prep: "전치사", conj: "접속사", phr: "숙어" };
 
 export function renderMoon(root, stage, nav, o = {}) {

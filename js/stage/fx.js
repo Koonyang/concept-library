@@ -263,7 +263,6 @@ function typeGeos() {
   return TG;
 }
 const rnd = (a, b) => a + Math.random() * (b - a);
-export const TYPE_FX = Object.keys(TCOL);
 /* 2026-12-18 큐 양: 공격(참격·관통·타격)은 공격자 기준 — pos = 공격자 몸, to = 맞는 쪽 몸(월드). 휘두름·찌름이 공격자에서 시작해 맞는 쪽으로 간다.
    방어·회피는 수비자 기준 — pos = 수비자 몸, dir = 공격이 오는 방향(±1, 화면 x), to 없음 */
 export const ATTACK_FX = /^(참격|관통|타격)$/;

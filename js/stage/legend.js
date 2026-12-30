@@ -15,7 +15,6 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 const LEGEND_GOLD = 0xffd24a;   /* fx.js LEGEND_GOLD 와 같음 */
 export const SEAL_BEAT_MS = 620;      /* 봉인 하나 박자(교환 안 단계 사이 간격, 빨리 감기 아님) */
 export const SEAL_CLAMP_MS = 420;     /* 봉인이 나타나 몸에 물리기까지 */
-export const LOCK_MS = 1250;          /* 잠금 전체(나타남 → 잠김 → 멈춤 → 사라짐) */
 export const LOCK_CLICK_MS = 330;     /* 잠금 안에서 철컥 하는 순간 */
 
 /* ---------- 모델 ---------- */
@@ -104,7 +103,7 @@ export function sealRig(fx, target, o = {}) {
   const mats = [], uniforms = [];
   const track = m => { [].concat(m).forEach(x => mats.push(x)); return m; };
   /* 바닥 문양: 몸 반지름의 2.3배(캐릭터 발밑만, 화면을 덮지 않음) */
-  const sigU = { op: 0 }, sigil = new THREE.Group(); sigil.position.y = 0.03; sigil.scale.setScalar(R * 1.9); root.add(sigil);
+  const sigil = new THREE.Group(); sigil.position.y = 0.03; sigil.scale.setScalar(R * 1.9); root.add(sigil);
   const sigMat = track(glowMat(LEGEND_GOLD, 0)), sigBase = meshOf(G.sigil, [sigMat]); sigil.add(sigBase);
   const spokes = G.spokes.map(gl => { const m = track(glowMat(0xffc860, 0)); const s = meshOf(gl, [m]); sigil.add(s); return { m, on: 0, lit: -1, fail: -1 }; });
   /* 봉인 띠 셋: 가슴·허리·무릎, 서로 조금씩 기울어 세 갈래로 엇갈림 */

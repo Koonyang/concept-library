@@ -6,7 +6,6 @@ const O = () => window.Game.own;
 let dirty = false;
 /* 주소의 ?own=1 은 떼고(돌아가기가 되게), 다시 연 뒤 갈 곳은 # 으로 */
 export function reloadTo(to) { const u = new URL(location.href); u.searchParams.delete("own"); u.hash = ""; history.replaceState(null, "", u.pathname + u.search + (to ? "#" + to : "")); location.reload(); }
-export const ownDirty = () => dirty;
 
 export function renderOwn(root, nav) {
   root.dataset.screen = "own"; root.style.removeProperty("--accent");

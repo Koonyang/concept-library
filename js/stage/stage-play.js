@@ -31,7 +31,6 @@ export function installPlay(hub) {
   function attackClip(f, type) { if (type === "방어") return "Block"; if (type === "회피") return "Dodge_Backward";
     return (f.look && (f.look.magic || MAGIC_MODELS.has(f.look.model))) ? "Spellcast_Shoot" : (ATTACK_ANIM[type] || "1H_Melee_Attack_Slice_Diagonal"); }
   const coverUrl = () => { try { const src = window.Game && hub.guestNow && Game.data.bookCoverSrc(hub.guestNow); return src ? new URL("../../" + src, import.meta.url).href : null; } catch (e) { return null; } }; hub.coverUrl = coverUrl;
-  const homeOf = f => f.home.clone();
 
   /* 전용 책장 모션(moves.js): 건너뛰기(tok.abort)면 tween 이 바로 끝 상태로 → 몸은 원래 방향 */
   function specialMove(tok, f, card, fast) {

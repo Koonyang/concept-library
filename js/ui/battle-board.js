@@ -118,11 +118,6 @@ export function installBoard(hub) {
     const key = `${Math.round(W / 2)}|${Math.round(bottom)}|${k.toFixed(2)}`; if (hub.el.stack.dataset.p === key) return; hub.el.stack.dataset.p = key;
     hub.el.stack.style.left = Math.round(W / 2) + "px"; hub.el.stack.style.top = Math.round(bottom) + "px"; hub.el.stack.style.setProperty("--k", k.toFixed(3));
   }
-  function centerOf(unit, die) {
-    const n = die == null ? hub.el.dice.querySelector(`.die-row[data-unit="${unit}"]`) : hub.el.dice.querySelector(`.speed-die[data-unit="${unit}"][data-die="${die}"]`);
-    if (!n) { const p = pointOf(unit); return p; }
-    const r = n.getBoundingClientRect(); if (!r.width) { const p = pointOf(unit); return p; } return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-  }
   /* 화살표: 머리 위에 남은 일방 공격(내 것·적 것), 그리고 끌어다 놓는 중인 선. 바닥 더미에 내려간 합 짝은 안 그림.
      내 → 적: 대상의 몸통(2026-11-23 큐 양) — 노린 적 주사위가 다른 합으로 바닥에 내려가도 허공을 가리키지 않는다.
      적 → 나: 노린 내 주사위(어느 주사위로 맞받으면 합인지 보이게). 그 주사위가 바닥에 내려갔으면 몸통 */

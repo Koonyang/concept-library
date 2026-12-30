@@ -122,7 +122,6 @@ const BOOK_RULES = { recallOne:0.65, firstClear:1, pityGuarantee:2, newMul:3, du
 const DECK_MAX_COPIES = 2;
 
 const SLOTS = ["책갈피","장식","깃펜","동반자","서고","호칭"];
-const RARITY_ORDER = ["N","R","SR","SSR","L"];   /* L = 전설(노랑), 보스 책에서만 */
 const THEMES = [
   ...["잉크","양피지","양초","먼지","창가","인덱스","제본","쪽수"].map(theme=>({theme,rarity:"N"})),
   ...["금박","심야","먹물","단풍","바다","서리"].map(theme=>({theme,rarity:"R"})),
@@ -143,7 +142,6 @@ for (const slot of SLOTS) {
     COSMETIC_ITEMS.push({ id:`${slot}-${entry.theme}`, name, slot, rarity:entry.rarity, seed:index + SLOTS.indexOf(slot)*20 });
   });
 }
-const COLLECTION_TOTAL = COSMETIC_ITEMS.length;
 const STARTER_PAGES = COMBAT_PAGES.filter(p=>p.starter).map(p=>p.id);
 const PAGE_BY = Object.fromEntries(COMBAT_PAGES.map(p=>[p.id,p]));
 /* 빌려주기(fx.lend)의 사본 「id~copy」: 전투 손패에만 나온다(COMBAT_PAGES 에는 없음). 다시 빌려주지 못하게 lend 는 뺀다 */
@@ -378,5 +376,4 @@ function effectiveMaxHp(s){ return COMBAT.playerStartHp+withKeyMods(giftTotals(s
 function startLight(s){ return Math.min(COMBAT.maxLightCap, COMBAT.baseLight+(perkHas(keyPerk(s).perk,"light")?1:0)+giftTotals(s).startLight); }
 function startEmotion(s){ return (perkHas(keyPerk(s).perk,"emotion")?1:0)+giftTotals(s).startEmotion; }
 function lightRegen(s){ return COMBAT.lightPerTurn+(keyPerk(s).perk==="recover"?1:0)+giftTotals(s).lightRegen; }
-function weaknessLabel(w){ return w===1?"낮음":w===2?"보통":"높음"; }
 /*ENGINE-START*/

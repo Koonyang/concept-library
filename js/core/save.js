@@ -234,10 +234,8 @@ async function importSave(text,apply){
 }
 
 const DECK_MIN=6, DECK_MAX=20;   /* 덱은 6~20장 (기존 6장 덱도 그대로 유효) */
-const DECK_SIZE=DECK_MIN;
 const STARTING_HAND=4;
 const HAND_MAX=8;
-const MAX_DECK_PRESETS=8;
 
 function ownedPageIds(s){
   return [...new Set([...(s.unlockedPageIds||[]),...Object.keys(s.pageCounts||{}).filter(id=>(s.pageCounts[id]||0)>0),...STARTER_PAGES])].filter(id=>PAGE_BY[id]);
@@ -318,11 +316,6 @@ function isDeckReady(s){
   const d=activeDeck(s);
   return !!(d&&d.pageIds.length>=DECK_MIN&&d.pageIds.length<=DECK_MAX&&d.pageIds.every(id=>PAGE_BY[id]));
 }
-function pageFloorName(p){
-  if(!p||!p.floorId) return "기본";
-  return (FLOORS.find(f=>f.id===p.floorId)||{}).name||p.floorId;
-}
-function pagePrimaryType(p){ return (p.dice&&p.dice[0]&&p.dice[0].type)||""; }
 function removeOne(arr,id){
   const i=arr.indexOf(id);
   if(i>=0) arr.splice(i,1);
@@ -353,15 +346,6 @@ function shuffle(arr){
   const a=arr.slice();
   for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
   return a;
-}
-function buildQuiz(guest, recall){
-  let qs=guest.questions.map(q=>{
-    if(!recall || q.type==="ox") return {...q, options:q.options.slice()};
-    const pairs=q.options.map((o,i)=>({o,i}));
-    const sh=shuffle(pairs);
-    return {...q, options:sh.map(p=>p.o), correctIndex:sh.findIndex(p=>p.i===q.correctIndex)};
-  });
-  return recall?shuffle(qs):qs;
 }
 function ensureRecall(id){
   if(!save.recallStats[id]) save.recallStats[id]={recalls:0,wins:0,correct:0,total:0,history:[]};

@@ -50,7 +50,6 @@ function loadAll() {
     .catch(e => { console.warn("[stage] 캐릭터 모델을 못 받음 — 자리표시로", e && e.message); models = null; clips = null; });
   return loading;
 }
-export const charactersReady = () => !!models;
 
 /* 입 없애기(2026-11-19 큐 양): 로우폴리 얼굴의 입술이 못생겨 보여서 처음부터 입이 없던 얼굴처럼 메운다. 원본 지오메트리를 한 번만 고친다(복제는 공유).
    좌표는 머리 메시 자체 좌표(정면 +z, 대략 -1~1). 코 = 가운데(|x|<0.12, -0.75<y<0.05)에서 가장 앞으로 나온 부분, 입 = 코 밑 상자.
