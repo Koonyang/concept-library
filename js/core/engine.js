@@ -180,17 +180,14 @@ function expectedDamage(dice,u){
 }
 /* short-answer checking: whitespace / punctuation / case insensitive, synonym list */
 function normAns(s){ return String(s==null?"":s).normalize("NFKC").toLowerCase().replace(/[\s\-_.,!?'"“”‘’·~()\[\]{}「」『』:;\/\\]/g,""); }
+const SHORT_HEAD=/^(?:정답은|답은|정답|바로|약)/;
+const SHORT_TAIL=/^(?:의?원칙|의?원리|죄|범|함수|학습|학습법|기법|방법|방식|이론|효과|현상|관계|상태|능력|값|층|네트워크|모델|구조|알고리즘|메커니즘|정도|쯤|간)?(?:이라고한다|라고한다|이라고|라고|이라|라|입니다|이에요|예요|이다|이야|이요|이|가|은|는|을|를|의|다|야|요|임)?$/;
 function checkShort(input,q){
   const n=normAns(input); if(!n) return false;
   const list=[q.answer].concat(q.accept||[]).map(normAns).filter(Boolean);
-  return list.some(a=>{
-    if(n===a) return true;
-    if(a.length<2) return false;
-    const i=n.indexOf(a); if(i<0||n.length>a.length*2+2) return false;
-    if(/\d/.test(a[0])&&i>0&&/\d/.test(n[i-1])) return false;
-    if(/\d/.test(a[a.length-1])&&/\d/.test(n[i+a.length]||"")) return false;
-    return true;
-  });
+  /* 앞뒤에 붙어도 되는 말만 떼고 견준다(2026-12-30). 전엔 답이 들어 있기만 하면 맞음이라 반대말·다른 개념도 정답이 됐다(비친고죄 → 친고죄, 상상적 경합범 → 경합범) */
+  const m=n.replace(SHORT_HEAD,"");
+  return list.some(a=>[n,m].some(x=>x===a||(a.length>1&&x.startsWith(a)&&(SHORT_TAIL.test(x.slice(a.length))||list.includes(x.slice(a.length))))));
 }
 /*ENGINE-END*/
 

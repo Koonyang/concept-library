@@ -27,6 +27,11 @@ function shuffleWith(arr,rng){ const a=arr.slice(), r=rng||Math.random; for(let 
       바퀴가 바뀔 때 방금 낸 문제가 바로 다시 나오지 않게 한 칸 미룬다.
    mb.qs = {asked:[처음 낸 순서], last:{qid:정답여부}, wrongAt:{qid:순번}, round:[이번 바퀴 남은 qid], n} */
 function mbQOwner(qid,live){ return live.find(u=>((mb.x[u.id].e.q)||[]).includes(qid))||null; }
+/* 같은 손님을 또 만나면: 안 풀어 본 문제 → 틀렸거나 다시 볼 때가 된 문제 → 나머지(2026-12-30). 한 판에 다 못 내는 큰 손님에게서 몇 번을 싸워도 못 만나는 문제가 남지 않게.
+   같은 무리 안에서는 전처럼 무작위. 처음 만난 손님은 모두 안 풀어 본 문제라 그대로다 */
+function mbFreshest(ids){
+  if(ids.length<2) return ids; const M=qmemAll(save), day=libDay(nowMs());
+  const rank=id=>{ const m=M[id]; return !m||!m.n?0:m.b===0||day>=m.d?1:2; }, best=Math.min(...ids.map(rank)); return ids.filter(id=>rank(id)===best); }
 function mbNextQid(live){
   const Q=mb.qs, all=Object.keys(mb.qpool);
   const unasked=all.filter(id=>!Q.asked.includes(id));
@@ -36,8 +41,8 @@ function mbNextQid(live){
   if(unasked.length){
     const own=[]; for(const u of live) for(const id of (mb.x[u.id].e.q||[])) if(unasked.includes(id)&&!own.some(o=>o.id===id)) own.push({id,u});
     /* 2026-12-02: 같은 적의 문제끼리도 순서를 섞는다(예전엔 그 적의 첫 문제부터 고정) */
-    if(own.length){ const o=own[Math.floor(mb.rng()*own.length)]; const mine=(mb.x[o.u.id].e.q||[]).filter(id=>unasked.includes(id)); return {qid:mine[Math.floor(mb.rng()*mine.length)],u:o.u}; }
-    return {qid:unasked[Math.floor(mb.rng()*unasked.length)],u:null};
+    if(own.length){ const top=new Set(mbFreshest(own.map(o=>o.id))), L=own.filter(o=>top.has(o.id)), o=L[Math.floor(mb.rng()*L.length)]; const mine=(mb.x[o.u.id].e.q||[]).filter(id=>unasked.includes(id)&&top.has(id)); return {qid:mine[Math.floor(mb.rng()*mine.length)],u:o.u}; }
+    const L=mbFreshest(unasked); return {qid:L[Math.floor(mb.rng()*L.length)],u:null};
   }
   if(!Q.round.length){
     const wrong=Q.asked.filter(id=>Q.last[id]===false).sort((a,b)=>(Q.wrongAt[a]||0)-(Q.wrongAt[b]||0));

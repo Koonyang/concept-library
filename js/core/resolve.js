@@ -56,6 +56,7 @@ function mbResolveNext(R){
     /* 굴림 범위 + 기믹: 힘·허약(공격 주사위), 조건부 위력(power), 마비(이번 막 남은 수만큼 최솟값) */
     const ent=mb.entrust&&mb.entrust.from!==ally.id?mb.entrust:null;   /* 찾아갈 수 있는 맡긴 값 */
     const fresh=u=>!(held&&tu===u), foc={}; for(const [u,pg] of [[ally,pPage],[enemy,gPage]]) foc[u.id]=!!pg&&fresh(u)&&mbSt(u,"focus")>=MB_FOCUS;   /* 집중이 찬 쪽: 새로 내는 책장의 주사위가 모두 최댓값 */
+    let numb=null;   /* 마비로 최솟값이 된 주사위: 최댓값을 굴린 게 아니니 폭주하지 않는다 */
     const aim={};   /* 표식을 쓴 주사위(유닛마다 하나) */
     const wrap=(u,page,foe,base)=>(d,steps)=>{ if(d.relay) return [d.min,d.max];   /* 넘겨받은 주사위: 정해진 값 그대로 */
       let [lo,hi]=base(d); const X=mb.x[u.id];
@@ -70,7 +71,7 @@ function mbResolveNext(R){
       for(const k of DIE_KINDS) if(d[k]) [lo,hi]=DIE_FX[k].range(d,lo,hi,steps,u===ally?"P":"G",u===ally?"pd":"gd");   /* 앞 주사위를 이어받는 주사위 */
       if(isAttack(d.type)&&(!aim[u.id]||aim[u.id]===d)){ const m=mbSt(foe,"mark"); if(m){ aim[u.id]=d; lo+=m; hi+=m; } }
       if(foc[u.id]) lo=hi;
-      if((X.paraLeft||0)>0){ X.paraLeft--; hi=lo; }
+      if((X.paraLeft||0)>0){ X.paraLeft--; hi=lo; if(u===ally) numb=d; }
       return [lo,hi]; };
     /* 흐트러짐 배율은 1:1 과 같다: 정답이면 사서→적 흐트러짐 피해만 ×correctStagger(핵심 ×keyCorrectStagger), 적→사서 는 ×1 (resolveScene 기본값) */
     const coverA=mbBarrierOpen(ally), coverE=mbBarrierOpen(enemy);   /* 덮개 */
@@ -79,7 +80,7 @@ function mbResolveNext(R){
       pRangeFn:wrap(ally,pPage,enemy,d=>playerDieRange(d,qc.correct,qc.isKey,ally.emotion||0,AX.mods&&AX.mods.dieMin)),
       gRangeFn:wrap(enemy,gPage,ally,d=>guestDieRange(d,qc.correct,qc.isKey)),
       pFlat:mbSt(ally,"frag")-mbSt(ally,"prot"), gFlat:mbSt(enemy,"frag")-mbSt(enemy,"prot"), gCut:mbCutAt(enemy),
-      pBoom:d=>!d.relay&&(!!d.boom||!!(mb.place&&mb.place.kind==="chance"))});
+      pBoom:d=>!d.relay&&d!==numb&&(!!d.boom||!!(mb.place&&mb.place.kind==="chance"))});
     /* 기믹 발동: 출혈(굴린 공격 주사위 수만큼) → 책장 효과(fx). 결과는 res.fx=[{unit,kind:"bleed",hp}|{unit,kind:"give",status,n}|{unit,kind:"light",n}] */
     const fxOut=[];
     for(const [u,n,T] of [[ally,coverA,"P"],[enemy,coverE,"G"]]){ const k=mbBarrierClose(u,n,steps,T); if(k) fxOut.push({unit:u.id,kind:"cover",status:"barrier",n:k}); }
@@ -92,7 +93,7 @@ function mbResolveNext(R){
         const b=e.stacks; cu.hp=Math.max(0,cu.hp-b); lost+=b; e.stacks-=Math.ceil(b/3); }
       u.status=(u.status||[]).filter(x=>x.stacks>0); if(lost) fxOut.push({unit:u.id,kind:"bleed",hp:lost}); }
     { const clashNow=!!(pDice&&gDice), wins=steps.filter(st=>st.outcome==="P").length, loss=steps.filter(st=>st.outcome==="G").length;
-      const winSide=clashNow?(wins>loss?"ally":steps.some(st=>st.outcome!=="tie"&&st.outcome!=="none")?"enemy":"tie"):null;
+      const winSide=clashNow?(wins>loss?"ally":loss>wins?"enemy":"tie"):null;
       for(const [u,foe,page,key,tgt,side] of [[ally,enemy,pPage,"pd","G","ally"],[enemy,ally,gPage,"gd","P","enemy"]]){
         if(!page||!page.fx||u.hp<=0) continue;
         /* [사용 시] 는 책장을 낸 첫 교환에서만: 남겨 둔 회피가 다시 맞선 교환(held)에선 또 발동하지 않는다 (2026-12-09, 다시 숨 고르기 드로우 불어남) */
@@ -116,17 +117,17 @@ function mbResolveNext(R){
     const giftPings=[];
     { const hpTo=t=>steps.some(st=>st.events.some(e=>e.kind==="hit"&&e.target===t&&e.hp>0)), w=steps.filter(st=>st.outcome==="P").length, l=steps.filter(st=>st.outcome==="G").length;
       const fire=on=>mbGiftFire(ally,on,enemy,giftPings);
-      if(pDice&&gDice){ if(w>l) fire("win"); else if(steps.some(st=>st.outcome!=="tie"&&st.outcome!=="none")) fire("lose"); }
+      if(pDice&&gDice){ if(w>l) fire("win"); else if(l>w) fire("lose"); }
       if(hpTo("G")) fire("hit"); if(hpTo("P")) fire("hurt");
       if(!before[enemy.id].stag&&EX.cu.stag>0) fire("break");
       if(before[enemy.id].alive&&EX.cu.hp<=0) fire("kill"); }
     { const hpTo=t=>steps.some(st=>st.events.some(e=>e.kind==="hit"&&e.target===t&&e.hp>0)), w=steps.filter(st=>st.outcome==="P").length, l=steps.filter(st=>st.outcome==="G").length, clash=!!(pDice&&gDice);
-      imExchange(ally,enemy,{clash,acted:!!pDice,win:clash&&w>l,lose:clash&&l>=w&&w+l>0,guard:clash&&w>l&&steps.some(st=>st.outcome==="P"&&st.pd&&st.pd.type==="방어"),hit:hpTo("G"),hurt:hpTo("P"),kill:before[enemy.id].alive&&EX.cu.hp<=0},fxOut); }   /* 각인 */
+      imExchange(ally,enemy,{clash,acted:!!pDice,win:clash&&w>l,lose:clash&&l>w,guard:clash&&w>l&&steps.some(st=>st.outcome==="P"&&st.pd&&st.pd.type==="방어"),hit:hpTo("G"),hurt:hpTo("P"),kill:before[enemy.id].alive&&EX.cu.hp<=0},fxOut); }   /* 각인 */
     mbSync(ally); mbSync(enemy); mbSpawnFall();
     const clash=!!(pDice&&gDice);
     const res={kind:clash?"clash":"one-sided",by:{unit:a.u.id,die:a.i},speed:a.d.speed,ally:ally.id,allyDie,enemy:enemy.id,enemyDie,
       allyCard:allyDie!=null?ally.dice[allyDie].card:null,enemyCard:enemyDie!=null?enemy.dice[enemyDie].card:null,
-      win:clash?(steps.filter(s=>s.outcome==="P").length>steps.filter(s=>s.outcome==="G").length?"ally":steps.some(s=>s.outcome!=="tie"&&s.outcome!=="none")?"enemy":"tie"):null,
+      win:clash?(w=>w>0?"ally":w<0?"enemy":"tie")(steps.reduce((n,s)=>n+(s.outcome==="P"?1:s.outcome==="G"?-1:0),0)):null,
       steps,snap:snap()};
     if(held) res.reused=true;   /* 남아 있던 회피가 다시 맞선 교환 (b 가 그 회피) */
     if(held&&held.counter) res.counter=true;   /* 반격 책장이 맞선 교환 */

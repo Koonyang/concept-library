@@ -100,7 +100,7 @@ const PAGE_FX={
     tag:(f,on)=>`${on}곁눈 ${f.pet}막`, worth:f=>f.pet*2.3, sim:(f,c)=>{ const X=c.X, had=X.pet?Math.max(0,X.pet.until-mb.battle.scene):0; return Math.max(0,f.pet-had)*2.4; } },
   /* 2026-12-25 작업장: 몸을 추스르는 것(heal·calm·cleanse)과 상태를 다루는 것(spread 옮겨 퍼뜨림 · detonate 터뜨림 · shift 떠넘김 · steal 빼앗음) */
   heal:{ foe:true,
-    run(C,f){ const cu=mb.x[C.u.id].cu, b=cu.hp; cu.hp=Math.min(C.u.maxHp,cu.hp+f.heal); if(cu.hp>b) C.out.push({unit:C.u.id,kind:"heal",n:cu.hp-b}); },
+    run(C,f){ const cu=mb.x[C.u.id].cu, b=cu.hp; if(b<=0) return; cu.hp=Math.min(C.u.maxHp,cu.hp+f.heal); if(cu.hp>b) C.out.push({unit:C.u.id,kind:"heal",n:cu.hp-b}); },
     tag:(f,on)=>`${on}회복${f.heal}`, worth:f=>f.heal*.8, sim:(f,c)=>Math.min(f.heal,c.u.maxHp-c.u.hp)*.8 },
   calm:{ foe:true,
     run(C,f){ const cu=mb.x[C.u.id].cu, b=cu.st; if(cu.stag>0) return; cu.st=Math.min(C.u.maxStagger,cu.st+f.calm); if(cu.st>b) C.out.push({unit:C.u.id,kind:"calm",n:cu.st-b}); },

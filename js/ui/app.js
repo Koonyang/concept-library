@@ -186,6 +186,9 @@ floorId = G.data.FLOORS.some(f => f.id === saved) ? saved : (G.data.FLOORS[0] ||
 { const to = location.hash.slice(1); if (to === "own" || to === "floors") history.replaceState(null, "", location.pathname + location.search); if (to === "own" && G.own.on) nav.own(); else if (to === "floors") nav.floors(); else nav.home(); }
 /* 앱을 켜 둔 채 며칠 지나도: 첫 화면으로 돌아왔을 때 새로 열린 장을 본다 */
 document.addEventListener("visibilitychange", () => { if (!document.hidden && root.dataset.screen === "home") playStory(root); });
+/* 다른 창(홈 화면 앱·크롬 탭)에서 더 진행했으면 이 창의 옛 진행으로 덮어쓰지 않고 다시 연다(2026-12-30) */
+const freshen = () => { if (!document.hidden && G.saveStale()) location.reload(); };
+document.addEventListener("visibilitychange", freshen); addEventListener("pageshow", freshen); addEventListener("focus", freshen);
 document.addEventListener("pointerdown", () => playBgm(), { once: true });
 window.__app = { stage, nav, bgmOf: gid => BGM[bgmOf(G.data.GUEST_BY[gid])] };
 

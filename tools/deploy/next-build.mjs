@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync } from "fs";
 import { execSync } from "child_process";
 import { fileURLToPath } from "url";
 import { resolve } from "path";
+import { writePreload } from "./preload.mjs";
 
 const ROOT = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 const HTML = resolve(ROOT, "index.html");
@@ -26,5 +27,6 @@ const tag = !last || last[1] !== today ? `library-${today}a` : `library-${today}
 if (process.argv.includes("--write")) {
   if (!/<meta name="build" content="library-[^"]*">/.test(html)) { console.error("[next-build] index.html 에 build meta 가 없음"); process.exit(1); }
   writeFileSync(HTML, html.replace(/<meta name="build" content="library-[^"]*">/, `<meta name="build" content="${tag}">`));
+  writePreload();   /* 모듈 미리 받기 목록도 지금 코드에 맞춤 */
 }
 console.log(tag);

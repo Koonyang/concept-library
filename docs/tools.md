@@ -8,6 +8,7 @@
 - 사서 책장 세기 검수: `npm run check:pages`(표), `npm run check:content` 가 ✗로 잡는다. 기준 `docs/battle.md` 6-1.
   `data.js`·`js/core/guests/`·`assets/data/` 를 Edit/Write 하면 훅(`.claude/hooks/check-content.sh`)이 `check:content` 를 바로 돌려 ✗ 가 있을 때만 알려 준다.
 - 오프라인 캐시 `sw.js`(https 에서만, 로컬 확인은 `?sw=1`). build 표시가 바뀌면 모델·그림을 서버에 다시 확인(바뀐 것만 새로 받음)하므로 배포 스킬의 build 올리기를 빠뜨리지 않는다.
+- 코드 미리 받기 목록: `index.html` 의 `<!-- preload -->` 사이는 `node tools/deploy/preload.mjs --write` 가 만든다(`next-build.mjs --write` 도 부름). 모듈을 새로 만들거나 지웠으면 다시 돌린다. 어긋나면 `tests/save.test.mjs` 가 실패.
 - 성장 전체 시뮬: `npm run sim:career`(첫 손님부터 끝까지 가는 가상 플레이, 정답률 50·70·85%). `GUESTS=50` 이면 시험용 손님으로 50명까지. 읽는 법은 파일 머리말.
 - GitHub 자동 검사: 작업 브랜치에 코드가 올라가면 저절로. 결과 `gh api 'repos/koonyang/concept-library/commits/<커밋>/check-runs' --jq '.check_runs[]|[.name,.status,.conclusion]|@csv'`.
 - 엔진 고치기 전후 비교: `npm run golden save` → 고침 → `npm run golden check`(7초, 동작이 그대로여야 하는 정리 작업용).

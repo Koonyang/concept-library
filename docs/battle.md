@@ -137,7 +137,7 @@
 ### 3-2. 그 밖의 `Game.*`
 | 이름 | 내용 |
 |---|---|
-| `Game.checkShort(input, q)` | 주관식 채점(`engine.js` `checkShort` 그대로). `q.answer`·`q.accept[]` 와 비교, 대소문자·공백·기호 무시, 답을 포함한 짧은 문장도 정답(숫자 경계 확인). 빈 답 false |
+| `Game.checkShort(input, q)` | 주관식 채점(`engine.js` `checkShort` 그대로). `q.answer`·`q.accept[]` 와 비교, 대소문자·공백·기호 무시, 답 앞의 "정답은"·"약", 뒤의 조사·흔한 꼬리("죄"·"함수" 등, `SHORT_TAIL`)만 허용(반대말 "비친고죄" 는 오답). 빈 답 false |
 | `Game.data.floorStage(floorId)` | 층 무대 겉모습 `{mood, accent, props[]}`. `FLOORS[].stage` 한 줄에서 읽고 빈 칸은 기본값(`lamp`, `#d9a35a`, `["candles","bookpile"]`). 없는 층도 기본값. 무대 `S.setFloor()` 에 그대로 넘긴다 |
 | `Game.data.*` | `FLOORS`, `WEAK_POINTS`, `GUEST_BY`, `COMBAT_PAGES`, `PAGE_BY`, `KEY_PAGES`, `EGO_GIFTS`, `KEY_QUESTIONS`, `BOOK_POOLS`, 수치(`DECK_MIN` 등), `bookCoverSrc` … |
 | `Game.books` / `Game.deck` / `Game.libs` | 책 소각·보유 / 덱 편성 / 사서·장서복·기프트 착용 |
@@ -193,7 +193,7 @@
   합 상대가 없는 공격(일방 공격)이 그 유닛을 노리면 남은 회피(첫 번째)가 `b`(`b.reused:true`, 그 회피를 놓았던 주사위 칸·카드)로 맞서 `kind:"clash"` 가 된다.
   이기거나 비기면 계속 남고(다음 교환에도), 지면 깨져 빠진다. 흐트러지면 쓰지 못한다. 그 유닛 자신의 주사위와 서로 노린 합은 원래 합 그대로. 막 시작·끝에 비운다.
 - `result`: `{staggered:[새로 흐트러진 id], dead:[쓰러진 id]}`, `expr`: `{유닛id: "idle"|"win"|"hurt"|"shock"}`
-- 예전 필드: `by, speed, ally, allyDie, enemy, enemyDie, allyCard, enemyCard, win:"ally"|"enemy"|"tie"|null, snap`
+- 예전 필드: `by, speed, ally, allyDie, enemy, enemyDie, allyCard, enemyCard, win:"ally"|"enemy"|"tie"|null, snap`(승수가 같으면 `"tie"`)
 - `steps[]`: `resolveScene` step 필드(위) +
   - `aVal`, `bVal`, `winner:"a"|"b"|"tie"`, `dmg:{unit, hp, stagger}|null`(실제 적용 값 = 주사위 값 × 이름 있는 보정), `expr`
   - `aDie` / `bDie`: `{type(참격/관통/타격/방어/회피), min, max(이번에 실제 적용된 범위), value, idx(책장 안 몇 번째 주사위, 0부터), reused(회피 재사용)}` | `null`
@@ -204,6 +204,7 @@
 ## 5. 저장 데이터
 - 키 `SAVE_KEY` = `"concept-library-game-v1"`(바꾸지 않음), 기본값 `defaultSave`, 불러오기 `loadSave`, 쓰기 `persist`.
 - `saveV: 2` — 사서 레벨 제거. `loadSave` 가 예전 `level`, `xp`, `exp`, `maxHp` 를 **변환 없이 삭제**하고 `saveV=2`. 다른 진행(정복, 책, 기프트, 장서복 등)은 그대로.
+- **보호**(2026-12-30): 읽을 때 모양이 틀린 칸만 `mendSave` 가 기본값으로 고친다. 원본은 `SAVE_KEY+"-broken"` 에 처음 것만 남는다. 저장할 때마다 `SAVE_KEY+"-rev"` 에 도장을 찍고, 다른 창이 더 새로 저장했으면(`Game.saveStale()`) `persist` 는 쓰지 않는다. 화면(`js/ui/app.js` `freshen`)이 다시 보일 때 새로 읽는다. 시험 `tests/save.test.mjs`.
 - 그 밖의 버전 필드: `acqV`(책 획득, `migrateAcq`), `libV`(사서별 기프트, `migrateLibrarians`/`sanitizeLibrarians`). 다대다 끄기 `multiBattle:false`.
 - **플레이 기록 `playLog`**(2026-12-02): 접대 한 판 = 한 줄, 최근 `PLAYLOG_MAX`(300)판. `battleSettle` 이 승·패를, `battleLeave` 가 도중에 나간 판(문제를 하나라도 푼 판)을 `mbPlayRecord` 로 적는다.
   한 줄 = `{v:1, at, end, g:손님, r:"win"|"lose"|"quit", re:재방문, sc:막 수, n:사서 수, hp:사서 남은 체력 %, ehp:적 남은 체력 %, a:[[문제id, 정답, 핵심, 바꾼판], …](낸 순서), p:{책장id:쓴 횟수}, deck:[[사서별 덱]], ms:[숙달 전,후], gift}`.

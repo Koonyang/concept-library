@@ -203,7 +203,7 @@ OUTFITS["truth-robe"] = {
 |---|---|---|
 | `"mc"` | `prompt`, `options`(4지선다), `correctIndex` | 보기 인덱스 |
 | `"ox"` | `prompt`, `options:["O","X"]`, `correctIndex` | `0`이 O, `1`이 X |
-| `"short"` | `prompt`, `answer`, `accept`(동의어 배열, 선택) | `checkShort()` — 공백·문장부호·대소문자 무시, `answer`와 `accept` 허용. 뜻이 같은 다른 말은 못 알아본다 → 이름이 하나로 굳은 답만, `term`(인명·고유명사·법률명·죄명·용어·숫자) 필수 |
+| `"short"` | `prompt`, `answer`, `accept`(동의어 배열, 선택) | `checkShort()` — 공백·문장부호·대소문자 무시, `answer`와 `accept` 허용(조사·"죄"·"함수" 같은 흔한 꼬리까지만, 답이 들어 있기만 한 글은 오답). 뜻이 같은 다른 말은 못 알아본다 → 이름이 하나로 굳은 답만, `term`(인명·고유명사·법률명·죄명·용어·숫자) 필수 |
 
 모든 문제에 `why`(그 문제 하나의 해설, 85자까지)를 붙입니다. 틀리면 전투 화면에 내 답·정답과 함께 나옵니다(`Game.battle.explain()`). 바꿔 쓴 판에 안 맞으면 `alt` 에 `why` 를 따로 적습니다.
 

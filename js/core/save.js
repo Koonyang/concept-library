@@ -90,6 +90,7 @@ function migrateAcq(s,r){
   return s;
 }
 /* ---------- state ---------- */
+var saveRev=null, saveSeq=0; const SAVE_WIN=Math.random().toString(36).slice(2,8);   /* 표: 이 창이 마지막으로 읽거나 쓴 저장 */
 function defaultSave(){
   const start=["lib2","lib3"].slice(0,OWN_START_KEYS.length);   /* 내 서고: 사서 셋으로 시작 */
   return {
@@ -111,10 +112,21 @@ function defaultSave(){
 function cleanStory(x){ const o=x&&typeof x==="object"?x:{}; return {seen:Array.isArray(o.seen)?o.seen.filter(Number.isInteger):[],starsAt:Math.max(0,o.starsAt|0),finaleWon:!!o.finaleWon}; }
 /* 각인 편성(2026-12-24): 정화한 손님의 카드만, 중복 없이 6권까지 */
 const cleanImprints=(x,s)=>[...new Set((Array.isArray(x)?x:[]).filter(id=>IMPRINTS[id]&&(s.conqueredIds||[]).includes(id)))].slice(0,IMPRINT_SLOTS);
+/* 저장 지키기(2026-12-30): 전엔 읽다가 한 칸만 어긋나도 새 저장으로 시작했고, 그다음 저장이 옛 진행을 덮어써 통째로 사라졌다.
+   이제 모양이 틀린 칸만 기본값으로 바꾸고, 무엇이든 버리게 되면 원본 글자를 SAVE_KEY+"-broken" 에 남긴다(처음 것만). */
+function keepBroken(raw){ try{ const k=SAVE_KEY+"-broken"; if(!localStorage.getItem(k)) localStorage.setItem(k,raw); }catch(e){} }
+function mendSave(r){
+  const d=defaultSave(), kind=x=>Array.isArray(x)?"array":x===null?"null":typeof x, isObj=x=>kind(x)==="object"; let bad=false;
+  for(const k in d) if(d[k]!=null&&r[k]!==undefined&&kind(r[k])!==kind(d[k])&&!(typeof d[k]!=="object"&&r[k]===null)){ delete r[k]; bad=true; }
+  if(r.decks){ const L=r.decks.filter(isObj); if(L.length<r.decks.length){ r.decks=L; bad=true; } for(const x of L) if(x.pageIds!==undefined&&!Array.isArray(x.pageIds)){ x.pageIds=[]; bad=true; } }
+  if(r.librarians) for(const k in r.librarians){ const L=r.librarians[k]; if(!isObj(L)){ delete r.librarians[k]; bad=true; } else if(L.gifts&&!Array.isArray(L.gifts.owned||[])){ L.gifts.owned=[]; bad=true; } }
+  return bad; }
 function loadSave(){
+  let raw=null; try{ raw=localStorage.getItem(SAVE_KEY); saveRev=localStorage.getItem(SAVE_KEY+"-rev"); }catch(e){}
   try{
-    const r=JSON.parse(localStorage.getItem(SAVE_KEY));
-    if(r&&typeof r==="object"){
+    const r=JSON.parse(raw);
+    if(r&&typeof r==="object"&&!Array.isArray(r)){
+      if(mendSave(r)) keepBroken(raw);
       const d=defaultSave();
       const s={...d,...r};
       s.equipped={...d.equipped,...(r.equipped||{})};
@@ -155,7 +167,8 @@ function loadSave(){
       if(OWN_ON) ownMend(ensureDecks(s));
       return syncLibs(ensureDecks(s));
     }
-  }catch(e){}
+  }catch(e){ console.warn("[save] 저장을 읽지 못함",e); }
+  if(raw) keepBroken(raw);
   return syncLibs(ensureDecks(defaultSave()));
 }
 /* 구버전(전역 egoOwned/egoEquipped) → 사서별 기프트. 보유는 모두 유지, 같은 부위에 겹치면 먼저 장착된 것만 착용. */
@@ -188,7 +201,10 @@ const PLAYLOG_MAX=300;
 function logPlay(rec){ if(!rec||!rec.g) return; save.playLog=[...(save.playLog||[]),rec].slice(-PLAYLOG_MAX); }
 function exportPlayLog(){ return JSON.stringify({kind:"concept-library-playlog",v:1,exported:new Date().toISOString(),n:(save.playLog||[]).length,log:save.playLog||[]}); }
 let saveFrozen=false;   /* 저장을 가져온 뒤 새로고침 전까지, 메모리의 옛 저장이 가져온 저장을 덮어쓰지 않게 */
-function persist(){ if(saveFrozen) return; try{ syncLibs(save); }catch(e){} try{ localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }catch(e){} }
+/* 두 창(홈 화면 앱 + 크롬 탭)이 같은 저장을 쓸 때(2026-12-30): 저장할 때마다 표(-rev)를 새로 찍고, 남이 찍은 표가 보이면 옛 진행으로 덮어쓰지 않는다. 화면(app.js)은 saveStale() 이면 다시 연다 */
+function saveStale(){ try{ const v=localStorage.getItem(SAVE_KEY+"-rev"); return v!==null&&v!==saveRev; }catch(e){ return false; } }
+function stampSave(){ saveRev=SAVE_WIN+"-"+Date.now().toString(36)+"-"+(++saveSeq); localStorage.setItem(SAVE_KEY+"-rev",saveRev); }
+function persist(){ if(saveFrozen||saveStale()) return; try{ syncLibs(save); }catch(e){} try{ localStorage.setItem(SAVE_KEY, JSON.stringify(save)); stampSave(); }catch(e){} }
 
 /* ---------- 저장 옮기기(2026-12-01 큐 양): 홈 화면 앱·다른 브라우저는 저장 공간이 따로라 저장을 글자 코드로 내보내고 붙여넣어 가져온다.
    코드 = "CL1z." 또는 "CL1p." + base64(gzip(JSON) 또는 JSON). 가져올 때 지금 저장은 SAVE_KEY+"-backup" 에 남긴다. ---------- */
@@ -209,7 +225,7 @@ async function importSave(text,apply){
   if(!o||typeof o!=="object"||Array.isArray(o)||!(Array.isArray(o.conqueredIds)||o.librarians)) return {ok:false,why:"저장 내용이 이상해"};
   const info={conquered:(o.conqueredIds||[]).length, books:Object.values(o.bookCounts||{}).reduce((a,b)=>a+(+b||0),0)};
   if(!apply) return {ok:true,info};
-  try{ const cur=localStorage.getItem(SAVE_KEY); if(cur) localStorage.setItem(SAVE_KEY+"-backup",cur); localStorage.setItem(SAVE_KEY,JSON.stringify(o)); }
+  try{ const cur=localStorage.getItem(SAVE_KEY); if(cur) localStorage.setItem(SAVE_KEY+"-backup",cur); localStorage.setItem(SAVE_KEY,JSON.stringify(o)); stampSave(); }
   catch(e){ return {ok:false,why:"이 브라우저가 저장을 막고 있어"}; }
   saveFrozen=true; return {ok:true,info,applied:true};
 }
