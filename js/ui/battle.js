@@ -97,7 +97,7 @@ import { installOpen } from "./battle-open.js";export async function mountBattle
     if (!show) return;
     const uid = (hub.sel && hub.sel.unit) || (liveAllies()[0] || {}).id; if (!uid) return;
     const u = st.units.find(x => x.id === uid), L = G.battle.lightOf ? G.battle.lightOf(uid) : { light: u.light, maxLight: u.maxLight, emotion: u.emotion };
-    el.hand.querySelector(".info").innerHTML = `<span class="who">${esc(u.name)}</span><span class="wins${L.maxLight > 5 ? " many" : ""}" role="img" aria-label="빛 ${L.light}/${L.maxLight}" title="빛 ${L.light}/${L.maxLight}">${Array.from({ length: L.maxLight }, (_, k) => `<i class="win${k < L.light ? " on" : k < L.light + (L.spent || 0) ? " use" : ""}"></i>`).join("")}</span><span class="em">감정 <b class="num">${L.emotion || 0}</b></span>`;
+    el.hand.querySelector(".info").innerHTML = `<span class="who">${esc(u.name)}</span><span class="lamps" role="img" aria-label="빛 ${L.light}/${L.maxLight}" title="빛 ${L.light}/${L.maxLight}">${Array.from({ length: L.maxLight }, (_, k) => `<i class="lamp${k < L.light ? " on" : k < L.light + (L.spent || 0) ? " use" : ""}"></i>`).join("")}</span><span class="em">감정 <b class="num">${L.emotion || 0}</b></span>`;
     const selDie = hub.sel && hub.sel.unit === uid ? hub.sel.die : null;   /* 고른 주사위에 이미 책장이 있으면 그 빛을 돌려받는 셈으로 */
     const cards = G.battle.hand(uid), box = el.hand.querySelector(".cards");
     /* 부채꼴: 가운데에서 멀수록 살짝 기울고 내려간다. 장수가 많으면 겹치되 이름·비용·주사위는 보이게(--n 으로 간격 계산) */
@@ -107,7 +107,7 @@ import { installOpen } from "./battle-open.js";export async function mountBattle
       const dis = c.usable === false ? " disabled" : "", s = hub.selCard === cid ? " sel" : "";
       const tag = fxTag(P);
       const many = (c.dice || []).length >= 3;   /* 주사위 3개 이상: 글자를 줄임. 기믹은 가운데 빈자리에(2026-12-12), 주사위는 맨 아래 */
-      return `<button type="button" class="card r-${P.rarity || "N"}${dis}${s}${tag ? " gimmick" : ""}${P.copyOf ? " copy" : ""}${many ? " many" : (c.dice || []).length === 1 ? " one" : ""}" data-card="${esc(cid)}" data-k="${k}" style="--o:${k - (cards.length - 1) / 2}" title="${esc(c.text)}"><span class="hd"><span class="cost${c.cost < c.baseCost ? " down" : c.cost > c.baseCost ? " up" : ""}${c.cost ? "" : " nil"}">${c.cost}</span><span class="nm">${esc(c.name)}</span></span><span class="rule">${c.emotionReq ? `<span class="emo">감정 ${c.emotionReq}+</span>` : ""}</span><span class="mid">${tag ? `<em class="fx">${tag}</em>` : (c.dice || []).length === 1 ? (ko => `<span class="t-${ko}">${typeIcon(ko)}</span>`)(c.dice[0].ko || TYPE_KO[c.dice[0].type] || c.dice[0].type) : ""}</span><span class="dice">${dice}</span></button>`; }).join("");
+      return `<button type="button" class="card r-${P.rarity || "N"}${dis}${s}${tag ? " gimmick" : ""}${P.copyOf ? " copy" : ""}${many ? " many" : (c.dice || []).length === 1 ? " one" : ""}" data-card="${esc(cid)}" data-k="${k}" style="--o:${k - (cards.length - 1) / 2}" title="${esc(c.text)}"><span class="cost${c.cost < c.baseCost ? " down" : c.cost > c.baseCost ? " up" : ""}"><i class="lamp on"></i><b>${c.cost}</b>${c.emotionReq ? `<span class="emo">감정 ${c.emotionReq}+</span>` : ""}</span><span class="hd"><span class="nm">${esc(c.name)}</span></span><span class="rule"></span><span class="mid">${tag ? `<em class="fx">${tag}</em>` : (c.dice || []).length === 1 ? (ko => `<span class="t-${ko}">${typeIcon(ko)}</span>`)(c.dice[0].ko || TYPE_KO[c.dice[0].type] || c.dice[0].type) : ""}</span><span class="dice">${dice}</span></button>`; }).join("");
   }
 
   function renderQuestion() {
