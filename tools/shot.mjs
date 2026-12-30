@@ -23,6 +23,7 @@
      wrong                               오답 직후: 해설 상자(그 손님에서 정답+해설이 가장 긴 객관식으로 바꿔 틀림)
      key                                 핵심 문제(--guest) 중 가장 긴 것
      hand8                               손패 8장 + 연속 3 + 적 주사위 정보창(가장 붐비는 배치 화면)
+     cost                                빛 창 6칸(남음 2·이번 막 씀 3·빈 칸 1) + 비용이 바뀐 책장(2→1, 3→1, 1→0, 2→3)·원래 0·빛 모자람
      gimmick                             기믹: 모욕죄 손님(--guest 무시), 손패를 기믹 책장으로, 상태 칩(출혈·신속 등), 반격 책장 하나 놓음
      einfo                               적 주사위 하나를 누른 모습(정보창 + 그 주사위의 대상 선만 실선)
      aim                                 내 주사위 전부를 첫 적의 주사위 하나에 놓은 뒤(합 하나 + 나머지 일방 공격 화살표)
@@ -248,7 +249,7 @@ async function run(scene, w, h) {
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
       if (scene !== "home") await p.evaluate(s => window.__app.nav[s](), scene);
       await p.waitForTimeout(1500);
-    } else if (["battle", "assign", "aim", "einfo", "hold", "gimmick", "resolve", "verdict", "monsters", "monsters-assign", "big", "emo", "emo-in", "gm", "gm-note", "garden", "hand8", "party", "party-open", "pet-open", "wrong", "key", "imprint", "imprint-on"].includes(scene)) {
+    } else if (["battle", "assign", "aim", "einfo", "hold", "gimmick", "resolve", "verdict", "monsters", "monsters-assign", "big", "emo", "emo-in", "gm", "gm-note", "garden", "hand8", "cost", "party", "party-open", "pet-open", "wrong", "key", "imprint", "imprint-on"].includes(scene)) {
       await p.goto(BASE + "tests/battle.html?guest=" + (scene === "gimmick" ? "insult" : scene === "gm" || (scene === "gm-note" && GUEST === "beccaria") ? "quasi-robbery" : GUEST)); await p.waitForFunction(() => window.__ready, null, { timeout: 30000 });
       await p.evaluate(party3);
       if (scene.startsWith("monsters")) await p.evaluate(([gid, ms]) => { ms.forEach((m, i) => { const e = Game.data.GUEST_BY[gid].enemies[i]; if (e) e.model = m; }); }, [GUEST, MONSTER_MODELS]);
@@ -275,7 +276,11 @@ async function run(scene, w, h) {
       } else if (scene !== "battle" && scene !== "monsters") {
         const ci = await p.evaluate(() => Game.battle.question().correctIndex);
         await p.evaluate(ci => { const b = document.querySelector(`.q-opt[data-i="${ci}"]`); if (b) b.click(); else Game.battle.answer(true); }, ci);
-        await p.waitForTimeout(600); if (scene === "hand8") { await p.evaluate(() => { const X = __studyGame.battleApi.internals(); X.a1.handIds.splice(0, X.a1.handIds.length, "turn-page", "press-megaphone", "silence", "intent-to-defame", "focus-line", "singled-out", "cover-slam", "stamp-seal"); __studyGame.battleApi.mb.combo = 3; window.__battle.render(); }); await p.click('.speed-die[data-side="enemy"]'); await p.waitForTimeout(400); }
+        await p.waitForTimeout(600); if (scene === "cost") { await p.evaluate(() => { const A = __studyGame.battleApi, X = A.internals().a1, P = __studyGame.engine.PAGE_BY, u = Game.battle.state.units.find(x => x.id === "a1"); u.emotion = 3; u.maxLight = 6; u.light = 5;
+          const set = (id, cost, mod) => { P[id].cost = cost; P[id].costMod = () => mod; return id; };   /* 화면 확인용으로만 이 창에서 비용을 바꾼다 */
+          X.handIds.splice(0, X.handIds.length, set("stamp-seal", 2, 0)); A.assign("a1", u.dice.findIndex(d => !d.card), "stamp-seal", null);
+          X.handIds.push("turn-page", set("singled-out", 2, -1), set("intent-to-defame", 3, -2), set("cover-slam", 1, -1), set("focus-line", 2, 1), set("silence", 0, 0), set("press-megaphone", 5, 0)); window.__battle.render(); }); await p.waitForTimeout(300); }
+        if (scene === "hand8") { await p.evaluate(() => { const X = __studyGame.battleApi.internals(); X.a1.handIds.splice(0, X.a1.handIds.length, "turn-page", "press-megaphone", "silence", "intent-to-defame", "focus-line", "singled-out", "cover-slam", "stamp-seal"); __studyGame.battleApi.mb.combo = 3; window.__battle.render(); }); await p.click('.speed-die[data-side="enemy"]'); await p.waitForTimeout(400); }
         if (scene === "party") { await p.evaluate(() => { const A = __studyGame.battleApi, X = A.internals(), B = Game.battle.state;   /* 동료에게 건네는 책장: 사본·+N 이 있는 손패, 맡긴 값·덮인 사본 칩 */
           X.a1.handIds.splice(0, X.a1.handIds.length, "same-time-same-place", "left-in-keeping", "brief-borrowing", "brief-borrowing~copy", "turn-page"); const a = B.units.find(u => u.id === "a1"); a.light = 6; a.maxLight = 6; a.emotion = 2;
           X.a3.lentIn.push("brief-borrowing~copy"); A.mb.entrust = { from: "a2", type: "관통", n: 3, scene: B.scene, die: null }; Game.battle.assign("a1", 0, "left-in-keeping", null); X.a1.handIds.push("left-in-keeping"); window.__battle.render(); }); await p.waitForTimeout(400); }

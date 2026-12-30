@@ -56,6 +56,16 @@ const un=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi, B=G.battle, 
 ok(un.r.every(Boolean)&&un.phaseAll==="assign","assigning every die does not auto-advance (phase stays 'assign')",un);
 ok(un.u1===true&&un.back===un.after+un.cost&&un.inHand&&un.die.card===null&&un.die.target===null,"unassign: card back to hand, light refunded, die cleared",un);
 ok(un.got.length===1&&un.got[0].unit==="a1"&&un.got[0].die===0&&un.got[0].card==="cover-slam"&&un.got[0].refund===un.cost&&un.as===4,"onUnassign hook {unit,die,card,refund}; onAssign per assign",{got:un.got,as:un.as});
+/* 조건부 비용(costMod, 2026-12-30): 표시·쓸 수 있나·낸 빛·되돌림이 모두 바뀐 비용으로. 놓은 뒤 조건이 바뀌어도 낸 만큼만 돌려받는다 */
+const cm=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi, B=G.battle, u=B.units.find(x=>x.id==="a1"), X=A.internals().a1, P=G.engine.PAGE_BY["cover-slam"], c0=P.cost, o={};
+  u.dice.forEach((d,i)=>{ if(d.card) A.unassign("a1",i); }); X.handIds.splice(0,X.handIds.length,"cover-slam","turn-page"); u.maxLight=6; let on=true;
+  P.cost=2; P.costMod=()=>on?-1:0;
+  u.light=1; const i=A.cardInfo("cover-slam","a1"); o.info=[i.cost,i.baseCost,i.usable];
+  o.ok=A.assign("a1",0,"cover-slam",{unit:"e1",die:0}).ok; o.after=u.light; o.spent=Game.battle.lightOf("a1").spent;
+  on=false; o.swap=A.cardInfo("cover-slam","a1",0).usable; A.unassign("a1",0); o.back=u.light; o.spent0=Game.battle.lightOf("a1").spent; o.off=A.cardInfo("cover-slam","a1").usable; o.no=A.assign("a1",0,"cover-slam",{unit:"e1",die:0}).reason;
+  P.costMod=()=>-9; u.light=0; o.free=A.cardInfo("cover-slam","a1").cost; o.freeOk=A.assign("a1",0,"cover-slam",{unit:"e1",die:0}).ok; A.unassign("a1",0); o.freeBack=u.light;
+  P.costMod=()=>1; o.up=A.cardInfo("cover-slam","a1").cost; P.cost=c0; delete P.costMod; return o; });
+ok(JSON.stringify(cm)===JSON.stringify({info:[1,2,true],ok:true,after:0,spent:1,swap:false,back:1,spent0:0,off:false,no:"light",free:0,freeOk:true,freeBack:0,up:3}),"costMod: info/usable/pay/refund all use the changed cost; refund = paid",cm);
 /* ---------- 4) 정답 흐트러짐 배율 (1:1 과 같음: 사서→적 만 ×1.25 / 핵심 ×1.75, 적→사서 ×1) ---------- */
 const stg=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi, E=G.engine, out={c:E.COMBAT.correctStagger,k:E.COMBAT.keyCorrectStagger};
   const run=(correct,isKey)=>{ A.begin("beccaria"); const B=G.battle, U=id=>B.units.find(u=>u.id===id), X=A.internals();

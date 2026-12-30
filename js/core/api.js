@@ -84,10 +84,10 @@ function battleQuestionInfo(){
   const B=mb&&mb.battle; if(!B||B.phase!=="question"||!mb.cur||!B.question) return null;
   return {q:mb.cur.q,fromUnit:B.question.fromUnit,isKey:!!mb.cur.isKey};
 }
-/* 유닛 하나의 빛·최대 빛·감정 단계. 전투가 없거나 없는 유닛이면 null */
+/* 유닛 하나의 빛·최대 빛·감정 단계·이번 막 놓은 책장에 낸 빛(spent, 개막 전엔 되돌릴 수 있음). 전투가 없거나 없는 유닛이면 null */
 function battleLightOf(unitId){
   const u=mb&&mbUnit(unitId); if(!u) return null;
-  return {light:u.light||0,maxLight:u.maxLight||0,emotion:u.emotion||0};
+  return {light:u.light||0,maxLight:u.maxLight||0,emotion:u.emotion||0,spent:u.dice.reduce((n,d)=>n+(d.card&&d.paid||0),0)};
 }
 /* ---------- 개막을 한 교환씩 (연출용) ---------- */
 function battleStepEnd(R){ const ev=mbResolveEnd(R); if(mb&&!mb.outcome) mbStartScene(); return ev; }

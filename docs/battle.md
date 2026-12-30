@@ -66,6 +66,7 @@
   `{on, nextLight:±n}`(다음 막 빛 ±n, 막 시작 빛은 0 아래로 안 내려감) · `{on, draw:n}`(다음 막 책장 n장 더) — 빛 카드(2026-12-05). 사서만.
 - 헷갈림 쌍 `guest.gimmick.confuse={pair:[적 key 둘], heal}`(2026-12-06): 쌍 한쪽이 낸 문제를 틀리면 살아 있는 다른 쪽이 최대 체력 × heal 회복. `battle.question.heal={unit,hp}` 를 화면이 머리 위에 띄움.
 - 밤 막 `guest.gimmick.night={every, add}`(2026-12-09): every 번째 막마다 `battle.night=true`(상태판 "N막 · 밤"). 밤에 그 막 문제를 틀리면 적 주사위 최솟값·최댓값 +add(`cardInfo` 범위에도 반영).
+- `costMod:(u,X,B)=>±n` — 조건부 비용(2026-12-30, 아직 쓰는 책장 없음). 적힌 비용 `cost` 에 더한다(최소 0). 지금 드는 빛은 `mbPageCost(u,P)`, `cardInfo` 는 `cost`(지금)·`baseCost`(적힌 값). 낸 빛은 주사위 `d.paid`, 되돌리면 그만큼만. 「빛 n 이상·이하 책장」 조건(각인·기믹·장서복)은 적힌 비용으로 본다.
 - `power:{when, n, add}` — 조건이 맞으면 그 책장 주사위 모두 +add. `when`: `emotion`(감정 n 이상) · `lastFoe`(살아 있는 상대 하나) · `foeBleed`(상대 출혈).
 - `counter:true` — 반격(사서만). 대상을 두지 않고(`ready()` 통과, 끌기 안 됨) 막 시작에 "남은 회피" 자리에 놓여, 그 사서를 일방 공격하는 교환에만 맞선다(`ev.counter`).
 - **동료에게 건네는 책장**(2026-12-24, 사서만. 동료가 없으면 아무 일도 없다). 받는 사람은 규칙이 정한다.

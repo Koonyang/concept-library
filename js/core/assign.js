@@ -28,6 +28,10 @@ function mbIsClash(uid,i){
   const tu=mbUnit(d.target.unit), td=tu&&tu.dice[d.target.die];
   return !!(td&&td.target&&td.target.unit===uid&&td.target.die===i);
 }
+/* 지금 이 사서가 이 책장을 쓸 때 드는 빛(2026-12-30). 책장에 costMod:(u,X,B)=>±n 이 있으면 적힌 비용에 더한다(0 밑으로는 안 내려감).
+   놓을 때 낸 빛은 주사위 d.paid 에 적어 두고, 되돌릴 땐 그만큼만 돌려준다. 놓은 뒤 조건이 바뀌어도 더 받거나 돌려주지 않는다.
+   「빛 n 이상·이하 책장」을 보는 각인·기믹·장서복은 책장에 적힌 비용(P.cost) 그대로 본다 */
+function mbPageCost(u,P){ const c=P.cost||0; return P.costMod&&u&&mb&&mb.x[u.id]?Math.max(0,c+(P.costMod(u,mb.x[u.id],mb.battle)||0)):c; }
 function mbAssign(unitId,dieIdx,cardId,target){
   const B=mb&&mb.battle; if(!B||B.phase!=="assign") return {ok:false,reason:"phase"};
   const u=mbUnit(unitId); if(!u||u.side!=="ally"||u.hp<=0) return {ok:false,reason:"unit"};
@@ -35,18 +39,18 @@ function mbAssign(unitId,dieIdx,cardId,target){
   const X=mb.x[u.id], page=PAGE_BY[cardId]; if(!page) return {ok:false,reason:"card"};
   const prev=d.card;
   if(!X.handIds.includes(cardId)&&prev!==cardId) return {ok:false,reason:"not-in-hand"};
-  const refund=prev?(PAGE_BY[prev].cost||0):0;
+  const refund=prev?(d.paid||0):0, cost=mbPageCost(u,page);
   if(pageEmotionReq(page)>(u.emotion||0)) return {ok:false,reason:"emotion"};   /* 감정 단계 부족이 먼저 (cardInfo.reason 과 같은 순서) */
-  if((page.cost||0)>u.light+refund) return {ok:false,reason:"light"};
+  if(cost>u.light+refund) return {ok:false,reason:"light"};
   /* target 없이(null) 놓으면 책장만 끼운다(대상은 나중에 mbTarget). 그런 주사위가 남아 있으면 mbReady() 가 false */
   const tu=target?mbUnit(target.unit):null;
   if(target&&(!tu||tu.side!=="enemy"||tu.hp<=0)) return {ok:false,reason:"target"};
   const tdie=!target||target.die==null?null:+target.die;
   if(tdie!=null&&!tu.dice[tdie]) return {ok:false,reason:"target-die"};
   if(prev){ X.handIds.push(prev); u.light+=refund; }
-  removeOne(X.handIds,cardId); u.light-=(page.cost||0);
+  removeOne(X.handIds,cardId); u.light-=cost;
   const ctr=mbNoTarget(page);   /* 반격·맡겨 두기 책장은 대상을 두지 않는다 */
-  d.card=cardId; d.target=tu&&!ctr?{unit:tu.id,die:tdie}:null; X.seq[dieIdx]=tu&&!ctr?++mb.seq:0;
+  d.card=cardId; d.paid=cost; d.target=tu&&!ctr?{unit:tu.id,die:tdie}:null; X.seq[dieIdx]=tu&&!ctr?++mb.seq:0;
   mbRelink();
   const res={ok:true,clash:mbIsClash(u.id,dieIdx)};
   mbEmit("onAssign",{unit:u.id,die:dieIdx,card:cardId,target:d.target?{...d.target}:null,prev:prev||null,clash:res.clash});
@@ -88,8 +92,8 @@ function mbUnassign(unitId,dieIdx){
   const B=mb&&mb.battle; if(!B||B.phase!=="assign") return false;
   const u=mbUnit(unitId), d=u&&u.dice[dieIdx]; if(!d||!d.card||u.side!=="ally") return false;
   /* 배치 단계 동안은 언제든 되돌림: 카드는 손패로, 빛 환불 (합 진행 전까지 자동 진행 없음) */
-  const X=mb.x[u.id], card=d.card, refund=PAGE_BY[card].cost||0; X.handIds.push(card); u.light+=refund;
-  d.card=null; d.target=null; X.seq[dieIdx]=0; mbRelink();
+  const X=mb.x[u.id], card=d.card, refund=d.paid||0; X.handIds.push(card); u.light+=refund;
+  d.card=null; d.paid=0; d.target=null; X.seq[dieIdx]=0; mbRelink();
   mbEmit("onUnassign",{unit:u.id,die:dieIdx,card,refund});
   return true;
 }
@@ -101,15 +105,15 @@ function mbQState(){ const q=mb&&mb.battle&&mb.battle.question; return {answered
 function mbUsable(u,P,die){
   if(!u||!P) return {usable:false,reason:"card"};
   if(u.hp<=0||(mb.x[u.id]&&mb.x[u.id].cu.stag>0)) return {usable:false,reason:"unit"};
-  const d=die!=null?u.dice[die]:null, refund=d&&d.card&&PAGE_BY[d.card]?(PAGE_BY[d.card].cost||0):0;
+  const d=die!=null?u.dice[die]:null, refund=d&&d.card?(d.paid||0):0;
   if(pageEmotionReq(P)>(u.emotion||0)) return {usable:false,reason:"emotion"};
-  if((P.cost||0)>u.light+refund) return {usable:false,reason:"light"};
+  if(mbPageCost(u,P)>u.light+refund) return {usable:false,reason:"light"};
   { const pf=P.fx&&P.fx.find(f=>f.place); if(pf&&mb){ if(mb.place||(mb.placeUsed&&mb.placeUsed[P.id])) return {usable:false,reason:"place"};
       if(pf.place==="garden"&&MB.GARDEN.openNeed&&!mbLive("enemy").every(e=>mbSt(e,"bleed")>0)) return {usable:false,reason:"bleed"}; } }   /* 아공간: 하나만, 접대당 한 번 */
   return {usable:true,reason:null};
 }
 /* 카드 정보. 사서 책장 id, 적 주사위 카드 id(e1@막.주사위), 또는 적 책장 이름+unitId.
-   {id,name,cost,emotionReq,usable,reason,dice:[{type,min,max,baseMin,baseMax,rightMin,rightMax,wrongMin,wrongMax,ko}],text,side,...}
+   {id,name,cost(지금 드는 빛),baseCost(적힌 비용, 사서 책장만),emotionReq,usable,reason,dice:[{type,min,max,baseMin,baseMax,rightMin,rightMax,wrongMin,wrongMax,ko}],text,side,...}
    min/max = 이번 막 실제 범위(문제 답 전이면 base). rightMin~Max·wrongMin~Max = 정답/오답일 때 범위(덱 편성 표시용). base = 카드 값 그대로
    사서 범위는 unitId 의 감정·dieMin 반영(없으면 0). 적 부하의 책장은 주사위 −1 이 이미 반영된 값. type 은 무대와 같은 영어, ko 는 한국어 */
 function mbCardInfo(cid,uid,die){
@@ -122,7 +126,7 @@ function mbCardInfo(cid,uid,die){
       return {type:MB_TYPE_EN[d.type]||d.type,min:cur[0],max:cur[1],baseMin:d.min,baseMax:d.max,rightMin:r[0],rightMax:r[1],wrongMin:w[0],wrongMax:w[1],ko:d.type}; });
     const ent=mb&&mb.entrust, ei=ent&&u&&ent.from!==u.id&&!P.entrust?dice.findIndex(d=>d.ko===ent.type):-1; if(ei>=0) dice[ei].plus=ent.n;   /* 찾아갈 수 있는 맡긴 값 */
     const us=u?mbUsable(u,P,die):{usable:null,reason:null};
-    return {id:P.id,name:P.name,cost:P.cost||0,emotionReq:pageEmotionReq(P),usable:us.usable,reason:us.reason,dice,text:P.text||"",side:"ally",emotion:pageEmotionReq(P),unit:u?u.id:null,counter:!!P.counter,gimmick:!!(P.fx||P.power||P.counter||P.entrust),copy:!!P.copyOf};
+    return {id:P.id,name:P.name,cost:mbPageCost(u,P),baseCost:P.cost||0,emotionReq:pageEmotionReq(P),usable:us.usable,reason:us.reason,dice,text:P.text||"",side:"ally",emotion:pageEmotionReq(P),unit:u?u.id:null,counter:!!P.counter,gimmick:!!(P.fx||P.power||P.counter||P.entrust),copy:!!P.copyOf};
   }
   if(!mb) return null;
   const eu=uid?mbUnit(uid):(String(cid).includes("@")?mbUnit(String(cid).split("@")[0]):null), na=eu?mbGmDice(eu):gmAllDice();

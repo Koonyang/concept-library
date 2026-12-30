@@ -117,7 +117,7 @@ const qi=await p.evaluate(()=>{ const G=Game, o={};
   const B=G.battle.state; o.info=G.battle.questionInfo();
   o.infoOk=!!o.info&&o.info.q===G.battle.question()&&o.info.fromUnit===B.question.fromUnit&&B.units.some(u=>u.id===o.info.fromUnit&&u.side==="enemy")&&typeof o.info.isKey==="boolean";
   const ally=B.units.find(u=>u.side==="ally"); o.light=G.battle.lightOf(ally.id);
-  o.lightOk=JSON.stringify(o.light)===JSON.stringify({light:ally.light,maxLight:ally.maxLight,emotion:ally.emotion});
+  o.lightOk=JSON.stringify(o.light)===JSON.stringify({light:ally.light,maxLight:ally.maxLight,emotion:ally.emotion,spent:0});
   o.badUnit=G.battle.lightOf("없는유닛");
   G.battle.answer(true); o.afterAnswer=G.battle.questionInfo();
   /* 빛을 쓰면 lightOf 가 따라 바뀐다 */
