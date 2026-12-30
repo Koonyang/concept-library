@@ -5,6 +5,7 @@
 - 작업 중엔 `node tests/run.mjs --changed`(origin/main 이후 바뀐 파일에 맞는 테스트만, `--dry` 면 고르기만). 배포 전엔 전부.
 - 화면 확인: `node tools/shot.mjs [floors|library|moon|battle|assign|aim|resolve|faces|outfit:<id>|deploy] [--size land|port|both]` → `shots/shot/*.png` 를 Read. 일회용 Playwright 스크립트를 새로 쓰지 말고 이것부터.
 - 테스트: `npm install` 후 `node tests/run.mjs`(= `npm test`): core, libs, mbdata, sim, assets, stage, stage-fx, ui, app, library, moon, landscape, sw, overlap-check(기본 3개씩 동시 실행, 약 5분). 옛 화면 테스트는 `legacy/tests/`(참고용, 안 돔). 3D는 `--use-gl=swiftshader`로 그려 느리다. 골라 돌리기 `node tests/run.mjs core mbdata`. 브라우저는 `tests/lib/browser.mjs`가 찾는다(`CHROME_PATH` 우선). 자세한 건 `docs/battle.md`.
+- 새 손님 요약본: `docs/guest-kit.md`(만드는 법) + `node tools/content/kit.mjs`(부품·빈 번호·최근 손님 표, `lore <사서>` 최근 이야기 한 편, `counts` 시험 개수 맞출 줄, `--stamp` 원본과 맞췄다는 표시).
 - 사서 책장 세기 검수: `npm run check:pages`(표), `npm run check:content` 가 ✗로 잡는다. 기준 `docs/battle.md` 6-1.
   `data.js`·`js/core/guests/`·`assets/data/` 를 Edit/Write 하면 훅(`.claude/hooks/check-content.sh`)이 `check:content` 를 바로 돌려 ✗ 가 있을 때만 알려 준다.
 - 오프라인 캐시 `sw.js`(https 에서만, 로컬 확인은 `?sw=1`). build 표시가 바뀌면 모델·그림을 서버에 다시 확인(바뀐 것만 새로 받음)하므로 배포 스킬의 build 올리기를 빠뜨리지 않는다.

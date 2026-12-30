@@ -5,8 +5,9 @@ description: 큐 양이 준 인강·강의 노트(텍스트, 사진, PDF)를 읽
 
 # 새 강의 → 손님 넣기
 
-이 문서만 따르면 된다. `docs/content.md`는 처음부터 읽지 말고, 아래에 없는 것이 필요할 때 그 절만 연다(`node tools/outline.mjs docs/content.md` 로 절을 찾아 그 절을 통째로).
-예시 손님은 `defamation-truth`(형법의 층). 막히면 그 손님 데이터를 그대로 본뜬다.
+**읽을 것은 넷뿐(2026-12-31 큐 양, 토큰 아끼기): 이 문서 + 요약본 `docs/guest-kit.md`(통째) + `node tools/content/kit.mjs`(효과·기믹·각인 부품, 빈 번호, 최근 손님) + 가장 최근 손님 파일 하나.** 이야기·기믹·각인·연출 원본 문서와 엔진 코드는 요약본에 없는 것이 꼭 필요할 때 그 절만 연다. 손님이 여럿이어도 한 번만 읽는다.
+`docs/content.md`는 처음부터 읽지 말고, 아래에 없는 것이 필요할 때 그 절만 연다(`node tools/outline.mjs docs/content.md` 로 절을 찾아 그 절을 통째로).
+예시는 가장 최근 손님 파일. 막히면 그 손님 데이터를 그대로 본뜬다.
 
 ## 0. 먼저 큐 양에게 확인 (한 번에 모아서)
 **노트 찾기(2026-12-19):** 큐 양이 노트를 붙여 주지 않았으면(「오늘 강의」「N강」 등) 묻기 전에 `git fetch origin main` → `git ls-tree -r --name-only origin/main lectures/`. 다른 Claude 대화가 강의를 `lectures/<과목>/NN-*.md`(목차 `README.md`)로 main 에 올린다. 아직 책으로 안 만든 회차(손님 `sourceNote` 와 견줌)를 `git show origin/main:<경로>` 로 읽고, 작업 브랜치에 `git merge origin/main`.
@@ -67,10 +68,10 @@ description: 큐 양이 준 인강·강의 노트(텍스트, 사진, PDF)를 읽
 - 보고할 때 새 책장마다 세기와 손님 평균(앞선 중앙값 대비 +몇)을 함께 적는다.
 
 ### 1-2. 기믹 고르기 (2026-12-02)
-보스가 아닌 새 손님은 **각인 카드**(`imprint:{…}`, 형식 `js/core/imprint.js` 머리말, 2026-12-24)도 함께 만든다. 개념 모양의 효과 하나, 세기는 `IMSTAR=3 node tools/sim/imprint.mjs <손님id>` 로 +4~10%p(2026-12-28 너프 기준). ★3 이 ★1 의 두 배가 되지 않게.
-적 기믹은 **기믹 부품**(`js/core/gimmick.js` 머리말, `gimmick:{rules:[…]}`)으로 되는지 먼저 본다 — 되면 새 엔진 코드가 없다.
-자료집·절차는 `docs/gimmicks.md`·`docs/design-space.md` 지만 **통째로 읽지 않는다**(2026-12-10, 토큰 아끼기). 노트를 읽은 다음, 0단계 질문 **전에** 한다.
-0. `node tools/gimmick/ask.mjs brief` 로 규칙·취향·패턴·생각하는 수·최근 손님을 본다. 조각은 `card gm:5`(개념 모양 표)·`find <낱말>`·`card <id>`, 발상 재료는 `seed`, 점검은 `check`, 기록할 자리는 `where`.
+보스가 아닌 새 손님은 **각인 카드**(`imprint:{…}`, 형식·부품은 요약본 2절과 kit, 2026-12-24)도 함께 만든다. 개념 모양의 효과 하나, 세기는 `IMSTAR=3 node tools/sim/imprint.mjs <손님id>` 로 +4~10%p(2026-12-28 너프 기준). ★3 이 ★1 의 두 배가 되지 않게.
+적 기믹은 **기믹 부품**(부품은 kit, `gimmick:{rules:[…]}`)으로 되는지 먼저 본다 — 되면 새 엔진 코드가 없다.
+고르는 법은 **요약본 1절**로 충분하다. 자료집 `docs/gimmicks.md`·`docs/design-space.md` 는 **통째로 읽지 않는다**(2026-12-10, 토큰 아끼기). 노트를 읽은 다음, 0단계 질문 **전에** 한다. 아래는 요약본으로 모자랄 때의 길이다.
+0. 최근 손님은 kit 에 있다. 더 필요하면 `node tools/gimmick/ask.mjs brief`(규칙·취향·패턴·생각하는 수). 조각은 `card gm:5`(개념 모양 표)·`find <낱말>`·`card <id>`, 발상 재료는 `seed`, 점검은 `check`, 기록할 자리는 `where`.
 1. 개념의 모양(단계·예외·시간·누적·혼동 쌍…)을 `card gm:5` 표에서 고른다.
 2. 그 줄의 기믹 중 8절 사용 기록에서 최근 3명이 안 쓴 것을 고른다. 퀴즈 연동(3-D·4-F)을 적어도 하나 검토한다.
    후보는 `docs/design-space.md` 5절대로 먼저 10개 이상 넓게 뽑고(엮임 패턴·발명 연산자, 예산으로 미리 자르지 않음) 거른다. 손님 안 엮임 2단(깔기→거두기 등) 하나는 기본, 새 요소마다 입출력 꼬리표(내놓는 것·읽는 것).
@@ -100,10 +101,11 @@ description: 큐 양이 준 인강·강의 노트(텍스트, 사진, PDF)를 읽
 | 6 | 〃 | `gifts` | 기프트 3개(부위 겹치지 않게) |
 | 7 | 〃 | `pages` | 새 사서 책장 2–3장 |
 | 8 | 〃 | `keyPages` | 새 장서복 **정확히 1벌**(`look` 포함) |
-| 8-1 | `js/core/guests/<guest>.js` · `js/stage/moves.js` | `pages` · `SPECIAL_MOVES` | **전용 책장 뽑기**: `node tools/content/check.mjs --roll <guest>`. 뽑히면 그 장서복 짝 전용 책장 1장(`exclusiveKey`↔`exclusivePage`, 풀에 넣기) + 장서복 소품을 쓰는 특수 모션. 예시는 `mirror-turn`↔`deception-coat`(모션 `mirrorBlock`, 연출은 스킬 `stage-fx`). 안 뽑히면 만들지 않는다. 빠뜨리면 `check:content` 가 ✗ |
-| 9 | 〃 | `pool` | 위 책장들 + 장서복 |
+| 8-1 | `js/core/guests/<guest>.js` · `js/stage/moves.js` | `pages` · `SPECIAL_MOVES` | **전용 책장 뽑기**: `node tools/content/check.mjs --roll <guest>`. 뽑히면 그 장서복 짝 전용 책장 1장(`exclusiveKey`↔`exclusivePage`, 풀에 넣기) + 장서복 소품을 쓰는 특수 모션. 모션 틀은 요약본 5절. 안 뽑히면 만들지 않는다. 빠뜨리면 `check:content` 가 ✗ |
+| 8-2 | `js/stage/page-rigs.js` | 파일 끝 | **SR·SSR 책장마다 전용 연출**(빠지면 `stage-fx` 시험 ✗). 만드는 법·한도는 요약본 4절, 원칙은 스킬 `stage-fx` |
+| 9 | 〃(손님 파일) | `pool` | 위 책장들 + 장서복 |
 | 9-1 | `index.html` | `<script>` 목록 | `js/core/guests/<guest>.js` 한 줄(맨 끝 손님 뒤, `data.js` 앞). 빠뜨리면 `check:content` 가 ✗ |
-| 10 | `assets/data/lore.js` | `GUEST_LORE` | 손님 이야기(탈출·도서관·기억·3회차). 세계관·형식·문체는 `docs/lore.md` — 그 문서를 통째로 읽고, 표본 `GUEST_LORE.beccaria`·`theft-intent` 도 읽어 같은 결로 쓴다. 끝에 lore.md 4절 점검표 |
+| 10 | `assets/data/lore.js` | `GUEST_LORE` | 손님 이야기(탈출·도서관·기억·3회차). 세계관·형식·문체·견본은 **요약본 3절**, 쓰기 직전에 `node tools/content/kit.mjs lore <사서 번호>` 로 그 말투의 최근 이야기 한 편. 끝에 요약본 3절 문장 규칙으로 점검 |
 
 새 과목 층은 `FLOORS` 마지막 항목 뒤에 붙인다. 아래 템플릿의 각 조각은 손님 파일의 그 자리(`guest`·`keyQuestions` …)에 들어간다. `keyQuestions`·`combat`·`pool` 은 `"<guest>":` 이름표 없이 값만.
 
@@ -186,7 +188,8 @@ description: 큐 양이 준 인강·강의 노트(텍스트, 사진, PDF)를 읽
    하한 확인: 새 책장의 `text` 를 훑어 "수치 + 상태 하나"가 아닌 것이 한 장 이상인지 본다(R 뿐인 손님은 제외).
 2. `npm run check:content` — 전체(고아 책장·장서복, id 중복).
 3. `GUESTS=<guest> N=100 npm run sim` — 승률이 같은 `weakness` 손님들과 비슷한지. 크게 어긋나면 문제 수 배분이나 책장 수치를 조정하고 보고.
-4. `node tests/run.mjs core mbdata library` — 브라우저 테스트(몇 분). 실패하면 로그 `shots/test-logs/`.
+4. `node tools/content/kit.mjs counts` — 시험에 적힌 개수(손님·기프트·기믹·각인) 중 새 데이터와 어긋난 줄을 알려 준다. 그 숫자·목록만 맞춘다.
+5. `node tests/run.mjs core mbdata library gifts own imprint stage-fx` — 브라우저 테스트(몇 분). 실패하면 로그 `shots/test-logs/`.
 - 데이터만 바꿨으면 겹침 검사·스크린샷은 생략해도 된다(화면 코드를 건드렸을 때만).
 
 ## 6. 마무리
