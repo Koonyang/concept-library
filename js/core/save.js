@@ -90,7 +90,7 @@ function migrateAcq(s,r){
   return s;
 }
 /* ---------- state ---------- */
-var saveRev=null, saveSeq=0; const SAVE_WIN=Math.random().toString(36).slice(2,8);   /* 표: 이 창이 마지막으로 읽거나 쓴 저장 */
+var saveRev=null, saveSeq=0; const SAVE_WIN=typeof crypto!=="undefined"&&crypto.getRandomValues?crypto.getRandomValues(new Uint32Array(1))[0].toString(36):Math.random().toString(36).slice(2,8);   /* 표: 이 창이 마지막으로 읽거나 쓴 저장 */
 function defaultSave(){
   const start=["lib2","lib3"].slice(0,OWN_START_KEYS.length);   /* 내 서고: 사서 셋으로 시작 */
   return {
