@@ -96,7 +96,8 @@ ok(fs.legacyMood.kind==="clock"&&fs.badKind.kind==="archive","옛 mood 만 있�
 ok(fs.partial.kind==="crypt"&&fs.partial.accent===DEF.accent&&JSON.stringify(fs.partial.props)===JSON.stringify(DEF.props),"일부만 있으면 빈 칸만 기본값",fs.partial);
 const st=await p.evaluate(()=>{ const G=Game, o={};
   const mk=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
-  const MR=Math.random; const run=(useStep)=>{ Math.random=mk(5); G.battle.leave(); G.battle.begin("beccaria",{rng:mk(11)});
+  const MR=Math.random, S0=JSON.stringify(G.save);   /* 두 판이 같은 저장에서 시작해야 같은 문제가 나온다(푼 문제는 뒤로 미룸) */
+  const run=(useStep)=>{ for(const k of Object.keys(G.save)) delete G.save[k]; Object.assign(G.save,JSON.parse(S0)); Math.random=mk(5); G.battle.leave(); G.battle.begin("beccaria",{rng:mk(11)}); (o.qs=o.qs||[]).push(G.battle.question().prompt);
     o.qPhase=G.battle.stepBegin(); G.battle.answer(true);
     const B=G.battle.state, en=B.units.filter(u=>u.side==="enemy");
     for(const u of B.units.filter(u=>u.side==="ally")) u.dice.forEach((d,i)=>{ const c=G.battle.hand(u.id).find(c=>G.battle.usable(u.id,c).usable); if(c) G.battle.assign(u.id,i,c,{unit:en[0].id,die:0}); });
@@ -104,7 +105,7 @@ const st=await p.evaluate(()=>{ const G=Game, o={};
     const r={hp:G.battle.state.units.map(u=>u.hp),scene:G.battle.state.scene,phase:G.battle.state.phase}; G.battle.leave(); return r; };
   o.a=run(false); o.b=run(true); Math.random=MR; return o; });
 ok(st.qPhase===null,"문제 단계에서 stepBegin 은 null",st.qPhase);
-ok(JSON.stringify(st.a)===JSON.stringify(st.b)&&st.n>0,"한 교환씩 진행한 결과 = resolve() 결과",st);
+ok(st.qs[0]===st.qs[1]&&JSON.stringify(st.a)===JSON.stringify(st.b)&&st.n>0,"한 교환씩 진행한 결과 = resolve() 결과",st);
 
 /* ---------- 주관식 채점 · 지금 문제 정보 · 빛/감정 ---------- */
 const qi=await p.evaluate(()=>{ const G=Game, o={};
