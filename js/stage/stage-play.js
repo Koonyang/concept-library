@@ -191,7 +191,7 @@ export function installPlay(hub) {
     const dur = fast ? FAST_MS / span : Math.min(MAX_MS, CLASH_MS + STEP_MS * Math.max(0, steps.length - 1));
     const runMs = dur * 0.3, hitMs = dur * HIT_AT;
     /* 기다림은 교환 시작 시각 기준으로 잰다: 프레임이 늦어 한 구간이 밀려도 다음 구간이 줄어 전체 길이는 그대로 */
-    const T0 = performance.now(), left = at => Math.max(0, T0 + at - performance.now());
+    let T0 = performance.now(); const left = at => Math.max(0, T0 + at - performance.now());
     /* 한쪽은 제자리, 다가가는 쪽만 상대 옆으로 걸어간다(2026-12-10 큐 양: 맞는 쪽이 맞으러 달려가지 않게).
        일방 공격 = 공격하는 쪽(A)이 간다. 합 = 공격 주사위(참격·관통·타격) 쪽이 수비 주사위(방어·회피) 쪽으로, 둘이 같은 갈래면 무작위.
        자리는 막이 끝날 때까지 그대로(sceneEnd 가 되돌림) */
@@ -207,7 +207,9 @@ export function installPlay(hub) {
     /* 사서는 달려가는 끝자락부터 첫 동작을 시작한다(2026-12-23): 준비 → 휘두름이 맞는 순간 전에 보이게. 교환 길이는 그대로 */
     const st0 = steps[0] || {}, cardA = ev.a && ev.a.card, cardB = ev.b && ev.b.card, begun = new Set(), pre = Math.min(hitMs, fast ? 130 : 250);
     const open1 = (f, w, card) => { if (f && !tok.abort && !begun.has(f) && libStep(tok, f, w, st0, left(hitMs), card, fast, { big: bigStep(ev, 0, w), next: steps[1] })) begun.add(f); };
-    sleep(tok, left(hitMs - pre)).then(() => { open1(A, "a", cardA); if (ev.kind === "clash") open1(B, "b", cardB); });
+    /* 시전 컷신(o.cast = {unit, kind, info, ctl}, cutscene.js cutIn): 다 달려간 뒤 휘두르기 직전에 책장이 뜬다. 그만큼 시계를 미루고, 갈라지는 책장 너머로 첫 동작이 시작된다 */
+    const cast = !fast && o.cast && !(o.cast.ctl.quick && o.cast.ctl.quick()) ? o.cast : null;
+    if (!cast) sleep(tok, left(hitMs - pre)).then(() => { open1(A, "a", cardA); if (ev.kind === "clash") open1(B, "b", cardB); });
     /* 카메라는 이번 합 자리로 옮겨 간다(센 책장일수록 더 가까이). 막 안에서는 다음 합 자리로 이어서 옮긴다 */
     hub.focus.x = mid.x; hub.focus.z = mid.z; hub.focus.target = rank >= 2 && !fast ? 0.75 : 0.3;
     /* 카메라 연출(camwork.js): 희귀·전설 책장만. 빨리 감기는 정면 그대로 */
@@ -218,6 +220,7 @@ export function installPlay(hub) {
     await tween(tok, left(runMs), k => { const e = ease(k); movers.forEach(([f, from, to]) => f.F.obj.position.lerpVectors(from, to, e)); });
     movers.forEach(([f, , , home]) => { if (!begun.has(f)) f.F.act("Idle", { fadeMs: 60 }); if (home) f.F.obj.rotation.y = f.homeRy; });
     faceTo(A, (A === anchor ? mover : anchor).F.obj.position); if (D !== A) faceTo(D, A.F.obj.position);
+    if (cast && !tok.abort) { for (const [f] of movers) if (!f.dead) f.F.act("Idle", { fadeMs: 60 }); await hub.cutIn(cast.unit, cast.kind, cast.ctl, cast.info); T0 = performance.now() - (hitMs - pre); }
     /* 공격 동작 */
     open1(A, "a", cardA); if (ev.kind === "clash") open1(B, "b", cardB);
     if (!begun.has(A)) A.F.act(attackClip(A, dieType(st0, "a")), { once: true, speed: fast ? 2.2 : 1.3, fadeMs: 60 });
