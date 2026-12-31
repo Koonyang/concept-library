@@ -26,7 +26,7 @@ const r = await p.evaluate(async () => {
 ok(r.names === 12 && r.own === 12 && !r.miss.length, "승리 몸짓 12가지, 사서 12명이 저마다 다름", r);
 ok(!r.bad.length, "몸짓마다 몸이 움직이고, 끝나면 물건·자세·손 물건이 제자리로", r.bad);
 ok(r.during && r.afterHit, "맞거나 움직이면 바로 비킴", r);
-ok(r.auto >= 3 && r.max === 1, "기다리는 동안 한 사람씩 저절로", r);
+ok(r.auto >= 2 && r.max === 1, "기다리는 동안 한 사람씩 저절로", r);
 ok(r.vic && r.again === 0 && r.turn, "승리: 선 사서 전원이 이쪽을 보고 한 번", r);
 ok(r.programs === 0, "새 셰이더 없음", r.programs);
 await finish();

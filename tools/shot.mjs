@@ -33,6 +33,7 @@
      party                               동료에게 건네는 책장(합동 연타·맡겨 두기·빌려주기) 손패와 칩
      monsters · monsters-assign          괴물 적 확인: 손님(--guest) 적에 model 을 넣고(우두머리 dragon, 나머지 slime_pink·puppet_mage·robot_large) battle·assign 과 같은 화면
      moves:<참격|관통|관통_magic|타격|방어|회피>[:lose|draw|win[:동작 id]]  사서 동작 전부를 한 장에(준비 → 닿는 순간 → 뒤따름), id 를 주면 그 동작만 8순간
+     alive:<층 kind>[:초,…]               무대에 사는 것들(sets/alive.js) 순간마다 한 장(마지막 칸은 놀란 뒤)
      gest:<몸짓>+<몸짓>+<몸짓>[:초,…]       승리 몸짓·잔몸짓(gestures.js) 사서 셋을 순간마다 한 장에
      special:<책장 id>                   전용 책장 모션(moves.js SPECIAL_MOVES)을 가짜 시계로 돌려 12 순간 한 장
      combo:<앞 종류>+<뒤 종류>[+<셋째>]    연타(moves.js COMBOS) 한 벌마다 한 줄 11순간(가짜 시계, 교환과 같은 박자). 마법 손은 관통_magic
@@ -178,6 +179,7 @@ async function run(scene, w, h) {
       await p.evaluate(party3); await p.evaluate(async () => { window.__battle.unmount(); Game.battle.leave(); window.__battle = await window.__mount(); });
       await p.evaluate(k => { window.__stage.setFloor({ kind: k, accent: "#d9a35a", props: ["scales", "candles"] }); document.getElementById("ui").style.visibility = "hidden"; }, scene.slice(4));
       await p.evaluate(() => window.__stage.debug.kkReady); await p.waitForTimeout(1500);
+      if (process.env.RAY) console.log(scene, JSON.stringify(await p.evaluate(q => { const S = window.__stage, T = S.three, R = new T.Raycaster(), w = S.scene.getObjectByName("world"); w.updateMatrixWorld(true); return q.split(";").map(x => { const [a, b, y0 = 7] = x.split(",").map(Number); R.set(new T.Vector3(a, y0, b), new T.Vector3(0, -1, 0)); const h = R.intersectObject(w, true).filter(i => !i.object.isPoints)[0]; return [a, b, h ? +h.point.y.toFixed(2) : null]; }); }, process.env.RAY)));   /* RAY="x,z[,위에서 y];…" 그 자리 물건 윗면 높이 */
     } else if (scene.startsWith("hallact:")) {
       const [, list, ts = "1,2,3,4,5,6,7,8"] = scene.split(":"), want = list.split("+").map(x => x.split("="));
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
@@ -393,6 +395,11 @@ async function run(scene, w, h) {
       await p.setViewportSize({ width: 1230, height: Math.ceil(cells.length / 6) * 180 });
       await p.setContent(`<body style="margin:0;background:#111;color:#fff;font:13px sans-serif;display:grid;grid-template-columns:repeat(6,205px);grid-auto-rows:180px">` + cells.map(([id, ph, d]) => `<div><img width=203 height=164 src="data:image/jpeg;base64,${d}"><br>${ph === 1 ? id : ["", "", "닿는 순간", "뒤따름"][ph]}</div>`).join(""));
       await p.waitForTimeout(150);
+    } else if (scene.startsWith("alive:")) {   /* alive:<kind>[:초,초,…] 무대에 사는 것들(sets/alive.js) 뒤쪽을 확대해 순간마다 한 장. 마지막 앞 칸에서 놀래킨다 */
+      const [, kind, ts = "0.5,3,6,10,14,14.5"] = scene.split(":"); await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 }); await p.waitForTimeout(1200);
+      await p.evaluate(async ([kind, day]) => { const S = window.__app.stage; document.getElementById("ui").style.visibility = "hidden"; await S.setUnits([], null); S.setFloor({ kind, accent: Game.data.floorStage("crime").accent, ...(day ? { date: new Date(day) } : {}) }); await S.debug.kkReady; await new Promise(r => setTimeout(r, 900)); S.camera.zoom = kind === "hall" ? 1 : 1.5; S.camera.updateProjectionMatrix(); window.__t = 0; window.__alive = to => { while (window.__t < to) { S.alive().update(1 / 30); window.__t += 1 / 30; } }; }, [kind, process.env.DAY || ""]);
+      const parts = [], T = ts.split(",").map(Number); for (const [i, t] of T.entries()) { await p.evaluate(([t, last]) => { if (last) window.__app.stage.alive().startle(1); window.__alive(t); return new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); }, [t, i === T.length - 1]); parts.push(await p.screenshot({ clip: { x: 120, y: 0, width: 604, height: 300 } })); }
+      const { default: sharp } = await import("sharp"), f = `${OUT}/alive-${kind}${process.env.DAY || ""}.png`; await sharp({ create: { width: 3 * 608, height: Math.ceil(parts.length / 3) * 304, channels: 3, background: "#000" } }).composite(parts.map((input, i) => ({ input, left: i % 3 * 608, top: Math.floor(i / 3) * 304 }))).png().toFile(f); console.log(f); await ctx.close(); return;
     } else if (scene.startsWith("gest:")) {   /* gest:<몸짓>+<몸짓>+<몸짓>[:초,초,…] 사서 셋이 한 몸짓씩(gestures.js). 승리 몸짓 이름 = 사람(그 사람이 나온다). 무대 시계를 손으로 넘긴다 */
       const [, list, ts = "0.2,0.45,0.7,0.95,1.2,1.7"] = scene.split(":"), names = list.split("+");
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 }); await p.waitForTimeout(1200);

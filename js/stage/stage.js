@@ -23,6 +23,7 @@
 import { install as installAura } from "./status-aura.js";
 import { installParty } from "./party-act.js";
 import { installPet } from "./pet.js";
+import { createAlive } from "./sets/alive.js";
 import { installGestures } from "./gestures.js";
 import * as THREE from "three";
 import { SETS, resolveKind } from "./sets/index.js";
@@ -114,6 +115,7 @@ export async function createStage(canvas) {
     /* 세트: 단·책장·벽·구조물·움직이는 것(js/stage/sets/<kind>.js) */
     const set = new THREE.Group(); set.name = "set:" + kind; world.add(set);
     const K = makeKit(T, accent, { env: makeEnv(hub.renderer, T) }), built = SET.build(set, K) || {}; finishSet(K, set); debug.kkReady = K.kkReady; debug.kk = K.kkList.length;
+    hub.alive = createAlive(kind, { date: cfg.date }); if (hub.alive) world.add(hub.alive.group); debug.alive = hub.alive ? hub.alive.info : null;   /* 무대에 사는 것들: sets/alive.js */
     setUpdate = typeof built.update === "function" ? built.update : null;
     hub.furnace = built.furnace || null; debug.furnace = hub.furnace ? hub.furnace.mouth.slice() : null;
     hub.lifeSpots = Array.isArray(built.spots) && built.spots.length ? built.spots : null; hub.lifeAvoid = built.avoid || null; orbit.setView(built.view);
@@ -203,6 +205,7 @@ export async function createStage(canvas) {
     const fh = hub.furnace ? 1 + 1.2 * hub.furnace.heat : 1;
     for (const { L, base, i, still } of flicker) L.intensity = (still ? base : base + Math.sin(now / 170 + i * 2) * 0.12 + Math.sin(now / 53 + i) * 0.05) * lit * (i === 0 ? fh : 1);
     if (setUpdate) setUpdate(now, dt);
+    if (hub.alive) hub.alive.update(dt * time.scale);
     if (dust) { dust.rotation.y = Math.sin(now / 20000) * 0.15;   /* 크게 돌면 뒤쪽 입자가 카메라 앞으로 온다 */ dust.position.y = Math.sin(now / 3000) * 0.1; }
     camShake.amp *= 0.86; orbit.update(dt);
     placeCamera(now); hub.buildArrows();
@@ -271,7 +274,7 @@ export async function createStage(canvas) {
   const S = {
     ok: true, three: THREE, scene, camera: cam, renderer: hub.renderer, debug, camShake, tickers,
     setFloor, warmRest: () => hub.warmRest(), resize, snapshot, glide, orbit: orbit.enable, orbitNow: orbit, setPlace: hub.setPlace, placeToll: hub.placeToll, placeClose: hub.placeClose, place: () => hub.placeKind,
-    timeScale: () => time.scale,
+    timeScale: () => time.scale, alive: () => hub.alive,
     preloadGuest: hub.preloadGuest, setUnits: hub.setUnits, syncEmotion: hub.syncEmotion, syncStatus: hub.syncStatus, statusAct: hub.statusAct, partyAct: hub.partyAct, syncPets: hub.syncPets, preloadPet: hub.preloadPet, petPos: hub.petPos, showLibrarian: hub.showLibrarian, showParty: hub.showParty, showLife: hub.showLife, lifeNow: () => ({ life: hub.life, spots: hub.lifeSpots }), cheer: hub.cheer, victory: hub.victory, gestStop: hub.gestStop, gestPlay: hub.gestPlay, unitPoint: hub.unitPoint, setArrows: hub.setArrows, flashUnit: hub.flashUnit, giftGlint: hub.giftGlint, ring: hub.ringInfo, figure: id => (hub.figures.get(id) || {}).F || null, figures: hub.figures,
     addUnits: hub.addUnits, play: hub.play, finishNow: hub.finishNow, sceneEnd: hub.sceneEnd, emoDrop, emoAbsorb, burnBook: hub.burnBook, mergeBooks: hub.mergeBooks, wrongBonk: hub.wrongBonk, setStaggered: hub.setStaggered, setCharging: hub.setCharging, chargingIds: hub.chargingIds, syncUnits: hub.syncUnits, fx,
     onFrame(f) { tickers.add(f); return () => tickers.delete(f); },
