@@ -17,6 +17,7 @@
      big                                 큰 일격 경고(첫 적 주사위 하나를 큰 일격으로 바꿈)
      battle · assign · resolve           전투 3:3(문제 / 책장 하나 놓은 뒤 / 개막 뒤 합 중), tests/battle.html
      verdict                             합 판정: 내 주사위 전부 적 주사위와 합 → 이긴 쪽 가장자리 빛이 뜬 뒤 120ms(VERDICT_MS 로 바꿈)
+     draw                                합 판에 무승부·막음·회피·꼬리표 줄을 모두 띄움(칸 넘침은 콘솔에)
      emo · emo-in                        감정 빛: 한 막을 다 치른 뒤 바닥에 빛이 깔린 모습 / 흡수가 시작되고 EMO_MS(기본 250)ms 뒤
      gm-note · purified · gdetail               적 기믹 칩을 눌러 쪽지가 뜬 모습 / 정화 결과 카드(--guest)
      gm                                  적 기믹 칩: 준강도 손님(--guest 무시), 우두머리 체력 절반 아래 + 오답 → 도주 +1 칩·주사위 표시
@@ -270,7 +271,7 @@ async function run(scene, w, h) {
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
       if (scene !== "home") await p.evaluate(s => window.__app.nav[s](), scene);
       await p.waitForTimeout(1500);
-    } else if (["battle", "assign", "aim", "einfo", "hold", "gimmick", "resolve", "verdict", "monsters", "monsters-assign", "big", "emo", "emo-in", "gm", "gm-note", "garden", "hand8", "hand-fit", "cost", "party", "party-open", "pet-open", "wrong", "key", "imprint", "imprint-on"].includes(scene)) {
+    } else if (["battle", "assign", "aim", "einfo", "hold", "gimmick", "resolve", "verdict", "draw", "monsters", "monsters-assign", "big", "emo", "emo-in", "gm", "gm-note", "garden", "hand8", "hand-fit", "cost", "party", "party-open", "pet-open", "wrong", "key", "imprint", "imprint-on"].includes(scene)) {
       await p.goto(BASE + "tests/battle.html?guest=" + (scene === "gimmick" ? "insult" : scene === "gm" || (scene === "gm-note" && GUEST === "beccaria") ? "quasi-robbery" : GUEST)); await p.waitForFunction(() => window.__ready, null, { timeout: 30000 });
       await p.evaluate(party3);
       if (scene.startsWith("monsters")) await p.evaluate(([gid, ms]) => { ms.forEach((m, i) => { const e = Game.data.GUEST_BY[gid].enemies[i]; if (e) e.model = m; }); }, [GUEST, MONSTER_MODELS]);
@@ -344,6 +345,15 @@ async function run(scene, w, h) {
           await p.waitForTimeout(2500);
           console.log(scene, w + "x" + h, JSON.stringify(await p.evaluate(() => ({ place: Game.battle.place(), roses: __stage.debug.roses }))));
         }
+        else if (scene === "draw") {   /* 합 판에 무승부·막음·회피 + 꼬리표(재사용 등) 줄이 다 있는 모습. 칸 밖으로 넘치거나 두 줄이 된 것은 콘솔에 */
+          console.log("draw", w + "x" + h, "넘침:", JSON.stringify(await p.evaluate(async () => {
+            const { installClash } = await import("/js/ui/battle-clash.js"), B = Game.battle.state, a = B.units.find(u => u.side === "ally"), e = B.units.find(u => u.side === "enemy"), $ = id => document.getElementById(id), card = Game.battle.hand("a1")[0];
+            const hub = { G: Game, B: () => B, fast: true, el: { clash: $("clash-panel"), dice: document.createElement("i"), edge: $("clash-edge"), skip: document.createElement("i"), stack: document.createElement("i") }, barsFloor: () => 60, pointOf: id => ({ x: innerWidth * (id === a.id ? 0.4 : 0.6), y: innerHeight * 0.45 }) };
+            installClash(hub); const d = (type, x) => ({ type, min: 10, max: 14, value: 12, ...x }), st = (x, y, r, q) => ({ aDie: d("참격", x), bDie: d("관통", y), aResult: r, bResult: q || r });
+            hub.showClash({ a: { unit: a.id, card }, b: { unit: e.id, card }, target: e.id, steps: [st({}, {}, "draw"), st({ reused: 1 }, { retry: 1 }, "draw"), st({ relay: 1 }, { reused: 1 }, "draw"), st({ pet: 1 }, {}, "draw"), st({}, {}, "block", "evade"), st({}, {}, "win", "lose")] }, true); hub.revealClash(); hub.placeClash();
+            const bad = []; for (const r of document.querySelectorAll("#clash-panel .cp-die")) { const R = r.getBoundingClientRect(), P = r.closest(".cp-side").getBoundingClientRect(); if (R.left < P.left + 10 || R.right > P.right - 10) bad.push([r.textContent, "판 여백", Math.round(R.left - P.left), Math.round(P.right - R.right)]); for (const c of r.children) { const q = c.getBoundingClientRect(), g = document.createRange(); g.selectNodeContents(c); const lines = new Set([...g.getClientRects()].map(z => Math.round(z.bottom / 9))).size;
+              if (q.left < R.left - 1 || q.right > R.right + 1 || (c.classList.contains("res") || c.classList.contains("rng")) && lines > 1) bad.push([r.textContent, c.className, Math.round(q.left - R.left), Math.round(R.right - q.right), lines]); } }
+            return bad; }))); await p.waitForTimeout(300); }
         else if (scene === "resolve") { await p.click("#btn-open"); await p.waitForSelector("#clash-panel.on .cp-die.shown", { timeout: 30000 }); await p.waitForTimeout(150); }
         else await p.waitForTimeout(400);
       } else await p.waitForTimeout(800);
