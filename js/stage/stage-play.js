@@ -4,6 +4,8 @@ import { warmItems } from "./hall-acts.js";
 import { warmEntrance } from "./entrance.js";
 import { warmCuts } from "./cutscene.js";
 import { shatter, tear, kickup } from "./moments.js";
+import { mark, HANDS } from "./marks.js";
+import { MONSTERS } from "./monsters.js";
 import { MAGIC_MODELS, HAND_ATTACK } from "./looks.js";
 import { SPECIAL_MOVES, libMove, pickMove, pickCombo } from "./moves.js";
 import { unravel, warmUnravel } from "./unravel.js";
@@ -264,6 +266,8 @@ export function installPlay(hub) {
         const lag = fast ? HITLAG_FAST_MS : HITLAG_MS + (HITLAG_HEAVY_MS - HITLAG_MS) * pow, kn = hub.knockOf(hitF, atk && atk !== hitF ? atk.F.obj.position : mid, pow, fast);
         hub.hitlag(hitF, lag, kn.dx, kn); knocked = hitF;
         if (pow > 0.8 && !lastHit) hub.watch(hitF, [A, B, T].filter(Boolean).map(x => x.unit.id));   /* 옆 사람들이 움찔·폴짝 */
+        if (atk && atk !== hitF && atk.look && strikeType(st) && !rig && !petWon(st)) { const M = MONSTERS[atk.look.monster], kd = atk.side === "ally" ? (HANDS[atk.look.hand] ? atk.look.hand : "book") : M && M.kind, h = Math.min(1.9, hitF.F.height * hitF.F.obj.scale.y), d = hitF.F.obj.position.x - atk.F.obj.position.x;   /* 적 종류·사서가 든 물건마다 다른 타격 흔적(marks.js). 전용 장치가 도는 책장은 그 장치가 말한다 */
+          if (kd && mark(hub.fx, kd, { pos: hitF.F.obj.position.clone().setY(h * 0.5), dir: Math.sign(d) || -1, h, pow, palette: atk.look.palette, fast })) (hub.debug.marks = hub.debug.marks || []).push(kd); }
         if (pow > 0.8) { hub.debug.kicks = (hub.debug.kicks || 0) + 1; kickup(hub.fx, { pos: hitF.F.obj.position, pow, colors: [hitF.look.palette.accent], fast }); }
         { const w = st.winner === "b" ? "b" : "a", atkF = w === "b" ? B : A; if (atkF && atkF !== hitF && !atkF.dead && !rig && !petDie(st, w) && steps.length > 1 && bigStep(ev, i, w)) for (const d of fast ? [0] : [0, 70]) setTimeout(() => { if (!tok.abort && !atkF.dead && atkF.F.obj.visible) { const v = atkF.F.obj.position.clone().sub(hitF.F.obj.position).setY(0); afterimage(hub.fx, atkF.F.obj, { color: new THREE.Color(atkF.look.palette.accent).getHex(), n: d ? 1 : 2, ms: 380, drift: 0.28, back: v.lengthSq() > 1e-4 ? v.normalize() : v.set(-1, 0, 0) }); hub.debug.trails = (hub.debug.trails || 0) + 1; } }, d); }   /* 연타의 마무리: 때리는 몸 뒤로 잔상 */
         if (hub.alive && pow > 0.8) hub.alive.startle(pow);   /* 묵직한 한 방에 무대 식구들이 놀란다 */
