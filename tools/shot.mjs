@@ -63,7 +63,7 @@
      life[:초]                           첫 화면 중앙 홀 일상(장서복 전부 해금 → 사서 4명), 초(기본 2) 뒤
      hallact:<자리>=<동작>[+…][:초,초,…]   홀에서 그 자리·그 동작을 하는 모습을 순간마다 찍어 한 장(자리 id 는 sets/hall.js, 동작은 hall-acts.js). --crop x,y,w,h 로 그 부분만
      burnk:<k>[:권수[:등급,…]]           화로 소각 컷신을 진행도 k(0~1)에 세워 두고 찍음. k 를 쉼표로 여러 개 주면 한 장(burn-sheet.png)으로
-     burn[:ms]                           도서관 책 탭에서 1권 소각 → ms(기본 1500) 뒤 중앙 홀 화로 정화 컷신 한 순간
+     burn[:ms[:손님id]]                  도서관 책 탭에서 1권(손님id 를 적으면 8권 전부) 소각 → ms(기본 1500) 뒤 중앙 홀 화로 정화 컷신 한 순간
      deploy                              = home floors library moon battle assign resolve (배포 전 확인용)
    크기: land=844×390(기본, 2026-12-04 가로 전용), port=390×844, both. --scale 2 = 2배 해상도(폰과 같은 선명도). faces·outfit 은 land 만.
    결과: shots/shot/<장면>-<가로>x<세로>.png (git 에 안 올림). 페이지 오류가 있으면 끝에 출력하고 종료 코드 1.
@@ -215,8 +215,8 @@ async function run(scene, w, h) {
       else await settle();
     } else if (scene.startsWith("burn")) {   /* burn[:ms] 도서관 책 탭에서 1권 소각 → ms 뒤(기본 1500) 화로 정화 컷신 한 순간 */
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
-      await p.evaluate(() => { const G = __studyGame; G.acq.addBooks(G.save, "pomodoro", 2); Game.persist(); window.__app.nav.library("books", "pomodoro"); });
-      await p.waitForTimeout(2500); await p.click("#btn-burn1"); await p.waitForTimeout(+(scene.split(":")[1] || 1500));
+      await p.evaluate(([id, n]) => { const G = __studyGame; G.acq.addBooks(G.save, id, n); Game.persist(); window.__app.nav.library("books", id); }, [scene.split(":")[2] || "pomodoro", scene.split(":")[2] ? 8 : 2]);
+      await p.waitForTimeout(2500); await p.click(scene.split(":")[2] ? "#btn-burnall" : "#btn-burn1"); await p.waitForTimeout(+(scene.split(":")[1] || 1500));
     } else if (scene === "imprint-lib") {   /* 도서관 각인 탭: 20명 정화, 5권 꽂음 */
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
       await p.evaluate(() => { const s = Game.save, L = Game.data.WEAK_POINTS.filter(g => !g.boss).map(g => g.id); s.conqueredIds = L.slice(0, 20); s.mastery = Object.fromEntries(L.slice(0, 20).map((id, i) => [id, { stars: 1 + i % 3, at: Date.now(), due: Date.now() + 9e8 }])); s.imprints = L.slice(2, 7); window.__app.nav.library("imprint"); }); await p.waitForTimeout(1200);

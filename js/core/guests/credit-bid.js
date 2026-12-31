@@ -53,10 +53,10 @@ defineGuest({
     { id:"bid-limits", name:"입찰방해가 아닌 경우와 미수", q:["q9","q10","q11"], needs:["bid-collusion"] }
   ],
   combat: {names:["지불 능력의 소문","비밀번호의 잠금","담합한 입찰표"],bigName:"공정을 해친 낙찰",atk:"관통",alt:"타격",
-    pages:[{name:"지불 능력의 소문",dice:[{type:"참격",min:2,max:5}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."},
-      {name:"비밀번호의 잠금",dice:[{type:"방어",min:3,max:6},{type:"관통",min:2,max:4}],fx:[{on:"use",give:"bind",n:1}],text:"[사용 시] 다음 막 속박 1."},
-      {name:"담합한 입찰표",dice:[{type:"타격",min:2,max:5},{type:"회피",min:3,max:5}],fx:[{on:"hit",give:"bleed",n:1}],text:"[적중] 출혈 1."}],
-    big:{name:"공정을 해친 낙찰",dice:[{type:"관통",min:6,max:10},{type:"타격",min:3,max:6}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."}},
+    pages:[{name:"지불 능력의 소문",of:"payment-ability",dice:[{type:"관통",min:2,max:5}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."},
+      {name:"빼돌린 비밀번호",of:"password-lock",dice:[{type:"방어",min:3,max:6},{type:"관통",min:2,max:4}],fx:[{on:"use",give:"bind",n:1}],text:"[사용 시] 다음 막 속박 1."},
+      {name:"담합한 입찰표",of:"bid-collusion",dice:[{type:"타격",min:2,max:4},{type:"타격",min:2,max:4}],fx:[{on:"use",give:"haste",n:1,to:"self"}],text:"[사용 시] 다음 막 신속 1."}],
+    big:{name:"공정을 해친 낙찰",of:"bid-collusion",dice:[{type:"타격",min:6,max:10},{type:"타격",min:3,max:6}],fx:[{on:"hit",give:"bind",n:1}],text:"[적중] 다음 막 속박 1."}},
   bodies: { "credit-bid-server":"machine", "credit-bid-rumor":"puppet", "credit-bid-colluder":"human" },
   gifts: [
     { id:"payment-abacus", guestId:"credit-bid", name:"지불 능력의 주판", slot:"손", art:"abacus",

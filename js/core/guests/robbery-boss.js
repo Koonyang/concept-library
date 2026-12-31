@@ -79,10 +79,10 @@ defineGuest({
     { id:"habitual-robbery", q:["q16"] }
   ],
   combat: {names:["반항을 꺾는 붉은 손","흉기를 든 밤손님","면탈 끝의 해골"],bigName:"피로 치른 강취",atk:"타격",alt:"참격",
-    pages:[{name:"억누르는 손아귀",dice:[{type:"타격",min:2,max:5}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."},
-      {name:"밤의 칼날",dice:[{type:"참격",min:2,max:5},{type:"회피",min:3,max:5}],fx:[{on:"hit",give:"bleed",n:1}],text:"[적중] 출혈 1."},
+    pages:[{name:"창을 넘은 손아귀",of:"night-entry-robbery",dice:[{type:"관통",min:2,max:3},{type:"타격",min:2,max:4}],fx:[{on:"hit",give:"bleed",n:1}],text:"[적중] 출혈 1."},
+      {name:"밤의 칼날",of:"armed-night",dice:[{type:"참격",min:2,max:3},{type:"참격",min:2,max:4}],fx:[{on:"hit",give:"bleed",n:1}],text:"[적중] 출혈 1."},
       {name:"면탈의 일격",dice:[{type:"방어",min:3,max:6},{type:"타격",min:2,max:5}],fx:[{on:"win",give:"str",n:1,to:"self"}],text:"[합 승리] 다음 막 힘 1."}],
-    big:{name:"피로 치른 강취",dice:[{type:"타격",min:7,max:11},{type:"참격",min:3,max:6}],fx:[{on:"hit",give:"bleed",n:2}],text:"[적중] 출혈 2."}},
+    big:{name:"피로 치른 강취",of:"blood-garden",dice:[{type:"타격",min:6,max:10},{type:"참격",min:2,max:5}],fx:[{on:"hit",give:"bleed",n:2}],text:"[적중] 출혈 2."}},
   bodies: { "robbery-boss-hand":"human" },
   pages: [
     /* 아공간(2026-12-20 큐 양, MB.GARDEN): 강도치상 — 폭행으로 생긴 상처는 의도하지 않은 결과까지 번져 묻는다 */

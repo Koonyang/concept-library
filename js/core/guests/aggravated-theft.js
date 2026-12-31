@@ -69,7 +69,11 @@ defineGuest({
     { id:"theft-weapon", name:"흉기와 위험한 물건", q:["q10","q11"], needs:["special-theft"] },
     { id:"habitual-theft", name:"상습절도", q:["q12","q13","q14","q15"], twin:["habitual-robbery"] }
   ],
-  combat: {names:["해 진 뒤의 문고리","망보는 눈길","버릇이 된 손놀림"],bigName:"합동의 밤",atk:"참격",alt:"관통"},
+  combat: {names:["해 진 뒤의 문고리","망보는 눈길","버릇이 된 손놀림"],bigName:"합동의 밤",atk:"참격",alt:"관통",
+    pages:[{name:"해 진 뒤의 문고리",of:"after-sunset",dice:[{type:"관통",min:2,max:5}],fx:[{on:"use",give:"haste",n:1,to:"self"}],text:"[사용 시] 다음 막 신속 1."},
+      {name:"망보는 눈길",of:"waiting-accomplice",dice:[{type:"참격",min:2,max:4},{type:"관통",min:2,max:4}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."},
+      {name:"버릇이 된 손놀림",dice:[{type:"방어",min:3,max:6},{type:"참격",min:2,max:5}]}],
+    big:{name:"합동의 밤",of:"same-time-same-place",dice:[{type:"참격",min:7,max:11},{type:"타격",min:3,max:6}]}},
   bodies: { "aggravated-theft-intruder":"human", "aggravated-theft-lookout":"puppet", "aggravated-theft-habit":"puppet" },
   gifts: [
     { id:"sunset-lantern", guestId:"aggravated-theft", name:"일몰과 일출의 등불", slot:"손", art:"lantern",

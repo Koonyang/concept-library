@@ -32,7 +32,11 @@ defineGuest({
     { id:"spacing-why", name:"간격을 두는 까닭", q:["q0","q1","q2","q4","k1"], twin:["recall-why"] },
     { id:"spacing-plan", name:"복습 간격 짜기", q:["q3","k0"], needs:["spacing-why"] }
   ],
-  combat: {names:["벼락치기 타작","줄 당기기","굳은 자세"],bigName:"몰아치기의 난타",atk:"타격",alt:"참격"},
+  combat: {names:["벼락치기 타작","밤새 채운 빈칸","굳은 자세"],bigName:"몰아치기의 난타",atk:"타격",alt:"참격",
+    pages:[{name:"벼락치기 타작",of:"heavy-tome",dice:[{type:"타격",min:2,max:5}]},
+      {name:"밤새 채운 빈칸",of:"blank-fill",dice:[{type:"관통",min:2,max:4},{type:"타격",min:2,max:4}]},
+      {name:"굳은 자세",dice:[{type:"방어",min:3,max:6},{type:"타격",min:2,max:5}]}],
+    big:{name:"몰아치기의 난타",of:"heavy-tome",dice:[{type:"타격",min:7,max:11},{type:"참격",min:3,max:6}]}},
   bodies: { "spaced-sentinel":"machine", "spaced-cram-night":"puppet" },
   gifts: [
     { id:"interval-gear", guestId:"spaced-repetition", name:"간격의 톱니", slot:"등", art:"gear",

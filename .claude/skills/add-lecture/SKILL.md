@@ -96,7 +96,7 @@ description: 큐 양이 준 인강·강의 노트(텍스트, 사진, PDF)를 읽
 | 2 | `js/core/guests/<guest>.js` | `guest` | 손님 + `questions` + `enemies` |
 | 3 | 〃 | `keyQuestions` | `[k0, k1]` |
 | 3-1 | 〃 | `concepts` | **개념 지도**(2026-12-25): 문제를 세부 개념 3~7개로 나눈다. 모든 문제가 하나 이상에. 앞 손님과 같은 개념이면 `name` 없이 그 id 로 문제만 보탬(`node tools/content/concepts.mjs <낱말>` 로 찾기). `needs` 먼저 알 개념 · `twin` 헷갈리는 짝. 보스는 하위 손님 개념에 문제만 |
-| 4 | 〃 | `combat` | 적 책장 |
+| 4 | 〃 | `combat` | 적 책장. **7번 사서 책장을 먼저 정하고 그 오류판으로** 만든다(`of`, 규칙은 `docs/content.md` 4절 "오류판 ↔ 정화판") |
 | 5 | 〃 | `bodies` | 적 `key` → `"human"`·`"machine"`·`"puppet"` |
 | 6 | 〃 | `gifts` | 기프트 3개(부위 겹치지 않게) |
 | 7 | 〃 | `pages` | 새 사서 책장 2–3장 |
@@ -142,7 +142,9 @@ description: 큐 양이 준 인강·강의 노트(텍스트, 사진, PDF)를 읽
 ],
 
 // 4) GUEST_COMBAT — names 3개(약→강), bigName은 핵심 문제와 묶인 큰 공격. atk/alt: 참격 관통 타격
-"<guest>":{names:["…","…","…"],bigName:"…",atk:"타격",alt:"참격"},
+"<guest>":{names:["…","…","…"],bigName:"…",atk:"타격",alt:"참격",   // of = 정화되면 될 사서 책장(일반 2장 이상 + big 필수)
+  pages:[{name:"<오해>",of:"<page>",dice:[{type:"타격",min:2,max:5}],fx:[…],text:"…"}, …3개],
+  big:{name:"…",of:"<page2>",dice:[{type:"타격",min:7,max:11},{type:"참격",min:3,max:6}],text:"…"}},
 
 // 6) EGO_GIFTS — slot: 머리 눈 얼굴 목 가슴 손 등 발. 새 손님 기프트는 조건부 효과 eff 하나(perk 아님, 2026-12-12):
 //    on: correct key wrong combo(n≥2) win lose hit hurt break kill low · do: heal calm light draw emo 또는 상태 str prot haste feeble frag bind bleed para

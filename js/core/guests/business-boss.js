@@ -89,10 +89,10 @@ defineGuest({
     { id:"lockout", q:["q22","q23","q24"] }
   ],
   combat: {names:["보호가치의 군주","위계와 위력의 쌍두","쟁의의 철문"],bigName:"업무방해죄의 대심판",atk:"관통",alt:"타격",
-    pages:[{name:"보호가치를 묻는 왕관",dice:[{type:"참격",min:2,max:5}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."},
-      {name:"속임과 압박의 두 얼굴",dice:[{type:"방어",min:3,max:6},{type:"타격",min:2,max:5}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."},
-      {name:"닫힌 철문의 파수",dice:[{type:"관통",min:2,max:5},{type:"회피",min:3,max:5}],fx:[{on:"use",give:"bind",n:1}],text:"[사용 시] 다음 막 속박 1."}],
-    big:{name:"업무방해죄의 대심판",dice:[{type:"타격",min:7,max:11},{type:"참격",min:3,max:6}],fx:[{on:"hit",give:"bleed",n:2}],text:"[적중] 출혈 2."}},
+    pages:[{name:"보호가치를 묻는 왕관",of:"justified-threshold",dice:[{type:"타격",min:2,max:5}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."},
+      {name:"속임과 압박의 두 얼굴",of:"deceit-and-pressure",dice:[{type:"참격",min:2,max:5},{type:"관통",min:2,max:4}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."},
+      {name:"닫힌 철문의 파수",of:"protected-work",dice:[{type:"방어",min:3,max:6},{type:"타격",min:2,max:5}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."}],
+    big:{name:"업무방해죄의 대심판",of:"three-seals",dice:[{type:"참격",min:7,max:11},{type:"방어",min:3,max:6},{type:"회피",min:3,max:5}],fx:[{on:"hit",give:"frag",n:2}],text:"[적중] 다음 막 무방비 2."}},
   bodies: { "business-boss-crown":"human", "business-boss-twin":"human", "business-boss-gate":"machine" },
   pages: [
     /* 업무방해죄 보스 책에서 나오는 책장 (2026-12-02 큐 양): 전설(L)은 단 1장, 나머지는 준수한 등급. 전설은 필살기가 아니라 "낮은 비용으로 2빛급 효과"로 설계 */

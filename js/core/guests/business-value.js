@@ -54,9 +54,9 @@ defineGuest({
   ],
   combat: {names:["위력의 방해","만료된 가게의 항변","무허가 중개의 유혹"],bigName:"업무방해의 큰 소동",atk:"타격",alt:"참격",
     pages:[{name:"위력의 방해",dice:[{type:"타격",min:2,max:5}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."},
-      {name:"만료된 가게의 항변",dice:[{type:"방어",min:3,max:6},{type:"참격",min:2,max:4}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."},
-      {name:"무허가 중개의 유혹",dice:[{type:"관통",min:2,max:5},{type:"회피",min:3,max:5}],fx:[{on:"use",give:"haste",n:1,to:"self"}],text:"[사용 시] 다음 막 신속 1."}],
-    big:{name:"업무방해의 큰 소동",dice:[{type:"타격",min:7,max:11},{type:"관통",min:3,max:6}],fx:[{on:"hit",give:"bleed",n:2}],text:"[적중] 출혈 2."}},
+      {name:"만료된 가게의 항변",of:"protection-value",dice:[{type:"방어",min:3,max:6},{type:"참격",min:2,max:4}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."},
+      {name:"무허가 중개의 유혹",of:"criminal-law-line",dice:[{type:"관통",min:2,max:5},{type:"회피",min:3,max:5}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."}],
+    big:{name:"업무방해의 큰 소동",of:"public-duty-line",dice:[{type:"참격",min:7,max:11},{type:"관통",min:3,max:6}],fx:[{on:"hit",give:"bleed",n:2}],text:"[적중] 출혈 2."}},
   bodies: { "business-value-force":"human", "business-value-shop":"human", "business-value-broker":"puppet" },
   gifts: [
     { id:"protection-gear", guestId:"business-value", name:"보호가치의 톱니", slot:"손", art:"gear",

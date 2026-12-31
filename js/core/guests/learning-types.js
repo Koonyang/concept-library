@@ -67,10 +67,10 @@ defineGuest({
     { id:"self-supervised", name:"자기지도학습", q:["q13","q14","k1"], needs:["supervised"] }
   ],
   combat: {names:["정답지를 쥔 선생","단추를 삼킨 덩어리","간식을 기다리는 개"],bigName:"빨간 펜의 총채점",atk:"참격",alt:"타격",
-    pages:[{name:"틀린 곳에 긋는 줄",dice:[{type:"참격",min:3,max:6}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."},
-      {name:"비슷한 것끼리",dice:[{type:"방어",min:3,max:6},{type:"타격",min:2,max:4}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."},
-      {name:"한 번 더 해 보기",dice:[{type:"타격",min:2,max:5},{type:"관통",min:2,max:4}],text:""}],
-    big:{name:"빨간 펜의 총채점",dice:[{type:"참격",min:6,max:10},{type:"관통",min:3,max:6}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."}},
+    pages:[{name:"틀린 곳에 긋는 줄",of:"answer-key",dice:[{type:"참격",min:3,max:6}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."},
+      {name:"비슷한 것끼리",of:"button-drawer",dice:[{type:"타격",min:2,max:4},{type:"관통",min:2,max:4}],fx:[{on:"hit",give:"bind",n:1}],text:"[적중] 다음 막 속박 1."},
+      {name:"한 번 더 해 보기",of:"one-more-treat",dice:[{type:"타격",min:2,max:5},{type:"회피",min:3,max:5}]}],
+    big:{name:"빨간 펜의 총채점",of:"answer-key",dice:[{type:"참격",min:6,max:10},{type:"관통",min:3,max:6}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."}},
   bodies: { "learning-types-teacher":"human", "learning-types-buttons":"puppet", "learning-types-shiba":"puppet" },
   gifts: [
     { id:"red-pen-cap", guestId:"learning-types", name:"빨간 펜의 뚜껑", slot:"머리", art:"stamp",

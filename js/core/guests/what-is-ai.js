@@ -59,10 +59,10 @@ defineGuest({
     { id:"ai-three", name:"AI의 3요소", q:["q8","q9","k1"], needs:["ai-what"] }
   ],
   combat: {names:["만 장을 본 눈","일일이 적힌 자판기","한 판만 아는 기계"],bigName:"그럴듯한 오답",atk:"관통",alt:"타격",
-    pages:[{name:"패턴을 잡는 눈",dice:[{type:"관통",min:3,max:6}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."},
-      {name:"적힌 대로의 응답",dice:[{type:"방어",min:3,max:6},{type:"타격",min:2,max:5}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."},
-      {name:"한 수만 두는 팔",dice:[{type:"타격",min:2,max:5},{type:"회피",min:3,max:5}],fx:[{on:"use",give:"bind",n:1}],text:"[사용 시] 다음 막 속박 1."}],
-    big:{name:"그럴듯한 오답",dice:[{type:"관통",min:6,max:10},{type:"타격",min:3,max:6}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."}},
+    pages:[{name:"패턴을 잡는 눈",of:"ten-thousand-cats",dice:[{type:"관통",min:3,max:6}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."},
+      {name:"적힌 대로의 응답",of:"written-rule",dice:[{type:"방어",min:3,max:6},{type:"타격",min:2,max:5}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."},
+      {name:"한 수만 두는 팔",of:"one-board-move",dice:[{type:"관통",min:2,max:5},{type:"방어",min:3,max:5}],fx:[{on:"use",give:"bind",n:1}],text:"[사용 시] 다음 막 속박 1."}],
+    big:{name:"그럴듯한 오답",of:"confidence-interval",dice:[{type:"관통",min:6,max:10},{type:"방어",min:3,max:6}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."}},
   bodies: { "what-is-ai-learner":"machine", "what-is-ai-rulebook":"machine", "what-is-ai-narrow":"machine" },
   gifts: [
     { id:"vending-button", guestId:"what-is-ai", name:"자판기의 단추", slot:"손", art:"knob",

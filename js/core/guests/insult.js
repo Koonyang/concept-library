@@ -56,10 +56,10 @@ defineGuest({
     { id:"complaint-crime", name:"친고죄", q:["q12"] }
   ],
   combat: {names:["순화 안 된 욕설","익명의 손가락질","확성기 보도"],bigName:"비방의 1면 기사",atk:"타격",alt:"참격",
-    pages:[{name:"순화 안 된 욕설",dice:[{type:"참격",min:2,max:5}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."},
-      {name:"익명의 손가락질",dice:[{type:"관통",min:2,max:4},{type:"타격",min:2,max:4}],fx:[{on:"use",give:"bind",n:1}],text:"[사용 시] 다음 막 속박 1."},
-      {name:"확성기 보도",dice:[{type:"방어",min:3,max:6},{type:"타격",min:2,max:5}],fx:[{on:"hit",give:"bleed",n:1}],text:"[적중] 출혈 1."}],
-    big:{name:"비방의 1면 기사",dice:[{type:"타격",min:7,max:11},{type:"참격",min:3,max:6}],fx:[{on:"hit",give:"bleed",n:2}],text:"[적중] 출혈 2."}},
+    pages:[{name:"순화 안 된 욕설",of:"complaint-only",dice:[{type:"회피",min:3,max:5},{type:"참격",min:2,max:5}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."},
+      {name:"익명의 손가락질",of:"singled-out",dice:[{type:"참격",min:2,max:4},{type:"타격",min:1,max:3}],fx:[{on:"use",give:"bind",n:1}],text:"[사용 시] 다음 막 속박 1."},
+      {name:"확성기 보도",of:"press-megaphone",dice:[{type:"방어",min:3,max:6},{type:"타격",min:2,max:5}],fx:[{on:"hit",give:"bleed",n:1}],text:"[적중] 출혈 1."}],
+    big:{name:"비방의 1면 기사",of:"intent-to-defame",dice:[{type:"관통",min:6,max:10},{type:"참격",min:2,max:5}],fx:[{on:"hit",give:"bleed",n:2}],text:"[적중] 출혈 2."}},
   bodies: { "insult-curser":"human", "insult-crowd":"puppet", "insult-megaphone":"human" },
   gifts: [
     { id:"refined-filter", guestId:"insult", name:"순화의 여과지", slot:"얼굴", art:"mask",

@@ -80,9 +80,9 @@ defineGuest({
   ],
   combat: {names:["평온을 깨는 불청객","문고리를 당기는 손","버티는 투숙객"],bigName:"평온을 무너뜨린 침입",atk:"관통",alt:"타격",
     pages:[{name:"평온을 깨는 불청객",dice:[{type:"관통",min:2,max:5}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."},
-      {name:"문고리를 당기는 손",dice:[{type:"관통",min:2,max:4},{type:"회피",min:3,max:5}],fx:[{on:"use",give:"haste",n:1,to:"self"}],text:"[사용 시] 다음 막 신속 1."},
-      {name:"버티는 투숙객",dice:[{type:"방어",min:3,max:6},{type:"타격",min:2,max:4}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."}],
-    big:{name:"평온을 무너뜨린 침입",dice:[{type:"관통",min:7,max:11},{type:"타격",min:3,max:6}],fx:[{on:"hit",give:"bleed",n:2}],text:"[적중] 출혈 2."}},
+      {name:"문고리를 당기는 손",of:"door-knob-attempt",dice:[{type:"관통",min:2,max:4},{type:"회피",min:3,max:5}],fx:[{on:"hit",give:"para",n:1}],text:"[적중] 다음 막 마비 1."},
+      {name:"버티는 투숙객",of:"refusing-to-leave",dice:[{type:"방어",min:3,max:6},{type:"타격",min:2,max:4}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."}],
+    big:{name:"평온을 무너뜨린 침입",of:"peace-of-dwelling",dice:[{type:"방어",min:3,max:6},{type:"타격",min:7,max:11}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."}},
   bodies: { "residence-intrusion-guest":"human", "residence-intrusion-knob":"machine", "residence-intrusion-lodger":"puppet" },
   gifts: [
     { id:"door-knob-charm", guestId:"residence-intrusion", name:"착수의 문고리", slot:"손", art:"knob",

@@ -57,10 +57,10 @@ defineGuest({
     { id:"hostage", name:"인질강도와 해방감경", q:["q11","q9"], needs:["robbery-force"] }
   ],
   combat: {names:["반항을 누르는 주먹","끌고 가는 날치기","인질을 쥔 손"],bigName:"강취",atk:"타격",alt:"관통",
-    pages:[{name:"반항을 누르는 주먹",dice:[{type:"타격",min:3,max:6}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."},
-      {name:"끌고 가는 날치기",dice:[{type:"관통",min:2,max:5},{type:"회피",min:3,max:5}],fx:[{on:"hit",give:"bleed",n:2}],text:"[적중] 출혈 2."},
-      {name:"인질을 쥔 손",dice:[{type:"방어",min:3,max:6},{type:"타격",min:3,max:6}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."}],
-    big:{name:"강취",dice:[{type:"타격",min:7,max:11},{type:"관통",min:3,max:6}],power:{when:"foeBleed",add:3},text:"[상대 출혈] 위력 +3."}},
+    pages:[{name:"반항을 누르는 주먹",of:"suppressed-resistance",dice:[{type:"타격",min:3,max:6}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."},
+      {name:"끌고 가는 날치기",of:"apparent-gain",dice:[{type:"관통",min:2,max:5},{type:"회피",min:3,max:5}],fx:[{on:"hit",give:"bleed",n:2}],text:"[적중] 출혈 2."},
+      {name:"인질을 쥔 손",of:"hostage-ransom",dice:[{type:"방어",min:3,max:6},{type:"관통",min:3,max:6}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."}],
+    big:{name:"강취",of:"apparent-gain",dice:[{type:"타격",min:7,max:11},{type:"관통",min:3,max:6}],power:{when:"foeBleed",add:3},text:"[상대 출혈] 위력 +3."}},
   bodies: { "robbery-fist":"human", "robbery-snatcher":"puppet", "robbery-hostage":"puppet" },
   gifts: [
     { id:"dragged-sleeve", guestId:"robbery", name:"끌려간 소매의 매듭", slot:"손", art:"knot",

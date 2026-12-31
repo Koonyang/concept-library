@@ -36,7 +36,11 @@ defineGuest({
     { id:"three-conds", name:"확실성·신속성·비례성", q:["q0","q5","k1"], needs:["punish-purpose"] },
     { id:"certainty", name:"엄격함보다 확실성", q:["q1","q2","q3","q4","k0"], needs:["three-conds"] }
   ],
-  combat: {names:["느려터진 재판","엄벌의 허상","단속 없는 과태료"],bigName:"일억 원의 허풍",atk:"참격",alt:"타격"},
+  combat: {names:["느려터진 재판","엄벌의 허상","단속 없는 과태료"],bigName:"일억 원의 허풍",atk:"참격",alt:"타격",
+    pages:[{name:"느려터진 재판",of:"swift-verdict",dice:[{type:"참격",min:2,max:5}]},
+      {name:"엄벌의 허상",dice:[{type:"타격",min:2,max:4},{type:"참격",min:2,max:4}]},
+      {name:"단속 없는 과태료",of:"certainty-brand",dice:[{type:"방어",min:3,max:6},{type:"타격",min:2,max:5}]}],
+    big:{name:"일억 원의 허풍",of:"proportion-scale",dice:[{type:"방어",min:3,max:6},{type:"관통",min:7,max:11}]}},
   bodies: { "tc-scale-knight":"human", "tc-harshness":"puppet", "tc-fine-collector":"machine" },
   gifts: [
     { id:"cert-stamp", guestId:"three-conditions", name:"확실의 인장", slot:"손", art:"stamp",

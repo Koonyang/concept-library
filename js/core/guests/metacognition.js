@@ -32,7 +32,11 @@ defineGuest({
     { id:"metacog-what", name:"메타인지의 뜻", q:["q0","q1","q4","k1"] },
     { id:"metacog-how", name:"메타인지 높이기", q:["q2","q3","k0"], needs:["metacog-what"] }
   ],
-  combat: {names:["흐릿한 확신","빗나간 점검","마나 장막"],bigName:"아는 척의 소용돌이",atk:"관통",alt:"참격"},
+  combat: {names:["흐릿한 확신","빗나간 점검","덮어 둔 모름"],bigName:"아는 척의 소용돌이",atk:"관통",alt:"참격",
+    pages:[{name:"흐릿한 확신",of:"night-study",dice:[{type:"관통",min:2,max:5}]},
+      {name:"빗나간 점검",of:"repeat-line",dice:[{type:"참격",min:2,max:4},{type:"참격",min:2,max:4}]},
+      {name:"덮어 둔 모름",dice:[{type:"방어",min:3,max:6},{type:"관통",min:2,max:5}]}],
+    big:{name:"아는 척의 소용돌이",of:"apex",dice:[{type:"참격",min:7,max:11},{type:"관통",min:3,max:6}]}},
   bodies: { "meta-mirror":"machine", "meta-scribe":"human" },
   gifts: [
     { id:"seer-orb", guestId:"metacognition", name:"알아차림의 구슬", slot:"손", art:"orb",

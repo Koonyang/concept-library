@@ -216,7 +216,7 @@ function storyBook(){ const S=cleanStory(save.story); return storyList().filter(
 const Game={
   get save(){ return save; },
   data:{FLOORS,WEAK_POINTS,GUEST_BY,COMBAT_PAGES,PAGE_BY,KEY_PAGES,KEY_BY,EGO_GIFTS,EGO_BY,KEY_QUESTIONS,BOOK_POOLS,COSMETIC_ITEMS,
-    floorStage,FLOOR_KINDS,FLOOR_KIND_NAME,DECK_MIN,DECK_MAX,DECK_MAX_COPIES,HAND_MAX,PARTY_MAX,TIER,TIER_ORDER,ATK_TYPES,BOOK_COVER_N,bookCoverIndex,bookCoverSrc},
+    floorStage,FLOOR_KINDS,FLOOR_KIND_NAME,DECK_MIN,DECK_MAX,DECK_MAX_COPIES,HAND_MAX,PARTY_MAX,TIER,TIER_ORDER,ATK_TYPES,BOOK_COVER_N,bookCoverIndex,bookCoverSrc,pageTaint},
   mastery:gid=>masteryOf(gid),
   own:OwnCore,   /* 내 공부로 하기(js/core/own/) */
   lore:{intro:loreIntro,seal:loreSeal,book:loreBook,has:gid=>!!loreOf(gid)},
@@ -264,7 +264,7 @@ window.__studyGame={
   get save(){ return save; },
   engine:{pctEnd,pctRange,COMBAT,TIER,ATK_TYPES,mkUnit,resolveScene,guestCombat,planIntent,expectedDamage,checkShort,keyQsOf,WEAK_POINTS,COMBAT_PAGES,PAGE_BY,hitUnit,playerDieRange,guestDieRange,playerStaggerMax,FLAT_RESIST},
   data:{EGO_GIFTS,KEY_PAGES,COSMETIC_ITEMS,WEAK_POINTS,COMBAT_PAGES,FLOORS,KEY_QUESTIONS},
-  BOOK_COVER_N, bookCoverSrc, bookCoverIndex,
+  BOOK_COVER_N, bookCoverSrc, bookCoverIndex, pageTaint,
   acq:{bookMaxed,shownBookCount,BOOK_POOLS,BOOK_RULES,poolEntries,burnBookOnce,addBooks,bookCount,totalBooks,ownedCount,deckLimit,DECK_MIN,DECK_MAX,sourcesOf,acqAudit,migrateAcq,rollRecallBooks,loadSave,defaultSave,SAVE_KEY},
   setGifts(owned,equipped){ const L=libOf(save); L.gifts.owned=[...owned]; L.gifts.equipped={...emptyEgoEquip(),...(equipped||{})}; persist(); },
   gifts:{giftEffects,giftVivid,giftEffText,withKeyMods,effectiveMaxHp,libOf,giftTotals,giftMaxTotals,activeSets,rollEgoGift,migrateLibrarians,sanitizeLibrarians,equipGift,egoOwned,egoEquip,EGO_GIFT_RULES,loadSave,SAVE_KEY,moonBonus,moonAdjustedRate,todaySeoul},

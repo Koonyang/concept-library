@@ -106,7 +106,11 @@ defineGuest({
     { id:"embezzle-line", q:["q19"] },
     { id:"nominee", name:"명의신탁과 타인 소유", q:["q26","q27","q28","q29","q30","k1"], needs:["possession"] }
   ],
-  combat: {names:["더듬는 손끝","돌려주지 않는 손","캐낸 입목"],bigName:"야간의 착수",atk:"관통",alt:"타격"},
+  combat: {names:["더듬는 손끝","돌려주지 않는 손","캐낸 입목"],bigName:"야간의 착수",atk:"관통",alt:"타격",
+    pages:[{name:"더듬는 손끝",of:"reaching-hand",dice:[{type:"관통",min:2,max:5}],fx:[{on:"hit",give:"bleed",n:1}],text:"[적중] 출혈 1."},
+      {name:"돌려주지 않는 손",of:"brief-borrowing",dice:[{type:"관통",min:2,max:4},{type:"타격",min:2,max:4}]},
+      {name:"캐낸 입목",dice:[{type:"방어",min:3,max:6},{type:"관통",min:2,max:5}]}],
+    big:{name:"야간의 착수",of:"lifted-moment",dice:[{type:"타격",min:7,max:11},{type:"관통",min:3,max:6}],power:{when:"foeBleed",add:1},text:"[상대 출혈] 위력 +1."}},
   bodies: { "theft-intent-night":"human", "theft-intent-keeper":"puppet", "theft-intent-nominee":"puppet" },
   gifts: [
     { id:"night-hourglass", guestId:"theft-intent", name:"밤낮의 모래시계", slot:"머리", art:"hourglass",

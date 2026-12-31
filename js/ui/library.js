@@ -127,7 +127,7 @@ function paneBooks(pane, ctx) {
     if (!ctx.root.isConnected || ctx.root.dataset.screen !== "library") return;
     const box = document.createElement("div"); box.id = "burn-result";
     box.innerHTML = `<div class="rcard"><p class="eyebrow">「${esc(g.concept)}」 ${r.n}권 정화</p><ul>${r.cards.map(c => `<li class="burn-get${c.isNew ? " new" : ""}${rarOf(c) === "L" ? " legend" : ""}">
-      <div class="hd"><span class="k">${c.k === "page" ? "책장" : "장서복"}</span><b>${esc(c.name)}</b>${rarTag(rarOf(c))}${c.n > 1 ? `<span class="num">×${c.n}</span>` : ""}${c.isNew ? `<em>NEW</em>` : ""}</div>${entryDetail(c)}</li>`).join("")}</ul>
+      ${c.k === "page" && D.pageTaint(g.id, c.id) ? `<s class="was">${esc(D.pageTaint(g.id, c.id))}</s>` : ""}<div class="hd"><span class="k">${c.k === "page" ? "책장" : "장서복"}</span><b>${esc(c.name)}</b>${rarTag(rarOf(c))}${c.n > 1 ? `<span class="num">×${c.n}</span>` : ""}${c.isNew ? `<em>NEW</em>` : ""}</div>${entryDetail(c)}</li>`).join("")}</ul>
       ${(r.merged || []).map(m => `<p class="merge-note">세 권의 책이 모두 찼어 · ${esc((D.FLOORS.find(f => f.id === (D.GUEST_BY[m.id] || {}).floorId) || {}).name || "층")}에 가면 책들이 합쳐져 「${esc(m.concept)}」 보스가 나타나</p>`).join("")}
       <button type="button" id="burn-ok" class="primary">확인</button></div>`;
     ctx.root.appendChild(box);

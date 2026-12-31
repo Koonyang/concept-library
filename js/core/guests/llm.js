@@ -67,10 +67,10 @@ defineGuest({
     { id:"llm-limits", name:"컨텍스트 윈도우와 최신 소식", q:["q12","q13"], needs:["token"] }
   ],
   combat: {names:["동전을 삼키는 자판기","예절을 가르치는 괘종시계","그럴듯한 등불의 아귀"],bigName:"멈추지 않는 다음 말",atk:"타격",alt:"관통",
-    pages:[{name:"한 조각에 한 닢",dice:[{type:"타격",min:2,max:4},{type:"타격",min:2,max:4}],text:""},
-      {name:"그렇게 말씀하시면 곤란합니다",dice:[{type:"방어",min:3,max:6},{type:"타격",min:2,max:5}],fx:[{on:"win",give:"feeble",n:1}],text:"[합 승리] 다음 막 허약 1."},
-      {name:"이쪽이 출구",dice:[{type:"관통",min:3,max:6}],fx:[{on:"hit",give:"bind",n:1}],text:"[적중] 다음 막 속박 1."}],
-    big:{name:"멈추지 않는 다음 말",dice:[{type:"타격",min:3,max:6},{type:"타격",min:3,max:6},{type:"관통",min:3,max:6}],fx:[{on:"win",give:"str",n:1,to:"self"}],text:"[합 승리] 다음 막 힘 1."}},
+    pages:[{name:"한 조각에 한 닢",of:"one-token",dice:[{type:"타격",min:2,max:4},{type:"타격",min:2,max:4}]},
+      {name:"그렇게 말씀하시면 곤란합니다",of:"check-source",dice:[{type:"방어",min:3,max:6},{type:"타격",min:2,max:5}],fx:[{on:"win",give:"feeble",n:1}],text:"[합 승리] 다음 막 허약 1."},
+      {name:"이쪽이 출구",of:"better-answer",dice:[{type:"관통",min:2,max:4},{type:"참격",min:2,max:3}],fx:[{on:"hit",give:"bind",n:1}],text:"[적중] 다음 막 속박 1."}],
+    big:{name:"멈추지 않는 다음 말",of:"one-token",dice:[{type:"타격",min:3,max:6},{type:"타격",min:3,max:6},{type:"관통",min:3,max:6}],fx:[{on:"win",give:"str",n:1,to:"self"}],text:"[합 승리] 다음 막 힘 1."}},
   bodies: { "llm-vending":"machine", "llm-clock":"machine", "llm-angler":"puppet" },
   gifts: [
     { id:"last-coin", guestId:"llm", name:"마지막에 남은 동전", slot:"손", art:"badge",

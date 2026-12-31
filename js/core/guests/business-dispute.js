@@ -57,10 +57,10 @@ defineGuest({
     { id:"lockout", name:"직장폐쇄 뒤 퇴거불응과 침입", q:["q11","q12","q13","q14","k1"], needs:["leave-refusal"] }
   ],
   combat: {names:["구호를 외치는 깃발","멈춰 선 작업장","굳게 닫힌 철문"],bigName:"쟁의와 폐쇄의 대치",atk:"타격",alt:"참격",
-    pages:[{name:"구호를 외치는 깃발",dice:[{type:"타격",min:2,max:5}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."},
-      {name:"멈춰 선 작업장",dice:[{type:"방어",min:3,max:6},{type:"참격",min:2,max:4}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."},
+    pages:[{name:"구호를 외치는 깃발",of:"mediation-filing",dice:[{type:"참격",min:2,max:5}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."},
+      {name:"멈춰 선 작업장",of:"ballot-pause",dice:[{type:"방어",min:3,max:6},{type:"참격",min:2,max:4}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."},
       {name:"굳게 닫힌 철문",dice:[{type:"관통",min:2,max:5},{type:"회피",min:3,max:5}],fx:[{on:"use",give:"bind",n:1}],text:"[사용 시] 다음 막 속박 1."}],
-    big:{name:"쟁의와 폐쇄의 대치",dice:[{type:"타격",min:7,max:11},{type:"관통",min:3,max:6}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."}},
+    big:{name:"쟁의와 폐쇄의 대치",of:"closed-gate",dice:[{type:"타격",min:7,max:11},{type:"관통",min:3,max:6}],fx:[{on:"hit",give:"bleed",n:2}],text:"[적중] 출혈 2."}},
   bodies: { "business-dispute-banner":"human", "business-dispute-stoppage":"human", "business-dispute-gate":"machine" },
   gifts: [
     { id:"ballot-tablet", guestId:"business-dispute", name:"찬반투표의 투표용지", slot:"손", art:"tablet",

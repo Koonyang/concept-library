@@ -38,7 +38,11 @@ defineGuest({
     { id:"old-punish", name:"18세기 형벌의 문제", q:["q1","k1"] },
     { id:"rational-human", name:"합리적 인간관", q:["q4"] }
   ],
-  combat: {names:["판사의 재량","신분별 처벌","잔혹한 고문"],bigName:"고문대의 그림자",atk:"관통",alt:"참격"},
+  combat: {names:["판사의 재량","신분별 처벌","잔혹한 고문"],bigName:"고문대의 그림자",atk:"관통",alt:"참격",
+    pages:[{name:"판사의 재량",of:"crime-and-punishment",dice:[{type:"관통",min:2,max:5}]},
+      {name:"신분별 처벌",dice:[{type:"참격",min:2,max:4},{type:"관통",min:2,max:4}]},
+      {name:"잔혹한 고문",of:"anti-torture",dice:[{type:"방어",min:3,max:6},{type:"관통",min:2,max:5}]}],
+    big:{name:"고문대의 그림자",of:"prevention-not-revenge",dice:[{type:"참격",min:5,max:8},{type:"참격",min:2,max:4}]}},
   bodies: { "beccaria-author":"human", "beccaria-no-revenge":"human", "beccaria-rack-ghost":"puppet" },
   gifts: [
     { id:"becc-bookmark", guestId:"beccaria", name:"『범죄와 형벌』의 책갈피", slot:"가슴", art:"bookmark",

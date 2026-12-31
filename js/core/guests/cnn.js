@@ -69,10 +69,10 @@ defineGuest({
     { id:"cnn-layers", name:"CNN의 층과 쓰임새", q:["q11","q12","q13","q14"], needs:["convolution","deep-layers"] }
   ],
   combat: {names:["돋보기를 미는 부엉이","하나만 남기는 상자","조각을 맞추는 인형"],bigName:"빈틈없이 훑는 눈",atk:"관통",alt:"타격",
-    pages:[{name:"한 칸씩 옮긴 돋보기",dice:[{type:"관통",min:2,max:5},{type:"관통",min:2,max:4}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."},
-      {name:"넷 중 제일 큰 것",dice:[{type:"타격",min:3,max:6}],fx:[{on:"win",give:"feeble",n:1}],text:"[합 승리] 다음 막 허약 1."},
-      {name:"선, 귀, 얼굴",dice:[{type:"방어",min:3,max:6},{type:"타격",min:2,max:4}],fx:[{on:"use",give:"haste",n:1,to:"self"}],text:"[사용 시] 다음 막 신속 1."}],
-    big:{name:"빈틈없이 훑는 눈",dice:[{type:"관통",min:6,max:10},{type:"타격",min:3,max:6}],fx:[{on:"hit",give:"bind",n:1}],text:"[적중] 다음 막 속박 1."}},
+    pages:[{name:"한 칸씩 옮긴 돋보기",of:"slide-lens",dice:[{type:"관통",min:2,max:5},{type:"관통",min:2,max:4}],fx:[{on:"hit",give:"mark",n:2}],text:"[적중] 표식 2."},
+      {name:"넷 중 제일 큰 것",of:"keep-the-max",dice:[{type:"방어",min:3,max:6},{type:"타격",min:2,max:4}],fx:[{on:"win",give:"feeble",n:1}],text:"[합 승리] 다음 막 허약 1."},
+      {name:"선, 귀, 얼굴",of:"line-to-face",dice:[{type:"참격",min:2,max:4},{type:"관통",min:2,max:4,rise:1}],fx:[{on:"use",give:"haste",n:1,to:"self"}],text:"둘째 주사위: 앞서 이긴 주사위마다 +1. [사용 시] 다음 막 신속 1."}],
+    big:{name:"빈틈없이 훑는 눈",of:"slide-lens",dice:[{type:"관통",min:6,max:10},{type:"타격",min:3,max:6}],fx:[{on:"hit",give:"mark",n:3}],text:"[적중] 표식 3."}},
   bodies: { "cnn-owl":"puppet", "cnn-jackbox":"machine", "cnn-puppet":"puppet" },
   gifts: [
     { id:"sliding-lens", guestId:"cnn", name:"한 칸씩 미는 돋보기", slot:"눈", art:"lens",

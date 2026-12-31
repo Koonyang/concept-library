@@ -37,7 +37,11 @@ defineGuest({
     { id:"pleasure-calculus", name:"쾌락 계산", q:["q2","k0"], needs:["utilitarianism","rational-human"] },
     { id:"panopticon", name:"파놉티콘", q:["q3","q4","q5","k1"] }
   ],
-  combat: {names:["쾌락의 저울질","불균형한 계산","원형의 시선"],bigName:"감시탑의 외눈",atk:"관통",alt:"참격"},
+  combat: {names:["원형의 시선","불균형한 계산","쾌락의 저울질"],bigName:"나 하나의 최대 행복",atk:"관통",alt:"참격",
+    pages:[{name:"원형의 시선",of:"panopticon-gaze",dice:[{type:"관통",min:2,max:5}]},
+      {name:"불균형한 계산",of:"hedonic-calculus",dice:[{type:"관통",min:2,max:4},{type:"참격",min:2,max:4}]},
+      {name:"쾌락의 저울질",dice:[{type:"방어",min:3,max:6},{type:"관통",min:2,max:5}]}],
+    big:{name:"나 하나의 최대 행복",of:"greatest-happiness",dice:[{type:"참격",min:7,max:11},{type:"방어",min:3,max:6}]}},
   bodies: { "bentham-accountant":"machine", "bentham-preacher":"human", "bentham-warden":"human" },
   gifts: [
     { id:"hedon-abacus", guestId:"bentham", name:"쾌락 계산판", slot:"손", art:"abacus",

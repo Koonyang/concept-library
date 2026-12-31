@@ -39,7 +39,11 @@ defineGuest({
     { id:"prefrontal", name:"전전두엽과 억제", q:["q3","q6"], needs:["rational-human"] },
     { id:"insanity", name:"심신상실과 심신미약", q:["q4","q5","k0"] }
   ],
-  combat: {names:["똑같다는 가정","흐려진 판단","전전두엽의 균열"],bigName:"1848년의 충격",atk:"참격",alt:"타격",big:{name:"1848년의 충격",dice:[{type:"참격",min:5,max:8},{type:"타격",min:2,max:4}]},pages:[{name:"똑같다는 가정",dice:[{type:"참격",min:2,max:4}]},{name:"흐려진 판단",dice:[{type:"타격",min:1,max:3},{type:"참격",min:2,max:4}]},{name:"전전두엽의 균열",dice:[{type:"방어",min:3,max:6},{type:"참격",min:2,max:4}]}]},
+  combat: {names:["똑같다는 가정","흐려진 판단","전전두엽의 균열"],bigName:"1848년의 충격",atk:"참격",alt:"타격",
+    pages:[{name:"똑같다는 가정",of:"equal-assumption",dice:[{type:"참격",min:2,max:4}]},
+      {name:"전전두엽의 균열",of:"prefrontal-warning",dice:[{type:"타격",min:1,max:3},{type:"참격",min:2,max:4}]},
+      {name:"흐려진 판단",of:"article-ten",dice:[{type:"방어",min:3,max:6},{type:"타격",min:2,max:4}]}],
+    big:{name:"1848년의 충격",of:"prefrontal-warning",dice:[{type:"타격",min:5,max:8},{type:"참격",min:2,max:4}]}},
   bodies: { "limits-shadow":"puppet", "limits-dim-lobe":"machine", "limits-article-ten":"human" },
   gifts: [
     { id:"equal-mask", guestId:"limits", name:"똑같은 얼굴의 가면", slot:"얼굴", art:"mask",

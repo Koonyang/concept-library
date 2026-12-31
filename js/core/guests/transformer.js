@@ -60,10 +60,10 @@ defineGuest({
     { id:"encoder-decoder", name:"인코더와 디코더", q:["q10","q11","q12"], needs:["attention"] }
   ],
   combat: {names:["형광펜을 문 사전","한꺼번에 치는 타자기","번호표를 단 낱말"],bigName:"모든 낱말이 동시에",atk:"관통",alt:"타격",
-    pages:[{name:"노란 줄 하나",dice:[{type:"관통",min:3,max:6}],fx:[{on:"hit",give:"mark",n:2}],text:"[적중] 표식 2."},
+    pages:[{name:"노란 줄 하나",of:"yellow-line",dice:[{type:"참격",min:3,max:6}],fx:[{on:"hit",give:"mark",n:2}],text:"[적중] 표식 2."},
       {name:"한꺼번에 내려친 자판",dice:[{type:"타격",min:2,max:4},{type:"타격",min:2,max:4}],fx:[{on:"win",give:"str",n:1,to:"self"}],text:"[합 승리] 다음 막 힘 1."},
-      {name:"몇 번째 낱말",dice:[{type:"방어",min:3,max:6},{type:"관통",min:2,max:4}],fx:[{on:"win",give:"haste",n:1,to:"self"}],text:"[합 승리] 다음 막 신속 1."}],
-    big:{name:"모든 낱말이 동시에",dice:[{type:"관통",min:4,max:7},{type:"타격",min:4,max:7}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."}},
+      {name:"몇 번째 낱말",of:"number-tags",dice:[{type:"방어",min:3,max:6},{type:"관통",min:2,max:4}],fx:[{on:"win",give:"haste",n:1,to:"self"}],text:"[합 승리] 다음 막 신속 1."}],
+    big:{name:"모든 낱말이 동시에",of:"all-at-once",dice:[{type:"관통",min:3,max:5},{type:"참격",min:3,max:5},{type:"타격",min:3,max:5}],fx:[{on:"use",give:"focus",n:1,to:"self"}],text:"[사용 시] 집중 1."}},
   bodies: { "transformer-dictionary":"machine", "transformer-typewriter":"machine" },
   gifts: [
     { id:"yellow-lens", guestId:"transformer", name:"노란 줄이 비치는 안경", slot:"눈", art:"lens",

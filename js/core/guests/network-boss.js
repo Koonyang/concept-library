@@ -73,10 +73,10 @@ defineGuest({
     { id:"encoder-decoder", q:["q15","q16"] }
   ],
   combat: {names:["모든 말과 눈을 맞추는 공작","떨어진 깃눈","잉크를 두른 깃"],bigName:"일제히 뜨는 눈",atk:"관통",alt:"참격",
-    pages:[{name:"훑고 지나가는 눈",dice:[{type:"관통",min:2,max:5}],fx:[{on:"hit",give:"mark",n:2}],text:"[적중] 표식 2."},
-      {name:"번진 앞줄",dice:[{type:"참격",min:2,max:5},{type:"회피",min:3,max:5}],fx:[{on:"hit",give:"bleed",n:1}],text:"[적중] 출혈 1."},
-      {name:"접어 세운 꼬리",dice:[{type:"방어",min:3,max:6},{type:"관통",min:2,max:5}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."}],
-    big:{name:"일제히 뜨는 눈",dice:[{type:"관통",min:6,max:10},{type:"참격",min:3,max:6}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."}},
+    pages:[{name:"훑고 지나가는 눈",of:"fallen-eye",dice:[{type:"관통",min:2,max:5}],fx:[{on:"hit",give:"mark",n:2}],text:"[적중] 표식 2."},
+      {name:"번진 앞줄",of:"ink-necklace",dice:[{type:"참격",min:2,max:3},{type:"관통",min:2,max:4}],fx:[{on:"hit",give:"bleed",n:1}],text:"[적중] 출혈 1."},
+      {name:"접어 세운 꼬리",dice:[{type:"방어",min:3,max:6},{type:"관통",min:2,max:4}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."}],
+    big:{name:"일제히 뜨는 눈",of:"hundred-gazes",dice:[{type:"관통",min:5,max:9},{type:"타격",min:2,max:5}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."}},
   bodies: { "network-boss-peacock":"puppet" },
   pages: [
     /* 전설: 곁눈(따라다니는 것, js/core/effects.js pet). 보스 꼬리에서 떨어진 깃눈을 데려온다 */

@@ -440,6 +440,7 @@ button { font: inherit; color: inherit; }
 .burn-get .k { font-size: 10px; color: var(--muted); } .burn-get .hd { display: flex; gap: 8px; align-items: baseline; } .burn-get p { margin: 0; line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
 .burn-get .ln { display: flex; flex-wrap: wrap; align-items: baseline; font-size: 12px; } .burn-get .ln b { margin: 0 0 0 3px; } .burn-get .ln > span { margin-left: 12px; }
 .burn-get .t-참격 { color: #ee9a86; } .burn-get .t-관통 { color: #8ec7e6; } .burn-get .t-타격 { color: #e6c274; } .burn-get .t-방어 { color: #9fd8a8; } .burn-get .t-회피 { color: #c3a8f0; }
+.burn-get .was { justify-self: start; font-size: 11px; color: var(--muted); text-decoration-color: var(--gilt-hi); }   /* 정화되기 전 이름(적이 쓰던 오류판) */
 .burn-get .fx { font-size: 12px; color: var(--gilt-hi); } .burn-get .fl { font-size: 11px; color: var(--muted); }
 .burn-get em { margin-left: auto; font-style: normal; font-size: 10px; font-weight: 800; color: var(--good); }
 .burn-get.new { border-color: color-mix(in srgb, var(--good) 50%, transparent); }

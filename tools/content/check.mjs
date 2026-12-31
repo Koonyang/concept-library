@@ -144,6 +144,24 @@ for (const g of guests) {
   if (!gc) bad(W, "손님 파일의 combat 없음");
   else { [...(gc.pages || []), ...(gc.big && typeof gc.big === "object" ? [gc.big] : [])].forEach(p => D.pageFxErrors(p, false).forEach(m => bad(`${W} 적 책장 ${p.name || ""}`, m)));
     if (!Array.isArray(gc.names) || gc.names.length < 3) bad(W, "GUEST_COMBAT.names 3개 필요"); if (!gc.bigName) bad(W, "GUEST_COMBAT.bigName 없음"); [gc.atk, gc.alt].forEach(t => t && !DIE.includes(t) && bad(W, `GUEST_COMBAT 주사위 "${t}"`)); }
+  /* 오류판 ↔ 정화판(2026-12-31 큐 양): 적 책장의 of = 이 손님 책에서 나오는 사서 책장. 이름은 다르고 주사위 순서·상태 계열은 이어진다 */
+  if (gc && !OWN) {
+    const poolIds = (D.BOOK_POOLS[g.id] || []).filter(e => e.k === "page").map(e => e.id), list = [...(gc.pages || []), ...(gc.big && gc.big.of !== undefined ? [gc.big] : [])];
+    const FLIP = { str: "feeble", feeble: "str", prot: "frag", frag: "prot", haste: "bind", bind: "haste" }, norm = (gc.pages || []).filter(p => p.of);
+    if (!(gc.big && gc.big.of)) bad(W, "큰 일격(combat.big)에 of 없음 — 이 손님 책의 책장 중 하나의 오류판이어야 함");
+    if (norm.length < 2) bad(W, `of 가 있는 적 책장 ${norm.length}장 (2장 이상)`);
+    const own = D.COMBAT_PAGES.filter(p => p.sourceGuest === g.id && poolIds.includes(p.id)).length, kinds = new Set([...norm, gc.big || {}].map(p => p.of).filter(Boolean)).size;
+    if (kinds < Math.min(3, own)) bad(W, `적 책장이 가리키는 사서 책장 ${kinds}종 (${Math.min(3, own)}종 이상)`);
+    for (const p of list.filter(p => p.of)) {
+      const P = `${W} 적 책장 ${p.name}`, t = D.COMBAT_PAGES.find(x => x.id === p.of);
+      if (!t || !poolIds.includes(p.of)) { bad(P, `of "${p.of}" 가 이 손님 책에서 안 나옴`); continue; }
+      if (t.name === p.name) bad(P, "정화판과 이름이 같음 → 적 쪽은 오해·잘못 쓰인 모습으로");
+      let i = 0; for (const d of p.dice) if (i < t.dice.length && d.type === t.dice[i].type) i++;
+      if (i < t.dice.length) bad(P, `주사위에 「${t.name}」의 ${t.dice.map(d => d.type).join("+")} 순서가 없음`);
+      const want = (t.fx || []).filter(f => f.give).map(f => f.give), has = (p.fx || []).filter(f => f.give).map(f => f.give);
+      if (want.length && !want.some(w => has.includes(w) || has.includes(FLIP[w]))) bad(P, `「${t.name}」의 상태(${want.join(",")})나 그 반대 상태가 없음`);
+    }
+  }
 
   /* 책 풀·책장·장서복·기프트 */
   const pool = D.BOOK_POOLS[g.id];

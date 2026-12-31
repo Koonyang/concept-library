@@ -62,9 +62,9 @@ defineGuest({
   ],
   combat: {names:["겹겹이 쌓인 신경망","단서를 받아 적는 조수","세 겹 인형"],bigName:"블랙박스",atk:"타격",alt:"관통",
     pages:[{name:"선에서 귀까지",dice:[{type:"관통",min:2,max:5},{type:"타격",min:2,max:4}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."},
-      {name:"받아 적은 단서",dice:[{type:"방어",min:3,max:6}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."},
-      {name:"한 겹 더 연 인형",dice:[{type:"타격",min:2,max:5},{type:"회피",min:3,max:5}],fx:[{on:"use",give:"bind",n:1}],text:"[사용 시] 다음 막 속박 1."}],
-    big:{name:"블랙박스",dice:[{type:"타격",min:6,max:10},{type:"관통",min:3,max:6}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."}},
+      {name:"받아 적은 단서",of:"feature-pick",dice:[{type:"방어",min:3,max:6}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."},
+      {name:"한 겹 더 연 인형",of:"right-tool",dice:[{type:"참격",min:2,max:5},{type:"회피",min:3,max:5}],fx:[{on:"use",give:"bind",n:1}],text:"[사용 시] 다음 막 속박 1."}],
+    big:{name:"블랙박스",of:"many-layers",dice:[{type:"타격",min:5,max:8},{type:"관통",min:3,max:5},{type:"참격",min:2,max:4}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."}},
   bodies: { "ml-vs-dl-deep":"machine", "ml-vs-dl-assistant":"machine", "ml-vs-dl-doll":"puppet" },
   gifts: [
     { id:"outer-doll", guestId:"ml-vs-dl", name:"맨 바깥 인형", slot:"머리", art:"crest",

@@ -32,7 +32,11 @@ defineGuest({
     { id:"pomodoro-time", name:"집중과 휴식 시간", q:["q0","q1","q4","k1"] },
     { id:"pomodoro-focus", name:"몰입과 리듬", q:["q2","q3","k0"] }
   ],
-  combat: {names:["알람 울리기","쪼개기 연타","휴식 거부"],bigName:"과집중의 늪",atk:"참격",alt:"관통",bigType:"타격"},
+  combat: {names:["알람 울리기","쪼개기 연타","휴식 거부"],bigName:"과집중의 늪",atk:"참격",alt:"관통",
+    pages:[{name:"알람 울리기",of:"underline",dice:[{type:"참격",min:2,max:5}]},
+      {name:"쪼개기 연타",dice:[{type:"관통",min:2,max:4},{type:"참격",min:2,max:4}]},
+      {name:"휴식 거부",of:"heavy-tome",dice:[{type:"방어",min:3,max:6},{type:"타격",min:2,max:5}]}],
+    big:{name:"과집중의 늪",of:"heavy-tome",dice:[{type:"타격",min:7,max:11}]}},
   bodies: { "pomodoro-clockwork":"machine", "pomodoro-intruder":"machine" },
   gifts: [
     { id:"sand-heart", guestId:"pomodoro", name:"모래시계의 심장", slot:"손", art:"hourglass",

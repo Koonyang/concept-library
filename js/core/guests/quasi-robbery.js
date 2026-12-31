@@ -70,10 +70,10 @@ defineGuest({
     { id:"habitual-robbery", name:"상습강도의 가중", q:["q13","q14"], needs:["habitual-theft"] }
   ],
   combat: {names:["붙잡히자 휘두르는 손","면탈을 꾀한 살의","강도의 기회"],bigName:"체포 면탈",atk:"타격",alt:"참격",
-    pages:[{name:"붙잡히자 휘두르는 손",dice:[{type:"타격",min:3,max:6}],fx:[{on:"hit",give:"para",n:1}],text:"[적중] 다음 막 마비 1."},
-      {name:"면탈을 꾀한 살의",dice:[{type:"참격",min:2,max:5},{type:"방어",min:3,max:5}],fx:[{on:"win",give:"str",n:1,to:"self"}],text:"[합 승리] 다음 막 힘 1."},
-      {name:"강도의 기회",dice:[{type:"관통",min:2,max:5},{type:"회피",min:3,max:5}],fx:[{on:"use",give:"bind",n:1}],text:"[사용 시] 다음 막 속박 1."}],
-    big:{name:"체포 면탈",dice:[{type:"타격",min:7,max:11},{type:"참격",min:3,max:6}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."}},
+    pages:[{name:"붙잡히자 휘두르는 손",of:"theft-time-assault-time",dice:[{type:"참격",min:2,max:4},{type:"타격",min:2,max:5}],fx:[{on:"hit",give:"para",n:1}],text:"[적중] 다음 막 마비 1."},
+      {name:"면탈을 꾀한 살의",of:"secured-custody",dice:[{type:"참격",min:2,max:5},{type:"방어",min:3,max:5}],fx:[{on:"win",give:"str",n:1,to:"self"}],text:"[합 승리] 다음 막 힘 1."},
+      {name:"강도의 기회",of:"after-theft-began",dice:[{type:"관통",min:2,max:5},{type:"회피",min:3,max:5}],fx:[{on:"use",give:"bind",n:1}],text:"[사용 시] 다음 막 속박 1."}],
+    big:{name:"체포 면탈",of:"secured-custody",dice:[{type:"타격",min:7,max:11},{type:"방어",min:3,max:6}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."}},
   bodies: { "quasi-robbery-cornered":"human", "quasi-robbery-killer":"puppet", "quasi-robbery-chance":"puppet" },
   gifts: [
     { id:"custody-cuff", guestId:"quasi-robbery", name:"확보되지 않은 수갑", slot:"손", art:"ring",

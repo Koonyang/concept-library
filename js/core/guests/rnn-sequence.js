@@ -65,10 +65,10 @@ defineGuest({
     { id:"lstm-gate", name:"LSTM·GRU와 그다음", q:["q13","q14","k0"], needs:["long-dependency"] }
   ],
   combat: {names:["메모를 덮어쓰는 잉크병","차례를 지키는 기관차","지울 것을 고르는 금고"],bigName:"첫 줄부터 번지는 잉크",atk:"참격",alt:"타격",
-    pages:[{name:"새로 쓴 줄거리",dice:[{type:"참격",min:2,max:5},{type:"방어",min:3,max:5}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."},
-      {name:"앞 칸이 먼저",dice:[{type:"타격",min:3,max:6}],fx:[{on:"hit",give:"bind",n:1}],text:"[적중] 다음 막 속박 1."},
-      {name:"남길까, 지울까",dice:[{type:"방어",min:3,max:6},{type:"참격",min:2,max:4}],fx:[{on:"win",give:"frag",n:1}],text:"[합 승리] 다음 막 무방비 1."}],
-    big:{name:"첫 줄부터 번지는 잉크",dice:[{type:"참격",min:6,max:10},{type:"타격",min:3,max:6}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."}},
+    pages:[{name:"새로 쓴 줄거리",of:"story-so-far",dice:[{type:"참격",min:2,max:5},{type:"방어",min:3,max:5}],fx:[{on:"win",give:"focus",n:1,to:"self"}],text:"[합 승리] 집중 1."},
+      {name:"앞 칸이 먼저",of:"next-word",dice:[{type:"참격",min:2,max:4},{type:"관통",min:2,max:5,carry:true}],fx:[{on:"hit",give:"bind",n:1}],text:"둘째 주사위: 최솟값이 앞 주사위의 눈이 된다. [적중] 다음 막 속박 1."},
+      {name:"남길까, 지울까",of:"gate-of-keeping",dice:[{type:"방어",min:3,max:6},{type:"참격",min:2,max:4}],fx:[{on:"win",give:"barrier",n:2,to:"self"}],text:"[합 승리] 덮개 2."}],
+    big:{name:"첫 줄부터 번지는 잉크",of:"next-word",dice:[{type:"참격",min:6,max:10},{type:"관통",min:3,max:6,carry:true}],fx:[{on:"hit",give:"feeble",n:1}],text:"둘째 주사위: 최솟값이 앞 주사위의 눈이 된다. [적중] 다음 막 허약 1."}},
   bodies: { "rnn-sequence-inkpot":"machine", "rnn-sequence-loco":"machine", "rnn-sequence-safe":"machine" },
   gifts: [
     { id:"rewritten-note", guestId:"rnn-sequence", name:"고쳐 쓴 쪽지", slot:"얼굴", art:"tablet",

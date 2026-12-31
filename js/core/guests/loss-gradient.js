@@ -73,10 +73,10 @@ defineGuest({
     { id:"backprop", name:"역전파", q:["q13","q14","q15","q16"], needs:["forward-pass","descent"], twin:["forward-pass"] }
   ],
   combat: {names:["골짜기를 뛰어넘는 사슴","빗나간 만큼 재는 꼬마","접시를 되돌리는 요리사"],bigName:"골짜기를 넘어 버린 도약",atk:"타격",alt:"관통",
-    pages:[{name:"더듬는 발굽",dice:[{type:"타격",min:3,max:6}],fx:[{on:"win",give:"haste",n:1,to:"self"}],text:"[합 승리] 다음 막 신속 1."},
-      {name:"두 뼘 빗나감",dice:[{type:"관통",min:2,max:5},{type:"방어",min:2,max:5}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."},
-      {name:"누가 간을 봤지",dice:[{type:"방어",min:3,max:6},{type:"참격",min:2,max:4}],fx:[{on:"win",give:"feeble",n:1}],text:"[합 승리] 다음 막 허약 1."}],
-    big:{name:"골짜기를 넘어 버린 도약",dice:[{type:"타격",min:6,max:10},{type:"타격",min:3,max:6}],fx:[{on:"hit",give:"bind",n:1}],text:"[적중] 다음 막 속박 1."}},
+    pages:[{name:"더듬는 발굽",of:"right-stride",dice:[{type:"관통",min:3,max:6}],fx:[{on:"win",give:"haste",n:1,to:"self"}],text:"[합 승리] 다음 막 신속 1."},
+      {name:"두 뼘 빗나감",of:"measured-miss",dice:[{type:"참격",min:2,max:5},{type:"방어",min:2,max:5}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."},
+      {name:"누가 간을 봤지",of:"blame-backward",dice:[{type:"방어",min:3,max:6},{type:"타격",min:2,max:4}],fx:[{on:"win",give:"feeble",n:1}],text:"[합 승리] 다음 막 허약 1."}],
+    big:{name:"골짜기를 넘어 버린 도약",of:"right-stride",dice:[{type:"관통",min:6,max:10},{type:"타격",min:3,max:6}],fx:[{on:"hit",give:"bind",n:1}],text:"[적중] 다음 막 속박 1."}},
   bodies: { "loss-gradient-stag":"puppet", "loss-gradient-ruler":"puppet", "loss-gradient-cook":"human" },
   gifts: [
     { id:"downhill-shoes", guestId:"loss-gradient", name:"내리막을 아는 신", slot:"발", art:"stairs",

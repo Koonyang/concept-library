@@ -68,10 +68,10 @@ defineGuest({
     { id:"overfit-cure", name:"과적합을 막는 방법", q:["q11","q12","q13","q14","k1"], needs:["overfit-cause"] }
   ],
   combat: {names:["외운 곡만 트는 축음기","반만 읽은 나방","멈출 때를 재는 모래시계"],bigName:"잡음까지 똑같은 합주",atk:"타격",alt:"참격",
-    pages:[{name:"지난번과 같은 음",dice:[{type:"타격",min:3,max:6}],fx:[{on:"win",give:"str",n:1,to:"self"}],text:"[합 승리] 다음 막 힘 1."},
+    pages:[{name:"지난번과 같은 음",of:"memorized-tune",dice:[{type:"타격",min:3,max:6}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."},
       {name:"앞쪽만 갉은 책",dice:[{type:"참격",min:2,max:5},{type:"회피",min:3,max:5}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."},
-      {name:"아직 떨어지는 모래",dice:[{type:"방어",min:3,max:6},{type:"타격",min:2,max:4}],fx:[{on:"win",give:"bind",n:1}],text:"[합 승리] 다음 막 속박 1."}],
-    big:{name:"잡음까지 똑같은 합주",dice:[{type:"타격",min:6,max:10},{type:"참격",min:3,max:6}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."}},
+      {name:"아직 떨어지는 모래",of:"early-stop",dice:[{type:"방어",min:3,max:6},{type:"타격",min:2,max:4}],fx:[{on:"win",give:"bind",n:1}],text:"[합 승리] 다음 막 속박 1."}],
+    big:{name:"잡음까지 똑같은 합주",of:"random-off",dice:[{type:"관통",min:6,max:10},{type:"타격",min:3,max:6}],fx:[{on:"hit",give:"para",n:1}],text:"[적중] 다음 막 마비 1."}},
   bodies: { "overfitting-gramophone":"machine", "overfitting-moth":"puppet", "overfitting-hourglass":"machine" },
   gifts: [
     { id:"noise-earplug", guestId:"overfitting", name:"잡음을 막는 귀마개", slot:"머리", art:"badge",

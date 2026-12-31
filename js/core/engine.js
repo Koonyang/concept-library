@@ -161,6 +161,8 @@ function guestCombat(g){
   return {hp:COMBAT.guestHp[w], st:COMBAT.guestStagger[w], resist:o.resist||A.resist, pages,
     big:{...(o.big||{}),name:(o.big&&o.big.name)||o.bigName,dice:bigDice.map(S)}, bigEvery:COMBAT.bigEvery[w]||3};
 }
+/* 이 손님 책에서 정화되기 전 이름: 사서 책장 pid 를 of 로 가리키는 적 책장(일반 먼저, 없으면 큰 일격). 없으면 "" */
+function pageTaint(gid,pid){ const g=GUEST_BY[gid], c=g&&(g.combat||GUEST_COMBAT[gid]); if(!c) return ""; const p=[...(c.pages||[]),c.big].find(p=>p&&p.of===pid); return p?p.name:""; }
 function planIntent(kit,rec){
   if(rec.g.stag>0) return null;
   const big=rec.turn%kit.bigEvery===0;

@@ -69,10 +69,10 @@ defineGuest({
     { id:"nn-learning", name:"신경망이 배운다는 것", q:["q5","q14"], needs:["weight-bias","training-loop"] }
   ],
   combat: {names:["소풍을 셈하는 계산기","작은 소리를 자르는 문","층층이 넘기는 서랍장"],bigName:"엉터리로 맞춘 다이얼",atk:"타격",alt:"관통",
-    pages:[{name:"갈까, 말까",dice:[{type:"타격",min:2,max:5},{type:"방어",min:3,max:5}],fx:[{on:"win",give:"str",n:1,to:"self"}],text:"[합 승리] 다음 막 힘 1."},
-      {name:"잘려 나간 신호",dice:[{type:"방어",min:3,max:6}],fx:[{on:"win",give:"feeble",n:1}],text:"[합 승리] 다음 막 허약 1."},
-      {name:"다음 칸으로",dice:[{type:"관통",min:2,max:5},{type:"타격",min:2,max:4}],fx:[{on:"use",give:"haste",n:1,to:"self"}],text:"[사용 시] 다음 막 신속 1."}],
-    big:{name:"엉터리로 맞춘 다이얼",dice:[{type:"타격",min:6,max:10},{type:"관통",min:3,max:6}],fx:[{on:"hit",give:"bind",n:1}],text:"[적중] 다음 막 속박 1."}},
+    pages:[{name:"갈까, 말까",of:"importance-dial",dice:[{type:"타격",min:2,max:5},{type:"방어",min:3,max:5}],fx:[{on:"win",give:"str",n:1,to:"self"}],text:"[합 승리] 다음 막 힘 1."},
+      {name:"잘려 나간 신호",of:"over-threshold",dice:[{type:"방어",min:3,max:6},{type:"관통",min:2,max:4}],fx:[{on:"win",give:"feeble",n:1}],text:"[합 승리] 다음 막 허약 1."},
+      {name:"다음 칸으로",of:"forward-pass",dice:[{type:"참격",min:2,max:4},{type:"관통",min:2,max:5}],fx:[{on:"use",give:"haste",n:1,to:"self"}],text:"[사용 시] 다음 막 신속 1."}],
+    big:{name:"엉터리로 맞춘 다이얼",of:"importance-dial",dice:[{type:"타격",min:6,max:10},{type:"관통",min:3,max:6}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."}},
   bodies: { "neural-network-neuron":"machine", "neural-network-gate":"machine", "neural-network-layers":"machine" },
   gifts: [
     { id:"weather-dial", guestId:"neural-network", name:"날씨의 다이얼", slot:"손", art:"knob",

@@ -33,7 +33,11 @@ defineGuest({
     { id:"legality", name:"죄형법정주의", q:["q0","q2","q4"] },
     { id:"legality-break", name:"원칙에 어긋나는 처벌", q:["q1","q3","k0","k1"], needs:["legality"] }
   ],
-  combat: {names:["법정의 망치","빈 조항 찌르기","재량의 칼날"],bigName:"선고의 철퇴",atk:"참격",alt:"타격"},
+  combat: {names:["법정의 망치","재량의 칼날","빈 조항 찌르기"],bigName:"선고의 철퇴",atk:"참격",alt:"타격",
+    pages:[{name:"법정의 망치",of:"statutory-sentence",dice:[{type:"타격",min:2,max:5}]},
+      {name:"재량의 칼날",of:"crime-and-punishment",dice:[{type:"관통",min:2,max:4},{type:"참격",min:2,max:4}]},
+      {name:"빈 조항 찌르기",of:"statute-clause",dice:[{type:"방어",min:3,max:6},{type:"관통",min:2,max:5}]}],
+    big:{name:"선고의 철퇴",of:"statutory-sentence",dice:[{type:"타격",min:7,max:11}]}},
   bodies: { "legality-gatekeeper":"human", "legality-whim-judge":"human" },
   gifts: [
     { id:"legal-scroll", guestId:"legality", name:"법전의 두루마리", slot:"등", art:"scroll",

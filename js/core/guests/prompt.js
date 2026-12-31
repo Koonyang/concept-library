@@ -65,10 +65,10 @@ defineGuest({
     { id:"hallucination", q:["q11"] }
   ],
   combat: {names:["아무 데나 가리키는 이정표","견본대로 접는 종이학","빈칸투성이 주문서"],bigName:"아무거나, 알아서",atk:"참격",alt:"관통",
-    pages:[{name:"저쪽 아니면 이쪽",dice:[{type:"타격",min:2,max:7}],text:""},
-      {name:"견본대로 한 번 더",dice:[{type:"참격",min:2,max:4},{type:"관통",min:2,max:4}],power:{when:"shots",n:1,add:1},text:"이번 막 상대에게 먼저 쓰인 책장이 있으면 모든 주사위 +1."},
-      {name:"접힌 자리 펴기",dice:[{type:"방어",min:3,max:6},{type:"참격",min:2,max:4}],fx:[{on:"win",give:"haste",n:1,to:"self"}],text:"[합 승리] 다음 막 신속 1."}],
-    big:{name:"아무거나, 알아서",dice:[{type:"타격",min:3,max:9},{type:"관통",min:2,max:6}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."}},
+    pages:[{name:"저쪽 아니면 이쪽",dice:[{type:"타격",min:2,max:7}]},
+      {name:"견본대로 한 번 더",of:"two-samples",dice:[{type:"참격",min:2,max:4},{type:"관통",min:2,max:4}],power:{when:"shots",n:1,add:1},text:"이번 막 상대에게 먼저 쓰인 책장이 있으면 모든 주사위 +1."},
+      {name:"접힌 자리 펴기",of:"written-steps",dice:[{type:"방어",min:3,max:6},{type:"관통",min:2,max:4,carry:true}],fx:[{on:"win",give:"haste",n:1,to:"self"}],text:"둘째 주사위: 최솟값이 앞 주사위의 눈이 된다. [합 승리] 다음 막 신속 1."}],
+    big:{name:"아무거나, 알아서",of:"full-order",dice:[{type:"방어",min:2,max:6},{type:"타격",min:3,max:9}],fx:[{on:"win",give:"focus",n:1,to:"self"}],text:"[합 승리] 집중 1."}},
   bodies: { "prompt-signpost":"puppet", "prompt-crane":"puppet" },
   gifts: [
     { id:"order-pencil", guestId:"prompt", name:"주문받는 연필", slot:"손", art:"pin",

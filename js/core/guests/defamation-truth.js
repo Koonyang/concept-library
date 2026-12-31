@@ -54,7 +54,11 @@ defineGuest({
     { id:"art310-belief", name:"진실이라 믿은 상당한 이유", q:["q9"], needs:["art310"] },
     { id:"art310-public", name:"공공의 이익의 범위", q:["q11","k0"], needs:["art310"] }
   ],
-  combat: {names:["허위의 소문","가벼운 전력 들추기","진실이라 우기기"],bigName:"입증 책임 떠넘기기",atk:"타격",alt:"참격"},
+  combat: {names:["허위의 소문","가벼운 전력 들추기","진실이라 우기기"],bigName:"입증 책임 떠넘기기",atk:"타격",alt:"참격",
+    pages:[{name:"허위의 소문",dice:[{type:"타격",min:3,max:6}]},
+      {name:"가벼운 전력 들추기",of:"public-interest",dice:[{type:"참격",min:2,max:4},{type:"타격",min:2,max:4}]},
+      {name:"진실이라 우기기",of:"reasonable-belief",dice:[{type:"방어",min:4,max:7},{type:"타격",min:3,max:6}]}],
+    big:{name:"입증 책임 떠넘기기",of:"defendant-burden",dice:[{type:"관통",min:7,max:11},{type:"방어",min:3,max:6}]}},
   bodies: { "defamation-advocate":"human", "defamation-rumormonger":"puppet", "defamation-accuser":"human" },
   gifts: [
     { id:"truth-public-scale", guestId:"defamation-truth", name:"진실과 공익의 저울", slot:"머리", art:"scale",

@@ -94,10 +94,10 @@ defineGuest({
     { id:"habitual-theft", q:["q21"] }
   ],
   combat: {names:["점유를 삼키는 폭군","모래시계를 인 사슴","밤을 나눠 든 무리"],bigName:"절도죄의 대장부",atk:"관통",alt:"참격",
-    pages:[{name:"남의 지배를 쥔 이빨",dice:[{type:"관통",min:2,max:5}],fx:[{on:"hit",give:"bind",n:1}],text:"[적중] 다음 막 속박 1."},
-      {name:"거꾸로 흐르는 모래",dice:[{type:"방어",min:3,max:6},{type:"관통",min:2,max:5}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."},
+    pages:[{name:"남의 지배를 쥔 이빨",of:"others-possession",dice:[{type:"방어",min:3,max:6},{type:"관통",min:2,max:5}],fx:[{on:"hit",give:"bind",n:1}],text:"[적중] 다음 막 속박 1."},
+      {name:"거꾸로 흐르는 모래",of:"attempt-and-completion",dice:[{type:"관통",min:2,max:4},{type:"타격",min:2,max:3}],fx:[{on:"hit",give:"bleed",n:1}],text:"[적중] 출혈 1."},
       {name:"나눠 든 등불",dice:[{type:"참격",min:2,max:5},{type:"회피",min:3,max:5}],fx:[{on:"hit",give:"bleed",n:1}],text:"[적중] 출혈 1."}],
-    big:{name:"절도죄의 대장부",dice:[{type:"관통",min:7,max:11},{type:"참격",min:3,max:6}],fx:[{on:"hit",give:"bleed",n:2}],text:"[적중] 출혈 2."}},
+    big:{name:"절도죄의 대장부",of:"lifted-at-night",dice:[{type:"관통",min:6,max:10},{type:"타격",min:3,max:6}],fx:[{on:"hit",give:"bleed",n:2}],text:"[적중] 출혈 2."}},
   bodies: { "theft-boss-tyrant":"human", "theft-boss-stag":"puppet", "theft-boss-gang":"puppet" },
   pages: [
     /* 절도죄 보스 책에서 나오는 책장 (2026-12-11): 전설(L)은 단 1장, 나머지는 준수한 등급 */

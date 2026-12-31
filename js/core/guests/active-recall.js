@@ -32,7 +32,11 @@ defineGuest({
     { id:"recall-what", name:"능동적 회상의 뜻", q:["q0","q1","q2","q4","k0"] },
     { id:"recall-why", name:"꺼내기가 기억을 강화하는 까닭", q:["q3","k1"], needs:["recall-what"] }
   ],
-  combat: {names:["다시 읽기의 유혹","형광펜 난사","익숙함의 착각"],bigName:"유창성의 착각",atk:"관통",alt:"참격"},
+  combat: {names:["형광펜 난사","다시 읽기의 유혹","익숙함의 착각"],bigName:"유창성의 착각",atk:"관통",alt:"참격",
+    pages:[{name:"형광펜 난사",of:"underline",dice:[{type:"참격",min:2,max:5}]},
+      {name:"다시 읽기의 유혹",of:"repeat-line",dice:[{type:"참격",min:2,max:4},{type:"참격",min:2,max:4}]},
+      {name:"익숙함의 착각",dice:[{type:"방어",min:3,max:6},{type:"관통",min:2,max:5}]}],
+    big:{name:"유창성의 착각",of:"repeat-line",dice:[{type:"참격",min:7,max:11},{type:"참격",min:3,max:6}]}},
   bodies: { "recall-echo":"machine", "recall-reread":"puppet" },
   gifts: [
     { id:"blank-afterimage", guestId:"active-recall", name:"백지의 잔상", slot:"손", art:"page",

@@ -102,7 +102,11 @@ defineGuest({
     { id:"family-time", name:"친족 관계의 시점과 인식", q:["q22","q23","q25"], needs:["family-scope"] },
     { id:"family-bank", name:"친족의 통장과 금융기관", q:["q26","q27"], needs:["family-scope"] }
   ],
-  combat: {names:["몰래 쥔 손","빼돌린 짐","남의 지배"],bigName:"불법영득의 의사",atk:"관통",alt:"참격"},
+  combat: {names:["몰래 쥔 손","빼돌린 짐","제자리에 없는 물건"],bigName:"불법영득의 의사",atk:"관통",alt:"참격",
+    pages:[{name:"몰래 쥔 손",of:"seized-possession",dice:[{type:"관통",min:2,max:5}],fx:[{on:"hit",give:"bind",n:1}],text:"[적중] 다음 막 속박 1."},
+      {name:"빼돌린 짐",of:"left-in-keeping",dice:[{type:"참격",min:2,max:4},{type:"관통",min:2,max:4}]},
+      {name:"제자리에 없는 물건",of:"put-it-back",dice:[{type:"회피",min:3,max:5},{type:"관통",min:2,max:5}]}],
+    big:{name:"불법영득의 의사",of:"extort-or-rob",dice:[{type:"타격",min:7,max:11},{type:"관통",min:3,max:6}],fx:[{on:"hit",give:"bind",n:1}],text:"[적중] 다음 막 속박 1."}},
   bodies: { "property-theft-hand":"human", "property-theft-courier":"puppet", "property-theft-kin":"puppet" },
   gifts: [
     { id:"possession-glove", guestId:"property-theft", name:"타인 점유의 장갑", slot:"손", art:"pin",

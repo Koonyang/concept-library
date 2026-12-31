@@ -68,10 +68,10 @@ defineGuest({
     { id:"force-biz", name:"위력의 판단", q:["q11","q12","q13","q14","q15","q18","q19"], needs:["biz-protect"] }
   ],
   combat: {names:["공무를 사칭한 위계","구멍 난 심사","끊이지 않는 전화벨"],bigName:"압박과 속임의 합주",atk:"참격",alt:"타격",
-    pages:[{name:"공무를 사칭한 위계",dice:[{type:"참격",min:2,max:5}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."},
-      {name:"구멍 난 심사",dice:[{type:"방어",min:3,max:6},{type:"회피",min:2,max:4}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."},
-      {name:"끊이지 않는 전화벨",dice:[{type:"타격",min:2,max:5},{type:"관통",min:2,max:4}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."}],
-    big:{name:"압박과 속임의 합주",dice:[{type:"타격",min:7,max:11},{type:"참격",min:3,max:6}],fx:[{on:"hit",give:"bleed",n:2}],text:"[적중] 출혈 2."}},
+    pages:[{name:"공무를 사칭한 위계",of:"false-paperwork",dice:[{type:"참격",min:2,max:5}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."},
+      {name:"눈감아 준 심사",of:"screening-gap",dice:[{type:"방어",min:3,max:6},{type:"회피",min:2,max:4}],fx:[{on:"win",give:"prot",n:1,to:"self"}],text:"[합 승리] 다음 막 보호 1."},
+      {name:"끊이지 않는 전화벨",of:"pressure-intensity",dice:[{type:"타격",min:2,max:5},{type:"타격",min:2,max:4}],fx:[{on:"hit",give:"bleed",n:1}],text:"[적중] 출혈 1."}],
+    big:{name:"압박과 속임의 합주",of:"pressure-intensity",dice:[{type:"타격",min:7,max:11},{type:"타격",min:3,max:6}],fx:[{on:"hit",give:"bleed",n:2}],text:"[적중] 출혈 2."}},
   bodies: { "business-means-impostor":"human", "business-means-checkpoint":"puppet", "business-means-caller":"machine" },
   gifts: [
     { id:"deception-mask", guestId:"business-means", name:"위계의 가면", slot:"얼굴", art:"mask",

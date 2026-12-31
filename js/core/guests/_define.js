@@ -4,7 +4,7 @@
      guest:        손님 + 문제 + 적 무리 (WEAK_POINTS 한 항목)
      keyQuestions: 핵심 문제 [k0, k1]
      concepts:     개념 지도 [{id, name, q:["q0","k1"], needs, twin}] — 모든 문제가 하나 이상에 들어야 한다(js/core/concepts.js)
-     combat:       적 책장 {names, bigName, atk, alt, pages, big}
+     combat:       적 책장 {names, bigName, atk, alt, pages, big} — pages·big 의 of = 정화되면 될 사서 책장 id(적 책장은 그 오류판, docs/content.md)
      bodies:       적 key → "human" | "machine" | "puppet"
      gifts:        E.G.O 기프트 3개
      pages:        이 손님 책에서 나오는 사서 책장

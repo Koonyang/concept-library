@@ -36,7 +36,11 @@ defineGuest({
     { id:"marginal-deterrence", name:"한계 억제", q:["q0","q1","q4","q5","k1"], needs:["three-conds"] },
     { id:"certainty", q:["q2","q3","k0"] }
   ],
-  combat: {names:["폭행의 일격","벌 없는 질주","더 큰 범죄로의 도약"],bigName:"확산의 포효",atk:"관통",alt:"참격"},
+  combat: {names:["벌 없는 질주","더 큰 범죄로의 도약","폭행의 일격"],bigName:"확산의 포효",atk:"관통",alt:"참격",
+    pages:[{name:"벌 없는 질주",of:"catch-chance",dice:[{type:"관통",min:2,max:5}]},
+      {name:"더 큰 범죄로의 도약",of:"marginal-brake",dice:[{type:"타격",min:2,max:4},{type:"회피",min:3,max:5}]},
+      {name:"폭행의 일격",dice:[{type:"참격",min:2,max:4},{type:"관통",min:2,max:4}]}],
+    big:{name:"확산의 포효",of:"marginal-brake",dice:[{type:"타격",min:7,max:11},{type:"회피",min:3,max:6}]}},
   bodies: { "deterrence-brakeman":"human", "deterrence-same-price":"puppet", "deterrence-tracker":"machine" },
   gifts: [
     { id:"marginal-stairs", guestId:"deterrence", name:"한계의 계단", slot:"발", art:"stairs",

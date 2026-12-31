@@ -63,10 +63,10 @@ defineGuest({
     { id:"data-split", name:"훈련·검증·시험 데이터", q:["q8","q9","q10","k0","k1"], needs:["training-loop"] }
   ],
   combat: {names:["문제집을 삼킨 개구리","정답표를 붙이는 집게","다이얼을 맞추는 연습생"],bigName:"통째로 외운 답",atk:"타격",alt:"관통",
-    pages:[{name:"본 적 있는 문제",dice:[{type:"타격",min:2,max:5},{type:"회피",min:3,max:5}],fx:[{on:"win",give:"haste",n:1,to:"self"}],text:"[합 승리] 다음 막 신속 1."},
-      {name:"딱 붙은 정답표",dice:[{type:"관통",min:3,max:6}],fx:[{on:"hit",give:"bind",n:1}],text:"[적중] 다음 막 속박 1."},
-      {name:"빗나간 만큼 한 칸",dice:[{type:"타격",min:2,max:5},{type:"방어",min:3,max:5}],fx:[{on:"lose",give:"str",n:1,to:"self"}],text:"[합 패배] 다음 막 힘 1."}],
-    big:{name:"통째로 외운 답",dice:[{type:"타격",min:6,max:10},{type:"참격",min:3,max:6}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."}},
+    pages:[{name:"본 적 있는 문제",of:"unseen-exam",dice:[{type:"타격",min:2,max:5},{type:"회피",min:3,max:5}],fx:[{on:"win",give:"haste",n:1,to:"self"}],text:"[합 승리] 다음 막 신속 1."},
+      {name:"딱 붙은 정답표",of:"stick-label",dice:[{type:"관통",min:3,max:6}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."},
+      {name:"빗나간 만큼 한 칸",of:"ten-thousand-throws",dice:[{type:"타격",min:2,max:4},{type:"타격",min:1,max:3}],fx:[{on:"lose",give:"str",n:1,to:"self"}],text:"[합 패배] 다음 막 힘 1."}],
+    big:{name:"통째로 외운 답",of:"ten-thousand-throws",dice:[{type:"타격",min:5,max:9},{type:"타격",min:2,max:5}],fx:[{on:"hit",give:"feeble",n:1}],text:"[적중] 다음 막 허약 1."}},
   bodies: { "data-learning-swallower":"puppet", "data-learning-labeler":"puppet", "data-learning-thrower":"machine" },
   gifts: [
     { id:"answer-sticker", guestId:"data-learning", name:"정답표 스티커", slot:"가슴", art:"badge",
