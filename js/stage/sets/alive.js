@@ -19,17 +19,17 @@ const FORM = {
 };
 const COVERS = [0xa8443c, 0x3f7f8c, 0xb98a34, 0x6a5ab0, 0x4f8a5a];
 /* 층마다: flock [종류, 수, 색들, 배율, 구역{x,y,z}] · perch 앉을 자리 [x, 윗면 y, z] · quill 쓰는 깃펜 자리 · stars 유성 창 · sparks 불티 자리 */
-const BOX = { x: [-4.2, 4.2], y: [2.35, 3.5], z: [-6.6, -4.2] };
+const BOX = { x: [-4.2, 4.2], y: [2.35, 3.5], z: [-6.6, -4.2] }, LOW = { x: [-3.9, 3.9], y: [1.55, 2.45], z: [-5.4, -4.2] };   /* LOW: 천장이 낮게 잡히는 층 */
 export const LIVES = {
   archive: { flock: [["book", 3, COVERS, 1.65]], more: [["fly", 4, [0xe8d2a0], 0.95, { x: [-4.3, -3.3], y: [2.3, 3.2], z: [-3.4, -2.3] }]], perch: [[2.7, 1.52, -6.3], [-2.9, 1.08, -5.9]] },
   court: { flock: [["tin", 2, [0xc89030, 0xb8c0d0], 1.7]], perch: [[-1.3, 1.44, -4.7], [1.3, 1.44, -4.7], [-3.85, 3.09, -7.35]], quill: [0, 1.98, -5.88] },
   clock: { flock: [["tin", 3, [0xd8a850, 0x9ab8d8, 0xd8a850], 1.8]], perch: [[-4.3, 1.22, -8.6], [4.3, 1.22, -8.6]] },
   observatory: { flock: [["book", 2, [0x7a6ad0, 0x4f7fc0], 1.7]], perch: [], stars: [0, 3.5, -8.7, 1.45] },
   workshop: { flock: [["tin", 2, [0xd88a48, 0x9aa4b8], 1.8]], perch: [[1.55, 0.86, -5.9], [-4.6, 0.98, -6.2]], sparks: [0, 0.95, -6.5] },
-  crypt: { flock: [["wisp", 5, [0x5fae6a, 0x4f9a90], 1.6]], perch: [] },
+  crypt: { flock: [["wisp", 5, [0x5fae6a, 0x4f9a90], 1.6, LOW]], perch: [] },
   greenhouse: { flock: [["fly", 7, [0xf0b84a, 0xe88a9a, 0x8ac8e8, 0xf4ecd0], 2, { x: [-4.6, 4.6], y: [1.2, 3.4], z: [-7, -4] }]], perch: [] },
-  scriptorium: { flock: [["book", 2, COVERS, 1.65]], perch: [] },
-  station: { flock: [["fly", 6, [0xf0e0b0], 1.6, { x: [-3.6, 3.6], y: [2.4, 3.8], z: [-6.6, -4.4] }]], perch: [] }
+  scriptorium: { flock: [["book", 2, COVERS, 1.65, LOW]], perch: [] },
+  station: { flock: [["fly", 6, [0xf0e0b0], 1.6, LOW]], perch: [] }
 };
 
 /* 중앙 홀의 계절(기기 날짜): 겨울 눈 · 봄 꽃잎 · 여름 반딧불 · 가을 낙엽. 연말연시(12/31~1/3)엔 화로 양옆에 작은 불꽃놀이 */
