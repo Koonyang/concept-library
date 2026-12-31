@@ -35,6 +35,7 @@
      moves:<참격|관통|관통_magic|타격|방어|회피>[:lose|draw|win[:동작 id]]  사서 동작 전부를 한 장에(준비 → 닿는 순간 → 뒤따름), id 를 주면 그 동작만 8순간
      alive:<층 kind>[:초,…]               무대에 사는 것들(sets/alive.js) 순간마다 한 장(마지막 칸은 놀란 뒤)
      enter:<손님>[:초,…]  dress:<사서 번호>[:초,…]   접대 시작 등장 / 장서복 갈아입기(entrance.js)
+     flow[:손님]                        실제 게임 한 판(등장 → 승리 → 결과)을 순간마다
      foe:<모델>=<몸짓>+…(셋)[:초,…]         적 잔몸짓(human = 사람 모델)
      gest:<몸짓>+<몸짓>+<몸짓>[:초,…]       승리 몸짓·잔몸짓(gestures.js) 사서 셋을 순간마다 한 장에
      special:<책장 id>                   전용 책장 모션(moves.js SPECIAL_MOVES)을 가짜 시계로 돌려 12 순간 한 장
@@ -414,6 +415,18 @@ async function run(scene, w, h) {
         if (mode === "enter") S.glide("in"); else S.changeOutfit(id); }, [mode, who]);
       const parts = []; for (const t of T) { await p.evaluate(t => window.__to(t), t); parts.push(await p.screenshot(mode === "enter" ? { clip: { x: 0, y: 60, width: 844, height: 300 } } : { clip: { x: 20, y: 40, width: 440, height: 340 } })); }
       const { default: sharp } = await import("sharp"), W = mode === "enter" ? 844 : 440, H = mode === "enter" ? 300 : 340, C = mode === "enter" ? 2 : 3, f = `${OUT}/${mode}-${who}.png`; await sharp({ create: { width: C * (W + 4), height: Math.ceil(parts.length / C) * (H + 4), channels: 3, background: "#000" } }).composite(parts.map((input, i) => ({ input, left: i % C * (W + 4), top: Math.floor(i / C) * (H + 4) }))).png().toFile(f); console.log(f); await ctx.close(); return;
+    } else if (scene.startsWith("flow")) {   /* flow[:손님] 실제 게임: 책 펼침 → 등장 → (적 체력 1로 두고) 개막 → 승리 → 결과. 순간마다 한 장 */
+      const gid = scene.split(":")[1] || "beccaria", parts = [], snap = async () => parts.push(await p.screenshot());
+      await p.goto(BASE + "index.html?story=0&party=3"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 }); await p.evaluate(g => { window.__app.nav.battle(g); }, gid);
+      await p.waitForFunction(() => window.__app.stage.debug.enter.live, null, { timeout: 40000 }); for (const ms of [0, 250, 350, 900]) { await p.waitForTimeout(ms); await snap(); }
+      for (let n = 0; n < 4 && !(await p.evaluate(() => window.__app.stage.debug.gest.wins)); n++) {   /* 한 번 되살아나는 손님도 있어 몇 막 되풀이 */
+        await p.waitForSelector("#question.on", { timeout: 20000 }); await p.evaluate(() => { const ci = Game.battle.state.question?.correct, b = document.querySelector(`.q-opt[data-i="${ci}"]`) || document.querySelector(".q-opt"), f = document.querySelector("#question input"); if (b) b.click(); else if (f) { f.value = "모름"; f.form.requestSubmit(); } });
+        await p.waitForFunction(() => Game.battle.state.phase !== "question", null, { timeout: 8000 }); await p.waitForTimeout(700);
+        await p.evaluate(() => { const B = Game.battle.state, e = B.units.find(u => u.side === "enemy" && u.hp > 0); for (const u of B.units.filter(u => u.side === "ally" && u.hp > 0)) u.dice.forEach((d, i) => { const c = Game.battle.hand(u.id).find(c => Game.battle.usable(u.id, c).usable); if (c) Game.battle.assign(u.id, i, c, { unit: e.id, die: 0 }); }); (0, eval)("(id => { mb.pace.minScene = 0; for (const u of mb.battle.units) if (u.side === 'enemy') { mb.x[u.id].cu.hp = u.id === id ? 1 : 0; mbSync(u); u.dice = []; } })")(e.id); document.getElementById("btn-open").click(); });
+        await p.waitForFunction(() => window.__app.stage.debug.gest.wins > 0 || document.querySelector("#question.on"), null, { timeout: 25000 }).catch(async () => { console.log(await p.evaluate(() => JSON.stringify([Game.battle.state?.phase, Game.battle.outcome, window.__app.stage.debug.gest, [...document.querySelectorAll("#ui > *")].map(x => x.id + "." + x.className).join(" ")]))); await p.screenshot({ path: OUT + "/flow-stuck.png" }); });
+      }
+      await p.waitForFunction(() => window.__app.stage.debug.gest.wins > 0, null, { timeout: 40000 }).catch(() => errs.push("flow: 승리 몸짓 없음")); for (const ms of [0, 350, 350, 1500]) { await p.waitForTimeout(ms); await snap(); }
+      const { default: sharp } = await import("sharp"), f = `${OUT}/flow-${gid}.png`; await sharp({ create: { width: 2 * 848, height: Math.ceil(parts.length / 2) * 394, channels: 3, background: "#000" } }).composite(await Promise.all(parts.map(async (q, i) => ({ input: await sharp(q).resize(844).toBuffer(), left: i % 2 * 848, top: Math.floor(i / 2) * 394 })))).png().toFile(f); console.log(f); await ctx.close(); return;
     } else if (scene.startsWith("foe:")) {   /* foe:<모델>=<몸짓>+… (셋)[:초,…] 적 잔몸짓(gestures.js FOE). 모델 human 은 사람 모델 */
       const [, list, ts = "0.15,0.4,0.7,1,1.4,1.9"] = scene.split(":"), items = list.split("+").map(x => x.split("="));
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 }); await p.waitForTimeout(1200);

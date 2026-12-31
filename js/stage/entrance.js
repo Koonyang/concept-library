@@ -34,13 +34,13 @@ export function installEntrance(hub) {
   const still = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   function finish() {
     if (!run) return; const r = run; run = null; clearTimeout(r.timer); hub.tickers.delete(r.tick); hub.debug.enter.live = false; for (const e of r.fx) hub.fx.kill(e);
-    for (const x of r.list) { const { f, s } = x, o = f.F.obj; if (hub.figures.get(f.unit.id) !== f) continue; o.scale.setScalar(s); o.visible = !f.dead; if (f.ring) f.ring.visible = !f.dead; if (f.side === "ally" && !f.dead) { o.position.copy(f.home); o.rotation.y = f.homeRy; if (f.F.current === "Running_A") f.F.act("Idle", { fadeMs: 160 }); } }
+    for (const x of r.list) { const { f, s } = x, o = f.F.obj; f.entering = 0; if (hub.figures.get(f.unit.id) !== f) continue; o.scale.setScalar(s); o.visible = !f.dead; if (f.ring) f.ring.visible = !f.dead; if (f.side === "ally" && !f.dead) { o.position.copy(f.home); o.rotation.y = f.homeRy; if (f.F.current === "Running_A") f.F.act("Idle", { fadeMs: 160 }); } }
     r.res();
   }
   /* 세워 둔 유닛을 숨기고 기다렸다가 등장시킨다 */
   hub.enterUnits = () => {
     finish(); if (still()) return Promise.resolve(); const list = [...hub.figures.values()].filter(f => !f.dead).map(f => ({ f, s: f.F.obj.scale.x })); if (!list.length) return Promise.resolve();
-    for (const { f } of list) { f.F.obj.visible = false; }
+    for (const { f, s } of list) { f.F.obj.visible = false; f.entering = s; }
     return new Promise(res => { run = { list, fx: [], res, t: -1, tick: null, timer: setTimeout(() => go(), WAIT_MS) }; hub.debug.enter.n++; hub.debug.enter.live = true; });
   };
   function go() {

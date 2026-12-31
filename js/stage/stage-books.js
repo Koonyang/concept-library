@@ -94,8 +94,8 @@ export function installBooks(hub) {
   /* 화면 좌표: part "head"(기본) = 머리 위(주사위 줄 자리), "body" = 몸통 가운데(일방 공격·흐트러진 대상을 노리는 자리) */
   function unitPoint(id, part = "head") {
     const f = hub.figures.get(id); if (!f) return null;
-    const o = f.F.obj, y = part === "body" ? f.F.height * 0.4 : f.F.height + 0.25 / o.scale.y;
-    v3.set(o.position.x, o.position.y + y * o.scale.y, o.position.z).project(hub.cam);
+    const at = f.entering ? f.home : f.F.obj.position, S = f.entering || f.F.obj.scale.y, y = part === "body" ? f.F.height * 0.4 : f.F.height + 0.25 / S;   /* entering: 등장 중엔 다 선 자리·크기 기준(주사위가 출렁이지 않게, entrance.js) */
+    v3.set(at.x, at.y + y * S, at.z).project(hub.cam);
     const r = hub.canvas.getBoundingClientRect();
     return { x: r.left + (v3.x + 1) / 2 * r.width, y: r.top + (1 - v3.y) / 2 * r.height };
   }
