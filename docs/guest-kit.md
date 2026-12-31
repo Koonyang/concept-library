@@ -1,6 +1,6 @@
 # 새 손님 요약본 (강의 넣을 때 이것만)
 
-<!-- 원본: docs/lore.md=e2326513 docs/writing-craft.md=e508420a js/stage/compose.js=94917cf7 -->
+<!-- 원본: docs/lore.md=2b226b3b docs/writing-craft.md=e508420a js/stage/compose.js=94917cf7 -->
 2026-12-31 큐 양 요청(토큰 아끼기). `/add-lecture` 로 손님을 만들 때 원본 문서·엔진 코드 대신 읽는다.
 **읽는 순서:** 강의 노트 → 스킬 `add-lecture` → 이 문서(통째) + `node tools/content/kit.mjs`(효과·기믹·각인 부품, 빈 번호, 모델, 최근 손님) → 가장 최근 손님 파일 하나 통째(형식 본보기) → 쓰기.
 - 원본(`docs/lore.md`·`writing-craft.md`·`gimmicks.md`·`design-space.md`, `js/core/effects.js`·`gimmick.js`·`imprint.js`, `js/stage/compose.js`·`page-rigs.js`)은 **여기에 없는 것이 꼭 필요할 때 그 절만** 연다. 손님을 여럿 만들어도 읽기는 한 번.

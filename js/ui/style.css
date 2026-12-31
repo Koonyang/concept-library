@@ -193,6 +193,8 @@ button { font: inherit; color: inherit; }
 .card .mid { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }   /* 기믹은 이름·감정 줄과 주사위 사이 빈자리 가운데(2026-12-12) */
 .card .fx { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-style: normal; font-size: 9px; font-weight: 700; line-height: 1.25; color: #8a4a12; text-align: center; word-break: keep-all; overflow-wrap: anywhere; }
 .card.many .fx { -webkit-line-clamp: 1; font-size: 8.5px; }
+.card.fit .rule::after, .pool-card.fit .top b::after { content: ""; flex: none; width: 4px; height: 4px; transform: rotate(45deg); background: rgba(120,88,44,.6); }   /* 적합: 이름 밑 줄 끝의 작은 마름모 하나 */
+.pool-card.fit .top b::after { display: inline-block; margin-left: 6px; vertical-align: 2px; }
 .card.many .rule { margin: 3px 0 1px; } .card.many .dice { gap: 0; } .card.many .dice .d b { font-size: 13px; } .card.many .dice .d .ti { width: 11px; height: 11px; }   /* 주사위 3개 이상 */
 .card.one .dice .d b { font-size: 21px; line-height: 1; } .card.one .dice .d .ti { width: 15px; height: 15px; }   /* 주사위 하나: 범위를 크게 */
 .unit-bar .sts { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 1px; } .unit-bar.enemy .sts { justify-content: flex-end; }

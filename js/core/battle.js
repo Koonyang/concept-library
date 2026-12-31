@@ -215,7 +215,7 @@ function mbCreate(guestId,o){
       light:sl,maxLight:Math.min(COMBAT.maxLightCap,Math.max(sl,COMBAT.baseLight+emo)),emotion:emo,emotionCharge:0,emotionMax:COMBAT.emotionMax,chargesPerEmotion:mbEmoNeed(emo),emoPos:0,emoNeg:0,status:[],dice:[],expr:"idle"});
     const deck0=shuffle(libDeckIds(libId)), isB=pid=>!!(PAGE_BY[pid]&&PAGE_BY[pid].boundary);
     x[id]={cu:mkUnit(hpMax,stMax,FLAT_RESIST),mods:t,charge:0,deckIds:deck0.filter(pid=>!isB(pid)),boundIds:[...new Set(deck0.filter(isB))],boundIn:[],handIds:[],discardIds:[],relay:{},lentIn:[],
-      seq:[],pendingDraw:0,pendingLight:0,breathe:0,nDice:KS.dice,speed:KS.speed,passive:libPassive(libId),log:null,gifts:giftEffects(save,libId,nowMs()),giftUsed:new Set()};
+      seq:[],pendingDraw:0,pendingLight:0,breathe:0,nDice:KS.dice,speed:KS.speed,passive:libPassive(libId),keyId:(libsKeyOf(save,libId)||{}).id||null,log:null,gifts:giftEffects(save,libId,nowMs()),giftUsed:new Set()};
   });
   const all=(guest.enemies&&guest.enemies.length?guest.enemies:[{key:guest.id,name:guest.concept,topic:guest.concept,leader:true,q:(guest.questions||[]).map(q=>q.id)}]);
   const cap=mbEnemyCap(guest), lead=all.filter(e=>e.leader).slice(0,cap), keep=[...lead,...all.filter(e=>!e.leader).slice(0,Math.max(0,cap-lead.length))];

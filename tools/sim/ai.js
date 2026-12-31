@@ -13,7 +13,7 @@ const SimAI=(()=>{
   /* 이번 막 이 쪽 주사위의 실제 범위(mbResolveNext 의 wrap 과 같은 순서) */
   function rangeOf(u,page,foe,d,card,clash){
     const X=mb.x[u.id], q=mbQState(); let lo,hi;
-    if(u.side==="ally"){ [lo,hi]=playerDieRange(d,q.correct,q.isKey,u.emotion||0,X.mods&&X.mods.dieMin); const cb=mbComboBonus(); lo+=cb; hi+=cb; }
+    if(u.side==="ally"){ [lo,hi]=playerDieRange(d,q.correct,q.isKey,u.emotion||0,X.mods&&X.mods.dieMin); const cb=mbComboBonus()+(d.pet?0:pageFit(page,X.keyId)); lo+=cb; hi+=cb; }
     else { [lo,hi]=guestDieRange(d,q.correct,q.isKey); let na=mbGmDice(u);
       na+=gmGuess(u,card);   /* 이 책장을 노리면 켜질 기믹(통째로 외우기) */
       lo+=na; hi+=na; }

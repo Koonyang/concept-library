@@ -121,12 +121,12 @@ function mbCardInfo(cid,uid,die){
   const P=PAGE_BY[cid];
   if(P){
     const u=mb&&uid?mbUnit(uid):null, X=u&&mb.x[u.id], emo=u?(u.emotion||0):0, dm=X&&X.mods?(X.mods.dieMin||0):0;
-    const cb=qs.answered?mbComboBonus():0;
+    const fit=X?pageFit(P,X.keyId):0, cb=(qs.answered?mbComboBonus():0)+fit;
     const dice=(P.dice||[]).map(d=>{ const r=playerDieRange(d,true,qs.isKey,emo,dm), w=playerDieRange(d,false,qs.isKey,emo,dm), c0=qs.answered?(qs.correct?r:w):[d.min,d.max], cur=imAdd(u,null,P,d,false,c0[0]+cb,c0[1]+cb);
-      return {type:MB_TYPE_EN[d.type]||d.type,min:cur[0],max:cur[1],baseMin:d.min,baseMax:d.max,rightMin:r[0],rightMax:r[1],wrongMin:w[0],wrongMax:w[1],ko:d.type}; });
+      return {type:MB_TYPE_EN[d.type]||d.type,min:cur[0],max:cur[1],baseMin:d.min,baseMax:d.max,rightMin:r[0]+fit,rightMax:r[1]+fit,wrongMin:w[0]+fit,wrongMax:w[1]+fit,ko:d.type}; });
     const ent=mb&&mb.entrust, ei=ent&&u&&ent.from!==u.id&&!P.entrust?dice.findIndex(d=>d.ko===ent.type):-1; if(ei>=0) dice[ei].plus=ent.n;   /* 찾아갈 수 있는 맡긴 값 */
     const us=u?mbUsable(u,P,die):{usable:null,reason:null};
-    return {id:P.id,name:P.name,cost:mbPageCost(u,P),baseCost:P.cost||0,emotionReq:pageEmotionReq(P),usable:us.usable,reason:us.reason,dice,text:P.text||"",side:"ally",emotion:pageEmotionReq(P),unit:u?u.id:null,counter:!!P.counter,gimmick:!!(P.fx||P.power||P.counter||P.entrust),copy:!!P.copyOf};
+    return {id:P.id,name:P.name,cost:mbPageCost(u,P),baseCost:P.cost||0,emotionReq:pageEmotionReq(P),usable:us.usable,reason:us.reason,dice,text:P.text||"",side:"ally",emotion:pageEmotionReq(P),unit:u?u.id:null,counter:!!P.counter,gimmick:!!(P.fx||P.power||P.counter||P.entrust),copy:!!P.copyOf,fit:!!fit};
   }
   if(!mb) return null;
   const eu=uid?mbUnit(uid):(String(cid).includes("@")?mbUnit(String(cid).split("@")[0]):null), na=eu?mbGmDice(eu):gmAllDice();

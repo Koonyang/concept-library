@@ -246,7 +246,7 @@ const Game={
     get state(){ return mb?mb.battle:null; }, get outcome(){ return mb&&mb.outcome; }, get log(){ return mb?mb.log:[]; }, get reception(){ return reception; }
   },
   books:{held:heldBooks,count:gid=>bookCount(save,gid),shown:gid=>shownBookCount(save,gid),total:()=>totalBooks(save),maxed:gid=>bookMaxed(save,gid),pool:gid=>poolEntries(save,gid),burn:burnBooks,sourcesOf},
-  deck:{toggle:toggleDeckPage,active:()=>activeDeck(save),ready:()=>isDeckReady(save),owned:()=>ownedPageIds(save),ownedCount:id=>ownedCount(save,id),limit:id=>deckLimit(save,id),exclusiveOf:id=>(PAGE_BY[id]&&PAGE_BY[id].exclusiveKey)||null,usable:id=>exclusiveOk(save,save.activeLibrarianId,id),room:id=>deckRoom(save,save.activeLibrarianId,id),
+  deck:{toggle:toggleDeckPage,active:()=>activeDeck(save),ready:()=>isDeckReady(save),owned:()=>ownedPageIds(save),ownedCount:id=>ownedCount(save,id),limit:id=>deckLimit(save,id),exclusiveOf:id=>(PAGE_BY[id]&&PAGE_BY[id].exclusiveKey)||null,usable:id=>exclusiveOk(save,save.activeLibrarianId,id),room:id=>deckRoom(save,save.activeLibrarianId,id),fit:id=>pageFit(PAGE_BY[id],(libsKeyOf(save)||{}).id),
     elsewhere:id=>libUnlockedIds(save).filter(l=>l!==save.activeLibrarianId).map(l=>({libId:l,name:save.librarians[l]&&save.librarians[l].name,n:(deckOfLib(save,l)||{pageIds:[]}).pageIds.filter(x=>x===id).length})).filter(x=>x.n>0),
     newIds:()=>(save.pageNew||[]).filter(id=>ownedCount(save,id)>0), gotAt:id=>(save.pageGot||{})[id]||0,
     seen(ids){ const k=new Set(ids||[]); const before=(save.pageNew||[]).length; save.pageNew=(save.pageNew||[]).filter(id=>!k.has(id)); if(save.pageNew.length!==before) persist(); }},

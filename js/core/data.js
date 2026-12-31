@@ -117,6 +117,11 @@ const KEY_PAGES = [
 
 /* 책 소각 풀 — 모든 비기본 책장/핵심 책장은 최소 한 손님의 책에서 나온다 (acqAudit가 검사) */
 const BOOK_POOLS = gatherGuestMap("pool");
+/* 적합(2026-12-31 큐 양): 장서복은 그 손님에게서 뽑아낸 적합도다. 입은 장서복과 같은 손님 책에서 나오는 책장은 주사위 +1.
+   보스 책엔 장서복이 없어(너무 까다롭게 얽힌 오류) 보스 책장은 어느 옷에도 맞지 않는다. 제 화력은 전용 장서복·전용 책장의 몫 */
+const FIT_ADD = 1, FIT_SETS = {};
+function keyFits(kid){ return FIT_SETS[kid]||(FIT_SETS[kid]=new Set(Object.values(BOOK_POOLS).filter(l=>l.some(e=>e.k==="key"&&e.id===kid)).flatMap(l=>l.filter(e=>e.k==="page").map(e=>e.id)))); }
+const pageFit=(P,kid)=>P&&kid&&keyFits(kid).has(P.copyOf||P.id)?FIT_ADD:0;
 const IMPRINTS = gatherGuestMap("imprint"), IMPRINT_SLOTS = 6;   /* 각인 카드(js/core/imprint.js) */
 const BOOK_RULES = { recallOne:0.65, firstClear:1, pityGuarantee:2, newMul:3, dupMul:0.5, burnDraws:1 };
 const DECK_MAX_COPIES = 2;

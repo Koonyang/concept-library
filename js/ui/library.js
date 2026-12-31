@@ -140,7 +140,7 @@ function paneBooks(pane, ctx) {
 /* ---------- 덱 ---------- */
 function rangesOf(page) {
   const R = SG().engine.playerDieRange;
-  return (page.dice || []).map(d => { const ok = R(d, true, false, 0, 0), no = R(d, false, false, 0, 0);
+  return (page.dice || []).map(d => { const f = G().deck.fit(page.id), ok = R(d, true, false, 0, 0).map(x => x + f), no = R(d, false, false, 0, 0).map(x => x + f);
     return `<span class="t-${d.type}">${d.type}</span> <span class="num">정답 ${ok[0]}~${ok[1]} · 오답 ${no[0]}~${no[1]}</span>`; }).join("<br>");
 }
 function paneDeck(pane, ctx) {
@@ -174,7 +174,7 @@ function paneDeck(pane, ctx) {
     G().deck.seen(list.filter(p => newShown.has(p.id)).map(p => p.id));   /* 화면에 나온 NEW 는 본 것으로(도장은 탭을 떠날 때까지) */
     return `<div class="run"><span>장서 목록${chosen.length ? " · " + esc(chosen.join(" · ")) : ""}</span><span class="num">${list.length}장</span></div>
       ${list.length ? list.map(p => { const xk = G().deck.exclusiveOf(p.id), lock = !G().deck.usable(p.id), k = inDeck(p.id), lim = lock ? k : k + G().deck.room(p.id), full = k >= lim, el = G().deck.elsewhere(p.id);   /* 같은 책장은 사서 셋이 합쳐 가진 장수까지(2026-12-03) */
-      return `<button type="button" class="pool-card r-${p.rarity || "N"}${k ? " in" : ""}${full ? " full" : ""}${lock ? " locked" : ""}" data-page="${p.id}" data-types="${(p.dice || []).map(d => d.type).join(",")}">
+      return `<button type="button" class="pool-card r-${p.rarity || "N"}${k ? " in" : ""}${full ? " full" : ""}${lock ? " locked" : ""}${G().deck.fit(p.id) ? " fit" : ""}" data-page="${p.id}" data-types="${(p.dice || []).map(d => d.type).join(",")}">
         <span class="top"><b>${esc(p.name)}</b>${newShown.has(p.id) ? `<span class="new-stamp">NEW</span>` : ""}<span class="cost num"><i class="lamp on"></i>${p.cost || 0}${p.emotion ? ` · 감정 ${p.emotion}` : ""}</span></span>
         <span class="rng">${rangesOf(p)}</span>${p.boundary ? `<span class="excl">경계 · 한 장</span>` : ""}${xk ? `<span class="excl">전용 · ${esc((D.KEY_BY && D.KEY_BY[xk] || {}).name || xk)}</span>` : ""}${p.fx || p.power || p.counter || p.entrust ? `<span class="fx">${fxHtml(p)}</span>` : ""}<span class="own num">${k}/${lim}${gotRank.has(p.id) ? `<em class="got">획득 ${gotRank.get(p.id)}번째</em>` : ""}${k ? "<em>덱에 꽂힘</em>" : ""}${el.length ? `<em class="el">${el.map(e => esc(e.name) + " " + e.n).join(" · ")}</em>` : ""}</span></button>`; }).join("") : `<p class="empty">조건에 맞는 책장이 없어</p>`}`; };
   pane.innerHTML = `<div class="deck-wrap"><div id="deck-pile"><div class="pile-head"><span id="deck-count" class="num${n < MIN ? " warn" : ""}">${n}/${MAX}</span><span class="tx">${n < MIN ? `${MIN}장 이상이어야 접대할 수 있어` : "덱"}</span></div>

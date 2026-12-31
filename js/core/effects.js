@@ -220,7 +220,7 @@ function mbLendOpen(correct){
 function mbEntrust(a,page){
   const B=mb.battle, u=a.u, X=mb.x[u.id], q=mbQState(), d=page.dice[0], fx=[];
   if(mbLive("ally").some(o=>o!==u)){
-    const [lo,hi]=playerDieRange(d,q.correct,q.isKey,u.emotion||0,X.mods&&X.mods.dieMin), cb=mbComboBonus(), roll=randInt(mb.rng,lo+cb,hi+cb), n=Math.min(page.entrust.cap,Math.ceil(roll/2));
+    const [lo,hi]=playerDieRange(d,q.correct,q.isKey,u.emotion||0,X.mods&&X.mods.dieMin), cb=mbComboBonus()+pageFit(page,X.keyId), roll=randInt(mb.rng,lo+cb,hi+cb), n=Math.min(page.entrust.cap,Math.ceil(roll/2));
     mb.entrust={from:u.id,type:d.type,n,scene:B.scene,die:null}; fx.push({unit:u.id,kind:"entrust",type:d.type,n,roll});
     for(const f of page.fx||[]) if(f.on==="use"&&f.draw){ X.pendingDraw+=f.draw; fx.push({unit:u.id,kind:"draw",n:f.draw}); } }   /* 맡겼을 때만 다음 막 책장 */
   return {kind:"entrust",by:{unit:u.id,die:a.i},speed:a.d.speed,ally:u.id,allyDie:a.i,allyCard:a.d.card,steps:[],fx,giftPings:[],result:{staggered:[],dead:[]}};
