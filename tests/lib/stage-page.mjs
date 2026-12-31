@@ -10,8 +10,9 @@ const MIME={".html":"text/html; charset=utf-8",".css":"text/css",".js":"text/jav
 const server=createServer((q,r)=>{const u=decodeURIComponent((q.url||"/").split("?")[0]);const a=normalize(join(ROOT,u==="/"?"/index.html":u));if(!a.startsWith(ROOT)||!existsSync(a)){r.writeHead(404);return r.end();}r.writeHead(200,{"content-type":MIME[extname(a)]||"application/octet-stream"});r.end(readFileSync(a));});
 await new Promise(r=>server.listen(0,"127.0.0.1",r)); const BASE="http://127.0.0.1:"+server.address().port+"/";
 const b=await launchBrowser(chromium,{args:["--no-sandbox","--use-gl=swiftshader","--enable-webgl","--ignore-gpu-blocklist"]});
-let fails=0; const ok=(c,n,o)=>{if(!c)fails++;console.log(c?"PASS":"FAIL",n,o===undefined?"":JSON.stringify(o).slice(0,700));};
+let fails=0; const ok=(c,n,o)=>{if(!c)fails++;console.log(c?"PASS":"FAIL",n,o===undefined?"":JSON.stringify(o).slice(0,c?700:3000));};
 const p=await (await b.newContext({viewport:{width:844,height:390}})).newPage(); const errs=[]; p.on("pageerror",e=>errs.push(e.message)); p.on("console",m=>{if(m.type()==="error")errs.push(m.text());});
+if(+process.env.THROTTLE>1) await (await p.context().newCDPSession(p)).send("Emulation.setCPUThrottlingRate",{rate:+process.env.THROTTLE});   /* THROTTLE=3: 느린 기계(GitHub 검사) 흉내 */
 const goStage=async(q="")=>{ await p.goto(BASE+"tests/stage.html"+q); await p.waitForFunction(()=>window.__stageMod,null,{timeout:15000}); };
 await goStage();
 /* 시간 재는 검사(연출이 몇 초 안에 끝나는가)는 그래픽 카드 없이 CPU 로 그리는 렌더러(SwiftShader 등)에서 기준을 2.5배로(2026-12-04 큐 양 A안):
