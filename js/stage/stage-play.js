@@ -255,6 +255,7 @@ export function installPlay(hub) {
         hitF.F.act(i % 2 ? "Hit_B" : "Hit_A", { once: true, speed: fast ? 2 : 1.2, fadeMs: 50 }); hitF.F.update(HIT_POSE_S);
         const lag = fast ? HITLAG_FAST_MS : HITLAG_MS + (HITLAG_HEAVY_MS - HITLAG_MS) * pow, kn = hub.knockOf(hitF, atk && atk !== hitF ? atk.F.obj.position : mid, pow, fast);
         hub.hitlag(hitF, lag, kn.dx, kn); knocked = hitF;
+        if (pow > 0.8 && !lastHit) hub.watch(hitF, [A, B, T].filter(Boolean).map(x => x.unit.id));   /* 옆 사람들이 움찔·폴짝 */
         if (hub.alive && pow > 0.8) hub.alive.startle(pow);   /* 묵직한 한 방에 무대 식구들이 놀란다 */
         hub.kickCam(kn.dx, kn.dz, (KICK_MIN + (KICK_MAX - KICK_MIN) * pow) * (fast ? 0.5 : 1), lag);
         const hc = hub.debug.hitClock[hub.debug.hitClock.length - 1]; if (hc && !hc.hit) hc.hit = performance.now();

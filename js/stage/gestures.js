@@ -5,6 +5,7 @@
    교환이 시작되거나(hub.play) 동작이 바뀌면(맞음·움직임) 바로 멈추고 물건·표정·자세를 치운다. 시간은 무대 시계로만 흐른다.
    installGestures(hub) → hub.victory() · hub.gestStop(버틸 초) · hub.gestPlay(유닛 id, 이름) */
 import * as THREE from "three";
+import { MONSTERS } from "./monsters.js";
 import { ITEMS } from "./hall-acts.js";
 
 const cl = x => x <= 0 ? 0 : x >= 1 ? 1 : x, sm = x => { x = cl(x); return x * x * (3 - 2 * x); }, seg = (k, a, b) => cl((k - a) / (b - a)), PI = Math.PI, S = Math.sin;
@@ -134,6 +135,35 @@ export const IDLE = {
   /* 체력이 3분의 1 아래: 몸을 숙이고 어깨로 숨 */
   tired: async c => { await c.run(3.4, (k, t) => { const e = sm(k / 0.12) * (1 - sm((k - 0.86) / 0.14)), b = S(t * 6.2); c.pose([0.02 * e, 0, 0, (0.2 + 0.035 * b) * e, 0, 0.03 * e, (0.03 + 0.028 * b) * e]); c.face(k > 0.1 && k < 0.8 ? "Hurt" : null); }); }
 };
+/* 적 잔몸짓: 몸 전체(F.rig)를 기울이고 누르고 띄운다(클립은 Idle 그대로). pose 의 앞뒤·위·옆은 키 1.4 기준이라 큰 적은 크게 움직인다.
+   같은 c 를 받지만 물건은 안 든다. 종류는 js/stage/monsters.js 의 kind, 사람 모델은 human */
+const inout = (k, a = 0.2) => sm(k / a) * (1 - sm((k - 1 + a) / a));
+export const FOE = {
+  wobble: async c => { await c.run(1.7, k => { const e = 1 - k, a = S(PI * 7 * k); c.pose([0, 0, 0.02 * a * e, 0, 0, 0.06 * a * e, 0.2 * S(PI * 5 * k) * e]); }); },   /* 출렁 */
+  bounce: async c => { for (let i = 0; i < 3; i++) await c.run(0.52, k => { const h = hop(k, 0.13 + 0.07 * i); c.pose([0, h.y, 0, 0, 0, 0, h.q * 1.5]); }); },
+  drift: async c => { await c.run(3.2, k => { const e = inout(k, 0.2), a = PI * 2 * k; c.pose([0.07 * S(a) * e, 0.17 * e + 0.03 * S(a * 2) * e, 0.12 * S(a) * e, 0.1 * Math.cos(a) * e, 0.28 * S(a) * e, 0.1 * S(a) * e, -0.05 * e]); }); },   /* 떠올라 맴돈다 */
+  shudder: async c => { await c.run(1.3, k => { const e = inout(k, 0.22), a = S(k * 1.3 * 62); c.pose([0, 0, 0.012 * a * e, 0.05 * e, 0.09 * a * e, 0.05 * a * e, 0.04 * e]); }); },   /* 물 털듯 부르르 */
+  prowl: async c => { await c.run(2.3, k => { const e = inout(k, 0.25); c.pose([0.06 * e + 0.03 * S(PI * 4 * k) * e, 0, 0.05 * S(PI * 3 * k) * e, 0.13 * e, 0.16 * S(PI * 2 * k) * e, 0, 0.1 * e]); }); },   /* 몸을 낮추고 노린다 */
+  reboot: async c => { await c.run(0.75, k => c.pose([0, 0, 0, 0.22 * sm(k), 0, 0.05 * sm(k), 0.05 * sm(k)])); await c.run(0.55, () => {}); await c.run(0.7, k => { const e = 1 - k, j = S(k * 48) * e; c.pose([0, 0, 0, 0.22 - 0.22 * pop(k * 1.6), 0.05 * j, 0.05 * (1 - pop(k * 1.6)) + 0.04 * j, 0.05 * e - 0.05 * S(PI * cl(k * 2))]); }); },   /* 푹 꺼졌다 덜컥 켜진다 */
+  scan: async c => { const at = [0, 0.4, 0.4, -0.4, -0.4, 0]; for (let i = 1; i < at.length; i++) await c.run(i % 2 ? 0.2 : 0.45, k => c.pose([0, 0, 0, 0, at[i - 1] + (at[i] - at[i - 1]) * pop(k * 1.4), 0, 0])); },   /* 뚝뚝 끊어 훑어본다 */
+  stagger: async c => { await c.run(2.6, k => { const e = inout(k, 0.15), a = S(PI * 3 * k); c.pose([0.03 * S(PI * 5 * k) * e, 0, 0.07 * a * e, 0.07 * e, 0.12 * a * e, 0.15 * a * e, 0]); }); },   /* 비틀 */
+  rock: async c => { await c.run(1.9, k => { const e = (1 - k) * (1 - k), a = S(PI * 6 * k); c.pose([0, 0.055 * Math.abs(a) * e, 0.05 * a * e, 0, 0, 0.2 * a * e, 0]); }); },   /* 물건: 뒤뚱뒤뚱 */
+  hopTurn: async c => { await c.run(0.75, k => { const h = hop(k, 0.16); c.pose([0, h.y, 0, 0, PI * 2 * sm(seg(k, 0.15, 0.85)), 0, h.q]); }); },
+  puff: async c => { await c.run(2.0, k => { const u = sm(k / 0.45) * (1 - sm((k - 0.62) / 0.12)), d = S(PI * seg(k, 0.62, 1)); c.pose([0.05 * d, 0, 0, -0.12 * u + 0.12 * d, 0, 0, -0.12 * u + 0.09 * d]); }); },   /* 부풀렸다 훅 */
+  stomp: async c => { for (let i = 0; i < 2; i++) await c.run(0.6, k => { const s = i ? 1 : -1, u = S(PI * cl(k / 0.55)), d = S(PI * seg(k, 0.55, 1)); c.pose([0, 0.07 * u, 0.03 * s * u, 0, 0, 0.12 * s * u, 0.09 * d]); }); },
+  yank: async c => { await c.run(0.22, k => c.pose([0, 0.2 * pop(k), 0, 0, 0, 0.1 * sm(k), -0.09 * sm(k)])); await c.run(1.6, k => { const e = (1 - k) * (1 - k); c.pose([0.04 * S(k * 14) * e, 0.2 * (1 - sm(k * 2.6)), 0, 0.12 * S(PI * k), 0.35 * S(k * 11) * e, 0.1 * Math.cos(k * 13) * e, 0.07 * S(PI * cl(k * 2.6 - 0.8)) - 0.09 * (1 - sm(k * 2.6))]); }); },   /* 줄이 홱 당겨졌다 축 늘어진다 */
+  laugh: async c => { await c.run(1.8, k => { const e = inout(k, 0.15); c.pose([0, 0.025 * Math.abs(S(PI * 9 * k)) * e, 0, (-0.13 + 0.03 * S(PI * 18 * k)) * e, 0, 0, 0.035 * S(PI * 18 * k) * e]); }); },
+  taunt: async c => { const s = c.rand() < 0.5 ? 1 : -1; await c.run(2.0, k => { const e = inout(k, 0.2); c.pose([0.1 * e, 0, 0, 0.14 * e, 0.1 * s * e, 0.09 * s * S(PI * 4 * k) * e, 0]); }); },
+  glance: async c => { const s = c.rand() < 0.5 ? 1 : -1; await c.run(2.2, k => { const q = inout(k, 0.18); c.pose([0, 0, 0, 0, s * 0.38 * q * (k < 0.5 ? 1 : 1 - 1.6 * sm((k - 0.5) / 0.14)), 0, 0]); }); },
+  loom: async c => { await c.run(3.0, k => { const e = S(PI * k); c.pose([0.09 * e, 0.01 * e, 0, 0.11 * e, 0, 0.02 * S(PI * 2 * k), -0.07 * e]); }); }   /* 우두머리: 서서히 부풀어 내려다본다 */
+};
+const FOES = { slime: ["wobble", "bounce", "puff"], ghost: ["drift", "shudder", "glance"], animal: ["shudder", "prowl", "glance"], robot: ["reboot", "scan", "shudder"], undead: ["stagger", "shudder", "laugh"], object: ["rock", "hopTurn", "wobble"], monster: ["puff", "stomp", "prowl"], puppet: ["yank", "stagger", "scan"], boss: ["loom"], human: ["taunt", "glance", "laugh"] };
+export const foesOf = f => { const m = f.look && f.look.monster; return FOES[m && MONSTERS[m] ? MONSTERS[m].kind : "human"] || FOES.monster; };
+/* 구경꾼: 옆에서 묵직한 한 방이 터지면 맞은 편은 움찔, 때린 편 사서는 작게 폴짝 */
+const WATCH = {
+  flinch: async c => { c.face("Hurt"); await c.run(0.62, k => { const q = pop(k * 5) * (1 - sm((k - 0.35) / 0.65)); c.pose([-0.1 * q, 0, 0, -0.17 * q, 0, 0.03 * S(k * 50) * (1 - k), 0.05 * q]); }); },
+  yay: async c => { c.face("Happy"); await c.run(0.26, k => c.pose([0, 0, 0, 0.05 * S(PI * k), 0, 0, 0.05 * S(PI * k)])); await c.run(0.5, k => { const h = hop(k, 0.12); c.pose([0, h.y, 0, -0.06 * S(PI * k), 0, 0, h.q * 0.8]); }); }
+};
 const COMMON = ["look", "stretch", "sway", "lean", "toes", "nod", "think"];
 const OWN = { kyu: "read", lib2: "sway", lib3: "cards", pony: "toes", wolf: "look", twin: "spin", slick: "glint", hime: "read", curly: "hum", bun: "sip", braid: "bird", wave: "spin" };
 const personOf = f => String((f.look && f.look.hair) || "Hair_kyu").replace("Hair_", "");
@@ -143,32 +173,34 @@ export function installGestures(hub, { rand = Math.random } = {}) {
   const runs = new Map(); let next = 5, last = null, lastName = ""; hub.debug.gest = { n: 0, wins: 0, now: [] };
   const say = () => { hub.debug.gest.now = [...runs.values()].map(r => r.name); };
   function stop(id) {
-    const r = runs.get(id); if (!r) return; runs.delete(id); r.dead = true; const F = r.f.F, b = F.body;
+    const r = runs.get(id); if (!r) return; runs.delete(id); r.dead = true; const F = r.f.F, b = r.body, B = r.base;
     for (const o of r.own) o.removeFromParent(); if (r.hand) r.hand.visible = true; if (F.face) F.face(null);
-    if (F._libMove === r.lm) { b.position.set(0, 0, 0); b.rotation.set(0, 0, 0); b.scale.set(1, 1, 1); }   /* 전투 동작이 이미 몸을 잡았으면 그쪽이 이어 간다 */
+    if (F._libMove === r.lm) { b.position.copy(B.p); b.rotation.copy(B.r); b.scale.copy(B.s); }   /* 전투 동작이 이미 몸을 잡았으면 그쪽이 이어 간다 */
     for (const t of r.ticks) t.res(); r.ticks.length = 0; say();
   }
   function start(f, name, fn, win) {
-    const id = f.unit.id, F = f.F; if (!F.body) return false; stop(id);
-    const r = { f, name, win, own: [], ticks: [], hand: null, lm: F._libMove, clip: F.current, dead: false }, hand = F.parts && F.parts.hand; runs.set(id, r); hub.debug.gest.n++; say();
+    const id = f.unit.id, F = f.F, body = F.body || (f.side === "enemy" ? F.rig : null); if (!body) return false; stop(id); const B = { p: body.position.clone(), r: body.rotation.clone(), s: body.scale.clone() }, z = (F.height || 1.4) / 1.4;
+    const r = { f, name, win, body, base: B, own: [], ticks: [], hand: null, lm: F._libMove, clip: F.current, dead: false }, hand = F.parts && F.parts.hand; runs.set(id, r); hub.debug.gest.n++; say();
     const c = { F, rand, R: (a, b) => a + rand() * (b - a), on: () => !r.dead,
       run: (secs, tick) => r.dead ? Promise.resolve() : new Promise(res => { tick(0, 0); r.ticks.push({ t: 0, dur: secs, fn: tick, res }); }),
-      pose: v => { if (r.dead) return; const b = F.body, q = v[6]; b.position.set(v[2], v[1], v[0]); b.rotation.set(v[3], v[4], v[5]); b.scale.set(1 + q * 0.4, 1 - q, 1 + q * 0.4); },
+      pose: v => { if (r.dead) return; const b = body, q = v[6]; b.position.set(B.p.x + v[2] * z, B.p.y + v[1] * z, B.p.z + v[0] * z); b.rotation.set(B.r.x + v[3], B.r.y + v[4], B.r.z + v[5]); b.scale.set(B.s.x * (1 + q * 0.4), B.s.y * (1 - q), B.s.z * (1 + q * 0.4)); },
       add: (n, col) => { const o = ITEMS[n](col); size(o, 0); if (!r.dead) { F.obj.add(o); r.own.push(o); } return o; },
       act: (n, o) => { if (r.dead) return; r.clip = n; F.act(n, o); }, face: n => { if (!r.dead && F.face) F.face(n); }, hideHand: () => { if (!r.dead && hand && hand.visible) { hand.visible = false; r.hand = hand; } } };
     fn(c).catch(e => console.warn("[stage] 몸짓", name, e)).finally(() => { if (runs.get(id) === r) stop(id); });
     return true;
   }
-  const free = f => f.side === "ally" && !f.dead && f.F.body && f.F.obj.visible && f.F.current === "Idle" && !f.stars && !f.F._libPose && !((f.frozenUntil || 0) > performance.now());
+  const free = f => !f.dead && !runs.has(f.unit.id) && (f.F.body || f.side === "enemy" && f.F.rig) && !(hub.debug.enter && hub.debug.enter.live) && f.F.obj.visible && f.F.current === "Idle" && !f.stars && !f.F._libPose && !((f.frozenUntil || 0) > performance.now());
   /* hold: 이 초 동안은 새 잔몸짓을 시작하지 않는다 */
   hub.gestStop = (hold = 3) => { for (const id of [...runs.keys()]) stop(id); next = Math.max(next, hold); };
-  hub.gestPlay = (id, name) => { const f = hub.figures.get(id), fn = IDLE[name] || VICTORY[name]; return !!(f && fn && start(f, name, fn, !!VICTORY[name])); };
+  hub.gestPlay = (id, name) => { const f = hub.figures.get(id), fn = f && f.side === "enemy" ? FOE[name] || WATCH[name] : IDLE[name] || VICTORY[name] || WATCH[name]; return !!(f && fn && start(f, name, fn, !!VICTORY[name])); };
   /* 이긴 순간: 서 있는 자리에서 이쪽을 보고 저마다. 같은 막에 두 번 불러도 한 번 */
   hub.victory = () => {
     const L = [...hub.figures.values()].filter(f => f.side === "ally" && !f.dead && f.F.obj.visible); let n = 0;
     for (const f of L) { if (runs.get(f.unit.id)?.win) continue; if (!f.F.body) { f.F.act("Cheer"); continue; } const v = victoryOf(f); f.F.act("Idle", { fadeMs: 120 }); f.turnTo = Math.sign(f.homeRy || 1) * 0.3; if (start(f, v, VICTORY[v], true)) n++; }
     if (n) hub.debug.gest.wins++; return n;
   };
+  /* 묵직한 한 방: 싸우는 둘(ids)을 뺀 나머지가 반응한다 */
+  hub.watch = (hitF, ids) => { let n = 0; for (const f of hub.figures.values()) { if (ids.includes(f.unit.id) || !free(f)) continue; const nm = f.side === hitF.side ? "flinch" : f.side === "ally" ? "yay" : null; if (nm && start(f, nm, WATCH[nm], false)) n++; } hub.debug.gest.watch = (hub.debug.gest.watch || 0) + n; return n; };
   /* 도서관에서 옷을 갈아입고: 그 사서의 승리 몸짓을 한 번 하고 다시 선다 */
   hub.showOff = (id, delay = 0) => { const f = hub.figures.get(id); if (!f || !f.F.body) return false; const v = victoryOf(f); setTimeout(() => { if (hub.figures.get(id) !== f || !start(f, v, VICTORY[v], false)) return; const r = runs.get(id); r.until = 2.6; }, delay); return true; };
   hub.tickers.add(dt0 => {
@@ -181,8 +213,9 @@ export function installGestures(hub, { rand = Math.random } = {}) {
     }
     if (hub.life || hub.burnTok || hub.debug.still || hub.busyPlay && hub.busyPlay()) { next = Math.max(next, 2.5); return; }
     if ((next -= dt) > 0 || runs.size) return;
-    const L = [...hub.figures.values()].filter(free); next = L.length > 1 ? 2.5 + rand() * 3.5 : 5 + rand() * 5; if (!L.length) return;
+    const L = [...hub.figures.values()].filter(free); next = L.length > 1 ? 2 + rand() * 3 : 5 + rand() * 5; if (!L.length) return;
     const pool = L.length > 1 ? L.filter(f => f.unit.id !== last) : L, f = pool[Math.floor(rand() * pool.length)], u = f.unit; last = u.id;
+    if (f.side === "enemy") { const P = foesOf(f); let nm = u.leader && rand() < 0.4 ? "loom" : P[Math.floor(rand() * P.length)]; if (nm === lastName) nm = P[0]; lastName = nm; start(f, nm, FOE[nm], false); return; }
     let name = u.maxHp && u.hp / u.maxHp < 0.34 && rand() < 0.6 ? "tired" : rand() < 0.35 ? OWN[personOf(f)] || "look" : COMMON[Math.floor(rand() * COMMON.length)]; if (name === lastName) name = "look"; lastName = name;
     start(f, name, IDLE[name], false);
   });

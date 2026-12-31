@@ -172,7 +172,7 @@ function animated(obj, holder, height, handL, handR, clipSet) {
   const mixer = new THREE.AnimationMixer(obj), actions = {};
   let cur = null;
   const F = {
-    obj: holder, placeholder: false, current: null, height,
+    obj: holder, rig: obj, placeholder: false, current: null, height,
     hand: side => side === "l" ? handL : handR,
     debugClip: () => cur && cur.getClip().name,
     clipLen: name => { const c = THREE.AnimationClip.findByName(clipSet, name); return c ? c.duration : 0; },
@@ -468,7 +468,7 @@ function monsterFigure(look) {
   const actions = {}; let cur = null, atkN = 0, fake = null;
   const resetRig = () => { rig.position.set(0, 0, 0); rig.rotation.set(0, 0, 0); };
   const F = {
-    obj: holder, placeholder: false, current: null, height: sz.y * k, halfW: sz.x * k / 2, monster: id,
+    obj: holder, rig, placeholder: false, current: null, height: sz.y * k, halfW: sz.x * k / 2, monster: id,
     hand: () => handPt,
     debugClip: () => cur && cur.getClip().name, clipDur: () => cur ? cur.getClip().duration : 0,
     update(dt) {
