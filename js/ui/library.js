@@ -6,7 +6,7 @@ import { coverWrap, storyLabel } from "./lore.js";
 import { slotIcon } from "./library-art.js";
 import { conceptMark } from "./screens.js";
 import { statusIcon } from "./status-icons.js";
-import { entryDetail, rarOf, rarTag } from "./pageinfo.js";
+import { entryDetail, fxHtml, rarOf, rarTag } from "./pageinfo.js";
 
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const G = () => window.Game, SG = () => window.__studyGame;
@@ -176,7 +176,7 @@ function paneDeck(pane, ctx) {
       ${list.length ? list.map(p => { const xk = G().deck.exclusiveOf(p.id), lock = !G().deck.usable(p.id), k = inDeck(p.id), lim = lock ? k : k + G().deck.room(p.id), full = k >= lim, el = G().deck.elsewhere(p.id);   /* 같은 책장은 사서 셋이 합쳐 가진 장수까지(2026-12-03) */
       return `<button type="button" class="pool-card r-${p.rarity || "N"}${k ? " in" : ""}${full ? " full" : ""}${lock ? " locked" : ""}" data-page="${p.id}" data-types="${(p.dice || []).map(d => d.type).join(",")}">
         <span class="top"><b>${esc(p.name)}</b>${newShown.has(p.id) ? `<span class="new-stamp">NEW</span>` : ""}<span class="cost num"><i class="lamp on"></i>${p.cost || 0}${p.emotion ? ` · 감정 ${p.emotion}` : ""}</span></span>
-        <span class="rng">${rangesOf(p)}</span>${p.boundary ? `<span class="excl">경계 · 한 장</span>` : ""}${xk ? `<span class="excl">전용 · ${esc((D.KEY_BY && D.KEY_BY[xk] || {}).name || xk)}</span>` : ""}${p.fx || p.power || p.counter || p.entrust ? `<span class="fx">${esc(p.text || "")}</span>` : ""}<span class="own num">${k}/${lim}${gotRank.has(p.id) ? `<em class="got">획득 ${gotRank.get(p.id)}번째</em>` : ""}${k ? "<em>덱에 꽂힘</em>" : ""}${el.length ? `<em class="el">${el.map(e => esc(e.name) + " " + e.n).join(" · ")}</em>` : ""}</span></button>`; }).join("") : `<p class="empty">조건에 맞는 책장이 없어</p>`}`; };
+        <span class="rng">${rangesOf(p)}</span>${p.boundary ? `<span class="excl">경계 · 한 장</span>` : ""}${xk ? `<span class="excl">전용 · ${esc((D.KEY_BY && D.KEY_BY[xk] || {}).name || xk)}</span>` : ""}${p.fx || p.power || p.counter || p.entrust ? `<span class="fx">${fxHtml(p)}</span>` : ""}<span class="own num">${k}/${lim}${gotRank.has(p.id) ? `<em class="got">획득 ${gotRank.get(p.id)}번째</em>` : ""}${k ? "<em>덱에 꽂힘</em>" : ""}${el.length ? `<em class="el">${el.map(e => esc(e.name) + " " + e.n).join(" · ")}</em>` : ""}</span></button>`; }).join("") : `<p class="empty">조건에 맞는 책장이 없어</p>`}`; };
   pane.innerHTML = `<div class="deck-wrap"><div id="deck-pile"><div class="pile-head"><span id="deck-count" class="num${n < MIN ? " warn" : ""}">${n}/${MAX}</span><span class="tx">${n < MIN ? `${MIN}장 이상이어야 접대할 수 있어` : "덱"}</span></div>
     <div id="deck-slots" data-scroll="slots">${uniq.map((u, i) => { const p = D.PAGE_BY[u.id];
       return `<button type="button" class="slot-card r-${p.rarity || "N"}" data-page="${u.id}" style="--w:${W[i % 6]}%;--x:${X[i % 6]}px"><span class="c num"><i class="lamp on"></i>${p.cost || 0}</span><span class="nm">${esc(p.name)}</span>${u.n > 1 ? `<span class="x num">×${u.n}</span>` : ""}</button>`; }).join("")}</div></div>

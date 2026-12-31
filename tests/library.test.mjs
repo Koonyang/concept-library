@@ -98,6 +98,12 @@ ok((await p.$$("#deck-pool .pool-card")).length>types2.length,"비우기 → 전
   ok(nm.length===1&&nm[0].id==="blood-garden"&&await p.evaluate(()=>document.activeElement===window.__fi),"검색: 이름으로, 치는 동안 입력 칸은 그대로",nm.map(c=>c.id));
   await p.fill(".find input","관통 속박"); const two=await shown(); ok(two.length>0&&two.every(c=>/관통/.test(c.tx)&&/속박/.test(c.tx)),"검색: 띄어 쓰면 둘 다 맞는 책장",{n:two.length});
   await p.click(".find-x"); ok((await shown()).length===all&&await p.$eval(".find input",e=>e.value)==="","× = 전부");
+  /* 키워드 누르기(2026-12-31): 뜻 쪽지만 뜨고 덱에는 안 꽂힌다 */
+  { await p.fill(".find input","정화"); const L=await shown(), sel='#deck-pool .pool-card[data-page="check-source"]', deck=()=>p.evaluate(()=>Game.deck.active().pageIds.join()), d0=await deck();
+    await p.click(sel+' [data-kw="cleanse"]'); await p.waitForTimeout(250); const n=await p.evaluate(()=>{ const x=document.querySelector(".peek-note"), b=x&&x.getBoundingClientRect(); return x&&{tx:x.textContent,in:b.left>=0&&b.top>=0&&b.right<=innerWidth&&b.bottom<=innerHeight}; });
+    if(process.env.KW_SHOT) await p.screenshot({path:"shots/kw-tap.png"});
+    ok(L.some(c=>c.id==="check-source"&&/정화 1\./.test(c.tx))&&n&&n.in&&/정화.*나쁜 상태/.test(n.tx)&&await deck()===d0,"키워드를 누르면 뜻 쪽지, 덱은 그대로",{n,ids:L.map(c=>c.id)});
+    await p.click(sel+" .top b"); await p.waitForTimeout(250); ok(!(await p.$(".peek-note.on"))&&await deck()!==d0,"키워드 밖을 누르면 쪽지가 닫히고 전처럼 덱에"); await p.click(sel+" .top b"); await p.click(".find-x"); }
   const ov=await p.evaluate(()=>{ const f=document.querySelector(".find").getBoundingClientRect(), s=document.querySelector(".sorts").getBoundingClientRect(); return {gap:s.left-f.right,edge:innerWidth-s.right,w:f.width}; }); ok(ov.gap>=0&&ov.edge>=10&&ov.w>=60,"검색 칸·정렬 탭이 안 겹치고 화면 안",ov);
   await p.click('.drawer[data-drawer="type"]'); await p.evaluate(()=>{ __studyGame.save.pageCounts=window.__ownKeep; Game.persist(); }); await p.click('.drawer[data-drawer="type"]'); await p.waitForTimeout(260); await lib("deck"); }
 /* NEW 도장 책장은 정렬과 상관없이 맨 위(2026-12-09), 나머지가 정렬을 따른다 */

@@ -7,7 +7,7 @@ const OD=(type,min,max)=>({type,min,max}), OF=(on,give,n,self)=>({on,give,n,...(
 /* 책장 글: 효과에서 저절로 */
 const OWN_WHEN={use:"사용 시",hit:"적중",win:"합 승리",lose:"합 패배"}, OWN_ST={bleed:"출혈",para:"마비",str:"힘",feeble:"허약",prot:"보호",frag:"무방비",haste:"신속",bind:"속박",burn:"화상",barrier:"덮개",mark:"표식",focus:"집중"}, OWN_NOW=["bleed","burn","barrier","mark","focus"];   /* effects.js 보다 먼저 실려 이름을 따로 둔다(tests/own 이 같은지 확인) */
 const ownStTx=(st,n)=>`${OWN_NOW.includes(st)?"":"다음 막 "}${OWN_ST[st]} ${n}`;
-const ownFxOne=f=>f.draw?`다음 막 책장 +${f.draw}`:f.heal?`체력 ${f.heal} 회복`:f.calm?`흐트러짐 ${f.calm} 회복`:f.cleanse?"내 나쁜 상태 하나를 지움":f.shift?"내 나쁜 상태 하나를 상대에게 떠넘김":f.spread?`상대의 ${OWN_ST[f.spread]} 절반을 다른 적에게도`:f.detonate?`상대의 ${OWN_ST[f.detonate]}을 터뜨려 하나마다 피해 ${f.k||2}`:f.steal?"상대의 좋은 상태 하나를 빼앗음":ownStTx(f.give,f.n);
+const ownFxOne=f=>f.draw?`다음 막 책장 +${f.draw}`:f.heal?`체력 ${f.heal} 회복`:f.calm?`흐트러짐 ${f.calm} 회복`:f.cleanse?`정화 ${f.cleanse}`:f.shift?"내 나쁜 상태 하나를 상대에게 떠넘김":f.spread?`상대의 ${OWN_ST[f.spread]} 절반을 다른 적에게도`:f.detonate?`상대의 ${OWN_ST[f.detonate]}을 터뜨려 하나마다 피해 ${f.k||2}`:f.steal?"상대의 좋은 상태 하나를 빼앗음":ownStTx(f.give,f.n);
 const OWN_PW={emotion:w=>`감정 ${w.n} 이상이면`,foeBleed:()=>"출혈인 적에게",foeBad:()=>"나쁜 상태가 있는 적에게",barrier:()=>"덮개가 있으면",hurt:()=>"체력이 절반 이하면",combo:w=>`연속 정답 ${w.n} 이상이면`,outnumbered:()=>"수가 밀리면"};
 const ownFxText=p=>[...(p.fx||[]).map(f=>`[${OWN_WHEN[f.on]}] ${ownFxOne(f)}.`),...(p.power?[`${OWN_PW[p.power.when](p.power)} 주사위 +${p.power.add}.`]:[]),...((p.dice||[]).some(d=>d.rise)?[`앞서 이긴 주사위마다 +${p.dice.find(d=>d.rise).rise}.`]:[]),...((p.dice||[]).some(d=>d.carry)?["마지막 주사위는 앞 눈보다 낮게 나오지 않는다."]:[])].join(" ")||"군더더기 없이 내려친다.";
 /* 개념 모양 → 적 기믹 · 적 책장 셋과 큰 공격 · 사서 책장 셋(빛1감정0 · 빛2감정1 · 빛2감정2) · 기프트 효과 셋 · 각인 */

@@ -2,9 +2,10 @@
    - 누르는 기능이 이미 있는 칸(층·손님·기프트·장서복 카드)은 길게 눌러야(420ms) 뜨고, 그때 뒤따르는 click 은 삼킨다.
    - 누르는 기능이 없는 칸(data-peek-tap)은 그냥 눌러도 뜬다.
    - 막는 팝업 아님: 손을 떼면 잠시 뒤(1.6초) 사라지고, 다른 곳을 누르면 바로 사라진다.
+   - 카드 글 속 키워드(data-kw)는 짧게 누르면 뜨고 카드의 click(덱에 꽂기)은 삼킨다. 밀어서 목록을 넘길 땐 안 뜬다.
    칸 안에 <template class="peek-rich"> 가 있으면 그 HTML 을 그대로 보인다(적 기믹 표).
    내용: data-peek="글" 또는 칸 안의 .peek 요소들(화면에선 숨김)의 글. bindPeek(#ui) 는 한 번만 부른다. */
-const HOLD_MS = 420, LINGER_MS = 1600, RICH_MS = 9000;   /* 표 쪽지(적 기믹)는 읽을 게 많아 오래 둔다. 다른 곳을 누르면 바로 닫힘 */
+const HOLD_MS = 420, LINGER_MS = 1600, RICH_MS = 9000, KW_MS = 5000;   /* 표 쪽지(적 기믹)는 읽을 게 많아 오래 둔다. 다른 곳을 누르면 바로 닫힘 */
 
 export function bindPeek(root) {
   let timer = null, note = null, start = null, swallow = false, hideT = null;
@@ -29,13 +30,15 @@ export function bindPeek(root) {
     hide(); swallow = false; clear();
     const el = e.target.closest("[data-peek], .has-peek"); if (!el || !root.contains(el)) return;
     start = [e.clientX, e.clientY];
+    if (el.dataset.kw) return;   /* 키워드는 click 에서 */
     if (el.hasAttribute("data-peek-tap")) { show(el); return; }
     timer = setTimeout(() => { timer = null; if (show(el)) { swallow = true; try { navigator.vibrate && navigator.vibrate(8); } catch (er) {} } }, HOLD_MS);
   });
   root.addEventListener("pointermove", e => { if (timer && start && Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 8) clear(); });
   const up = () => { clear(); if (note) { clearTimeout(hideT); hideT = setTimeout(hide, note.classList.contains("rich") ? RICH_MS : LINGER_MS); } };
   root.addEventListener("pointerup", up); root.addEventListener("pointercancel", up);
-  root.addEventListener("click", e => { if (swallow) { swallow = false; e.preventDefault(); e.stopPropagation(); } }, true);
+  root.addEventListener("click", e => { if (swallow) { swallow = false; e.preventDefault(); e.stopPropagation(); return; }
+    const k = e.target.closest("[data-kw]"); if (k && show(k)) { e.preventDefault(); e.stopPropagation(); hideT = setTimeout(hide, KW_MS); } }, true);
   root.addEventListener("contextmenu", e => { if (e.target.closest("[data-peek], .has-peek")) e.preventDefault(); });
   addEventListener("scroll", hide, true);
   document.addEventListener("pointerdown", e => { if (!root.contains(e.target)) hide(); }, true);   /* 무대(캔버스)는 #ui 밖이라 따로 */

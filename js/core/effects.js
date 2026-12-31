@@ -107,7 +107,7 @@ const PAGE_FX={
     tag:(f,on)=>`${on}흐트러짐 회복${f.calm}`, worth:f=>f.calm*.4, sim:(f,c)=>Math.min(f.calm,c.u.maxStagger-c.u.stagger)*.35 },
   cleanse:{ foe:true,   /* 내게 걸린 나쁜 상태를 n 종류 지움(많이 쌓인 것부터) */
     run(C,f){ for(const s of mbBad(C.u).sort((a,b)=>b.stacks-a.stacks).slice(0,f.cleanse)){ const n=s.stacks; mbDrop(C.u,s.id); C.out.push({unit:C.u.id,kind:"cleanse",status:s.id,n}); } },
-    tag:(f,on)=>`${on}나쁜 상태 지움`, worth:f=>.8*f.cleanse, sim:(f,c)=>mbBad(c.u).sort((a,b)=>b.stacks-a.stacks).slice(0,f.cleanse).reduce((t,s)=>t-s.stacks*MB_STATUS[s.id].sim.self,0) },
+    tag:(f,on)=>`${on}정화${f.cleanse}`, worth:f=>.8*f.cleanse, sim:(f,c)=>mbBad(c.u).sort((a,b)=>b.stacks-a.stacks).slice(0,f.cleanse).reduce((t,s)=>t-s.stacks*MB_STATUS[s.id].sim.self,0) },
   shift:{   /* 내 나쁜 상태 하나를 상대에게 */
     run(C,f){ if(C.foe.hp<=0) return; const s=mbBad(C.u).sort((a,b)=>b.stacks-a.stacks)[0]; if(!s) return; const n=s.stacks, id=s.id; mbDrop(C.u,id); const k=mbGive(C.foe,id,n); if(k) C.out.push({unit:C.foe.id,kind:"give",status:id,n:k,from:C.u.id}); },
     tag:(f,on)=>`${on}나쁜 상태 떠넘김`, worth:()=>1.2, sim:(f,c)=>{ const s=mbBad(c.u).sort((a,b)=>b.stacks-a.stacks)[0]; return s&&!c.foeDies?s.stacks*(MB_STATUS[s.id].sim.foe-MB_STATUS[s.id].sim.self):0; } },
@@ -162,11 +162,17 @@ function pageTags(P,kw){ if(!P) return []; const t=[];
   for(const f of P.fx||[]) for(const k of FX_KINDS) if(f[k]){ const s=PAGE_FX[k].tag(f,(FX_ON[f.on]||{tag:""}).tag,kw); if(s) t.push(s); }
   return t; }
 /* 덱 필터·검색용 키워드(2026-12-28 큐 양): 상태 이름 + 책장 갈래. 상태는 효과 칸과 카드 글 둘 다에서 찾는다(경계 책장처럼 글에만 있는 것). 새 상태는 저절로 들어간다 */
-const PAGE_KEYS={ "회복":P=>(P.fx||[]).some(f=>f.heal), "빛 얻기":P=>(P.fx||[]).some(f=>f.light>0||f.nextLight>0), "책장 뽑기":P=>(P.fx||[]).some(f=>f.draw>0),
+const PAGE_KEYS={ "회복":P=>(P.fx||[]).some(f=>f.heal), "빛 얻기":P=>(P.fx||[]).some(f=>f.light>0||f.nextLight>0), "정화":P=>(P.fx||[]).some(f=>f.cleanse), "책장 뽑기":P=>(P.fx||[]).some(f=>f.draw>0),
   "반격":P=>!!P.counter, "폭주":P=>(P.dice||[]).some(d=>d.boom), "동료":P=>!!P.entrust||(P.fx||[]).some(f=>f.relay||f.lend), "경계":P=>!!P.boundary };
 function pageKeywords(P){ if(!P) return []; const tx=P.text||"";
   return Object.keys(MB_STATUS).filter(id=>{ const nm=MB_STATUS[id].name; return (P.fx||[]).some(f=>FX_KINDS.some(k=>f[k]===id))||(nm.length>1?tx.includes(nm):new RegExp("(^|[\\s.])"+nm+" ?\\d").test(tx)); }).map(id=>MB_STATUS[id].name)
     .concat(Object.keys(PAGE_KEYS).filter(k=>PAGE_KEYS[k](P))); }
+/* 카드 글의 키워드 뜻(2026-12-31 큐 양): 글을 [{t, k?}] 조각으로 나눈다. k = {id,name,text} 면 키워드. 전투 책장 상세·장서 목록·정화 결과가 같이 쓴다. 새 상태는 저절로 들어간다 */
+const MB_TERMS={cleanse:{name:"정화",text:"내게 걸린 나쁜 상태를 많이 쌓인 것부터 그 수만큼 지운다"}};
+for(const id in MB_STATUS) MB_TERMS[id]={name:MB_STATUS[id].name,text:MB_STATUS[id].text.replace(/[+−]$/,"$& 그 수")};
+const MB_TERM_RE=new RegExp("("+Object.values(MB_TERMS).map(k=>k.name.length>1?k.name:k.name+"(?= ?\\d)").join("|")+")");   /* 한 글자(힘)는 뒤에 수가 붙을 때만 */
+function pageTerms(P){ const tx=(P&&P.text)||""; if(!P||!(P.fx||P.power||P.counter||P.entrust||P.boundary)) return tx?[{t:tx}]:[];   /* 효과 없는 책장의 글은 묘사라 키워드가 아니다 */
+  return tx.split(MB_TERM_RE).filter(Boolean).map(t=>{ const id=Object.keys(MB_TERMS).find(i=>MB_TERMS[i].name===t); return id?{t,k:{id,...MB_TERMS[id]}}:{t}; }); }
 /* 효과의 세기(발동 확률까지) · 조건부 위력의 세기 — tools/content/page-power.mjs */
 const pageFxWorth=P=>(P.fx||[]).reduce((t,f)=>t+FX_KINDS.reduce((s,k)=>s+(f[k]?PAGE_FX[k].worth(f,P):0),0)*FX_ON[f.on].p,0);
 const pagePowerWorth=P=>P.power?(P.power.add||0)*(P.dice||[]).length*PAGE_POWER[P.power.when].p:0;

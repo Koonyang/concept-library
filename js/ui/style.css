@@ -618,6 +618,7 @@ button { font: inherit; color: inherit; }
 #enemy-info .ei-head, #card-detail .ei-head { display: flex; gap: 8px; align-items: baseline; } #enemy-info .ei-head b { color: var(--enemy); } #card-detail .ei-head b { color: var(--accent); } #enemy-info .ei-head .num, #card-detail .ei-head .num { color: var(--muted); }
 #enemy-info .ei-head em, #card-detail .ei-head em { margin-left: auto; font-style: normal; font-size: 10px; font-weight: 800; color: var(--accent); }
 #card-detail .ei-dice { font-size: 12px; } #card-detail .cd-flavor { margin-top: 2px; padding-top: 4px; border-top: 1px solid var(--line); font-size: 11px; line-height: 1.45; color: var(--muted); }
+#card-detail .cd-kw { display: grid; gap: 3px; padding-top: 5px; border-top: 1px solid var(--line); font-size: 11px; line-height: 1.4; word-break: keep-all; } #card-detail .cd-kw b { color: var(--accent); } #card-detail .cd-kw .kw { margin-right: 3px; color: var(--accent); }
 #enemy-info .ei-card { font-size: 13.5px; font-weight: 700; }
 @media (max-aspect-ratio: 1/1) { #enemy-info, #card-detail { top: calc(max(8px, env(safe-area-inset-top)) + 148px); width: calc(100vw - 24px); } }
 #burn-skip { position: absolute; inset: 0; z-index: 8; cursor: pointer; }
@@ -823,6 +824,7 @@ button { font: inherit; color: inherit; }
    고른 것·착용한 것 = 금박 이중선(책 표지 박 두른 테두리). 종이는 사서가 읽는 것(손패·문제)에만.
    덜 중요한 글은 .peek(숨김) → 길게 눌러 쪽지(js/ui/peek.js). 자리·크기는 그대로라 겹침 검사와 무관 */
 .peek { display: none !important; }
+.kwd { padding: 5px 3px; margin: -5px -3px; font-weight: 800; text-decoration: underline dotted; text-underline-offset: 2.5px; cursor: pointer; }   /* 카드 글 속 키워드: 누르는 자리는 글자보다 넉넉히 */
 .peek-note { position: absolute; z-index: 30; max-width: min(300px, 70vw); padding: 9px 12px 10px; box-sizing: border-box; white-space: pre-line; pointer-events: none;
   font-size: 12px; line-height: 1.5; color: var(--ink-text); border-radius: 2px;
   background: var(--paper-grain), linear-gradient(176deg, #fbf5e6, #f0e4c8); box-shadow: 0 6px 18px rgba(0,0,0,.5), 0 1px 2px rgba(0,0,0,.35);

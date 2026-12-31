@@ -82,7 +82,7 @@ defineGuest({
   ],
   pages: [
     {id:"one-token",name:"한 닢에 한 조각",cost:1,emotion:0,dice:[{type:"타격",min:3,max:5}],fx:[{on:"hit",draw:1}],text:"[적중] 다음 막 책장 1장.",rarity:"R",floorId:"ai",subject:"AI 학개론",sourceGuest:"llm",flavor:"딸깍. 말이 한 조각 떨어진다. 이어지는 조각은 이어지는 동전으로."},
-    {id:"check-source",name:"출처를 대 보세요",cost:1,emotion:0,dice:[{type:"방어",min:3,max:6}],fx:[{on:"use",cleanse:1}],text:"[사용 시] 내게 걸린 나쁜 상태 하나를 지운다.",rarity:"R",floorId:"ai",subject:"AI 학개론",sourceGuest:"llm",flavor:"목소리가 또렷한 것과 사실인 것은 다른 칸에 적는다."},
+    {id:"check-source",name:"출처를 대 보세요",cost:1,emotion:0,dice:[{type:"방어",min:3,max:6}],fx:[{on:"use",cleanse:1}],text:"[사용 시] 정화 1.",rarity:"R",floorId:"ai",subject:"AI 학개론",sourceGuest:"llm",flavor:"목소리가 또렷한 것과 사실인 것은 다른 칸에 적는다."},
     /* 골라 굴리기(2026-12-31, effects.js DIE_FX.pick): 답 여럿 중 사람이 나은 쪽을 고르는 RLHF */
     {id:"better-answer",name:"이쪽이 더 나아요",cost:2,emotion:2,dice:[{type:"관통",min:1,max:6,pick:true},{type:"참격",min:1,max:4,pick:true}],text:"주사위마다 두 번 굴려 나은 쪽을 고른다. 정답 막엔 세 번 굴린다.",rarity:"SR",floorId:"ai",subject:"AI 학개론",sourceGuest:"llm",flavor:"답은 여럿 나왔다. 고르는 일이 남았다."},
   ],

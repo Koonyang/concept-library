@@ -119,6 +119,11 @@ ok(info.includes(ed.name)&&info.includes(`${ed.min}~${ed.max}`)&&info.includes(S
 ok(await p.evaluate(()=>Game.battle.state.units.filter(u=>u.side==="ally").flatMap(u=>u.dice).every(d=>!d.card)),"정보만 보고 배정은 안 함");
 await p.mouse.click(422,330); await p.waitForTimeout(200);
 ok(!(await p.$("#enemy-info.on")),"다른 데 누르면 닫힘");
+/* 꾹 누르면 그 책장 키워드의 뜻도(2026-12-31) */
+{ await go("beccaria"); await answer(true); await p.evaluate(()=>{ const u=Game.battle.state.units.find(x=>x.side==="ally"), h=Game.battle.hand(u.id); h.splice(0,h.length,"check-source","blood-garden"); window.__battle.render(); });
+  for(const [id,re] of [["check-source",/정화.*나쁜 상태/],["blood-garden",/출혈.*체력을 잃고/]]){ const bb=await (await p.$(`#hand .card[data-card="${id}"]`)).boundingBox(); await p.mouse.move(bb.x+bb.width/2,bb.y+bb.height/2); await p.mouse.down(); await p.waitForTimeout(700);
+    const r=await p.evaluate(()=>{ const d=document.querySelector("#card-detail.on"), k=d&&d.querySelector(".cd-kw"), b=d&&d.getBoundingClientRect(); return {tx:k?k.textContent:"",h:b&&b.bottom,in:!!b&&b.bottom<=innerHeight}; }); if(process.env.KW_SHOT) await p.screenshot({path:`shots/kw-hold-${id}.png`});
+    await p.mouse.up(); await p.waitForTimeout(150); ok(re.test(r.tx)&&r.in,"꾹 누르면 키워드 뜻: "+id,r); } }
 /* 책장 꾹 누르기(2026-12-02): 누르고 있는 동안 상세(효과·플레이버), 떼면 닫히고 책장은 고르지 않음 */
 { await go("beccaria"); await answer(true); const bb=await (await p.$("#hand .card")).boundingBox(), cid=await p.evaluate(()=>document.querySelector("#hand .card").dataset.card);
   await p.mouse.move(bb.x+bb.width/2,bb.y+bb.height/2); await p.mouse.down(); await p.waitForTimeout(700);

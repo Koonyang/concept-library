@@ -1,6 +1,6 @@
 /* 전투 화면 — 배정: 적 정보·끌어다 놓기·책장 상세·전황 구슬(battle.js 가 부름) */
 import { sfx } from "./sfx.js";
-import { RAR } from "./pageinfo.js";
+import { RAR, kwList } from "./pageinfo.js";
 import { esc, TYPE_KO } from "./battle-common.js";
 
 export function installAssign(hub) {
@@ -86,7 +86,7 @@ export function installAssign(hub) {
     const effect = P.text || c.text || "";
     detail.className = "on r-" + (P.rarity || "N");
     detail.innerHTML = `<div class="ei-head"><b>${esc(c.name || P.name || "?")}</b><span class="num">빛 ${c.baseCost != null && c.cost !== c.baseCost ? `${c.baseCost} → ` : ""}${c.cost != null ? c.cost : P.cost || 0}${(c.emotionReq || P.emotionReq) ? ` · 감정 ${c.emotionReq || P.emotionReq}` : ""}</span><em>${RAR[P.rarity || "N"]}</em></div>
-      <p class="ei-dice">${dice}</p>${effect ? `<p class="ei-fx">${esc(effect)}</p>` : ""}${P.flavor ? `<p class="cd-flavor">${esc(P.flavor)}</p>` : ""}`;
+      <p class="ei-dice">${dice}</p>${effect ? `<p class="ei-fx">${esc(effect)}</p>` : ""}${kwList(P)}${P.flavor ? `<p class="cd-flavor">${esc(P.flavor)}</p>` : ""}`;
     hideInfo(); sfx.tap();
   }
   const hideCardDetail = () => { clearTimeout(cardHold); cardHold = 0; cardStart = null; detail.classList.remove("on"); };

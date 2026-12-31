@@ -17,7 +17,7 @@ export function installOpen(hub) {
   }
   /* 동료에게 건넨 것(battle.js 합동 연타·맡겨 두기·빌려주기) */
   /* 상태를 다루는 효과·회복의 짧은 글(effects.js 2026-12-25). 그림(아이콘)이 있는 것은 숫자만 */
-  const stWord = f => f.kind === "heal" ? `+${f.n}` : f.kind === "calm" ? `흐트러짐 +${f.n}` : f.kind === "cleanse" ? "지움" : f.kind === "detonate" ? `-${f.hp}` : f.kind === "burn" ? `-${f.hp}` : f.kind === "cover" ? `막음 ${f.n}` : f.kind === "marked" ? `표식 +${f.n}` : f.kind === "focused" ? "집중!" : "", stBad = f => ["detonate", "burn", "marked"].includes(f.kind); hub.stWord = stWord;
+  const stWord = f => f.kind === "heal" ? `+${f.n}` : f.kind === "calm" ? `흐트러짐 +${f.n}` : f.kind === "cleanse" ? "정화" : f.kind === "detonate" ? `-${f.hp}` : f.kind === "burn" ? `-${f.hp}` : f.kind === "cover" ? `막음 ${f.n}` : f.kind === "marked" ? `표식 +${f.n}` : f.kind === "focused" ? "집중!" : "", stBad = f => ["detonate", "burn", "marked"].includes(f.kind); hub.stWord = stWord;
   const partyWord = f => f.kind === "relay" ? `이어받음 ${f.type} ${f.n}` : f.kind === "entrust" ? `맡김 ${f.type} ${f.n}` : f.kind === "claim" ? `찾아감 +${f.n}` : f.kind === "lend" ? "덮인 사본" : f.kind === "open" ? "사본 펼침" : f.kind === "gone" ? "사본 사라짐" : ""; hub.partyWord = partyWord;
   /* 동료를 돕는 책장의 연출(stage/party-act.js). busy = 그 순간 교환에 끼는 유닛 */
   const partyAct = async (f, busy) => { if (hub.skipAll || !hub.stage.partyAct) return; try { await hub.stage.partyAct(f, { fast: hub.fast, busy, onCue: n => sfx[n] && sfx[n]() }); } catch (e) { console.warn(e); } }; hub.partyAct = partyAct;
