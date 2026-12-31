@@ -17,6 +17,7 @@
      big                                 큰 일격 경고(첫 적 주사위 하나를 큰 일격으로 바꿈)
      battle · assign · resolve           전투 3:3(문제 / 책장 하나 놓은 뒤 / 개막 뒤 합 중), tests/battle.html
      verdict                             합 판정: 내 주사위 전부 적 주사위와 합 → 이긴 쪽 가장자리 빛이 뜬 뒤 120ms(VERDICT_MS 로 바꿈)
+     held                                남은 방어: "방어 대기" 글자(held-wait.png) → 뒤에 온 일방 공격을 남은 방어로 막은 합 판
      draw                                합 판에 무승부·막음·회피·꼬리표 줄을 모두 띄움(칸 넘침은 콘솔에)
      emo · emo-in                        감정 빛: 한 막을 다 치른 뒤 바닥에 빛이 깔린 모습 / 흡수가 시작되고 EMO_MS(기본 250)ms 뒤
      gm-note · purified · gdetail               적 기믹 칩을 눌러 쪽지가 뜬 모습 / 정화 결과 카드(--guest)
@@ -271,7 +272,7 @@ async function run(scene, w, h) {
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
       if (scene !== "home") await p.evaluate(s => window.__app.nav[s](), scene);
       await p.waitForTimeout(1500);
-    } else if (["battle", "assign", "aim", "einfo", "hold", "gimmick", "resolve", "verdict", "draw", "monsters", "monsters-assign", "big", "emo", "emo-in", "gm", "gm-note", "garden", "hand8", "hand-fit", "cost", "party", "party-open", "pet-open", "wrong", "key", "imprint", "imprint-on"].includes(scene)) {
+    } else if (["battle", "assign", "aim", "einfo", "hold", "gimmick", "resolve", "verdict", "draw", "monsters", "monsters-assign", "big", "emo", "emo-in", "gm", "gm-note", "garden", "hand8", "hand-fit", "cost", "party", "party-open", "pet-open", "held", "wrong", "key", "imprint", "imprint-on"].includes(scene)) {
       await p.goto(BASE + "tests/battle.html?guest=" + (scene === "gimmick" ? "insult" : scene === "gm" || (scene === "gm-note" && GUEST === "beccaria") ? "quasi-robbery" : GUEST)); await p.waitForFunction(() => window.__ready, null, { timeout: 30000 });
       await p.evaluate(party3);
       if (scene.startsWith("monsters")) await p.evaluate(([gid, ms]) => { ms.forEach((m, i) => { const e = Game.data.GUEST_BY[gid].enemies[i]; if (e) e.model = m; }); }, [GUEST, MONSTER_MODELS]);
@@ -318,6 +319,14 @@ async function run(scene, w, h) {
             Game.battle.assign("a1", 0, "ink-necklace", { unit: e.id, die: null }); window.__battle.render(); });
           await p.waitForTimeout(2500); await p.screenshot({ path: join(OUT, "pet-assign.png") });
           await p.evaluate(() => { window.__verdictHold = "pet"; }); await p.click("#btn-open"); await p.waitForFunction(() => [...document.querySelectorAll("#clash-panel .cp-die.shown")].some(n => /곁눈/.test(n.textContent)), null, { timeout: 40000 }); await p.waitForTimeout(1200); }
+        if (scene === "held") {   /* 남은 수비 주사위: 치고 막기 책장이 주사위 하나짜리와 합 → 남은 방어가 다음 일방 공격을 막는다 */
+          await p.evaluate(() => { const S = __studyGame, X = S.battleApi.internals(), B = Game.battle.state, a = B.units.find(u => u.id === "a1"), e = B.units.find(u => u.side === "enemy" && u.hp > 0);
+            S.engine.PAGE_BY["t-held"] = { id: "t-held", name: "시험 책장", cost: 0, dice: [{ type: "참격", min: 6, max: 9 }, { type: "방어", min: 6, max: 9 }] };
+            for (const u of B.units) if (u !== a && u !== e) u.dice = []; a.dice = [{ speed: 9, card: null, target: null }]; X.a1.handIds.splice(0, 9, "t-held"); X[e.id].cu.hp = X[e.id].cu.hpMax = 200; X[e.id].cu.st = X[e.id].cu.stMax = 200;
+            const cid = e.dice[0].card, D = X[e.id].diePages; D.length = 0; D.push({ name: "시험", dice: [{ type: "참격", min: 2, max: 4 }] }, { name: "시험", dice: [{ type: "참격", min: 2, max: 4 }] }); e.dice = [5, 3].map(speed => ({ speed, card: cid, target: { unit: "a1", die: 0 } })); X[e.id].orig = e.dice.map(d => ({ ...d.target }));
+            Game.battle.assign("a1", 0, "t-held", { unit: e.id, die: 0 }); window.__verdictHold = "held"; window.__battle.render(); });
+          await p.click("#btn-open"); await p.waitForFunction(() => /방어 대기/.test(document.body.innerText), null, { timeout: 40000 }); await p.waitForTimeout(150); await p.screenshot({ path: join(OUT, "held-wait.png") });
+          await p.waitForFunction(() => /남은 방어/.test((document.querySelector("#clash-panel .cp-die.shown") || {}).textContent || [...document.querySelectorAll("#clash-panel .cp-die.shown")].map(n => n.textContent).join()), null, { timeout: 40000 }); await p.waitForTimeout(900); }
         if (scene === "gimmick") { await p.evaluate(() => { const A = __studyGame.battleApi, X = A.internals(), B = Game.battle.state;
           X.a1.handIds.splice(0, X.a1.handIds.length, "complaint-only", "press-megaphone", "intent-to-defame", "singled-out", "social-norm-shield"); const a = B.units.find(u => u.id === "a1"); a.light = 6; a.maxLight = 6; a.emotion = 2;
           Game.battle.give("a1", "haste", 2); Game.battle.give("a1", "bleed", 3); const e = B.units.find(u => u.side === "enemy"); Game.battle.give(e.id, "bleed", 4); Game.battle.give(e.id, "para", 1);

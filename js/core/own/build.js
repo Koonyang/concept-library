@@ -50,7 +50,7 @@ const OWN_KIT2={
     pages:[{dice:[OD("방어",3,7)],fx:[OF("win","barrier",2,1)]},{dice:[OD("방어",2,4),OD("타격",3,4)],fx:[OF("win","barrier",2,1)]},{dice:[OD("회피",3,5),OD("관통",3,5)],power:{when:"barrier",add:1}}] },
   pair:{ foe:[{dice:[OD("참격",2,4),OD("타격",2,4)],fx:[OF("hit","mark",1)]},{dice:[OD("회피",3,5),OD("관통",2,5)]},{dice:[OD("참격",3,6)],fx:[OF("win","frag",1)]}],
     pages:[{dice:[OD("회피",3,6)],fx:[{on:"win",draw:1}]},{dice:[OD("관통",5,7)],fx:[OF("hit","mark",2)]},{dice:[OD("참격",3,5),OD("타격",3,4)],fx:[{on:"win",shift:true}]}] },
-  build:{ pages:[{dice:[OD("타격",3,5)],fx:[OF("hit","focus",1,1)]},{dice:[OD("타격",4,8)],fx:[OF("win","focus",2,1)]},{dice:[OD("타격",2,5),OD("방어",2,5)],fx:[OF("use","focus",1,1)]}] },
+  build:{ pages:[{dice:[OD("타격",3,5)],fx:[OF("hit","focus",1,1)]},{dice:[OD("타격",4,8)],fx:[OF("win","focus",1,1)]},{dice:[OD("타격",2,5),OD("방어",2,5)],fx:[OF("use","focus",1,1)]}] },
   cause:{ foe:[{dice:[OD("참격",2,5)],fx:[OF("hit","burn",1)]},{dice:[OD("참격",2,4),OD("관통",2,4)]},{dice:[OD("방어",3,6),OD("참격",2,5)],fx:[OF("lose","str",1,1)]}], big:{dice:[OD("참격",6,10),OD("관통",3,6)],fx:[OF("hit","burn",2)]},
     pages:[{dice:[OD("참격",3,5)],fx:[OF("hit","burn",1)]},{dice:[OD("참격",5,7)],fx:[OF("hit","burn",2)]},{dice:[OD("참격",3,4),OD("관통",2,3)],fx:[{on:"hit",detonate:"burn",k:2}]}] },
   list:{ pages:[{dice:[OD("관통",3,5)],fx:[OF("hit","burn",1)]},{dice:[OD("관통",2,4),OD("관통",2,4)],fx:[OF("hit","burn",1)]},{dice:[OD("타격",3,4),OD("참격",3,4)],fx:[{on:"win",spread:"burn"}]}], gm:{name:"끝나지 않은 목록",when:{spreadOut:true},do:{dice:1}} }

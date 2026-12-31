@@ -27,7 +27,7 @@
 - 한 막 = `runScene(o)` → 합 풀기는 `resolveScene(o)`. 화면은 `renderBattle`, 결과는 `showWin`/`showLose`.
 - `resolveScene({P,G,pDice,gDice,correct,isKey,rng,mods,emotion, dmgScale?,pScale?,pTaken?,stMul?,pRangeFn?,gRangeFn?})` → `steps[]`.
   두 쪽 주사위를 포인터로 맞붙인다. 공격 대 공격은 큰 쪽이 그 값만큼 때림, 방어는 차이만큼 줄여 받거나(지면) 상대 흐트러짐(이기면), 회피는 공격 주사위를 상대로 이기면 흐트러짐 회복, 이기거나 **비기면 주사위가 남아** 다음 상대 주사위와 다시 합(`keeps`, 다음 단계 `reused`), 지면 깨진다. 그 밖의 비김(공격이 낀 합)은 **같은 두 주사위를 다시 굴린다**(`st.reroll`, 다음 단계 `st.retry`, 최대 `TIE_REROLLS`=3번, 그다음 비기면 둘 다 소모 · 2026-11-25).
-  상대 주사위가 떨어질 때 남아 있던 회피는 `steps.heldP`/`steps.heldG`(책장 안 주사위 번호, 없으면 null)로 돌려준다. `o.pHeld`/`o.gHeld`(번호)를 주면 그쪽은 그 회피 주사위 하나만으로 처음부터 `reused` 로 맞선다(책장의 다른 주사위는 안 굴림).
+  맞설 상대 주사위가 없어 안 쓰인 방어·회피와 안 깨진 회피는 `steps.keptP`/`keptG`(책장 안 주사위 번호 배열, 첫 번째는 `heldP`/`heldG`)로 돌려준다(굴리지 않음, 2027-01-01). `o.pHeld`/`o.gHeld`(번호나 배열)를 주면 그쪽은 그 수비 주사위들만으로 처음부터 `reused` 로 맞서고, 상대의 수비 주사위는 서로 쓰지 않고 지나친다.
   각 step: `{pd:{type,roll,reused,keeps}|null, gd:{…}|null, outcome:"P"|"G"|"tie"|"none", events:[{kind:"hit"|"stag"|"recover",target:"P"|"G",hp,st,newStag,…}], newStag:[], pRange, gRange, pIdx, gIdx, snap}`.
   `pTaken` 은 다대다 오답 막만 넘긴다. `dmgScale`/`pScale` 은 옵션으로만 남아 있고 지금은 아무도 안 넘긴다(=1).
 - 피해 계산: `hitUnit`(저항 `TIER`·`resTier`), `stagOnly`, `recoverSt`. 손님 키트: `guestCombat`(`ARCH_COMBAT` + `GUEST_COMBAT` + `GUEST_SCALE`).
@@ -69,7 +69,7 @@
 - 밤 막 `guest.gimmick.night={every, add}`(2026-12-09): every 번째 막마다 `battle.night=true`(상태판 "N막 · 밤"). 밤에 그 막 문제를 틀리면 적 주사위 최솟값·최댓값 +add(`cardInfo` 범위에도 반영).
 - `costMod:(u,X,B)=>±n` — 조건부 비용(2026-12-30, 아직 쓰는 책장 없음). 적힌 비용 `cost` 에 더한다(최소 0). 지금 드는 빛은 `mbPageCost(u,P)`, `cardInfo` 는 `cost`(지금)·`baseCost`(적힌 값). 낸 빛은 주사위 `d.paid`, 되돌리면 그만큼만. 「빛 n 이상·이하 책장」 조건(각인·기믹·장서복)은 적힌 비용으로 본다.
 - `power:{when, n, add}` — 조건이 맞으면 그 책장 주사위 모두 +add. `when`: `emotion`(감정 n 이상) · `lastFoe`(살아 있는 상대 하나) · `foeBleed`(상대 출혈).
-- `counter:true` — 반격(사서만). 대상을 두지 않고(`ready()` 통과, 끌기 안 됨) 막 시작에 "남은 회피" 자리에 놓여, 그 사서를 일방 공격하는 교환에만 맞선다(`ev.counter`).
+- `counter:true` — 반격(사서만). 대상을 두지 않고(`ready()` 통과, 끌기 안 됨) 막 시작에 "남은 수비 주사위" 자리에 놓여, 그 사서를 일방 공격하는 교환에만 맞선다(`ev.counter`).
 - **동료에게 건네는 책장**(2026-12-24, 사서만. 동료가 없으면 아무 일도 없다). 받는 사람은 규칙이 정한다.
   - `{on:"use", pet:n}` 곁눈(2026-12-29): 다음 막부터 n막 동안, 정답 막에 내 책장 끝에 관통 1~2 하나(`die.pet`, 연타 다음). 체력 피해를 주면 그 책장의 [적중] 상태 부여만 한 번 더(`mbPetBite`). 칩 `marks` 의 `pet`.
   - `{on:"hit", relay:true}` 합동 연타(`same-time-same-place`): 나 다음에 움직일 동료가 같은 적을 치면 내 마지막 공격 주사위의 굴린 값 절반(올림)이 그 책장 끝에 정해진 값으로 붙는다(`X.relay[die]`, `aDie/bDie.relay`). 다시 넘어가지 않고 힘·콤보·폭주를 받지 않는다.
@@ -78,7 +78,7 @@
   - 시뮬(정답률 40%·사서 3·손님 6·1500판, 7장 덱에 2장씩): 기본 책장 65.9% · R 견줄 책장 76.8% · SR 견줄 책장 69.7% → 합동 연타 69.3 · 빌려주기 73.8 · 맡겨 두기 61.9(책장 +1 없음) → **67.6(책장 +1)**.
   - `ev.fx` 에 `relay·lend·entrust·claim`, 답 뒤 `Game.battle.partyFx()` 에 `open·gone`. 칩은 `Game.battle.marks(uid)`, 손패의 +N 은 `cardInfo.dice[].plus`.
 - 상태 `u.status=[{id,stacks,pending}]`(최대 10): 출혈 `bleed`(바로, 공격 주사위를 굴릴 때마다 그만큼 체력 −, 1/3 감소, 막 끝 1/3 감소) · 다음 막에 켜지는 것: 마비 `para`(주사위 n개 최솟값) · 힘 `str`/허약 `feeble`(공격 주사위 ±) · 보호 `prot`/무방비 `frag`(맞을 때 체력 피해 ±, `hitUnit` 의 `m.flat`) · 신속 `haste`/속박 `bind`(속도 주사위 ±, 최소 1).
-- **막이 바뀌어도 남는 상태 넷**(2026-12-25 작업장): 화상 `burn`(막 끝에 그 수만큼 체력 −, 절반으로, 쓰러뜨리지 않음 — `mbBurnTick`) · 덮개 `barrier`(맞을 때 체력 대신 깎임 — `mbBarrierOpen/Close`) · 표식 `mark`(이 상대를 노린 다음 공격 주사위 하나 +n, 쓰면 사라짐) · 집중 `focus`(4가 되면 다음 책장 주사위가 모두 최댓값). 키워드 **정화 n** `cleanse` 는 나쁜 상태(`bad:true`)만 지운다.
+- **막이 바뀌어도 남는 상태 넷**(2026-12-25 작업장): 화상 `burn`(막 끝에 그 수만큼 체력 −, 절반으로, 쓰러뜨리지 않음 — `mbBurnTick`) · 덮개 `barrier`(맞을 때 체력 대신 깎임 — `mbBarrierOpen/Close`) · 표식 `mark`(이 상대를 노린 다음 공격 주사위 하나 +n, 쓰면 사라짐) · 집중 `focus`(2가 되면 다음 책장 주사위가 모두 최댓값). 키워드 **정화 n** `cleanse` 는 나쁜 상태(`bad:true`)만 지운다.
 - **새 책장 효과**(2026-12-25): `heal:n` · `calm:n`(흐트러짐 회복) · `cleanse:n종` · `shift:true`(내 나쁜 상태를 상대에게) · `spread:"burn"`(다른 적에게 절반) · `detonate:"burn",k`(없애고 수×k 피해) · `steal:true`. 조건부 위력 `foeBad·hurt·combo·barrier·outnumbered`. 주사위 성질 `dice[].rise:n`(이 교환에서 이길수록 +n) · `dice[].carry:true`(앞 눈이 최솟값) · `dice[].pick:true`(2026-12-31, 사서만: 두 번, 정답 막엔 세 번 굴려 나은 눈). 조건부 위력 `shots`(이번 막 그 상대에게 먼저 쓰인 책장 n장 이상, 2026-12-31). 기존 책장은 쓰지 않는다. 내 공부로 하기 새 손님(`kit:2`)만 쓴다.
 - 교환 이벤트에 `ev.fx=[{unit,kind:"bleed",hp}|{unit,kind:"give",status,n}|{unit,kind:"light",n}|{unit,kind:"nextLight",n}|{unit,kind:"draw",n}]`. API: `Game.battle.status(uid)`, `statusInfo`, `give(uid,id,n)`, `isCounter(uid,i)`, `cardInfo` 의 `counter`·`gimmick`.
 
@@ -191,9 +191,9 @@
 - `kind`: `"clash"`(서로 노린 두 주사위) | `"one-sided"` | `"skip"`(흐트러짐·사망으로 못 움직임. `stepNext`·`resolve` 결과에도 나옴)
 - `a`: `{unit, die, card, values:[굴린 값…], expr, side?, body?, form?, leader?}` — 먼저 움직인(빠른) 주사위
 - `b`: 같은 모양 | `null`(일방 공격), `target`: 맞는 유닛 id
-- `reused:true`: **회피 재사용 교환**(2026-11-19). 합으로 남은 회피는 그 막이 끝날 때까지 그 유닛의 `x.heldEvade=[{die,idx}]`에 남는다.
-  합 상대가 없는 공격(일방 공격)이 그 유닛을 노리면 남은 회피(첫 번째)가 `b`(`b.reused:true`, 그 회피를 놓았던 주사위 칸·카드)로 맞서 `kind:"clash"` 가 된다.
-  이기거나 비기면 계속 남고(다음 교환에도), 지면 깨져 빠진다. 흐트러지면 쓰지 못한다. 그 유닛 자신의 주사위와 서로 노린 합은 원래 합 그대로. 막 시작·끝에 비운다.
+- `reused:true`: **남은 수비 주사위 교환**(회피 2026-11-19, 방어 2027-01-01). 책장의 교환이 끝난 뒤 남은 방어·회피는 그 막이 끝날 때까지 그 유닛의 `x.heldDice=[{die,idx,focus?,counter?}]`에 남는다(그 교환보다 먼저 온 공격에는 못 쓴다). 새로 남은 것은 `ev.wait=[{unit,types}]`(화면 "방어 대기").
+  합 상대가 없는 공격(일방 공격)이 그 유닛을 노리면 첫 번째 책장에서 남은 것들이(공격 주사위에만) `b`(`b.reused:true`, 그 회피를 놓았던 주사위 칸·카드)로 맞서 `kind:"clash"` 가 된다.
+  방어는 한 번 맞서면 사라진다. 회피는 이기거나 비기면 계속 남고(다음 교환에도), 지면 깨져 빠진다. 흐트러지면 쓰지 못한다. 그 유닛 자신의 주사위와 서로 노린 합은 원래 합 그대로. 막 시작·끝에 비운다.
 - `result`: `{staggered:[새로 흐트러진 id], dead:[쓰러진 id]}`, `expr`: `{유닛id: "idle"|"win"|"hurt"|"shock"}`
 - 예전 필드: `by, speed, ally, allyDie, enemy, enemyDie, allyCard, enemyCard, win:"ally"|"enemy"|"tie"|null, snap`(승수가 같으면 `"tie"`)
 - `steps[]`: `resolveScene` step 필드(위) +
@@ -289,6 +289,8 @@
 - 첫 검수(2026-12-02)에서 고친 것: 비밀번호의 잠금 1.96 → 1.16(비용 1·감정 0 → 비용 2·감정 1, 방어 3~7 → 3~6), 속독 1.60 → 1.20(회피 2~5 → 2~4, 신속 2 → 1),
   세 갈래의 봉인(L) 1.79 → 1.42(주사위 3~6·3~6·3~5 → 2~4·2~5·2~4), 속임과 압박의 이중주 1.37 → 1.19(감정 1 → 2, 관통 3~5 → 2~5), 보호받는 업무 1.34 → 1.13(감정 1 → 2, 방어 4~7 → 3~6), 담합의 그물 1.24 → 1.13(감정 1 → 2).
   남은 △: 쾌락 계산·특정된 한 사람(옛 책장, 그대로), 신용훼손·입찰방해 손님 평균 +0.24(R 책장 둘이 요즘 표준 1.13).
+
+- 2027-01-01 남은 방어 + 집중 4 → 2: 사서 3명 승률(정답률 30·70·100%, N=60) 32·93·100 → 30·93·100, 기프트 4는 33·95·100 → 34·94·100. 적도 같은 규칙이라 전체 난도는 그대로. 시뮬 AI는 남는 방어의 값을 따로 셈하지 않는다.
 
 ## 7. 시뮬 실행
 ```

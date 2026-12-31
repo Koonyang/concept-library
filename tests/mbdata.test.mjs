@@ -104,7 +104,7 @@ const ev4=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi, E=G.engine;
     const hp0={a1:XA.cu.hp,e1:XE.cu.hp}; const pd0=XA.pendingDraw||0, lv0=a1.emotion||0; const ev=A.resolveOnly();   /* 감정 단계가 오르면 책장 +1 도 붙으므로 빼고 센다(2026-12-12) */
     const sh=e=>({kind:e.kind,by:e.by,a:e.a&&{unit:e.a.unit,die:e.a.die},b:e.b&&{unit:e.b.unit,die:e.b.die},reused:!!e.reused,
       steps:(e.steps||[]).map(s=>({pd:s.pd&&{t:s.pd.type,v:s.pd.roll,r:!!s.pd.reused},gd:s.gd&&{t:s.gd.type,v:s.gd.roll,r:!!s.gd.reused},o:s.outcome,aR:s.aDie&&s.aDie.reused,bR:s.bDie&&s.bDie.reused}))});
-    return {ev:ev.filter(e=>e.kind!=="skip").map(sh),hpA:hp0.a1-XA.cu.hp,hpE:hp0.e1-XE.cu.hp,heldA:(XA.heldEvade||[]).length,heldE:(XE.heldEvade||[]).length,drawA:(XA.pendingDraw||0)-pd0-((a1.emotion||0)-lv0)}; };
+    return {ev:ev.filter(e=>e.kind!=="skip").map(sh),hpA:hp0.a1-XA.cu.hp,hpE:hp0.e1-XE.cu.hp,heldA:(XA.heldDice||[]).length,heldE:(XE.heldDice||[]).length,drawA:(XA.pendingDraw||0)-pd0-((a1.emotion||0)-lv0)}; };
   const atk=v=>[{type:"참격",min:v,max:v}];
   /* ① 사서 회피 하나가 같은 막 e1 의 공격 교환 3개(그중 하나는 주사위 2개)를 연달아 막는다 */
   const s1=setup([{speed:99,card:"t-evade",target:{unit:"e1",die:0}}],
@@ -115,8 +115,26 @@ const ev4=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi, E=G.engine;
   /* ③ 적 회피(50→정답 막 40)가 사서의 다음 일방 공격 두 교환(주사위 2개씩)을 막는다 */
   const s3=setup([{speed:9,card:"t-hit",target:{unit:"e1",die:0}},{speed:8,card:"t-hit",target:{unit:"e1",die:null}},{speed:7,card:"t-hit",target:{unit:"e1",die:null}}],
     [{speed:1,dice:[{type:"회피",min:50,max:50}],target:{unit:"a1",die:0}}]);
-  delete E.PAGE_BY["t-evade"]; delete E.PAGE_BY["t-hit"]; A.begin("beccaria");
-  return {s1,s2,s3}; });
+  /* 남은 수비 주사위 (2027-01-01): 맞설 주사위가 없어 안 쓰인 방어는 한 번, 회피는 깨질 때까지. 그 책장의 합이 끝난 뒤에 오는 일방 공격에만 */
+  E.PAGE_BY["t-hg"]={id:"t-hg",name:"시험 치고 막기",cost:0,dice:[{type:"참격",min:9,max:9},{type:"방어",min:10,max:10}]};
+  E.PAGE_BY["t-hge"]={id:"t-hge",name:"시험 치고 막고 피하기",cost:0,dice:[{type:"참격",min:9,max:9},{type:"방어",min:10,max:10},{type:"회피",min:10,max:10}]};
+  E.PAGE_BY["t-g"]={id:"t-g",name:"시험 막기",cost:0,dice:[{type:"방어",min:10,max:10}],fx:[{on:"use",draw:1}]};
+  const one=(speed,dice)=>({speed,dice,target:{unit:"a1",die:null}}), first={speed:5,dice:atk(1),target:{unit:"a1",die:0}}, meet={unit:"e1",die:0}, grd=[{type:"방어",min:5,max:5}];
+  const g1=setup([{speed:6,card:"t-hg",target:meet}],[first,one(4,atk(1)),one(3,atk(1))]);
+  const g2=setup([{speed:6,card:"t-hg",target:meet}],[first,one(9,atk(1)),one(3,atk(1))]);
+  const g3=setup([{speed:6,card:"t-hge",target:meet}],[first,one(4,[...atk(1),...atk(1),...atk(1)]),one(3,atk(1))]);
+  const g4=setup([{speed:6,card:"t-hg",target:meet}],[first,one(4,grd),one(3,[...grd,...atk(1)])]);
+  const g5=setup([{speed:9,card:"t-hit",target:meet},{speed:3,card:"t-hit",target:{unit:"e1",die:null}}],[{speed:1,dice:[...atk(50),...atk(50),{type:"방어",min:50,max:50}],target:{unit:"a1",die:0}}]);
+  const g6=setup([{speed:6,card:"t-g",target:{unit:"e1",die:null}}],[one(9,atk(1))]);
+  for(const k of ["t-evade","t-hit","t-hg","t-hge","t-g"]) delete E.PAGE_BY[k]; A.begin("beccaria");
+  return {s1,s2,s3,g:[g1,g2,g3,g4,g5,g6]}; });
+{ const [g1,g2,g3,g4,g5,g6]=ev4.g, kinds=s=>s.ev.map(e=>e.reused?"held":e.kind).join();
+  ok(kinds(g1)==="clash,held,one-sided"&&g1.ev[1].steps[0].pd.t==="방어"&&g1.hpA===1,"남은 방어: 합 뒤의 일방 공격을 한 번 막고 사라진다",g1);
+  ok(kinds(g2)==="one-sided,clash,held"&&g2.hpA===1,"남은 방어: 그 책장의 합보다 먼저 온 일방 공격은 못 막는다",g2);
+  ok(kinds(g3)==="clash,held,held"&&g3.ev[1].steps.map(s=>s.pd.t).join()==="방어,회피,회피"&&g3.ev[2].steps[0].pd.t==="회피"&&g3.hpA===0,"남은 방어·회피가 이어서 맞서고 회피는 깨질 때까지 남는다",g3);
+  ok(kinds(g4)==="clash,one-sided,held"&&g4.ev[2].steps.length===1&&g4.ev[2].steps[0].gd.t==="참격"&&g4.hpA===0,"남은 방어는 공격 주사위에만 쓴다(상대의 방어에 헛쓰지 않음)",g4);
+  ok(kinds(g5)==="clash,held"||(g5.ev[1]&&g5.ev[1].reused&&g5.ev[1].b.unit==="e1"),"적의 남은 방어도 같은 규칙",g5);
+  ok(kinds(g6)==="one-sided,one-sided"&&g6.ev[1].by.unit==="a1"&&g6.ev[1].steps.length===0&&g6.drawA===1&&g6.hpA===1,"상대 없이 낸 방어: 굴리지 않고 남고, [사용 시]는 한 번",g6); }
 { const {s1,s2,s3}=ev4, wonBy=(e,side)=>e.steps.every(s=>side==="P"?s.o==="P":s.o==="G");
   const r1=s1.ev.slice(1);
   ok(s1.ev.length===4&&s1.ev[0].kind==="clash"&&s1.ev[0].steps[0].pd.r===false&&wonBy(s1.ev[0],"P"),"evade reuse ①: first clash — librarian evade wins, not reused yet",s1);

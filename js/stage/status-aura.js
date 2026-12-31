@@ -21,7 +21,7 @@ export const AURA = {
     at(t, i, n, H, R, m) { const b = 1 + 0.12 * Math.sin(t * 4); m.position.set(0, H * 0.4, R * 1.15); m.rotation.set(0, 0, t); m.scale.setScalar(H * 0.24 * b); } },
   barrier: { count: n => Math.min(5, 1 + Math.ceil(n / 2)), geo: SHAPES.page, mat: () => solid(0xe9ddb8, 0),   /* 몸을 도는 책장 */
     at(t, i, n, H, R, m) { const a = t * 0.9 + i / n * TAU; m.position.set(Math.cos(a) * R * 1.35, H * (0.34 + 0.03 * Math.sin(t * 2 + i)), Math.sin(a) * R * 1.35); m.rotation.set(0, Math.PI / 2 - a, 0.08); m.scale.setScalar(H * 0.19); } },
-  focus: { count: n => Math.min(4, n), geo: SHAPES.gem, mat: () => glowMat(0x3f74e0, 0.9), full: 4,   /* 어깨 높이에서 도는 별 네 개. 다 차면 빨라진다 */
+  focus: { count: n => Math.min(4, n * 2), geo: SHAPES.gem, mat: () => glowMat(0x3f74e0, 0.9), full: 4,   /* 어깨 높이에서 도는 별 네 개(집중 1 = 별 둘). 다 차면 빨라진다 */
     at(t, i, n, H, R, m) { const w = n >= 4 ? 3.2 : 1.1, a = t * w + i / 4 * TAU; m.position.set(Math.cos(a) * R * 1.25, H * 0.56 + 0.03 * Math.sin(t * 3 + i * 2), Math.sin(a) * R * 1.25); m.rotation.set(0, t * 2, 0); m.scale.set(H * 0.05, H * 0.085, H * 0.05); } },
   bind: { count: () => 6, geo: SHAPES.link, mat: () => solid(0x8b93a0, 0.5),   /* 발목 사슬 */
     at(t, i, n, H, R, m) { const a = i / n * TAU + t * 0.15; m.position.set(Math.cos(a) * R * 0.95, H * 0.07, Math.sin(a) * R * 0.95); m.rotation.set(i % 2 ? Math.PI / 2 : 0.2, Math.PI / 2 - a, 0); m.scale.setScalar(H * 0.13); } },

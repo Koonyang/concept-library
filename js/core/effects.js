@@ -28,9 +28,9 @@ const MB_STATUS={
   burn:{name:"화상",now:true,bad:true,text:"막이 끝날 때 그 수만큼 체력을 잃고, 수가 절반이 된다. 쓰러뜨리지는 않는다",worth:1.1,sim:{foe:1.5,self:-1.5}},
   barrier:{name:"덮개",now:true,text:"맞을 때 체력 대신 깎이고, 다 깎이면 사라진다",worth:0.8,sim:{foe:-1.1,self:1.2}},
   mark:{name:"표식",now:true,bad:true,text:"이 상대를 노린 다음 공격 주사위 하나의 값 + 그 수. 쓰면 사라진다",worth:0.7,sim:{foe:1.2,self:-1.2}},
-  focus:{name:"집중",now:true,text:"4가 되면 다음에 굴리는 책장의 주사위가 모두 최댓값. 쓰면 4 줄어든다",worth:0.7,sim:{foe:-.8,self:.9}}
+  focus:{name:"집중",now:true,text:"2가 되면 다음에 굴리는 책장의 주사위가 모두 최댓값. 쓰면 2 줄어든다",worth:1.4,sim:{foe:-1.6,self:1.8}}
 };
-const MB_FOCUS=4;
+const MB_FOCUS=2;   /* 4 → 2 (2027-01-01 큐 양: 값어치가 너무 낮음) */
 const MB_STATUS_CAP=10;
 function mbSt(u,id){ let n=0; for(const s of (u&&u.status)||[]) if(s.id===id&&!s.pending) n+=s.stacks; return n; }
 function mbGive(u,id,n){

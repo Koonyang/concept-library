@@ -16,7 +16,7 @@ const b = J(`const V={give:{give:"bleed",n:2},light:{light:1},nextLight:{nextLig
   save.unlockedKeyIds=KEY_PAGES.map(k=>k.id); save.pageCounts=Object.fromEntries(COMBAT_PAGES.map(p=>[p.id,2])); syncLibs(save); ["kyu","lib2","lib3"].forEach((id,i)=>libsEquipKey(save,id,KEY_PAGES[i].id)); libsSetParty(save,["kyu","lib2","lib3"]);
   for(const k of FX_KINDS){ const P={id:"t-"+k,name:"시험",cost:0,dice:[{type:"참격",min:20,max:20}],fx:[{on:"use",...V[k]}]}; PAGE_BY[P.id]=P; PAGE_BY[P.id+"~copy"]={...P,id:P.id+"~copy",copyOf:P.id};
     const T=pageTags(P,x=>x).join(" · "), w=pageFxWorth(P); if(/undefined|NaN|object/.test(T)) o.bad.push(k+" 글 "+T); if(!Number.isFinite(w)) o.bad.push(k+" 세기");
-    mb=mbCreate("beccaria",{}); mbStartScene(); mbAnswer(true); const L=mbLive("ally"), e=mbLive("enemy")[0]; mb.x[e.id].cu.hp=e.hp=e.maxHp=999; mbGive(e,"burn",4); mbGive(e,"focus",2);
+    mb=mbCreate("beccaria",{}); mbStartScene(); mbAnswer(true); const L=mbLive("ally"), e=mbLive("enemy")[0]; mb.x[e.id].cu.hp=e.hp=e.maxHp=999; mbGive(e,"burn",4); mbGive(e,"focus",1);
     L.forEach(u=>{ u.light=1; mb.x[u.id].cu.hp-=9; mb.x[u.id].cu.st-=6; if(k==="cleanse"||k==="shift") mbGive(u,"burn",2); mbSync(u); mb.x[u.id].handIds=[P.id]; u.dice.forEach((d,i)=>{ if(!i) mbAssign(u.id,0,P.id,{unit:e.id,die:null}); }); });
     const ev=mbResolve(); o.fired[k]=ev.flatMap(x=>x.fx||[]).filter(x=>x.kind===k||(k==="shift"||k==="spread"||k==="steal")&&x.kind==="give"&&x.from).length; delete PAGE_BY[P.id]; delete PAGE_BY[P.id+"~copy"]; }
   return o;`);
@@ -29,7 +29,7 @@ const d = J(`const o={}; const go=(dice,prep,extra)=>{ const P={id:"t-x",name:"�
   { const r=go([cut],(L,e)=>mbGive(e,"barrier",3)), c=r.fx.filter(f=>f.kind==="cover").reduce((t,f)=>t+f.n,0); o.barrier=[c===3,dmg(r)>0,r.e.hp===999-dmg(r),mbSt(r.e,"barrier")===0,r.ev[0].steps[0].snap.gHp===r.e.hp]; }
   { const r=go([{type:"참격",min:1,max:1}],(L,e)=>{ mbGive(e,"barrier",10); }), c=r.fx.filter(f=>f.kind==="cover").reduce((t,f)=>t+f.n,0); o.barrierKeep=[dmg(r)===0,r.e.hp===999,c>0&&mbSt(r.e,"barrier")===10-c]; }
   { const r=go([cut,{...cut}],(L,e)=>mbGive(e,"mark",4)); const v=r.ev[0].steps.map(s=>s.pRange[0]); o.mark=[v[0]-v[1]===4,mbSt(r.e,"mark")===0]; }
-  { const r=go([{type:"참격",min:1,max:9},{type:"방어",min:1,max:9}],(L,e)=>mbGive(L[0],"focus",5)); o.focus=[r.ev[0].steps.every(s=>s.pd.roll===s.pRange[1]&&s.pRange[1]>=9),mbSt(r.u,"focus")===1]; }
+  { const r=go([{type:"참격",min:1,max:9},{type:"방어",min:1,max:9}],(L,e)=>mbGive(L[0],"focus",3)); o.focus=[r.ev[0].steps.length===1,r.ev[0].steps.every(s=>s.pd.roll===s.pRange[1]&&s.pRange[1]>=9),mbSt(r.u,"focus")===1]; }
   { const r=go([cut],(L,e)=>mbGive(e,"burn",5)); o.burn=[r.e.hp===999-dmg(r)-5,mbSt(r.e,"burn")===2,r.gm.some(g=>g.kind==="burn"&&g.hp===5)]; }
   { const r=go([cut],(L,e)=>{ mbGive(L[1],"burn",9); mb.x[L[1].id].cu.hp=L[1].hp=4; }); o.burnSafe=[mbLive("ally")[1].hp===1,!mb.outcome]; }
   { const r=go([cut,{...cut,rise:2},{...cut,rise:2}]); const v=r.ev[0].steps.map(s=>s.pRange[0]); o.rise=[v[1]-v[0]===2,v[2]-v[0]===4]; }

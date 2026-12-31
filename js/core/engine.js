@@ -58,18 +58,21 @@ function resolveScene(o){
   const steps=[], pn=pDice?pDice.length:0, gn=gDice?gDice.length:0;
   /* 두 쪽의 주사위를 포인터로 맞붙인다. 회피 주사위가 공격 주사위와 합해 이기거나 비기면 소모되지 않고
      (매번 다시 굴려) 상대의 다음 주사위와 다시 맞붙는다 — 질 때까지(2026-11-19 큐 양: 비겨도 남음).
-     상대 주사위가 떨어질 때 남아 있던 회피는 steps.heldP / steps.heldG(책장 안 주사위 번호)로 돌려준다 → 다대다는 그 막의 다음 공격 교환에 다시 쓴다.
-     o.pHeld / o.gHeld (번호): 그 쪽은 이미 남아 있던 회피 주사위 하나(pDice[o.pHeld])만으로, 처음부터 reused 로 맞선다. */
-  const pH=o.pHeld!=null&&pDice&&pDice[o.pHeld]?o.pHeld:null, gH=o.gHeld!=null&&gDice&&gDice[o.gHeld]?o.gHeld:null;
-  const pEnd=pH!=null?pH+1:pn, gEnd=gH!=null?gH+1:gn;
-  let i=pH!=null?pH:0, j=gH!=null?gH:0, heldP=pH!=null, heldG=gH!=null, carryP=null, carryG=null, guard=0, ties=0, retry=false;
+     맞설 상대 주사위가 없어 쓰이지 못한 수비 주사위(방어·회피)와 깨지지 않은 회피는 steps.keptP / steps.keptG(책장 안 주사위 번호 배열)로 돌려준다
+     → 다대다는 그 막의 다음 일방 공격에 쓴다: 방어는 한 번, 회피는 깨질 때까지(2027-01-01). steps.heldP / heldG 는 그 첫 번째(없으면 null).
+     o.pHeld / o.gHeld (번호 또는 번호 배열): 그 쪽은 이미 남아 있던 수비 주사위들만으로, 처음부터 reused 로 맞선다. 공격 주사위에만 맞서고 상대의 수비 주사위는 지나친다. */
+  const pick=(h,D)=>{ const L=h==null||!D?[]:[].concat(h).filter(k=>D[k]); return L.length?L:null; }, pH=pick(o.pHeld,pDice), gH=pick(o.gHeld,gDice);
+  const PI=pH||Array.from({length:pn},(_,k)=>k), GI=gH||Array.from({length:gn},(_,k)=>k), pEnd=PI.length, gEnd=GI.length, keptP=[], keptG=[], isGuard=d=>!isAttack(d.type);
+  let i=0, j=0, heldP=!!pH, heldG=!!gH, guard=0, ties=0, retry=false;
   while((i<pEnd||j<gEnd)&&guard++<64){
     if(P.hp<=0||G.hp<=0) break;
-    const pd=(pDice&&i<pEnd&&P.stag===0)?pDice[i]:null, gd=(gDice&&j<gEnd&&G.stag===0)?gDice[j]:null;
-    if(!pd&&!gd){ i++; j++; heldP=heldG=false; continue; }
-    /* 남은 상대 주사위가 없으면 회피는 남은 채로 이 교환을 끝낸다. 합 상대가 없는 채로 발동한 회피도 남는다(2026-12-02: 시전만 하면 그 막 동안 대기) */
-    if(pd&&!gd&&(heldP||pd.type==="회피")){ carryP=i; i++; heldP=false; continue; }
-    if(gd&&!pd&&(heldG||gd.type==="회피")){ carryG=j; j++; heldG=false; continue; }
+    const pd=(pDice&&i<pEnd&&P.stag===0)?pDice[PI[i]]:null, gd=(gDice&&j<gEnd&&G.stag===0)?gDice[GI[j]]:null;
+    if(!pd&&!gd){ i++; j++; heldP=!!pH; heldG=!!gH; continue; }
+    /* 맞설 상대 주사위가 없는 방어·회피는 굴리지 않고 남긴다(합 상대 없이 낸 책장도 같다). 남아 있던 수비 주사위 앞의 상대 수비 주사위도 서로 쓰지 않고 남긴다 */
+    if(pd&&isGuard(pd)&&!gd){ keptP.push(PI[i++]); heldP=!!pH; continue; }
+    if(gd&&isGuard(gd)&&!pd){ keptG.push(GI[j++]); heldG=!!gH; continue; }
+    if(pH&&pd&&gd&&isGuard(pd)&&isGuard(gd)){ keptG.push(GI[j++]); continue; }
+    if(gH&&pd&&gd&&isGuard(pd)&&isGuard(gd)){ keptP.push(PI[i++]); continue; }
     let pr=0,gr=0,pRange=null,gRange=null;
     if(pd){ pRange=o.pRangeFn?o.pRangeFn(pd,steps):playerDieRange(pd,correct,isKey,o.emotion,mods.dieMin); pr=randInt(rng,pRange[0],pRange[1]);
       for(let n=o.pPick?o.pPick(pd):0;n>0;n--) pr=Math.max(pr,randInt(rng,pRange[0],pRange[1])); }   /* 골라 굴리기: n 번 더 굴려 나은 쪽 */
@@ -114,19 +117,19 @@ function resolveScene(o){
        TIE_REROLLS 번 연속 비기면 둘 다 소모(무한 반복 방지). st.reroll = 이 단계 뒤 다시 굴림, st.retry = 다시 굴린 단계 */
     const reroll=st.outcome==="tie"&&!keepP&&!keepG&&pd&&gd&&(isAttack(pd.type)||isAttack(gd.type))&&ties<TIE_REROLLS;
     st.reroll=!!reroll; st.retry=retry; retry=!!reroll;
-    st.pRange=pRange; st.gRange=gRange; st.pIdx=pd?i:null; st.gIdx=gd?j:null;   /* 책장 안 몇 번째 주사위(0부터) — 읽기 전용, 결과에 영향 없음 */
+    st.pRange=pRange; st.gRange=gRange; st.pIdx=pd?PI[i]:null; st.gIdx=gd?GI[j]:null;   /* 책장 안 몇 번째 주사위(0부터) — 읽기 전용, 결과에 영향 없음 */
     st.snap={pHp:P.hp,pSt:P.st,pStag:P.stag,gHp:G.hp,gSt:G.st,gStag:G.stag};
     steps.push(st);
     if(reroll){ ties++; continue; } ties=0;
-    if(keepP) heldP=true; else { heldP=false; i++; }
-    if(keepG) heldG=true; else { heldG=false; j++; }
-    if(keepP&&keepG){ carryP=i; carryG=j; heldP=heldG=false; i++; j++; }   /* 회피끼리 맞붙으면 둘 다 남는다 */
+    if(keepP) heldP=true; else { heldP=!!pH; i++; }
+    if(keepG) heldG=true; else { heldG=!!gH; j++; }
+    if(keepP&&keepG){ keptP.push(PI[i++]); keptG.push(GI[j++]); heldP=!!pH; heldG=!!gH; }   /* 회피끼리 맞붙으면 둘 다 남는다 */
     /* 재사용 중인 쪽의 상대가 이미 한 칸 넘어갔다면 j/i는 위에서 증가했다 */
   }
-  /* 누가 쓰러져 일찍 끝나도 남아 있던 회피는 남는다 (흐트러지면 위에서 이미 깨졌다) */
-  if(heldP&&carryP==null&&i<pEnd&&P.hp>0&&P.stag===0) carryP=i;
-  if(heldG&&carryG==null&&j<gEnd&&G.hp>0&&G.stag===0) carryG=j;
-  steps.heldP=carryP; steps.heldG=carryG;
+  /* 상대가 쓰러져 일찍 끝나도 아직 안 쓴 수비 주사위는 남는다. 내가 쓰러지거나 흐트러지면 남지 않는다 */
+  const rest=(U,D,I,at,kept)=>{ if(U.hp<=0||U.stag>0) return []; for(let k=at;k<I.length;k++) if(isGuard(D[I[k]])) kept.push(I[k]); return kept; };
+  steps.keptP=rest(P,pDice,PI,i,keptP); steps.keptG=rest(G,gDice,GI,j,keptG);
+  steps.heldP=steps.keptP.length?steps.keptP[0]:null; steps.heldG=steps.keptG.length?steps.keptG[0]:null;
   return steps;
 }
 /* ---- guest combat kits (derived from archetype + weakness, overridable per guest) ---- */

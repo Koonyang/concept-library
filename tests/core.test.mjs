@@ -25,7 +25,7 @@ const r=await p.evaluate(()=>{
     out.data={n:arr.map(a=>a.length),dupIds,noFloor,badPool}; }
   out.cover=G.data.bookCoverSrc(G.data.GUEST_BY.beccaria);
   /* 시드: 여기서는 이긴 판의 정산을 본다(밸런스는 sim). 이 단순한 두기는 혼자면 셋에 하나쯤 지므로 이기는 시드를 쓴다. 문제 수가 바뀌어 지면 시드를 바꾸되, sim 으로 승률이 그대로인지 먼저 본다 */
-  let s=2; const rng=()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+  let s=6; const rng=()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
   out.begin=G.battle.begin("pomodoro",{rng}).ok; out.phase0=G.battle.state.phase; out.q=!!G.battle.question();
   out.early=G.battle.resolve();            /* 문제를 안 풀면 개막 안 됨 */
   let scenes=0;
