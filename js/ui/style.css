@@ -156,6 +156,10 @@ button { font: inherit; color: inherit; }
 .lamp { flex: none; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #5a493d; }
 .lamp.on { background: #ffe9b4; box-shadow: 0 0 3px .5px rgba(255,184,84,.6); }
 .lamp.use { background: #a06a34; }
+/* 적합: 비용의 둥근 빛이 네 갈래 별이 된다(자리는 6px 그대로). 이따금 한 번 반짝 */
+.fit .lamp.on { width: 11px; height: 11px; margin: -2.5px -1.5px -2.5px -2.5px; border-radius: 0; background: #fff3cf; box-shadow: none; filter: drop-shadow(0 0 1.5px rgba(255,184,84,.9)); clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); animation: fit-twinkle 4.5s ease-in-out infinite; }
+@keyframes fit-twinkle { 0%, 78%, 100% { transform: none; } 88% { transform: scale(1.35); background: #fff; } }
+@media (prefers-reduced-motion: reduce) { .fit .lamp.on { animation: none; } }
 #hand .info .lamps { display: flex; gap: 2px; margin: 2px 0; }
 #hand .info .lamp { position: relative; width: 14px; height: 14px; border-radius: 2px 2px 0 0; background: #33241c; box-shadow: inset 0 0 0 .5px rgba(255,210,130,.35); }
 #hand .info .lamp::before { content: ""; position: absolute; inset: 3.5px; border-radius: 50%; background: #5a493d; }
@@ -193,8 +197,6 @@ button { font: inherit; color: inherit; }
 .card .mid { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }   /* 기믹은 이름·감정 줄과 주사위 사이 빈자리 가운데(2026-12-12) */
 .card .fx { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-style: normal; font-size: 9px; font-weight: 700; line-height: 1.25; color: #8a4a12; text-align: center; word-break: keep-all; overflow-wrap: anywhere; }
 .card.many .fx { -webkit-line-clamp: 1; font-size: 8.5px; }
-.card.fit .rule::after, .pool-card.fit .top b::after { content: ""; flex: none; width: 4px; height: 4px; transform: rotate(45deg); background: rgba(120,88,44,.6); }   /* 적합: 이름 밑 줄 끝의 작은 마름모 하나 */
-.pool-card.fit .top b::after { display: inline-block; margin-left: 6px; vertical-align: 2px; }
 .card.many .rule { margin: 3px 0 1px; } .card.many .dice { gap: 0; } .card.many .dice .d b { font-size: 13px; } .card.many .dice .d .ti { width: 11px; height: 11px; }   /* 주사위 3개 이상 */
 .card.one .dice .d b { font-size: 21px; line-height: 1; } .card.one .dice .d .ti { width: 15px; height: 15px; }   /* 주사위 하나: 범위를 크게 */
 .unit-bar .sts { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 1px; } .unit-bar.enemy .sts { justify-content: flex-end; }
@@ -459,7 +461,7 @@ button { font: inherit; color: inherit; }
 .slot-card { flex: none; width: var(--w, 100%); margin-left: var(--x, 0); height: 22px; box-sizing: border-box; display: flex; align-items: center; gap: 5px; padding: 0 7px 0 5px; border: 0; border-radius: 2px; color: #f6eedc; text-align: left;
   background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,0) 30%, rgba(0,0,0,.22)), linear-gradient(90deg, transparent 6px, rgba(232,194,126,.55) 6px 7px, transparent 7px calc(100% - 7px), rgba(232,194,126,.55) calc(100% - 7px) calc(100% - 6px), transparent calc(100% - 6px)), var(--sp, #6b4f3a);
   box-shadow: 0 2px 3px rgba(0,0,0,.45); }
-.slot-card .c { flex: none; box-sizing: border-box; display: flex; align-items: center; gap: 3px; height: 15px; margin-left: 4px; padding: 0 4px; border-radius: 2px; background: #2b1e18; color: #f6e3bd; font-family: var(--sans); font-size: 10.5px; font-weight: 700; } .slot-card .c .lamp { width: 5px; height: 5px; }
+.slot-card .c { flex: none; box-sizing: border-box; display: flex; align-items: center; gap: 3px; height: 15px; margin-left: 4px; padding: 0 4px; border-radius: 2px; background: #2b1e18; color: #f6e3bd; font-family: var(--sans); font-size: 10.5px; font-weight: 700; } .slot-card .c .lamp { width: 5px; height: 5px; } .slot-card.fit .c .lamp { width: 10px; height: 10px; }
 .slot-card .nm { flex: 1; min-width: 0; font-size: 11.5px; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 1px rgba(0,0,0,.4); }
 .slot-card .x { flex: none; font-size: 10px; font-weight: 700; color: #f0c77e; margin-right: 3px; }
 .slot-card { touch-action: pan-y; transition: opacity .12s; }   /* 세로는 스크롤, 오른쪽으로 밀면 빼기(2026-12-12) */
