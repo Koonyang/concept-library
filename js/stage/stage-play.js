@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { warmItems } from "./hall-acts.js";
 import { warmEntrance } from "./entrance.js";
+import { warmCuts } from "./cutscene.js";
 import { MAGIC_MODELS, HAND_ATTACK } from "./looks.js";
 import { SPECIAL_MOVES, libMove, pickMove, pickCombo } from "./moves.js";
 import { unravel, warmUnravel } from "./unravel.js";
@@ -80,18 +81,22 @@ export function installPlay(hub) {
     return base;
   }
 
-  async function killUnit(tok, id, isFinal, onCue) {
+  /* cine = {f: 책을 받을 사서, ctl}: 마지막 적이면 컷신(cutscene.js finale) */
+  async function killUnit(tok, id, isFinal, onCue, cine) {
     const f = hub.figures.get(id); if (!f || f.dead) return; f.dead = true;
     const fast = tok.fast; f.ring.visible = false;
     f.F.act("Death_A", { once: true, speed: fast ? 2.4 : 1.4 });
-    await sleep(tok, fast ? 220 : 520);
+    const cut = cine && isFinal && !fast && !tok.abort && f.side === "enemy" && cine.f && !cine.f.dead; if (cut) hub.camwork.home(500); else await sleep(tok, fast ? 220 : 520);
     const pos = f.F.obj.position.clone();
     const pal = f.look ? [f.look.palette.accent, f.look.palette.cloth, f.look.palette.light] : [0x6e2c38];
     const hex = pal.map(c => new THREE.Color(c).getHex()), enemy = f.side === "enemy", bookMs = isFinal ? 1760 : 1100;   /* 몸이 책장으로 풀려 떨어지는 책에 모인다(사서는 흩날림) */
-    fragments(hub.fx, pos, hex, 10);
-    unravel(hub.fx, { body: f.F.obj, pos, h: f.F.height * f.F.obj.scale.y, colors: hex, book: enemy ? bookMs : 0, ms: fast ? 700 : 1500 }); hub.debug.unravels = (hub.debug.unravels || 0) + 1;
-    if (enemy && onCue && !tok.abort) try { onCue("fall"); } catch (e) { console.warn(e); }
-    if (enemy) { dropBook(hub.fx, pos, coverUrl(), new THREE.Color(hub.debug.spark || 0xffd28a).getHex(), bookMs); hub.debug.bookDrops++; }
+    const turn = () => {
+      fragments(hub.fx, pos, hex, 10);
+      unravel(hub.fx, { body: f.F.obj, pos, h: f.F.height * f.F.obj.scale.y, colors: hex, book: enemy ? bookMs : 0, ms: fast ? 700 : 1500 }); hub.debug.unravels = (hub.debug.unravels || 0) + 1;
+      if (enemy && onCue && !tok.abort) try { onCue("fall"); } catch (e) { console.warn(e); }
+      if (!enemy) return null; hub.debug.bookDrops++; return dropBook(hub.fx, pos, coverUrl(), new THREE.Color(hub.debug.spark || 0xffd28a).getHex(), bookMs); };
+    if (cut) { const book = await hub.cutWeave(f, bookMs, 520, cine.ctl, turn); if (!tok.abort && !cine.f.dead) await hub.cutCarry(book, cine.f, cine.ctl); return; }
+    turn();
     await sleep(tok, fast ? 150 : (isFinal ? 1100 : 600));
   }
 
@@ -110,7 +115,7 @@ export function installPlay(hub) {
     if (!dummyCover) { const c = document.createElement("canvas"); c.width = c.height = 1; dummyCover = c.toDataURL(); }
     sealRig(fake, { obj: new THREE.Object3D(), height: 1.6 }).group.traverse(n => { n.visible = true; });   /* 전설 봉인 디졸브 재질 */
     nightRig(fake, { obj: new THREE.Object3D(), height: 1.6 }).group.traverse(n => { n.visible = true; });   /* 「밤에 들어 올린 것」 달·손·보석·밤 웅덩이 */
-    burst(fake, far, 0xffffff, 2); flash(fake, far, 0xffffff); ring(fake, far, 0xffffff); fragments(fake, far, [0xffffff], 2); dropBook(fake, far, dummyCover, 0xffffff); bonkBook(fake, far); giftMotes(fake, null); warmAuras(warm); warmUnravel(fake, far); warmItems(warm); warmEntrance(fake); hub.emo.warm(warm);   /* 감정 빛 방울·물결 */
+    burst(fake, far, 0xffffff, 2); flash(fake, far, 0xffffff); ring(fake, far, 0xffffff); fragments(fake, far, [0xffffff], 2); dropBook(fake, far, dummyCover, 0xffffff); bonkBook(fake, far); giftMotes(fake, null); warmAuras(warm); warmUnravel(fake, far); warmItems(warm); warmEntrance(fake); warmCuts(fake); hub.emo.warm(warm);   /* 감정 빛 방울·물결 */
     if (hub.furnace) { const B = furnaceCut(fake, hub.cam, { cover: dummyCover, n: 1 }); B.set(0.45); B.group.traverse(n => { n.visible = true; }); }   /* 화로 소각 컷신 */
     warm.add(new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.1), new THREE.MeshBasicMaterial({ map: chargeTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })));   /* 큰 일격 경고 기운 */
     warm.traverse(n => { if (n.material) [].concat(n.material).forEach(m => { m.colorWrite = false; m.depthWrite = false; }); if (n.isMesh || n.isPoints || n.isLine || n.isSprite) n.frustumCulled = false; });
@@ -299,7 +304,8 @@ export function installPlay(hub) {
     hub.dim.target = 0; if (camP && !o.final && !tok.abort) cw.home(520);
     /* 쓰러짐 → 조각 → 책 */
     const dead = (ev.result && ev.result.dead) || [];
-    for (const id of dead) await killUnit(tok, id, o.final && id === dead[dead.length - 1], o.onCue);
+    const cine = o.final && o.cine ? { f: [A, B, ...hub.figures.values()].find(f => f && f.side === "ally" && !f.dead), ctl: { ...o.cine, onCue: o.onCue } } : null;
+    for (const id of dead) await killUnit(tok, id, o.final && id === dead[dead.length - 1], o.onCue, cine);
     /* 흐트러짐 표시 */
     for (const id of (ev.result && ev.result.staggered) || []) setStaggered(id, true);
     /* 제자리로 돌아가지 않는다: 남은 시간만 채우고 다음 합으로(막이 끝나면 sceneEnd) */
@@ -401,6 +407,6 @@ export function installPlay(hub) {
     finally { back.forEach(f => { f.F.obj.position.copy(f.home); f.F.obj.rotation.y = f.homeRy; if (!f.dead && f.F.current !== "Cheer") f.F.act("Idle", { fadeMs: 120 }); });
       if (sceneTok === tok) sceneTok = null; }
   }
-  function finishNow() { for (const tok of [current, hub.burnTok, hub.mergeTok, hub.bonkTok, ...(hub.partyToks || [])]) { if (!tok) continue; tok.abort = true; for (const w of [...tok.waits]) w(); hub.endJolts(); }
+  function finishNow() { hub.cutStop(); for (const tok of [current, hub.burnTok, hub.mergeTok, hub.bonkTok, ...(hub.partyToks || [])]) { if (!tok) continue; tok.abort = true; for (const w of [...tok.waits]) w(); hub.endJolts(); }
     if (hub.emo.busy()) hub.emo.finish(); }   /* 감정 빛은 흡수 중일 때만 바로 넣는다(막 중간의 바닥 빛은 그대로) */
 }

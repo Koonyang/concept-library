@@ -27,6 +27,7 @@ import { installPet } from "./pet.js";
 import { createAlive } from "./sets/alive.js";
 import { installGestures } from "./gestures.js";
 import { installEntrance } from "./entrance.js";
+import { installCuts } from "./cutscene.js";
 import * as THREE from "three";
 import { SETS, resolveKind } from "./sets/index.js";
 import { makeKit, finish as finishSet } from "./sets/kit.js";
@@ -176,6 +177,7 @@ export async function createStage(canvas) {
       P.y + focus.dy * fk + (Math.random() - 0.5) * camShake.amp, P.z - focus.dz * fk + kz);
     camLook.set(L.x + (spot.x - L.x) * fk + kx, L.y + focus.ly * fk, spot.z * fk + kz); cam.lookAt(camLook);
     if (!focus.hold) camwork.place(cam, camLook, fk);   /* 카메라 연출(camwork.js). 화로 컷신은 제 카메라 그대로 */
+    if (hub.placeCut) hub.placeCut(cam);   /* 전투 컷신(cutscene.js) */
     driftCam(); cam.updateMatrixWorld();
   }
   resize();
@@ -272,10 +274,12 @@ export async function createStage(canvas) {
   installPet(hub);   /* 사서를 따라다니는 곁눈: pet.js */
   installAura(hub);   /* 몸에 붙는 상태 표시: status-aura.js */
   installGestures(hub);   /* 승리 몸짓·기다리는 동안의 잔몸짓: gestures.js */
+  installCuts(hub);   /* 전투 컷신: cutscene.js */
   installEntrance(hub);   /* 접대 시작 등장·장서복 갈아입기: entrance.js */
 
   const S = {
     ok: true, three: THREE, scene, camera: cam, renderer: hub.renderer, debug, camShake, tickers,
+    onCut: null, enterGo: n => hub.enterGo(n), cutIn: hub.cutIn, cutHurry: hub.cutHurry, cutStop: hub.cutStop,
     setFloor, warmRest: () => hub.warmRest(), resize, snapshot, glide, orbit: orbit.enable, orbitNow: orbit, setPlace: hub.setPlace, placeToll: hub.placeToll, placeClose: hub.placeClose, place: () => hub.placeKind,
     timeScale: () => time.scale, alive: () => hub.alive,
     preloadGuest: hub.preloadGuest, setUnits: hub.setUnits, syncEmotion: hub.syncEmotion, syncStatus: hub.syncStatus, statusAct: hub.statusAct, partyAct: hub.partyAct, syncPets: hub.syncPets, preloadPet: hub.preloadPet, petPos: hub.petPos, showLibrarian: hub.showLibrarian, showParty: hub.showParty, showLife: hub.showLife, lifeNow: () => ({ life: hub.life, spots: hub.lifeSpots }), cheer: hub.cheer, victory: hub.victory, gestStop: hub.gestStop, gestPlay: hub.gestPlay, watch: hub.watch, react: hub.react, enterUnits: hub.enterUnits, changeOutfit: hub.changeOutfit, unitPoint: hub.unitPoint, setArrows: hub.setArrows, flashUnit: hub.flashUnit, giftGlint: hub.giftGlint, ring: hub.ringInfo, figure: id => (hub.figures.get(id) || {}).F || null, figures: hub.figures,

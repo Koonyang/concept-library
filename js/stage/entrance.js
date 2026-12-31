@@ -5,13 +5,14 @@
    책장 묶음은 인스턴스 메시 하나(그리기 1번) */
 import * as THREE from "three";
 import { sheet } from "./unravel.js";
+import { CUT_MS } from "./cutscene.js";
 
 const cl = x => x <= 0 ? 0 : x >= 1 ? 1 : x, sm = x => { x = cl(x); return x * x * (3 - 2 * x); }, back = x => { x = cl(x) - 1; return 1 + 2.2 * x * x * x + 1.2 * x * x; };
 const WAIT_MS = 1500, GATHER_MS = 760, WALK_MS = 620, WALK_IN = 1.7, DRESS_MS = 860, SWAP = 0.46;
 const PAPER = [0xf0e6cc, 0xe2d4b2];
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3();
 
-function pages(n, colors) {
+export function pages(n, colors) {
   const I = new THREE.InstancedMesh(sheet, new THREE.MeshStandardMaterial({ color: 0xffffff, flatShading: true, side: THREE.DoubleSide, roughness: 0.8 }), n), cols = [...PAPER, ...colors];
   I.frustumCulled = false; I.userData.noGhost = true; for (let i = 0; i < n; i++) { I.setColorAt(i, new THREE.Color(cols[i % 5 < 3 ? i % 2 : 2 + i % Math.max(1, colors.length)] ?? PAPER[0])); I.setMatrixAt(i, M.makeScale(0.0001, 0.0001, 0.0001)); }
   const put = (i, x, y, z, rx, ry, rz, s) => I.setMatrixAt(i, M.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), S.setScalar(Math.max(0.0001, s))));
@@ -33,22 +34,23 @@ export function installEntrance(hub) {
   let run = null; hub.debug.enter = { n: 0, live: false, dress: 0 };
   const still = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   function finish() {
-    if (!run) return; const r = run; run = null; clearTimeout(r.timer); hub.tickers.delete(r.tick); hub.debug.enter.live = false; for (const e of r.fx) hub.fx.kill(e);
+    if (!run) return; if (run.boss && hub.debug.cut.live === "boss") hub.cutStop(); const r = run; run = null; clearTimeout(r.timer); hub.tickers.delete(r.tick); hub.debug.enter.live = false; for (const e of r.fx) hub.fx.kill(e);
     for (const x of r.list) { const { f, s } = x, o = f.F.obj; f.entering = 0; if (hub.figures.get(f.unit.id) !== f) continue; o.scale.setScalar(s); o.visible = !f.dead; if (f.ring) f.ring.visible = !f.dead; if (f.side === "ally" && !f.dead) { o.position.copy(f.home); o.rotation.y = f.homeRy; if (f.F.current === "Running_A") f.F.act("Idle", { fadeMs: 160 }); } }
     r.res();
   }
   /* 세워 둔 유닛을 숨기고 기다렸다가 등장시킨다 */
-  hub.enterUnits = () => {
+  /* o.boss = {이름…}: 우두머리 등장 컷신(cutscene.js cutBoss)과 함께. 우두머리가 먼저 천천히 모이고 나머지는 물러날 때 */
+  hub.enterUnits = (o = {}) => {
     finish(); if (still()) return Promise.resolve(); const list = [...hub.figures.values()].filter(f => !f.dead).map(f => ({ f, s: f.F.obj.scale.x })); if (!list.length) return Promise.resolve();
     for (const { f, s } of list) { f.F.obj.visible = false; f.entering = s; }
-    return new Promise(res => { run = { list, fx: [], res, t: -1, tick: null, timer: setTimeout(() => go(), WAIT_MS) }; hub.debug.enter.n++; hub.debug.enter.live = true; });
+    return new Promise(res => { run = { list, boss: o.boss || null, hold: !!o.hold, fx: [], res, t: -1, tick: null, timer: o.hold ? 0 : setTimeout(() => go(), WAIT_MS) }; hub.debug.enter.n++; hub.debug.enter.live = true; });
   };
-  function go() {
-    const r = run; if (!r || r.t >= 0) return; clearTimeout(r.timer); r.t = 0; hub.gestStop(4); let ne = 0, na = 0, end = 0;
+  function go(now) {   /* hold 로 세운 것(이야기를 읽는 동안)은 go(true) 만 */
+    const r = run; if (!r || r.t >= 0 || r.hold && now !== true) return; clearTimeout(r.timer); r.t = 0; hub.gestStop(4); let ne = 0, na = 0, end = 0; const lead = r.boss && r.list.map(x => x.f).find(f => f.side === "enemy" && f.unit.leader); if (lead) { hub.cutBoss(lead, r.boss).then(() => { if (run === r) finish(); }); end = CUT_MS.boss; }
     for (const x of r.list) { const { f, s } = x, o = f.F.obj;
-      if (f.side === "enemy") { x.delay = 60 + ne++ * 130; end = Math.max(end, x.delay + GATHER_MS); o.scale.setScalar(s * 0.001); const L = f.look.palette;
-        r.fx.push(gather(hub.fx, { pos: f.home, h: Math.min(2.4, f.F.height * s), w: Math.min(0.9, (f.F.halfW || 0.35) * 2 * s), colors: [L.accent, L.cloth, L.light], delay: x.delay, grow: t => { if (run !== r) return; const k = sm((t - 0.3) / 0.2); o.visible = t > 0.3; o.scale.set(s * k * back((t - 0.3) / 0.62), s * back((t - 0.3) / 0.55), s * k * back((t - 0.3) / 0.62)); if (f.ring) f.ring.visible = t > 0.75; } })); }
-      else { x.delay = na++ * 95; end = Math.max(end, x.delay + WALK_MS); o.position.set(f.home.x - WALK_IN, 0, f.home.z); o.rotation.y = Math.PI / 2; o.visible = true; if (f.ring) f.ring.visible = false; f.F.act("Running_A", { fadeMs: 0 }); } }
+      if (f.side === "enemy") { const ms = f === lead ? 1250 : GATHER_MS; x.delay = f === lead ? 160 : (lead ? 1050 : 60) + ne++ * 130; end = Math.max(end, x.delay + ms); o.scale.setScalar(s * 0.001); const L = f.look.palette;
+        r.fx.push(gather(hub.fx, { pos: f.home, h: Math.min(2.4, f.F.height * s), w: Math.min(0.9, (f.F.halfW || 0.35) * 2 * s), colors: [L.accent, L.cloth, L.light], delay: x.delay, ms, grow: t => { if (run !== r) return; const k = sm((t - 0.3) / 0.2); o.visible = t > 0.3; o.scale.set(s * k * back((t - 0.3) / 0.62), s * back((t - 0.3) / 0.55), s * k * back((t - 0.3) / 0.62)); if (f.ring) f.ring.visible = t > 0.75; } })); }
+      else { x.delay = (lead ? 1000 : 0) + na++ * 95; end = Math.max(end, x.delay + WALK_MS); o.position.set(f.home.x - WALK_IN, 0, f.home.z); o.rotation.y = Math.PI / 2; o.visible = true; if (f.ring) f.ring.visible = false; f.F.act("Running_A", { fadeMs: 0 }); } }
     r.tick = dt => { r.t += dt * 1000; if (r.list.some(x => hub.figures.get(x.f.unit.id) !== x.f)) return finish();
       for (const x of r.list) { const { f } = x; if (f.side !== "ally") continue; const o = f.F.obj, k = cl((r.t - x.delay) / WALK_MS), e = 1 - (1 - k) * (1 - k); o.position.x = f.home.x - WALK_IN * (1 - e); o.rotation.y = Math.PI / 2 + (f.homeRy - Math.PI / 2) * sm((k - 0.7) / 0.3); if (k > 0.82 && f.F.current === "Running_A") f.F.act("Idle", { fadeMs: 180 }); if (k >= 1 && f.ring) f.ring.visible = true; }
       if (r.t >= end) finish(); };

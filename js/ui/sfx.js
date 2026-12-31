@@ -92,6 +92,11 @@ export const sfx = {
   lift() { play("lift") || noise(0.7, { gain: 0.16, hp: 100, lp: 1200 }); },
   /* 보스 책 합쳐짐: 낱장 소용돌이 → 번쩍일 때 큰 책이 쿵 닫힘(fx.js mergeBooks 의 flash 2.8초). 돌려준 함수를 부르면 멈춘다(탭 = 건너뛰기) */
   merge() { const on = [play("merge", { delay: 0.5 }), play("mergeClose", { delay: 2.81 })]; return () => on.forEach(s => { if (s && s.stop) try { s.stop(); } catch (e) {} }); },
+  /* 전투 컷신(stage/cutscene.js): 책장 바람이 임 / 큰 일격의 기운이 몸에 쿵 들어감 / 띄운 책장이 펼쳐짐 / 낱장 고리를 움켜쥠. 있는 소리를 낮게 다시 쓴다 */
+  cutWind() { play("lift", { rate: 1.25, gain: 0.8 }) || noise(0.5, { gain: 0.14, hp: 150, lp: 1600 }); },
+  cutBig() { play("slab", { rate: 0.85 }) || tone(70, 0.3, { gain: 0.3, slide: 0.6 }); },
+  cutOpen() { play("enterPages", { rate: 1.3, gain: 0.7 }) || noise(0.3, { gain: 0.18, hp: 700, lp: 5000 }); },
+  cutTake() { play("seal", { rate: 1.1 }) || tone(140, 0.16, { gain: 0.26, slide: 0.6 }); },
   /* 희귀 책장 연출(page-rigs.js): 돌 석판이 내려앉음 / 서류를 탁 추려 모음 */
   slab() { play("slab") || tone(80, 0.3, { gain: 0.35, slide: 0.6 }); },
   gather() { play("gather") || noise(0.06, { gain: 0.2, hp: 500, lp: 4000 }); },

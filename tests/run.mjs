@@ -21,7 +21,7 @@ const AFFECTS = [
   [/^js\/core\/own\/|^js\/ui\/own\.js$/, ["own", "core"]],
   [/^js\/core\/guests\//, ["core", "imprint", "mbdata", "library", "libs", "decks", "gifts"]],
   [/^js\/core\//, ["*"]],
-  [/^js\/stage\//, ["gestures", "alive", "entrance", "workshop", "stage", "ui", "app", "library", "assets", "overlap", "save"]],
+  [/^js\/stage\//, ["cutscene", "gestures", "alive", "entrance", "workshop", "stage", "ui", "app", "library", "assets", "overlap", "save"]],
   [/^js\/ui\/library\.js$/, ["library", "app", "overlap", "save"]],
   [/^js\/ui\/(battle[\w-]*\.js|style\.css)$/, ["ui", "app", "library", "moon", "overlap", "save", "resume"]],
   [/^js\/ui\//, ["app", "landscape", "library", "moon", "save", "resume"]],

@@ -21,6 +21,15 @@ export function installOpen(hub) {
   const partyWord = f => f.kind === "relay" ? `이어받음 ${f.type} ${f.n}` : f.kind === "entrust" ? `맡김 ${f.type} ${f.n}` : f.kind === "claim" ? `찾아감 +${f.n}` : f.kind === "lend" ? "덮인 사본" : f.kind === "open" ? "사본 펼침" : f.kind === "gone" ? "사본 사라짐" : ""; hub.partyWord = partyWord;
   /* 동료를 돕는 책장의 연출(stage/party-act.js). busy = 그 순간 교환에 끼는 유닛 */
   const partyAct = async (f, busy) => { if (hub.skipAll || !hub.stage.partyAct) return; try { await hub.stage.partyAct(f, { fast: hub.fast, busy, onCue: n => sfx[n] && sfx[n]() }); } catch (e) { console.warn(e); } }; hub.partyAct = partyAct;
+  /* 컷신(stage/cutscene.js): 적의 큰 일격과 전설 책장은 한 접대에서 그 책장을 처음 쓸 때 한 번. 누르면 빨리, 길게 누르면 건너뜀 */
+  const ctl = { quick: () => hub.fast, skip: () => hub.skipAll || !hub.alive }, seenCut = new Set(); if (window.__noCut) seenCut.has = () => true;
+  const cutKind = x => !x || !x.unit || !x.card ? null : x.unit[0] === "e" ? (hub.isBig(x.card, x.unit) ? "big" : null) : (hub.G.data.PAGE_BY[x.card] || {}).rarity === "L" ? "legend" : null;
+  const willCut = x => !hub.fast && !hub.skipAll && !!cutKind(x) && !seenCut.has(x.unit[0] + x.card);
+  async function cutIn(ev) {
+    const x = [ev.b, ev.a].filter(willCut).sort((p, q) => (cutKind(q) === "legend") - (cutKind(p) === "legend"))[0]; if (!x || !hub.stage.cutIn) return; seenCut.add(x.unit[0] + x.card);
+    const c = hub.G.battle.cardInfo(x.card, x.unit) || hub.G.data.PAGE_BY[x.card] || {}, u = hub.B().units.find(u => u.id === x.unit) || {}; hub.hideClash();
+    try { await hub.stage.cutIn(x.unit, cutKind(x), { ...ctl, onCue: n => sfx[n] && sfx[n]() }, { title: c.name || "", sub: u.name || "" }); } catch (e) { console.warn(e); }
+  }
   async function runOpen() {
     if (hub.busy || hub.B().phase !== "assign") return;
     if (!hub.G.battle.ready()) { hub.setMsg("대상을 정하지 않은 주사위가 있어", "bad", 2400); return; }
@@ -42,11 +51,12 @@ export function installOpen(hub) {
       const at = plan.findIndex(r => (r.a.unit === ev.a.unit && r.a.die === ev.a.die) || (r.b && ev.b && r.b.unit === ev.a.unit && r.b.die === ev.a.die));
       if (at >= 0) plan.splice(0, at + 1); hub.renderStack(plan); hub.placeStack();
       /* 흐트러진 적 상대 방어·회피만 남은 교환(ev.idle): 합 패널·무대 연출 없이 넘긴다. 책장 효과 표시(아래 fx)는 그대로 */
-      for (const x of [ev.a, ev.b]) if (x && x.unit && x.unit[0] === "e" && hub.isBig(x.card, x.unit) && hub.stage.setCharging) hub.stage.setCharging(x.unit, false);   /* 일격이 나간다 */
+      for (const x of [ev.a, ev.b]) if (x && x.unit && x.unit[0] === "e" && hub.isBig(x.card, x.unit) && hub.stage.setCharging && !willCut(x)) hub.stage.setCharging(x.unit, false);   /* 일격이 나간다 */
       let fell = false;
       for (const f of ev.fx || []) if (f.kind === "claim") partyAct(f, [ev.a.unit, ev.b && ev.b.unit, ev.target]);   /* 맡긴 힘은 달려가는 동안 손에 닿는다(기다리지 않음) */
+      if (!ev.idle && !hub.fast && !hub.skipAll) { await cutIn(ev); if (!hub.alive) return; }
       if (!ev.idle) { sfx.clash(); hub.showClash(ev, hub.fast); }
-      if (!ev.idle) try { await hub.stage.play(ev, { fast: hub.fast || hub.skipAll, final: hub.G.battle.outcome === "win", onStep: i => hub.revealClash(i), onCue: n => { if (n === "fall") fell = true; if (sfx[n]) sfx[n](); }, onHit: i => {
+      if (!ev.idle) try { await hub.stage.play(ev, { fast: hub.fast || hub.skipAll, final: hub.G.battle.outcome === "win", cine: ctl, onStep: i => hub.revealClash(i), onCue: n => { if (n === "fall") fell = true; if (sfx[n]) sfx[n](); }, onHit: i => {
         const s = ev.steps[i]; if (!s || !s.dmg) return; const side = (hub.B().units.find(u => u.id === s.dmg.unit) || {}).side;
         const hu = hub.B().units.find(u => u.id === s.dmg.unit), hd = s[(s.winner === "b" ? "b" : "a") + "Die"], hr = hu && hu.maxHp ? (s.dmg.hp || 0) / hu.maxHp : 0;
         sfx.hit(hd && hd.type, Math.min(1, hr / HEAVY_HIT), hr >= HEAVY_HIT); if (s.dmg.hp) floatNum(s.dmg.unit, "-" + s.dmg.hp, "hp" + (side === "ally" ? " ally" : "")); if (s.dmg.stagger) floatNum(s.dmg.unit, "-" + s.dmg.stagger, "st");

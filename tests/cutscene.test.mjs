@@ -1,0 +1,33 @@
+/* 전투 컷신(js/stage/cutscene.js + js/ui/cut.js): 끝나면 카메라·유닛·이펙트가 그대로 돌아오고, 누르면 빨라지고, 건너뛰면 바로 끝, 새 셰이더 없음. 화면은 컷신 동안만 물러난다 */
+import { p, ok, goStage, finish } from "./lib/stage-page.mjs";
+await goStage();
+const r = await p.evaluate(async () => {
+  const o = {}, S = window.__S = await __stageMod.createStage(document.getElementById("stage")), wait = ms => new Promise(q => setTimeout(q, ms)), G = Game.data.GUEST_BY.beccaria, now = () => performance.now();
+  S.setFloor(Game.data.floorStage("crime")); Game.battle.leave(); Game.battle.begin("beccaria"); const U = Game.battle.state.units; await S.setUnits(U, G); await S.debug.kkReady; S.debug.still = true; await wait(700);
+  const a = U.find(u => u.side === "ally").id, e = U.find(u => u.side === "enemy" && u.leader).id, list = [...S.figures.values()], fx = S.debug.fxApi, live = new Set(), add0 = fx.add, kill0 = fx.kill;
+  fx.add = (...x) => { const q = add0(...x); live.add(q); const c = q.cleanup; q.cleanup = () => { live.delete(q); c && c(); }; return q; };
+  const snap = () => JSON.stringify(list.map(f => [f.F.obj.visible, f.ring.visible, f.F.obj.rotation.y.toFixed(4), f.F.obj.position.toArray().map(v => v.toFixed(3))])), cam = () => S.camera.position.toArray(), far = (x, y) => Math.hypot(...x.map((v, i) => v - y[i]));
+  const s0 = snap(), c0 = cam(), pr = S.renderer.info.programs.length, seen = []; S.onCut = c => seen.push(c ? c.kind : null);
+  for (const [id, kind] of [[e, "big"], [a, "legend"]]) { const q = o[kind] = {}; if (kind === "big") S.setCharging(e, true); const t0 = now(), pl = S.cutIn(id, kind, {}, { title: "이름" }); let m = 0; const t = setInterval(() => { m = Math.max(m, far(cam(), c0)); }, 30); await pl; clearInterval(t); q.ms = now() - t0; q.moved = m; await wait(120); q.back = far(cam(), c0) < 0.35; q.same = snap() === s0; q.charge = S.chargingIds().length; }
+  o.seen = seen.join(); let t0 = now(); await S.cutIn(e, "big", { quick: () => true }); o.quick = now() - t0;
+  t0 = now(); let sk = false; setTimeout(() => { sk = true; }, 150); await S.cutIn(a, "legend", { skip: () => sk }); o.skip = now() - t0; o.skipSame = snap() === s0;
+  t0 = now(); setTimeout(() => S.finishNow(), 120); await S.cutIn(a, "legend"); o.fin = now() - t0;
+  o.gone = await S.cutIn("nobody", "big").then(() => true);
+  /* 우두머리 등장: 이야기를 읽는 동안(hold)은 장막이 걷혀도 기다린다 */
+  const enter = S.enterUnits({ hold: true, boss: { title: "우두머리", tap: true } }); S.glide("in"); await wait(1800); o.held = S.debug.enter.live && S.debug.cut.live !== "boss" && list.every(f => !f.F.obj.visible); S.enterGo(true); await wait(120); o.bossOn = S.debug.cut.live === "boss"; S.cutHurry(); await enter; await wait(60); o.boss = snap() === s0;
+  await wait(1500); o.left = [...live].filter(q => q.ms === Infinity).length; o.programs = S.renderer.info.programs.length - pr;
+  /* 마지막 적: 컷신으로 쓰러뜨리면 책이 사서에게. 이어서 승리 몸짓 */
+  const ev = id => ({ kind: "one-sided", a: { unit: a }, target: id, steps: [{ aDie: { type: "참격" }, winner: "a", dmg: { unit: id, hp: 99, stagger: 0 } }], result: { dead: [id], staggered: [] } }); seen.length = 0; const b0 = S.debug.bookDrops;
+  await S.play(ev(e), { final: true, cine: {} }); o.fin2 = seen.join(); o.books = S.debug.bookDrops - b0; o.dead = !S.figures.get(e).F.obj.visible; o.win = S.debug.gest.wins; o.k = S.debug.cut.k; o.prog2 = S.renderer.info.programs.length - pr;
+  /* 도중에 건너뜀 */
+  await S.setUnits(U, G); const b1 = S.debug.bookDrops, pl = S.play(ev(e), { final: true, cine: {} }); while (S.debug.cut.live !== "finale") await wait(20); await wait(100); S.finishNow(); const t1 = now(); await pl; o.cutOff = now() - t1; o.books2 = S.debug.bookDrops - b1; o.live = S.debug.cut.live;
+  Game.battle.leave(); return o; });
+ok(r.big.moved > 2 && r.legend.moved > 2 && r.big.ms > 900 && r.legend.ms < 6000, "컷인: 카메라가 얼굴로 다가갔다 돌아옴", r);
+ok(r.big.same && r.legend.same && r.big.back && r.legend.back && r.big.charge === 0, "끝나면 유닛·고리·방향·카메라 그대로, 두른 기운은 몸에 들어감", r);
+ok(r.seen === "big,,legend,", "화면에 시작·끝을 알림", r.seen);
+ok(r.quick < r.big.ms * 0.75 && r.skip < 700 && r.skipSame && r.fin < 700 && r.gone, "누르면 빨라지고 길게 누르면 바로 끝, 없는 유닛은 그냥 지나감", r);
+ok(r.held && r.bossOn && r.boss, "우두머리 등장: 이야기 동안 기다렸다가 시작, 끝나면 모두 제자리", r);
+ok(r.left === 0 && r.programs === 0 && r.prog2 === 0, "이펙트가 남지 않고 새 셰이더 없음", r);
+ok(r.fin2 === "finale,,carry," && r.books === 1 && r.dead && r.win === 1 && r.k === 0, "마지막 적: 책이 되는 장면 → 사서가 받아 듦 → 승리 몸짓", r);
+ok(r.cutOff < 500 && r.books2 === 1 && !r.live, "마지막 컷신도 건너뛰면 바로 끝(책은 한 권)", r);
+await finish();

@@ -13,7 +13,10 @@ import { installImprint } from "./battle-imprint.js";
 import { installBoard } from "./battle-board.js";
 import { installClash } from "./battle-clash.js";
 import { installAssign } from "./battle-assign.js";
-import { installOpen } from "./battle-open.js";export async function mountBattle(root, stage, guestId, { onEnd, onReady, resume } = {}) {
+import { installOpen } from "./battle-open.js";
+import { mountCut } from "./cut.js";
+
+export async function mountBattle(root, stage, guestId, { onEnd, onReady, resume } = {}) {
   const hub = {};   /* 나눈 파일들이 함께 쓰는 것 */
   Object.assign(hub, { root, stage, onEnd, setMsg, renderStatus, render, dropEmo, gmWatch });
   const G = window.Game, B = () => G.battle.state; Object.assign(hub, { G, B });
@@ -49,10 +52,11 @@ import { installOpen } from "./battle-open.js";export async function mountBattle
     await stage.setUnits(B().units.filter(u => !u.parentId), guest); const born = B().units.filter(u => u.parentId);
     try { if (born.length && stage.addUnits) await stage.addUnits(born, { skip: true }); if (stage.syncUnits) stage.syncUnits(B().units); const pl = G.battle.place(); if (pl && pl.open && stage.setPlace) await stage.setPlace(pl.kind, { skip: true }); } catch (e) { console.warn(e); }
   }
-  if (onReady) onReady();   /* 무대가 섰다: 입장 연출이 걷혀도 됨(app.js) */
+  const uncut = mountCut(root, stage), intro = loreOn() && G.lore ? G.lore.intro(guestId) : null, reads = !!(intro && intro.paras.length);
+  if (onReady) onReady(reads);   /* 무대가 섰다: 입장 연출이 걷혀도 됨(app.js) */
   /* 손님 이야기: 이 회차의 발현을 처음 만날 때 한 번(1차는 탈출·도서관 상황부터) */
-  const intro = loreOn() && G.lore ? G.lore.intro(guestId) : null;
-  if (intro && intro.paras.length) await playLore(root, intro.paras, { eyebrow: intro.act === 1 ? guest.concept : LORE_LABEL.rise(intro.act), cover: G.data.bookCoverSrc(guest) });
+  if (reads) await playLore(root, intro.paras, { eyebrow: intro.act === 1 ? guest.concept : LORE_LABEL.rise(intro.act), cover: G.data.bookCoverSrc(guest) });
+  if (reads && stage.enterGo) stage.enterGo(true);   /* 이야기를 다 읽은 다음 등장 */
 
   /* ---------- 그리기 ---------- */
   const units = side => B().units.filter(u => !side || u.side === side); hub.units = units;
@@ -203,5 +207,5 @@ import { installOpen } from "./battle-open.js";export async function mountBattle
   if (resume && B().phase === "assign") hub.sel = hub.firstEmptyDie();
   render(); if (resume) hub.imShow(); raf = requestAnimationFrame(loop);
   return { render: () => { if (hub.alive) render(); },   /* 화면 밖(API·도구)에서 상태를 바꾼 뒤 다시 그리기 */
-    unmount() { hub.alive = false; if (stage.setPlace && stage.place && stage.place()) stage.setPlace(null, { skip: true }); rootAC.abort(); cancelAnimationFrame(raf); if (stage.setArrows) stage.setArrows([]); clearTimeout(msgT); hub.flashT.forEach(clearTimeout); root.innerHTML = ""; delete root.dataset.screen; } };
+    unmount() { hub.alive = false; uncut(); if (stage.setPlace && stage.place && stage.place()) stage.setPlace(null, { skip: true }); rootAC.abort(); cancelAnimationFrame(raf); if (stage.setArrows) stage.setArrows([]); clearTimeout(msgT); hub.flashT.forEach(clearTimeout); root.innerHTML = ""; delete root.dataset.screen; } };
 }
