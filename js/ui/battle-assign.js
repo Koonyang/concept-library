@@ -83,12 +83,13 @@ export function installAssign(hub) {
   function showCardDetail(cid) {
     const uid = (hub.sel && hub.sel.unit) || (hub.liveAllies()[0] || {}).id, c = hub.G.battle.cardInfo(cid, uid) || {}, P = hub.G.data.PAGE_BY[cid] || {};
     const dice = (c.dice || []).map(d => { const ko = d.ko || TYPE_KO[d.type] || d.type; return `<span class="t-${ko}">${ko} <b class="num">${d.min}~${d.max}</b></span>`; }).join(" · ");
-    const effect = P.text || c.text || "";
+    const bound = hub.G.battle.pageBound(P), effect = bound ? `경계 : ${bound.name}` : P.text || c.text || "";   /* 경계 책장: 손패로 오는 조건만. 열린 공간의 효과는 막 아래 이름을 눌러서(battle.js) */
     detail.className = "on r-" + (P.rarity || "N");
     detail.innerHTML = `<div class="ei-head"><b>${esc(c.name || P.name || "?")}</b><span class="num">빛 ${c.baseCost != null && c.cost !== c.baseCost ? `${c.baseCost} → ` : ""}${c.cost != null ? c.cost : P.cost || 0}${(c.emotionReq || P.emotionReq) ? ` · 감정 ${c.emotionReq || P.emotionReq}` : ""}</span><em>${RAR[P.rarity || "N"]}</em></div>
-      <p class="ei-dice">${dice}</p>${effect ? `<p class="ei-fx">${esc(effect)}</p>` : ""}${kwList(P)}${P.flavor ? `<p class="cd-flavor">${esc(P.flavor)}</p>` : ""}`;
+      <p class="ei-dice">${dice}</p>${effect ? `<p class="ei-fx">${esc(effect)}</p>` : ""}${bound ? `<div class="cd-kw"><p><b>경계</b> ${esc(bound.deal)}</p></div>` : kwList(P)}${P.flavor ? `<p class="cd-flavor">${esc(P.flavor)}</p>` : ""}`;
     hideInfo(); sfx.tap();
   }
+  const pageMsg = P => hub.G.battle.pageBound(P) ? `경계 : ${P.name}` : `${P.name} · ${P.text || ""}`;
   const hideCardDetail = () => { clearTimeout(cardHold); cardHold = 0; cardStart = null; detail.classList.remove("on"); };
   hub.el.hand.addEventListener("pointerdown", e => { const c = e.target.closest(".card"); if (!c || hub.busy) return; cardStart = { x: e.clientX, y: e.clientY };
     clearTimeout(cardHold); cardHold = setTimeout(() => { cardHold = 0; cardEat = true; showCardDetail(c.dataset.card); }, 420); });
@@ -108,9 +109,9 @@ export function installAssign(hub) {
     if (!r.ok) { failMsg(r); return; }
     sfx.tap(); hub.selCard = null;
     const P = hub.G.data.PAGE_BY[cid] || {};
-    if (P.counter || P.entrust) { hub.sel = firstEmptyDie() || hub.sel; hub.setMsg(`${P.name} · ${P.text || ""}`, "", 2600); }   /* 반격·맡겨 두기 책장은 대상이 없다 */
-    else if (dieOf(hub.sel.unit, hub.sel.die).target) { hub.sel = firstEmptyDie() || hub.sel; if (P.fx || P.power) hub.setMsg(`${P.name} · ${P.text || ""}`, "", 2600); }
-    else if (P.fx || P.power) hub.setMsg(`${P.name} · ${P.text || ""}`, "", 2600);
+    if (P.counter || P.entrust) { hub.sel = firstEmptyDie() || hub.sel; hub.setMsg(pageMsg(P), "", 2600); }   /* 반격·맡겨 두기 책장은 대상이 없다 */
+    else if (dieOf(hub.sel.unit, hub.sel.die).target) { hub.sel = firstEmptyDie() || hub.sel; if (P.fx || P.power) hub.setMsg(pageMsg(P), "", 2600); }
+    else if (P.fx || P.power) hub.setMsg(pageMsg(P), "", 2600);
     hub.render();
   }, { signal: hub.rootAC.signal });
 

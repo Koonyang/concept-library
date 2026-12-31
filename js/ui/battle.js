@@ -88,7 +88,11 @@ export async function mountBattle(root, stage, guestId, { onEnd, onReady, resume
   const noOf = u => { const P = isKid(u) ? units().find(x => x.id === u.parentId) : u; return standOrder(u.side).findIndex(x => x.id === P.id) + 1; }; hub.noOf = noOf;
   const liveAllies = () => units("ally").filter(u => u.hp > 0); hub.liveAllies = liveAllies;
   function setMsg(text, cls, ms) { const m = el.status.querySelector(".msg"); m.textContent = text || ""; m.className = "msg " + (cls || ""); clearTimeout(msgT); if (ms) msgT = setTimeout(() => setMsg(""), ms); }
-  function renderStatus() { const pl = G.battle.place ? G.battle.place() : null; el.status.querySelector(".scene").textContent = `${B().scene}막`; el.status.querySelector(".place").textContent = [B().night ? "밤" : "", pl && pl.open ? PLACE_NAME[pl.kind] || pl.kind : ""].filter(Boolean).join(" · ");
+  /* 열린 아공간 이름: 누르면 그 공간의 효과(2027-01-01 큐 양) */
+  const placeChip = kind => { const P = G.data.COMBAT_PAGES.find(p => p.boundary && (p.fx || []).some(f => f.place === kind)), b = P && G.battle.pageBound(P), nm = esc(PLACE_NAME[kind] || kind); if (!b) return nm;
+    const terms = G.battle.pageTerms({ ...P, text: b.realm }).map(x => x.k).filter((k, i, a) => k && a.findIndex(o => o && o.id === k.id) === i);
+    return `<i class="pl-name" data-peek="${nm}" data-peek-tap><template class="peek-rich"><div class="gm-note"><p class="hd"><b>${nm}</b><span>경계</span></p><dl><dt>효과</dt><dd>${esc(b.realm)}</dd>${terms.map(k => `<dt>${esc(k.name)}</dt><dd>${esc(k.text)}</dd>`).join("")}</dl></div></template>${nm}</i>`; };
+  function renderStatus() { const pl = G.battle.place ? G.battle.place() : null; el.status.querySelector(".scene").textContent = `${B().scene}막`; el.status.querySelector(".place").innerHTML = [B().night ? "밤" : "", pl && pl.open ? placeChip(pl.kind) : ""].filter(Boolean).join(" · ");
     /* 거둔 꽃: 무대의 장미는 손패 뒤로 갈 수 있어 수는 늘 여기(2026-12-28) */
     const fl = el.status.querySelector(".flowers"), garden = !!(pl && pl.open && pl.kind === "garden"); fl.hidden = !garden;
     if (garden) { fl.innerHTML = `${statusIcon("flower", "꽃")}<b class="num">${pl.flowers}</b>`; fl.dataset.peek = `꽃 ${pl.flowers}\n닫히면 적마다 피해 ${pl.each}`; }

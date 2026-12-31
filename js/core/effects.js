@@ -156,7 +156,7 @@ function mbPowerOn(pw,u,foe){ const W=pw&&PAGE_POWER[pw.when]; return !!W&&W.on(
 
 /* 손패의 짧은 글 목록(화면이 · 로 잇는다) */
 function pageTags(P,kw){ if(!P) return []; const t=[];
-  if(P.boundary) t.push("경계"); if((P.dice||[]).some(d=>d.boom)) t.push("폭주"); if(P.counter) t.push("반격"); if(P.copyOf) t.push("사본"); if(P.entrust) t.push("맡김 ½");
+  if(P.boundary) t.push(`경계 : ${P.name}`); if((P.dice||[]).some(d=>d.boom)) t.push("폭주"); if(P.counter) t.push("반격"); if(P.copyOf) t.push("사본"); if(P.entrust) t.push("맡김 ½");
   for(const k of DIE_KINDS){ const d=(P.dice||[]).find(d=>d[k]); if(d) t.push(DIE_FX[k].tag(d)); }
   if(P.power) t.push(PAGE_POWER[P.power.when].tag(P.power));
   for(const f of P.fx||[]) for(const k of FX_KINDS) if(f[k]){ const s=PAGE_FX[k].tag(f,(FX_ON[f.on]||{tag:""}).tag,kw); if(s) t.push(s); }
@@ -173,6 +173,9 @@ for(const id in MB_STATUS) MB_TERMS[id]={name:MB_STATUS[id].name,text:MB_STATUS[
 const MB_TERM_RE=new RegExp("("+Object.values(MB_TERMS).map(k=>k.name.length>1?k.name:k.name+"(?= ?\\d)").join("|")+")");   /* 한 글자(힘)는 뒤에 수가 붙을 때만 */
 function pageTerms(P){ const tx=(P&&P.text)||""; if(!P||!(P.fx||P.power||P.counter||P.entrust||P.boundary)) return tx?[{t:tx}]:[];   /* 효과 없는 책장의 글은 묘사라 키워드가 아니다 */
   return tx.split(MB_TERM_RE).filter(Boolean).map(t=>{ const id=Object.keys(MB_TERMS).find(i=>MB_TERMS[i].name===t); return id?{t,k:{id,...MB_TERMS[id]}}:{t}; }); }
+/* [경계] 책장 글을 둘로(2027-01-01 큐 양): deal = 경계 효과(언제 손패로), realm = 열린 공간의 효과. 전투 중 꾹 누르기엔 deal 만, realm 은 막 아래 이름을 누르면. 글 형식은 pageFxErrors 가 지킨다 */
+const MB_BOUND_RE=/^\[경계\] (.+?) \[사용 시\] .+? 연다\((.+?)\)\. (.+)$/;
+function pageBound(P){ const m=P&&P.boundary&&MB_BOUND_RE.exec(P.text||""); return m?{name:P.name,deal:m[1],realm:`${m[2]}. ${m[3]}`}:null; }
 /* 효과의 세기(발동 확률까지) · 조건부 위력의 세기 — tools/content/page-power.mjs */
 const pageFxWorth=P=>(P.fx||[]).reduce((t,f)=>t+FX_KINDS.reduce((s,k)=>s+(f[k]?PAGE_FX[k].worth(f,P):0),0)*FX_ON[f.on].p,0);
 const pagePowerWorth=P=>P.power?(P.power.add||0)*(P.dice||[]).length*PAGE_POWER[P.power.when].p:0;
@@ -182,6 +185,7 @@ function pageFxErrors(P,ally){ const E=[];
   for(const f of P.fx||[]){ const ks=FX_KINDS.filter(k=>f[k]); if(!FX_ON[f.on]) E.push(`fx.on "${f.on}" (${Object.keys(FX_ON).join("|")})`); if(ks.length!==1) E.push(`fx 한 줄엔 효과 하나(${FX_KINDS.join("|")}): ${JSON.stringify(f)}`);
     const odd=Object.keys(f).filter(k=>!["on","n","to","k",...FX_KINDS].includes(k)); if(odd.length) E.push(`fx 모르는 칸 ${odd.join(",")}`);
     for(const k of ["give","spread","detonate"]) if(f[k]&&!MB_STATUS[f[k]]) E.push(`모르는 상태 "${f[k]}"`); if(!ally) ks.filter(k=>!PAGE_FX[k].foe).forEach(k=>E.push(`${k} 는 사서 책장만`)); }
+  if(P.boundary&&!pageBound(P)) E.push("경계 책장 글은 \"[경계] 손패로 오는 조건. [사용 시] ○○을 연다(기간). 열린 동안 …\"");
   if(P.power&&!PAGE_POWER[P.power.when]) E.push(`power.when "${P.power.when}" (${Object.keys(PAGE_POWER).join("|")})`);
   return E; }
 

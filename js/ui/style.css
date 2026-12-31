@@ -48,6 +48,7 @@ button { font: inherit; color: inherit; }
 #status .scene { height: 30px; display: grid; place-items: center; font-weight: 700; font-size: 16px; letter-spacing: .02em; color: var(--gilt-hi); text-shadow: 0 1px 4px rgba(0,0,0,.8); }
 #status .sub { position: absolute; top: 57px; display: flex; align-items: center; gap: 10px; font-size: 12.5px; font-weight: 600; text-shadow: 0 1px 3px #000, 0 0 8px rgba(0,0,0,.8); }
 #status .place { color: var(--gilt-hi); } #status .place:empty { display: none; }
+#status .pl-name { position: relative; font-style: normal; text-decoration: underline dotted; text-underline-offset: 3px; pointer-events: auto; cursor: pointer; } #status .pl-name::after { content: ""; position: absolute; inset: -8px -4px -12px -8px; }
 #status .flowers { position: relative; display: inline-flex; align-items: center; gap: 3px; margin-left: -4px; color: #ff8d96; pointer-events: auto; cursor: pointer; } #status .flowers[hidden] { display: none; } #status .flowers b { color: #fff; font-weight: 700; } #status .flowers::after { content: ""; position: absolute; inset: -6px -8px -12px; }
 #status .msg { color: var(--fg); max-width: 34vw; overflow: hidden; text-overflow: ellipsis; }
 #status .msg.good { color: var(--good); } #status .msg.bad { color: var(--bad); }
