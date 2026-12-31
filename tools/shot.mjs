@@ -33,6 +33,7 @@
      party                               동료에게 건네는 책장(합동 연타·맡겨 두기·빌려주기) 손패와 칩
      monsters · monsters-assign          괴물 적 확인: 손님(--guest) 적에 model 을 넣고(우두머리 dragon, 나머지 slime_pink·puppet_mage·robot_large) battle·assign 과 같은 화면
      moves:<참격|관통|관통_magic|타격|방어|회피>[:lose|draw|win[:동작 id]]  사서 동작 전부를 한 장에(준비 → 닿는 순간 → 뒤따름), id 를 주면 그 동작만 8순간
+     gest:<몸짓>+<몸짓>+<몸짓>[:초,…]       승리 몸짓·잔몸짓(gestures.js) 사서 셋을 순간마다 한 장에
      special:<책장 id>                   전용 책장 모션(moves.js SPECIAL_MOVES)을 가짜 시계로 돌려 12 순간 한 장
      combo:<앞 종류>+<뒤 종류>[+<셋째>]    연타(moves.js COMBOS) 한 벌마다 한 줄 11순간(가짜 시계, 교환과 같은 박자). 마법 손은 관통_magic
      pose:<클립>[@0.45]                  사서(kyu)가 그 동작(anims.glb 클립)의 그 순간(0~1)에 멈춘 모습, 옆에서(--yaw 로 돌림)
@@ -392,6 +393,15 @@ async function run(scene, w, h) {
       await p.setViewportSize({ width: 1230, height: Math.ceil(cells.length / 6) * 180 });
       await p.setContent(`<body style="margin:0;background:#111;color:#fff;font:13px sans-serif;display:grid;grid-template-columns:repeat(6,205px);grid-auto-rows:180px">` + cells.map(([id, ph, d]) => `<div><img width=203 height=164 src="data:image/jpeg;base64,${d}"><br>${ph === 1 ? id : ["", "", "닿는 순간", "뒤따름"][ph]}</div>`).join(""));
       await p.waitForTimeout(150);
+    } else if (scene.startsWith("gest:")) {   /* gest:<몸짓>+<몸짓>+<몸짓>[:초,초,…] 사서 셋이 한 몸짓씩(gestures.js). 승리 몸짓 이름 = 사람(그 사람이 나온다). 무대 시계를 손으로 넘긴다 */
+      const [, list, ts = "0.2,0.45,0.7,0.95,1.2,1.7"] = scene.split(":"), names = list.split("+");
+      await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 }); await p.waitForTimeout(1200);
+      const bad = await p.evaluate(async names => { const who = ["kyu", "lib2", "lib3", "pony", "wolf", "twin", "slick", "hime", "curly", "bun", "braid", "wave"], O = __studyGame.libs.ORDER, S = window.__app.stage; document.getElementById("ui").style.visibility = "hidden";
+        S.setFloor(Game.data.floorStage("crime")); const ids = names.map((n, i) => O[who.indexOf(n) >= 0 ? who.indexOf(n) : i]); await S.showParty(ids); await S.debug.kkReady; await new Promise(r => setTimeout(r, 800));
+        const T = [...S.tickers]; S.tickers.clear(); let t = 0; const miss = names.filter((n, i) => !S.gestPlay("lib:" + ids[i], n)); window.__to = async to => { while (t < to - 1e-6) { for (const f of T) f(1 / 60); t += 1 / 60; await Promise.resolve(); await Promise.resolve(); await new Promise(r => setTimeout(r, 0)); } await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); }; return miss; }, names);
+      if (bad.length) errs.push(`gest: 없는 몸짓 ${bad}`);
+      const parts = []; for (const t of ts.split(",").map(Number)) { await p.evaluate(t => window.__to(t), t); parts.push(await p.screenshot({ clip: { x: 390, y: 110, width: 440, height: 240 } })); }
+      const { default: sharp } = await import("sharp"), f = `${OUT}/gest-${names.join("-")}.png`; await sharp({ create: { width: 3 * 444, height: Math.ceil(parts.length / 3) * 244, channels: 3, background: "#000" } }).composite(parts.map((input, i) => ({ input, left: i % 3 * 444, top: Math.floor(i / 3) * 244 }))).png().toFile(f); console.log(f); await ctx.close(); return;
     } else if (scene.startsWith("special:")) {   /* special:<책장 id> 전용 책장 모션 12 순간. 짝 장서복을 입고 적을 마주 봄. tween 을 가짜 시계로 */
       const card = scene.slice(8);
       await p.goto(BASE + "tests/stage.html"); await p.waitForFunction(() => window.__stageMod);

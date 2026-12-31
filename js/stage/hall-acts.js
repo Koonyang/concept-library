@@ -34,10 +34,13 @@ export const ITEMS = {
   broom() { return group(mesh(geo("stick", () => new THREE.CylinderGeometry(0.02, 0.02, 0.85, 6)), solid(WOOD), 0, 0.62, 0), mesh(geo("band", () => new THREE.CylinderGeometry(0.05, 0.06, 0.06, 7)), solid(0xb8433f), 0, 0.22, 0), mesh(geo("straw", () => new THREE.CylinderGeometry(0.05, 0.15, 0.22, 7).scale(1, 1, 0.6)), solid(0xd8ae5c), 0, 0.1, 0)); },
   /* 말풍선: 둥근 종이 + 점 셋(점이 차례로 튄다) */
   say() { const g = group(mesh(geo("say", () => { const s = new THREE.Shape(); s.absellipse(0, 0, 0.17, 0.115, -PI * 0.36, PI * 1.5, false); s.lineTo(-0.02, -0.2); return new THREE.ExtrudeGeometry(s, { depth: 0.025, bevelEnabled: false, curveSegments: 16 }); }), solid(0xfff6e0))); g.userData.dots = [-0.075, 0, 0.075].map(x => { const d = mesh(geo("dot", () => new THREE.SphereGeometry(0.022, 8, 6)), solid(INK), x, 0, 0.035); g.add(d); return d; }); return g; },
-  star() { return group(mesh(geo("star", () => new THREE.OctahedronGeometry(0.05, 0).scale(1, 1.7, 1)), glow(0xffd98a))); },
+  star(c = 0xffd98a) { return group(mesh(geo("star", () => new THREE.OctahedronGeometry(0.05, 0).scale(1, 1.7, 1)), glow(c))); },
   puff() { return group(mesh(geo("puff", () => new THREE.IcosahedronGeometry(0.06, 0)), glow(0xb9a6e8, 0.28))); },
-  steam() { return group(mesh(geo("puff", () => new THREE.IcosahedronGeometry(0.06, 0)), glow(0xffffff, 0.22))); },
+  steam(c = 0xffffff, o = 0.22) { return group(mesh(geo("puff", () => new THREE.IcosahedronGeometry(0.06, 0)), glow(c, o))); },
   doze() { return group(mesh(geo("z", () => { const s = new THREE.Shape(); [[-0.5, 0.5], [0.5, 0.5], [0.5, 0.28], [-0.12, -0.28], [0.5, -0.28], [0.5, -0.5], [-0.5, -0.5], [-0.5, -0.28], [0.12, 0.28], [-0.5, 0.28]].forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y)); return new THREE.ExtrudeGeometry(s, { depth: 0.12, bevelEnabled: false }).scale(0.13, 0.13, 0.13); }), glow(0xcfc4ff, 0.95))); },
+  /* 음표 · 색종이(승리 몸짓 gestures.js) */
+  note(c = 0xffd98a) { const m = glow(c, 0.95); return group(mesh(geo("nhead", () => new THREE.SphereGeometry(0.045, 8, 6).scale(1.25, 0.9, 0.6)), m), mesh(box(0.014, 0.2, 0.014), m, 0.048, 0.1, 0), mesh(geo("nflag", () => new THREE.BoxGeometry(0.075, 0.03, 0.014).rotateZ(-0.5)), m, 0.08, 0.175, 0)); },
+  conf(c = 0xe79aae) { return group(mesh(box(0.055, 0.075, 0.006), solid(c))); },
   /* 종이새: 몸·머리·꼬리 + 접힌 날개 둘. 앞 = +z */
   bird() { const m = solid(0xfffaf0), d = solid(0xe6dcff), wing = s => { const w = group(mesh(geo("wing" + s, () => flat(tri([[0, 0, 0.09], [0, 0, -0.09], [s * 0.26, 0.02, -0.05]]))), s > 0 ? m : d)); return w; }, L = wing(-1), R = wing(1);
     const g = group(mesh(geo("bbody", () => flat(tri([[0, 0.035, 0.02], [0, -0.05, 0.05], [0, 0, -0.13], [0, 0.035, 0.02], [0.03, 0, 0.03], [0, -0.05, 0.05], [0, 0.035, 0.02], [-0.03, 0, 0.03], [0, -0.05, 0.05]]))), m), mesh(geo("bhead", () => flat(tri([[0, 0.0, 0.05], [0.014, 0.1, 0.1], [-0.014, 0.1, 0.1], [0.014, 0.1, 0.1], [-0.014, 0.1, 0.1], [0, 0.07, 0.17]]))), d), mesh(geo("btail", () => flat(tri([[0, 0, -0.08], [0.02, 0.1, -0.2], [-0.02, 0.1, -0.2]]))), d), L, R); g.userData.wings = [L, R]; return g; }
@@ -168,6 +171,9 @@ export const ACTS = {
   ]
 };
 export function pickAct(kind, rand, last) { let L = ACTS[kind]; if (!L) return null; if (L.length > 1) L = L.filter(a => a[0] !== last); let r = rand() * L.reduce((s, a) => s + a[1], 0); for (const a of L) if ((r -= a[1]) <= 0) return a; return L[0]; }
+
+/* 셰이더 미리 데우기(stage-play.js warmSet): 물건이 쓰는 재질 두 가지를 복사해 얹는다(함께 쓰는 재질은 건드리지 않게) */
+export function warmItems(warm) { for (const m of [solid(PAPER), glow(0xffd98a)]) warm.add(new THREE.Mesh(box(0.2, 0.26, 0.008), m.clone())); }
 
 /* 전투 동작 하나를 허공에(moves.js 그대로) */
 export async function drill(F, kind, tween) { const m = pickMove(F, kind); await libMove(F, kind, { move: m, lead: 420, speed: 1, result: "win", tween }); }

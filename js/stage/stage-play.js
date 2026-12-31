@@ -1,5 +1,6 @@
 /* 무대 — 교환 연출: 한 합의 움직임·타격·쓰러짐·흐트러짐·기 모으기·막 끝(stage.js 가 부름). 이펙트를 고칠 땐 스킬 stage-fx */
 import * as THREE from "three";
+import { warmItems } from "./hall-acts.js";
 import { MAGIC_MODELS, HAND_ATTACK } from "./looks.js";
 import { SPECIAL_MOVES, libMove, pickMove, pickCombo } from "./moves.js";
 import { unravel, warmUnravel } from "./unravel.js";
@@ -108,7 +109,7 @@ export function installPlay(hub) {
     if (!dummyCover) { const c = document.createElement("canvas"); c.width = c.height = 1; dummyCover = c.toDataURL(); }
     sealRig(fake, { obj: new THREE.Object3D(), height: 1.6 }).group.traverse(n => { n.visible = true; });   /* 전설 봉인 디졸브 재질 */
     nightRig(fake, { obj: new THREE.Object3D(), height: 1.6 }).group.traverse(n => { n.visible = true; });   /* 「밤에 들어 올린 것」 달·손·보석·밤 웅덩이 */
-    burst(fake, far, 0xffffff, 2); flash(fake, far, 0xffffff); ring(fake, far, 0xffffff); fragments(fake, far, [0xffffff], 2); dropBook(fake, far, dummyCover, 0xffffff); bonkBook(fake, far); giftMotes(fake, null); warmAuras(warm); warmUnravel(fake, far); hub.emo.warm(warm);   /* 감정 빛 방울·물결 */
+    burst(fake, far, 0xffffff, 2); flash(fake, far, 0xffffff); ring(fake, far, 0xffffff); fragments(fake, far, [0xffffff], 2); dropBook(fake, far, dummyCover, 0xffffff); bonkBook(fake, far); giftMotes(fake, null); warmAuras(warm); warmUnravel(fake, far); warmItems(warm); hub.emo.warm(warm);   /* 감정 빛 방울·물결 */
     if (hub.furnace) { const B = furnaceCut(fake, hub.cam, { cover: dummyCover, n: 1 }); B.set(0.45); B.group.traverse(n => { n.visible = true; }); }   /* 화로 소각 컷신 */
     warm.add(new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.1), new THREE.MeshBasicMaterial({ map: chargeTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })));   /* 큰 일격 경고 기운 */
     warm.traverse(n => { if (n.material) [].concat(n.material).forEach(m => { m.colorWrite = false; m.depthWrite = false; }); if (n.isMesh || n.isPoints || n.isLine || n.isSprite) n.frustumCulled = false; });
@@ -303,7 +304,7 @@ export function installPlay(hub) {
     if (!dead.length) await sleep(tok, left(endAt));
     if (tok.moves) await Promise.all(tok.moves);   /* 전용 모션이 정면으로 돌아올 때까지 */
     for (const f of [A, B, T]) if (f && !f.dead && f.F.current !== "Idle" && !/Death/.test(f.F.current || "")) f.F.act("Idle", { fadeMs: 120 });
-    if (o.final) { for (const f of hub.figures.values()) if (!f.dead && f.side === "ally") f.F.act("Cheer"); }
+    if (o.final && !tok.abort) hub.victory();
   }
 
   /* 흐트러진 유닛 머리 위 별 고리 */
@@ -359,6 +360,7 @@ export function installPlay(hub) {
   async function play(ev, o = {}) {
     if (!ev || ev.kind === "skip" || !ev.a) return;
     if (current) finishNow();
+    hub.gestStop();
     const tok = current = { abort: false, fast: !!o.fast, waits: new Set(), tier: tierOf(ev) };
     hub.debug.lastTier = tok.tier; const t0 = performance.now();
     try {
@@ -382,11 +384,14 @@ export function installPlay(hub) {
   }
   /* 막 끝: 나간 유닛을 제자리로(걸어서 0.35초, fast 는 바로), 방향·카메라도 원래대로 */
   let sceneTok = null;
+  hub.busyPlay = () => !!(current || sceneTok);
   async function sceneEnd(o = {}) {
     if (sceneTok) { sceneTok.abort = true; for (const w of [...sceneTok.waits]) w(); }
     const tok = sceneTok = { abort: false, waits: new Set() };
     hub.focus.target = 0; if (o.fast) hub.camwork.cut(); else hub.camwork.home(420); hub.dim.target = 0; hub.time.scale = 1; hub.endJolts();
-    const back = [...hub.figures.values()].filter(f => !f.dead && (away(f) || Math.abs(f.F.obj.rotation.y - f.homeRy) > 0.01));
+    const won = hub.debug.gest.now.length && [...hub.figures.values()].every(f => f.side === "ally" || f.dead);   /* 이겼으면 그 자리에서 승리 몸짓을 잇는다 */
+    if (!won) hub.gestStop();
+    const back = won ? [] : [...hub.figures.values()].filter(f => !f.dead && (away(f) || Math.abs(f.F.obj.rotation.y - f.homeRy) > 0.01));
     const froms = back.map(f => f.F.obj.position.clone());
     back.forEach(f => { if (away(f)) { f.F.act("Running_A", { fadeMs: 80 }); faceTo(f, f.home); } });
     try { await tween(tok, o.fast ? 0 : 350, k => back.forEach((f, i) => f.F.obj.position.lerpVectors(froms[i], f.home, ease(k)))); }

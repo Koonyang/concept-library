@@ -81,8 +81,8 @@ export function installOpen(hub) {
     if (hub.stage.syncUnits) hub.stage.syncUnits(hub.B().units);   /* 건너뛴 교환에서 쓰러진 적·흐트러짐까지 무대에 맞춤 */
     if (hub.G.battle.outcome) {
       const result = hub.G.battle.settle();
-      hub.busy = true; hub.render();
-      await new Promise(r => setTimeout(r, hub.skipAll ? 150 : 700));
+      hub.busy = true; hub.render(); if (hub.G.battle.outcome === "win" && hub.stage.victory) hub.stage.victory();   /* 이긴 사서들의 몸짓(건너뛰었어도 한 번) */
+      await new Promise(r => setTimeout(r, hub.skipAll ? 150 : hub.fast ? 500 : 1100));
       if (hub.alive && hub.onEnd) hub.onEnd(result);
       return;
     }
