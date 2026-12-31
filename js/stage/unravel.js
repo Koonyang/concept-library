@@ -7,7 +7,7 @@ import { glowMat } from "./legend.js";
 
 const cl = x => x <= 0 ? 0 : x >= 1 ? 1 : x, sm = x => { x = cl(x); return x * x * (3 - 2 * x); };
 /* 살짝 휜 책장 한 장(함께 씀) */
-const sheet = (() => { const g = new THREE.BoxGeometry(0.2, 0.27, 0.009, 3, 1, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) + 0.05 * Math.cos(p.getX(i) * 9)); g.computeVertexNormals(); g.userData.keep = true; return g; })();
+export const sheet = (() => { const g = new THREE.BoxGeometry(0.2, 0.27, 0.009, 3, 1, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) + 0.05 * Math.cos(p.getX(i) * 9)); g.computeVertexNormals(); g.userData.keep = true; return g; })();
 const gem = new THREE.OctahedronGeometry(0.075, 0).scale(0.7, 1.35, 0.7); gem.userData.keep = true;
 const halo = new THREE.TorusGeometry(0.5, 0.035, 6, 30).rotateX(Math.PI / 2); halo.userData.keep = true;
 const wave = new THREE.RingGeometry(0.86, 1, 40).rotateX(-Math.PI / 2); wave.userData.keep = true;

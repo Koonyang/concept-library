@@ -1,6 +1,7 @@
 /* 무대 — 교환 연출: 한 합의 움직임·타격·쓰러짐·흐트러짐·기 모으기·막 끝(stage.js 가 부름). 이펙트를 고칠 땐 스킬 stage-fx */
 import * as THREE from "three";
 import { warmItems } from "./hall-acts.js";
+import { warmEntrance } from "./entrance.js";
 import { MAGIC_MODELS, HAND_ATTACK } from "./looks.js";
 import { SPECIAL_MOVES, libMove, pickMove, pickCombo } from "./moves.js";
 import { unravel, warmUnravel } from "./unravel.js";
@@ -109,7 +110,7 @@ export function installPlay(hub) {
     if (!dummyCover) { const c = document.createElement("canvas"); c.width = c.height = 1; dummyCover = c.toDataURL(); }
     sealRig(fake, { obj: new THREE.Object3D(), height: 1.6 }).group.traverse(n => { n.visible = true; });   /* 전설 봉인 디졸브 재질 */
     nightRig(fake, { obj: new THREE.Object3D(), height: 1.6 }).group.traverse(n => { n.visible = true; });   /* 「밤에 들어 올린 것」 달·손·보석·밤 웅덩이 */
-    burst(fake, far, 0xffffff, 2); flash(fake, far, 0xffffff); ring(fake, far, 0xffffff); fragments(fake, far, [0xffffff], 2); dropBook(fake, far, dummyCover, 0xffffff); bonkBook(fake, far); giftMotes(fake, null); warmAuras(warm); warmUnravel(fake, far); warmItems(warm); hub.emo.warm(warm);   /* 감정 빛 방울·물결 */
+    burst(fake, far, 0xffffff, 2); flash(fake, far, 0xffffff); ring(fake, far, 0xffffff); fragments(fake, far, [0xffffff], 2); dropBook(fake, far, dummyCover, 0xffffff); bonkBook(fake, far); giftMotes(fake, null); warmAuras(warm); warmUnravel(fake, far); warmItems(warm); warmEntrance(fake); hub.emo.warm(warm);   /* 감정 빛 방울·물결 */
     if (hub.furnace) { const B = furnaceCut(fake, hub.cam, { cover: dummyCover, n: 1 }); B.set(0.45); B.group.traverse(n => { n.visible = true; }); }   /* 화로 소각 컷신 */
     warm.add(new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.1), new THREE.MeshBasicMaterial({ map: chargeTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })));   /* 큰 일격 경고 기운 */
     warm.traverse(n => { if (n.material) [].concat(n.material).forEach(m => { m.colorWrite = false; m.depthWrite = false; }); if (n.isMesh || n.isPoints || n.isLine || n.isSprite) n.frustumCulled = false; });
@@ -361,7 +362,7 @@ export function installPlay(hub) {
   async function play(ev, o = {}) {
     if (!ev || ev.kind === "skip" || !ev.a) return;
     if (current) finishNow();
-    hub.gestStop();
+    hub.gestStop(); hub.enterFinish();
     const tok = current = { abort: false, fast: !!o.fast, waits: new Set(), tier: tierOf(ev) };
     hub.debug.lastTier = tok.tier; const t0 = performance.now();
     try {

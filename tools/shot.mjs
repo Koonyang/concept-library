@@ -34,6 +34,7 @@
      monsters · monsters-assign          괴물 적 확인: 손님(--guest) 적에 model 을 넣고(우두머리 dragon, 나머지 slime_pink·puppet_mage·robot_large) battle·assign 과 같은 화면
      moves:<참격|관통|관통_magic|타격|방어|회피>[:lose|draw|win[:동작 id]]  사서 동작 전부를 한 장에(준비 → 닿는 순간 → 뒤따름), id 를 주면 그 동작만 8순간
      alive:<층 kind>[:초,…]               무대에 사는 것들(sets/alive.js) 순간마다 한 장(마지막 칸은 놀란 뒤)
+     enter:<손님>[:초,…]  dress:<사서 번호>[:초,…]   접대 시작 등장 / 장서복 갈아입기(entrance.js)
      gest:<몸짓>+<몸짓>+<몸짓>[:초,…]       승리 몸짓·잔몸짓(gestures.js) 사서 셋을 순간마다 한 장에
      special:<책장 id>                   전용 책장 모션(moves.js SPECIAL_MOVES)을 가짜 시계로 돌려 12 순간 한 장
      combo:<앞 종류>+<뒤 종류>[+<셋째>]    연타(moves.js COMBOS) 한 벌마다 한 줄 11순간(가짜 시계, 교환과 같은 박자). 마법 손은 관통_magic
@@ -400,6 +401,17 @@ async function run(scene, w, h) {
       await p.evaluate(async ([kind, day]) => { const S = window.__app.stage; document.getElementById("ui").style.visibility = "hidden"; await S.setUnits([], null); S.setFloor({ kind, accent: Game.data.floorStage("crime").accent, ...(day ? { date: new Date(day) } : {}) }); await S.debug.kkReady; await new Promise(r => setTimeout(r, 900)); S.camera.zoom = kind === "hall" ? 1 : 1.5; S.camera.updateProjectionMatrix(); window.__t = 0; window.__alive = to => { while (window.__t < to) { S.alive().update(1 / 30); window.__t += 1 / 30; } }; }, [kind, process.env.DAY || ""]);
       const parts = [], T = ts.split(",").map(Number); for (const [i, t] of T.entries()) { await p.evaluate(([t, last]) => { if (last) window.__app.stage.alive().startle(1); window.__alive(t); return new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); }, [t, i === T.length - 1]); parts.push(await p.screenshot({ clip: { x: 120, y: 0, width: 604, height: 300 } })); }
       const { default: sharp } = await import("sharp"), f = `${OUT}/alive-${kind}${process.env.DAY || ""}.png`; await sharp({ create: { width: 3 * 608, height: Math.ceil(parts.length / 3) * 304, channels: 3, background: "#000" } }).composite(parts.map((input, i) => ({ input, left: i % 3 * 608, top: Math.floor(i / 3) * 304 }))).png().toFile(f); console.log(f); await ctx.close(); return;
+    } else if (scene.startsWith("enter:") || scene.startsWith("dress:")) {   /* enter:<손님>[:초,…] 접대 시작 등장 / dress:<사서 번호>[:초,…] 장서복 갈아입기 (entrance.js). 무대 시계를 손으로 넘긴다 */
+      const [mode, who, ts] = scene.split(":"), T = (ts || (mode === "enter" ? "0.1,0.3,0.45,0.6,0.8,1.3" : "0.12,0.28,0.38,0.5,0.7,1.6")).split(",").map(Number);
+      await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 }); await p.waitForTimeout(1200);
+      await p.evaluate(async ([mode, who]) => { const S = window.__app.stage; document.getElementById("ui").style.visibility = "hidden"; S.debug.still = true; const wait = ms => new Promise(r => setTimeout(r, ms)), O = __studyGame.libs.ORDER; let id;
+        if (mode === "enter") { const g = Game.data.GUEST_BY[who]; S.setFloor(Game.data.floorStage(g.floorId || g.floor || "crime")); Game.battle.leave(); Game.battle.begin(who); await S.setUnits(Game.battle.state.units, g); await S.debug.kkReady; await wait(700); S.enterUnits(); }
+        else { id = O[+who] || O[0]; S.setFloor(Game.data.floorStage("crime")); await S.showLibrarian(id); await S.debug.kkReady; await wait(700); }
+        let t = 0, held = [...S.tickers]; S.tickers.clear();
+        window.__to = async to => { while (t < to - 1e-6) { for (const f of held) S.tickers.add(f); for (const f of [...S.tickers]) if (S.tickers.has(f)) f(1 / 60, performance.now()); held = [...S.tickers]; S.tickers.clear(); t += 1 / 60; await wait(t % 0.1 < 0.017 ? 8 : 0); } await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); };
+        if (mode === "enter") S.glide("in"); else S.changeOutfit(id); }, [mode, who]);
+      const parts = []; for (const t of T) { await p.evaluate(t => window.__to(t), t); parts.push(await p.screenshot(mode === "enter" ? { clip: { x: 0, y: 60, width: 844, height: 300 } } : { clip: { x: 20, y: 40, width: 440, height: 340 } })); }
+      const { default: sharp } = await import("sharp"), W = mode === "enter" ? 844 : 440, H = mode === "enter" ? 300 : 340, C = mode === "enter" ? 2 : 3, f = `${OUT}/${mode}-${who}.png`; await sharp({ create: { width: C * (W + 4), height: Math.ceil(parts.length / C) * (H + 4), channels: 3, background: "#000" } }).composite(parts.map((input, i) => ({ input, left: i % C * (W + 4), top: Math.floor(i / C) * (H + 4) }))).png().toFile(f); console.log(f); await ctx.close(); return;
     } else if (scene.startsWith("gest:")) {   /* gest:<몸짓>+<몸짓>+<몸짓>[:초,초,…] 사서 셋이 한 몸짓씩(gestures.js). 승리 몸짓 이름 = 사람(그 사람이 나온다). 무대 시계를 손으로 넘긴다 */
       const [, list, ts = "0.2,0.45,0.7,0.95,1.2,1.7"] = scene.split(":"), names = list.split("+");
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 }); await p.waitForTimeout(1200);

@@ -1,6 +1,7 @@
 /* 공용 소품 상자: 층 무대(stage.props)와 손님 장신구(accessory)가 같이 쓴다.
    전부 코드로 만든 로우폴리(flatShading), 높이 ≤ 1.2, 바닥(y=0)에 서는 기준. 새 소품은 MAKERS 에 하나 추가하면 된다. */
 import * as THREE from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 export const PROP_KIT = ["scales","candles","hourglass","globe","clock","bookpile","scroll","lantern","chain","quill","mirror","watch","banner","gear","cage","orb"];
 
@@ -89,4 +90,16 @@ export function buildProp(name, accent) {
   if (!mk) { console.warn("[stage] 모르는 소품:", name); return null; }
   const a = accent instanceof THREE.Color ? accent.getHex() : new THREE.Color(accent || 0xd9a35a).getHex();
   const g = mk(a); g.name = "prop:" + name; return g;
+}
+
+/* 층 무대용: 색만 다른 부품을 꼭짓점 색으로 구워 재질마다 메시 하나로(저울 6→2번 그리기). 손님 장신구는 툰 재질을 입히므로 안 합친다 */
+export function mergeProp(g) {
+  g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), by = new Map(), old = [];
+  g.traverse(m => { if (!m.isMesh) return; old.push(m); const t = m.material, key = [t.metalness, t.roughness, t.emissive.getHex(), t.emissive.getHex() ? t.emissiveIntensity : 0, t.transparent, t.opacity, t.side].join();
+    const q = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); q.deleteAttribute("uv"); q.applyMatrix4(m.matrixWorld.clone().premultiply(inv));
+    const n = q.attributes.position.count, c = new Float32Array(n * 3); for (let i = 0; i < n; i++) t.color.toArray(c, i * 3); q.setAttribute("color", new THREE.BufferAttribute(c, 3));
+    if (!by.has(key)) by.set(key, { m: t.clone(), geos: [] }); by.get(key).geos.push(q); });
+  g.clear(); for (const m of old) { m.geometry.dispose(); m.material.dispose(); }
+  for (const { m, geos } of by.values()) { m.color.set(0xffffff); m.vertexColors = true; g.add(new THREE.Mesh(mergeGeometries(geos), m)); geos.forEach(q => q.dispose()); }
+  return g;
 }

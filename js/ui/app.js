@@ -177,7 +177,7 @@ const nav = {
     if (my !== battleSeq || battleGid !== gid) return;
     if (!g.review) floorId = g.floorId; showFloor(g.floorId, true); battlePick = BGM.battle[Math.floor(Math.random() * BGM.battle.length)]; playBgm(bgmOf(g)); if (bgmOn() && G.deck.owned().includes("blood-garden")) bgm.load(BGM.garden);
     root.innerHTML = "";
-    battle = await mountBattle(root, stage, gid, { resume, onReady: book.ready, onEnd: r => { change(root, "in", () => { closePause(); battleGid = null; battle && battle.unmount(); battle = null; renderResult(root, r, nav); }); playBgm("lobby"); } });
+    battle = await mountBattle(root, stage, gid, { resume, onReady: () => { if (!resume && stage.enterUnits) stage.enterUnits(); book.ready(); }, onEnd: r => { change(root, "in", () => { closePause(); battleGid = null; battle && battle.unmount(); battle = null; renderResult(root, r, nav); }); playBgm("lobby"); } });
     book.ready();
   },
 };

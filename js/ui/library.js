@@ -241,7 +241,7 @@ function paneLibs(pane, ctx) {
   nameIn.addEventListener("change", () => { const r = L.rename(cur, nameIn.value); if (r && r.ok) { sfx.tap(); redraw(); } });
   pane.querySelector("#btn-party").addEventListener("click", () => { const r = L.toggleParty(); if (r && r.ok === false) { pane.querySelector("#party-note").textContent = "사서가 한 명은 나가야 해"; return; } sfx.tap(); redraw(); });
   pane.querySelector(".key-list").addEventListener("click", e => { const c = e.target.closest(".key-card"); if (!c || c.disabled) return;
-    const kid = c.dataset.key, put = L.equipKey(kid); if (put) { sfx.tap(); if (ctx.stage.showLibrarian) ctx.stage.showLibrarian(cur).then(() => ctx.stage.cheer && ctx.stage.cheer()).catch(() => {}); } redraw(); const k1 = put && pane.querySelector(`.key-card[data-key="${kid}"]`); if (k1) land(k1); });
+    const kid = c.dataset.key, put = L.equipKey(kid); if (put) { sfx.tap(); if (ctx.stage.changeOutfit) ctx.stage.changeOutfit(cur).catch(() => {}); } redraw(); const k1 = put && pane.querySelector(`.key-card[data-key="${kid}"]`); if (k1) land(k1); });
 }
 
 /* ---------- 각인(2026-12-24): 접대에 가져갈 책 6권. 위 = 꽂은 책, 아래 = 정화한 손님의 책. 탭하면 꽂고 빼기 ---------- */

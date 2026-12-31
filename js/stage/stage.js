@@ -9,6 +9,7 @@
      S.orbit(on)            첫 화면 돌려 보기 켜기/끄기(js/stage/orbit.js). 세트가 view 를 줄 때만(중앙 홀)
      S.cheer()              서 있는 사서가 Cheer 한 번 → Promise
      S.victory()            서 있는 사서마다 다른 승리 몸짓(gestures.js). 이미 하는 중이면 그대로
+     S.enterUnits()         세워 둔 유닛을 숨겼다가 glide("in") 때 등장시킴(entrance.js)   S.changeOutfit(libId) 갈아입기
      S.giftGlint(unitId)    기프트 발동: 그 사서 몸에 희미한 빛 알갱이가 1.1초 떠올랐다 사라짐(겹치면 하나) → true/false
      S.mergeBooks({covers:[url…], boss:url, fast}) 보스 책 합쳐짐: 하위 책 셋이 펼쳐지고 낱장이 소용돌이쳐 한 권의 보스 책이 됨(3.6초, fast 1.1초) → Promise
      S.burnBook({cover, n, fast}) 도서관 책 소각: 사서 앞에서 책이 빛나다 낱장으로 흩날리며 사라짐(1.4초, fast 0.4초). 중앙 홀이면 화로 컷신 "불 속으로"(burncut.js, 4.8초, pages·onCue) → Promise
@@ -25,11 +26,12 @@ import { installParty } from "./party-act.js";
 import { installPet } from "./pet.js";
 import { createAlive } from "./sets/alive.js";
 import { installGestures } from "./gestures.js";
+import { installEntrance } from "./entrance.js";
 import * as THREE from "three";
 import { SETS, resolveKind } from "./sets/index.js";
 import { makeKit, finish as finishSet } from "./sets/kit.js";
 import { makeEnv } from "./sets/textures.js";
-import { buildProp } from "./props.js";
+import { buildProp, mergeProp } from "./props.js";
 import { createOrbit } from "./orbit.js";
 import { createCamwork } from "./camwork.js";
 import { registerFx } from "./fx.js";
@@ -126,7 +128,7 @@ export async function createStage(canvas) {
     debug.props = []; let lights = 0; propLights.forEach(L => { L.intensity = 0; });
     for (const name of cfg.props || []) {
       if (debug.props.length >= slots.length) break;
-      const prop = buildProp(name, accent); if (!prop) continue;
+      const prop = buildProp(name, accent); if (!prop) continue; mergeProp(prop);
       const [x, z] = slots[debug.props.length]; prop.position.set(x, 0, z); prop.rotation.y = -x * 0.08; prop.scale.setScalar(1.25); world.add(prop);
       if (prop.userData.light && lights < MAX_PROP_LIGHTS) { const L = propLights[lights]; L.color.set(prop.userData.light.color); L.position.set(x, prop.userData.light.y * 1.25, z); flicker.push({ L, base: 0.9, i: lights + 3 }); lights++; }
       debug.props.push(name);
@@ -157,7 +159,7 @@ export async function createStage(canvas) {
   function kickCam(dx, dz, amp, hold) { camKick.x = -dx * amp; camKick.z = -dz * amp; camKick.t0 = performance.now(); camKick.hold = hold; debug.kick = Math.max(debug.kick, amp); }
   /* 화면을 옮길 때 카메라가 제자리로 다가온다(in = 뒤에서 앞으로, out = 앞에서 뒤로). 부르기 직전 무대 사진(snapshot)이 첫 자리를 가려 준다 */
   const drift = { z: 0, t0: 0, ms: 0 };
-  function glide(kind) { drift.z = kind === "out" ? -0.9 : 1.1; drift.t0 = performance.now(); drift.ms = 720; }
+  function glide(kind) { if (kind === "in" && hub.enterGo) hub.enterGo(); drift.z = kind === "out" ? -0.9 : 1.1; drift.t0 = performance.now(); drift.ms = 720; }
   function driftCam() { const p = drift.ms ? (performance.now() - drift.t0) / drift.ms : 1; if (p < 1) cam.translateZ(drift.z * Math.pow(1 - p, 3)); }
   /* 지금 무대를 한 장 찍은 2D 캔버스(못 찍으면 null) */
   function snapshot() {
@@ -270,12 +272,13 @@ export async function createStage(canvas) {
   installPet(hub);   /* 사서를 따라다니는 곁눈: pet.js */
   installAura(hub);   /* 몸에 붙는 상태 표시: status-aura.js */
   installGestures(hub);   /* 승리 몸짓·기다리는 동안의 잔몸짓: gestures.js */
+  installEntrance(hub);   /* 접대 시작 등장·장서복 갈아입기: entrance.js */
 
   const S = {
     ok: true, three: THREE, scene, camera: cam, renderer: hub.renderer, debug, camShake, tickers,
     setFloor, warmRest: () => hub.warmRest(), resize, snapshot, glide, orbit: orbit.enable, orbitNow: orbit, setPlace: hub.setPlace, placeToll: hub.placeToll, placeClose: hub.placeClose, place: () => hub.placeKind,
     timeScale: () => time.scale, alive: () => hub.alive,
-    preloadGuest: hub.preloadGuest, setUnits: hub.setUnits, syncEmotion: hub.syncEmotion, syncStatus: hub.syncStatus, statusAct: hub.statusAct, partyAct: hub.partyAct, syncPets: hub.syncPets, preloadPet: hub.preloadPet, petPos: hub.petPos, showLibrarian: hub.showLibrarian, showParty: hub.showParty, showLife: hub.showLife, lifeNow: () => ({ life: hub.life, spots: hub.lifeSpots }), cheer: hub.cheer, victory: hub.victory, gestStop: hub.gestStop, gestPlay: hub.gestPlay, unitPoint: hub.unitPoint, setArrows: hub.setArrows, flashUnit: hub.flashUnit, giftGlint: hub.giftGlint, ring: hub.ringInfo, figure: id => (hub.figures.get(id) || {}).F || null, figures: hub.figures,
+    preloadGuest: hub.preloadGuest, setUnits: hub.setUnits, syncEmotion: hub.syncEmotion, syncStatus: hub.syncStatus, statusAct: hub.statusAct, partyAct: hub.partyAct, syncPets: hub.syncPets, preloadPet: hub.preloadPet, petPos: hub.petPos, showLibrarian: hub.showLibrarian, showParty: hub.showParty, showLife: hub.showLife, lifeNow: () => ({ life: hub.life, spots: hub.lifeSpots }), cheer: hub.cheer, victory: hub.victory, gestStop: hub.gestStop, gestPlay: hub.gestPlay, enterUnits: hub.enterUnits, changeOutfit: hub.changeOutfit, unitPoint: hub.unitPoint, setArrows: hub.setArrows, flashUnit: hub.flashUnit, giftGlint: hub.giftGlint, ring: hub.ringInfo, figure: id => (hub.figures.get(id) || {}).F || null, figures: hub.figures,
     addUnits: hub.addUnits, play: hub.play, finishNow: hub.finishNow, sceneEnd: hub.sceneEnd, emoDrop, emoAbsorb, burnBook: hub.burnBook, mergeBooks: hub.mergeBooks, wrongBonk: hub.wrongBonk, setStaggered: hub.setStaggered, setCharging: hub.setCharging, chargingIds: hub.chargingIds, syncUnits: hub.syncUnits, fx,
     onFrame(f) { tickers.add(f); return () => tickers.delete(f); },
     dispose() { cancelAnimationFrame(raf); ro.disconnect(); orbit.dispose(); document.removeEventListener("visibilitychange", wake); if (world) disposeTree(world); hub.renderer.dispose(); },

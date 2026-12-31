@@ -169,11 +169,14 @@ export function installGestures(hub, { rand = Math.random } = {}) {
     for (const f of L) { if (runs.get(f.unit.id)?.win) continue; if (!f.F.body) { f.F.act("Cheer"); continue; } const v = victoryOf(f); f.F.act("Idle", { fadeMs: 120 }); f.turnTo = Math.sign(f.homeRy || 1) * 0.3; if (start(f, v, VICTORY[v], true)) n++; }
     if (n) hub.debug.gest.wins++; return n;
   };
+  /* 도서관에서 옷을 갈아입고: 그 사서의 승리 몸짓을 한 번 하고 다시 선다 */
+  hub.showOff = (id, delay = 0) => { const f = hub.figures.get(id); if (!f || !f.F.body) return false; const v = victoryOf(f); setTimeout(() => { if (hub.figures.get(id) !== f || !start(f, v, VICTORY[v], false)) return; const r = runs.get(id); r.until = 2.6; }, delay); return true; };
   hub.tickers.add(dt0 => {
     const dt = dt0 * hub.time.scale;
     for (const [id, r] of [...runs]) {
       const { f } = r, F = f.F; if (hub.figures.get(id) !== f || f.dead || F.current !== r.clip || F._libMove !== r.lm || (!r.win && f.stars)) { stop(id); continue; }
       if (r.win && f.turnTo != null) { const o = F.obj.rotation, d = Math.atan2(Math.sin(f.turnTo - o.y), Math.cos(f.turnTo - o.y)); o.y += d * Math.min(1, dt * 12); }
+      if (r.until && (r.until -= dt) <= 0) { stop(id); F.act("Idle", { fadeMs: 220 }); continue; }
       for (const t of r.ticks.slice()) { t.t += dt; const k = Math.min(1, t.t / t.dur); t.fn(k, t.t); if (k >= 1) { r.ticks.splice(r.ticks.indexOf(t), 1); t.res(); } }
     }
     if (hub.life || hub.burnTok || hub.debug.still || hub.busyPlay && hub.busyPlay()) { next = Math.max(next, 2.5); return; }
