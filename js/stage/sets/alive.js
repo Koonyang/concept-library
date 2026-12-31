@@ -94,11 +94,12 @@ export function createAlive(kind, o = {}) {
   }
   if (D.season) {   /* 홀 천장에서 내려와 바닥 앞에서 스러진다. 화로 위로 들어간 것은 열기에 떠밀려 올라가며 사라진다 */
     const F = FALL[D.season], I = new THREE.InstancedMesh(F.geo(), F.glow ? glowMat(0xffffff, F.glow) : mat(0xffffff, { emissive: 0x3a2c30 }), F.n), P = Array.from({ length: F.n }, () => ({ x: R(-6.2, 6.2), z: R(-7.2, 1.6), y: R(0, 5.6), a: R(0, 6), s: R(0.7, 1.25), hot: 0 })), M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3(); let T = 0;
+    const eye = new THREE.Vector3(0, 99, 0); I.onBeforeRender = (r, sc, cam) => { cam.getWorldPosition(eye); };   /* 카메라 바로 앞의 것은 큰 덩어리로 보여 줄인다 */
     I.name = "season"; I.frustumCulled = false; for (let i = 0; i < F.n; i++) I.setColorAt(i, new THREE.Color(F.cols[i % F.cols.length]).multiplyScalar(F.glow ? 1 : 2.4)); group.add(I); info.season = D.season; info.n += F.n;
     steps.push(dt => { T += dt; P.forEach((f, i) => { const near = Math.hypot(f.x, f.z + 5.8); let k;
       if (F.v) { if (near < 1.5 && f.y < 4) f.hot = Math.min(1, f.hot + dt * 1.4); f.y -= F.v * f.s * dt * (1 - 2.2 * f.hot); f.x += Math.sin(T * 0.8 + f.a) * F.sway * dt; f.z += Math.cos(T * 0.6 + f.a * 2) * F.sway * 0.5 * dt; k = sm(f.y / 0.5) * sm((5.7 - f.y) / 0.6) * (1 - f.hot); if (f.y < 0.02 || f.hot >= 1) { f.x = R(-6.2, 6.2); f.z = R(-7.2, 1.6); f.y = 5.65; f.hot = 0; } p.set(f.x, f.y, f.z); }
       else { k = sm(Math.sin(T * 0.9 * f.s + f.a * 3) * 1.6 - 0.2); p.set(f.x + Math.sin(T * 0.35 * f.s + f.a) * F.sway * 1.4, 0.5 + f.y * 0.45 + 0.25 * Math.sin(T * 0.7 + f.a * 2), f.z + Math.cos(T * 0.3 * f.s + f.a) * F.sway); }
-      e.set(T * F.spin * f.s + f.a, f.a * 2, Math.sin(T * 1.3 + f.a) * 0.8); s.setScalar(Math.max(0.0001, f.s * k)); I.setMatrixAt(i, M.compose(p, q.setFromEuler(e), s)); }); I.instanceMatrix.needsUpdate = true; });
+      e.set(T * F.spin * f.s + f.a, f.a * 2, Math.sin(T * 1.3 + f.a) * 0.8); s.setScalar(Math.max(0.0001, f.s * k * sm((p.distanceTo(eye) - 2.6) / 4))); I.setMatrixAt(i, M.compose(p, q.setFromEuler(e), s)); }); I.instanceMatrix.needsUpdate = true; });
   }
   if (D.party) {   /* 작은 불꽃놀이: 꼬리가 올라가 → 둥글게 터져 → 처지며 꺼진다. 양쪽이 번갈아 */
     const N = 30, I = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.035, 0).scale(1, 1.8, 1), glowMat(0xffffff, 0.95), N), M = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), pal = [0xd8801c, 0xc83058, 0x2a80c0, 0x7a48d8, 0x4aa030]; I.name = "firework"; I.frustumCulled = false; group.add(I);

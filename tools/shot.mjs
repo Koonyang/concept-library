@@ -58,7 +58,7 @@
      faces                               다섯 모델 얼굴 가까이(정면·비스듬히·옆), 실제 게임과 같은 입 메우기 적용
      garden                              아공간 핏빛 정원: 첫 사서가 정원 책장을 내고 한 막을 치른 뒤(무대 정원·적 발밑 장미·상태판)
      set:<kind> · sets                   무대 세트 하나(전투 3:3, UI 숨김) / 세트 10종 전부. kind: court archive clock observatory crypt greenhouse workshop scriptorium station aquarium
-     orbit[:도[:높이[:줌]]]              첫 화면을 돌려 본 모습(기본 180도)
+     orbit[:도[:높이[:줌]]]              첫 화면을 돌려 본 모습(기본 180도). HOUR=6|12|18|23 이면 그 시각의 홀(home·library 도)
      life[:초]                           첫 화면 중앙 홀 일상(장서복 전부 해금 → 사서 4명), 초(기본 2) 뒤
      hallact:<자리>=<동작>[+…][:초,초,…]   홀에서 그 자리·그 동작을 하는 모습을 순간마다 찍어 한 장(자리 id 는 sets/hall.js, 동작은 hall-acts.js). --crop x,y,w,h 로 그 부분만
      burnk:<k>[:권수[:등급,…]]           화로 소각 컷신을 진행도 k(0~1)에 세워 두고 찍음. k 를 쉼표로 여러 개 주면 한 장(burn-sheet.png)으로
@@ -114,6 +114,7 @@ async function shoot(p, name, w, h) { const f = join(OUT, `${name.replace(/[:/]/
 async function run(scene, w, h) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: SCALE }), p = await ctx.newPage();
   await ctx.addInitScript(() => { window.__stageFullRes = true; });   /* 소프트웨어 렌더러여도 원래 해상도로 찍음(stage.js) */
+  if (process.env.HOUR) await ctx.addInitScript(h => { Date.prototype.getHours = () => h; }, +process.env.HOUR);   /* 중앙 홀의 시간대(hall-sky.js) */
   if (process.env.VISUAL) await ctx.addInitScript(() => {   /* 화면 비교(tools/visual.mjs): 무작위·날짜 고정. 무대 쪽 무작위는 프레임 수에 따라 달라지므로 따로 센다 */
     const gen = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, core = gen(7), stage = gen(99); let raf = false;
     const RAF = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = fn => RAF(t => { raf = true; try { fn(t); } finally { raf = false; } }); Math.random = () => raf || /\/js\/stage\/|\/vendor\//.test(new Error().stack) ? stage() : core();
@@ -401,7 +402,7 @@ async function run(scene, w, h) {
       const [, kind, ts = "0.5,3,6,10,14,14.5"] = scene.split(":"); await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 }); await p.waitForTimeout(1200);
       await p.evaluate(async ([kind, day]) => { const S = window.__app.stage; document.getElementById("ui").style.visibility = "hidden"; await S.setUnits([], null); S.setFloor({ kind, accent: Game.data.floorStage("crime").accent, ...(day ? { date: new Date(day) } : {}) }); await S.debug.kkReady; await new Promise(r => setTimeout(r, 900)); S.camera.zoom = kind === "hall" ? 1 : 1.5; S.camera.updateProjectionMatrix(); window.__t = 0; window.__alive = to => { while (window.__t < to) { S.alive().update(1 / 30); window.__t += 1 / 30; } }; }, [kind, process.env.DAY || ""]);
       const parts = [], T = ts.split(",").map(Number); for (const [i, t] of T.entries()) { await p.evaluate(([t, last]) => { if (last) window.__app.stage.alive().startle(1); window.__alive(t); return new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); }, [t, i === T.length - 1]); parts.push(await p.screenshot({ clip: { x: 120, y: 0, width: 604, height: 300 } })); }
-      const { default: sharp } = await import("sharp"), f = `${OUT}/alive-${kind}${process.env.DAY || ""}.png`; await sharp({ create: { width: 3 * 608, height: Math.ceil(parts.length / 3) * 304, channels: 3, background: "#000" } }).composite(parts.map((input, i) => ({ input, left: i % 3 * 608, top: Math.floor(i / 3) * 304 }))).png().toFile(f); console.log(f); await ctx.close(); return;
+      const { default: sharp } = await import("sharp"), f = `${OUT}/alive-${kind}${(process.env.DAY || "").replace(/:/g, "")}.png`; await sharp({ create: { width: 3 * 608, height: Math.ceil(parts.length / 3) * 304, channels: 3, background: "#000" } }).composite(parts.map((input, i) => ({ input, left: i % 3 * 608, top: Math.floor(i / 3) * 304 }))).png().toFile(f); console.log(f); await ctx.close(); return;
     } else if (scene.startsWith("enter:") || scene.startsWith("dress:")) {   /* enter:<손님>[:초,…] 접대 시작 등장 / dress:<사서 번호>[:초,…] 장서복 갈아입기 (entrance.js). 무대 시계를 손으로 넘긴다 */
       const [mode, who, ts] = scene.split(":"), T = (ts || (mode === "enter" ? "0.1,0.3,0.45,0.6,0.8,1.3" : "0.12,0.28,0.38,0.5,0.7,1.6")).split(",").map(Number);
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 }); await p.waitForTimeout(1200);

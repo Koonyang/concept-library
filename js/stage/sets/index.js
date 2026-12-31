@@ -11,6 +11,7 @@ import * as scriptorium from "./scriptorium.js";
 import * as station from "./station.js";
 import * as aquarium from "./aquarium.js";
 import * as hall from "./hall.js";
+import { skyT } from "./hall-sky.js";
 import * as garden from "./garden.js";
 import * as chance from "./chance.js";
 
@@ -21,7 +22,7 @@ export const DEFAULT_KIND = "archive";
 export const SETS = Object.fromEntries(SET_KINDS.map(k => { const m = MODS[k] || archive; return [k, { name: NAMES[k], T: m.T, build: m.build }]; }));
 /* 도서관 중앙 홀(2026-12-09): 첫 화면·도서관 화면 무대. 층 세트가 아니라 SET_KINDS 엔 없다 */
 export const HUB_KIND = "hall";
-SETS[HUB_KIND] = { name: "중앙 홀", T: hall.T, build: hall.build };
+SETS[HUB_KIND] = { name: "중앙 홀", T: hall.T, at: d => skyT(hall.T, d), build: hall.build };
 /* 아공간(2026-12-20): 접대 도중 사서 책장이 여는 임시 무대. 층 세트가 아니다(stage.setPlace) */
 export const PLACE_KINDS = ["garden", "chance"];
 SETS.garden = { name: "핏빛 정원", T: garden.T, build: garden.build };

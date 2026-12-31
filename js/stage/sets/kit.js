@@ -83,6 +83,7 @@ export function makeKit(T, accent, o = {}) {
   const palette = [...T.books, accent.getHex()].map(c => new THREE.Color(c));
   const shelfCol = new THREE.Color(T.shelf), trimCol = shelfCol.clone().multiplyScalar(1.35);
   const K = {
+    phase: T.phase || null,   /* 중앙 홀의 시간대(hall-sky.js) */
     T, accent, R, P, G, W, S, M, C, books, palette, env: o.env || null, kkList: [], subs: [], gaps: [], waits: [], shelfAt: [], bare: !!o.bare,
     /* 따로 켜고 끄는 구역: 묶음 g 에 자기 kit 를 하나 더 준다(finish 가 같이 마무리) */
     sub(g) { const k = makeKit(T, accent, { env: o.env, seed: 4241, bare: true }); K.subs.push({ K: k, g }); return k; },

@@ -8,6 +8,7 @@ import { hallFloor, groundShadows, lightPools } from "./hall-floor.js";
 import { makeFire } from "./hall-fire.js";
 import { glowTex, glows, fillGaps } from "./dress.js";
 import { attachModels } from "./set-models.js";
+import { PHASES, paintSky, paintSun } from "./hall-sky.js";
 
 const FX = 0, FZ = -5.8;          /* 화로 자리 */
 /* 안락의자에 앉기(2026-12-10): Sit_Chair 클립은 엉덩이가 발 자리보다 0.28 뒤·0.28 위라, 꼬마 발 자리를 의자 가운데서 앞으로 SEAT_F,
@@ -38,6 +39,7 @@ const ground = (x, y, z, ry = 0, s = 1, rx = 0) => mtx([x, y, z], [rx, ry, 0], s
    각도 a 는 책장 호와 같음(0 = 화로 쪽, π = 정문), 가운데 (0, RZ), 반지름 RR */
 const RZ = 1.4, RR = 10.4, BOX = new THREE.BoxGeometry(1, 1, 1); BOX.userData.keep = true;
 function buildFront(g, K) {
+  const S = PHASES[K.phase] || PHASES.night;
   const list = [], glow = [], { P, G, W, M, R } = K, box = new THREE.BoxGeometry(1, 1, 1);
   const at = (a, r = RR) => [Math.sin(a) * r, -Math.cos(a) * r + RZ];
   /* 둥근 벽(안쪽 면만) + 허리 몰딩 */
@@ -56,9 +58,9 @@ function buildFront(g, K) {
     const L = (parts, geo, c, p, q = [1, 1, 1], r = [0, 0, 0]) => parts.addM(geo, c, m.clone().multiply(new THREE.Matrix4().compose(new THREE.Vector3(...p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), new THREE.Vector3(...q))));
     K.arch(wx, wz, 2.5, 3.9, 0.3, STONE_L, ry);
     const pane = new THREE.PlaneGeometry(2.5, 3.1), top = new THREE.CircleGeometry(1.25, 24, 0, Math.PI), star = new THREE.OctahedronGeometry(1, 0), moon = new THREE.CircleGeometry(0.34, 24);
-    L(G, pane, 0x232c66, [0, 2.35, 0.02]); L(G, top, 0x1a2052, [0, 3.9, 0.02]);
-    for (let i = 0; i < 26; i++) { const k = 0.012 + R() * 0.022; L(G, star, R() < 0.7 ? 0xcdd6ff : 0xffdcae, [(R() - 0.5) * 2.2, 1.1 + R() * 3.3, 0.05], [k, k, k]); }
-    if (s > 0) { L(G, moon, 0xf2ecff, [0.45, 3.75, 0.045]); L(G, moon, 0x1c235a, [0.6, 3.85, 0.05], [0.86, 0.86, 1]); }
+    if (S.sky) paintSky(G, m.clone().multiply(mtx([0, 0, 0.02])), 2.5, 0.8, 3.9, S); else { L(G, pane, 0x232c66, [0, 2.35, 0.02]); L(G, top, 0x1a2052, [0, 3.9, 0.02]); }
+    for (let i = 0; i < 26; i++) { const k = 0.012 + R() * 0.022, c = R() < 0.7 ? 0xcdd6ff : 0xffdcae, p = [(R() - 0.5) * 2.2, 1.1 + R() * 3.3, 0.05]; if (i < 26 * S.star) L(G, star, c, p, [k, k, k]); }
+    if (s > 0 && !S.sky) { L(G, moon, 0xf2ecff, [0.45, 3.75, 0.045]); L(G, moon, 0x1c235a, [0.6, 3.85, 0.05], [0.86, 0.86, 1]); }
     L(M, box, BRASS, [0, 3.0, 0.1], [0.06, 4.4, 0.06]); for (const y of [1.6, 2.7, 3.9]) L(M, box, BRASS, [0, y, 0.1], [2.5, 0.05, 0.06]);
     L(P, box, STONE_L, [0, 0.72, 0.1], [3.1, 0.18, 0.7]); L(P, box, STONE, [0, 0.32, 0.05], [2.8, 0.66, 0.5]);
     for (const q of [pane, top, star, moon]) q.dispose();
@@ -100,15 +102,16 @@ export function build(g, K) {
   /* ---- 뒷벽 + 큰 아치(화로 뒤) ---- */
   P.box(STONE, 0, 4.6, -9.35, 22, 9.6, 0.3);
   K.arch(0, -9.1, 4.2, 4.6, 0.45, STONE_L);
-  G.add(new THREE.PlaneGeometry(4.2, 4.6), 0x1a1438, [0, 2.3, -9.18]);
-  G.add(new THREE.CircleGeometry(2.1, 32, 0, Math.PI), 0x1a1438, [0, 4.6, -9.18]);
+  const S = PHASES[K.phase] || PHASES.night, back = mtx([0, 0, -9.18]);   /* 시간대: hall-sky.js */
+  if (S.sky) { paintSky(G, back, 4.2, 0, 4.6, S); paintSun(G, back, S.disc[2], S.disc[3], S.disc[4], S); }
+  else { G.add(new THREE.PlaneGeometry(4.2, 4.6), 0x1a1438, [0, 2.3, -9.18]); G.add(new THREE.CircleGeometry(2.1, 32, 0, Math.PI), 0x1a1438, [0, 4.6, -9.18]); }
   /* 아치 안 별빛 */
-  for (let i = 0; i < 30; i++) G.add(new THREE.OctahedronGeometry(0.015 + R() * 0.025, 0), R() < 0.5 ? 0xcabaff : 0xffd2a0, [(R() - 0.5) * 3.8, 0.6 + R() * 5.4, -9.12]);
+  for (let i = 0; i < 30; i++) { const o = new THREE.OctahedronGeometry(0.015 + R() * 0.025, 0), c = R() < 0.5 ? 0xcabaff : 0xffd2a0, p = [(R() - 0.5) * 3.8, 0.6 + R() * 5.4, -9.12]; if (i < 30 * S.star && (S.star === 1 || p[1] > 3.4)) G.add(o, c, p); }
   /* 아치 안: 놋쇠 창살과 달 */
   for (const x of [-1.05, 0, 1.05]) K.M.box(BRASS, x, 2.9, -9.08, 0.05, x ? 5.4 : 5.9, 0.06);
   for (const y of [1.6, 3.2, 4.6]) K.M.box(BRASS, 0, y, -9.08, 4.2, 0.05, 0.06);
   const rose = new THREE.TorusGeometry(0.62, 0.035, 4, 24); K.M.add(rose, BRASS, [0, 5.45, -9.08]); rose.dispose();
-  G.add(new THREE.CircleGeometry(0.34, 28), 0xf0eaff, [-1.1, 3.95, -9.15]); G.add(new THREE.CircleGeometry(0.31, 28), 0x1a1438, [-1.24, 4.04, -9.14]);
+  if (!S.sky) G.add(new THREE.CircleGeometry(0.34, 28), 0xf0eaff, [-1.1, 3.95, -9.15]); if (!S.sky) G.add(new THREE.CircleGeometry(0.31, 28), 0x1a1438, [-1.24, 4.04, -9.14]);
   /* 책장 벽: 아치 양옆 + 둥글게 감싸는 책장, 그 앞 2층 복도 */
   for (const x of [-3.4, -5.5, 3.4, 5.5]) { const m = mtx([x, 0, -8.95]); K.shelf(m, { w: 2.0, h: 5.4, rows: 5, d: 0.45, ...SHELF }); gallery(K, list, m, 1.0, Math.abs(x) < 5); }
   K.shelfArc(RR, RZ, [-0.92, -0.74, 0.74, 0.92], { h: 5.0, ...SHELF });
@@ -164,7 +167,7 @@ export function build(g, K) {
   fillGaps(K, list, lamps); glows(g, lamps, 1.5, "hallGlow");
   groundShadows(g, [[FX, FZ, 5.0, 5.0, 0, 0.8], [FX, FZ, 4.6, 4.6, 0.785, 0.5], [-6.4, -3.6, 1.95, 1.8, 0.8], [6.3, -3.8, 1.95, 1.8, -0.8], [-5.4, -5.4, 2.0, 1.4, 0.4], [6.2, -6.4, 1.6, 1.2, -0.5], [-5.75, -7.15, 1.9, 1.1, 0.35], [5.3, -7.65, 1.1, 1.1], [-3.5, -0.5, 0.85, 0.95, 0.1], [-3.75, 0.35, 0.75, 0.6, 0.7, 0.55], [4.5, -2.4, 0.75, 0.6, -0.6, 0.55], [-2.0, -8.5, 1.5, 1.5], [2.0, -8.5, 1.5, 1.5],
     ...[-3.4, -5.5, 3.4, 5.5].map(x => [x, -8.4, 2.7, 1.6, 0]), ...[-0.92, -0.74, 0.74, 0.92].map(a => [Math.sin(a) * 9.95, -Math.cos(a) * 9.95 + RZ, 2.5, 1.7, -a])]);
-  lightPools(g, [[FX, FZ + 2.6, 6.4, 4.6, 0, [0.20, 0.09, 0.06]], [FX, FZ + 1.7, 3.6, 2.4, 0, [0.12, 0.06, 0.09]], [-2.7, -3.9, 2.0, 6.5, 0.42, [0.015, 0.02, 0.06]], [2.7, -3.9, 2.0, 6.5, -0.42, [0.015, 0.02, 0.06]]]);
+  lightPools(g, [[FX, FZ + 2.6, 6.4, 4.6, 0, [0.20, 0.09, 0.06]], [FX, FZ + 1.7, 3.6, 2.4, 0, [0.12, 0.06, 0.09]], [-2.7, -3.9, 2.0, 6.5, 0.42, S.beam], [2.7, -3.9, 2.0, 6.5, -0.42, S.beam]]);
   K.waits.push(attachModels(g, K, list));
 
   /* 일상 자리(js/stage/life.js): 사서들이 여기서 지내고 오간다. ry = 바라보는 방향 */

@@ -105,7 +105,7 @@ export async function createStage(canvas) {
   function setFloor(cfg, keepPlace) {
     cfg = cfg || {};
     if (!keepPlace) { hub.floorCfg = cfg; if (hub.placeKind) { hub.placeKind = null; debug.place = null; } }
-    const kind = resolveKind(cfg), SET = SETS[kind], T = SET.T;
+    const kind = resolveKind(cfg), SET = SETS[kind], T = SET.at ? SET.at(cfg.date) : SET.T; debug.phase = T.phase || null;
     const accent = new THREE.Color(cfg.accent || 0xd9a35a);
     if (world) { scene.remove(world); disposeWorld(world); }
     world = new THREE.Group(); world.name = "world"; scene.add(world); flicker = []; setUpdate = null;
