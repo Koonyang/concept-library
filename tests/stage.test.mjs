@@ -220,7 +220,7 @@ for(const [w,h] of [[844,390],[390,844]]){
   const bn=await p.evaluate(async([shotW])=>{ const o={}, S=await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime"));
     const cover="../"+Game.data.bookCoverSrc(Game.data.GUEST_BY.beccaria); await S.showLibrarian("kyu"); await new Promise(r=>setTimeout(r,200));
     let t=performance.now(), peak=0; const pr=S.burnBook({cover,n:3}); const iv=setInterval(()=>{ peak=Math.max(peak,(S.debug.burn&&S.debug.burn.papers)||0); },40);
-    await new Promise(r=>setTimeout(r,750)); o.midPapers=S.debug.burn.papers; { const v=S.debug.burn.group.position.clone().project(S.camera); o.pos={x:+((v.x+1)/2).toFixed(3),y:+((1-v.y)/2).toFixed(3)}; }
+    await new Promise(r=>setTimeout(r,750)); o.midPapers=S.debug.burn.papers; peak=Math.max(peak,o.midPapers); { const v=S.debug.burn.group.position.clone().project(S.camera); o.pos={x:+((v.x+1)/2).toFixed(3),y:+((1-v.y)/2).toFixed(3)}; }
     await pr; clearInterval(iv); o.ms=performance.now()-t; o.peak=peak; o.after=S.debug.burn.papers;
     if(shotW) return o;
     t=performance.now(); await S.burnBook({cover,n:1,fast:true}); o.fastMs=performance.now()-t;
@@ -324,7 +324,7 @@ const wb=await p.evaluate(async()=>{ const S=__S, o={}, allies=Game.battle.state
   for(let i=0;i<5;i++){ await S.wrongBonk(); await new Promise(r=>setTimeout(r,40)); }
   /* 겹쳐 불러도 */
   S.wrongBonk(); await S.wrongBonk();
-  await new Promise(r=>setTimeout(r,1000)); o.b=count(); o.cur=allies.map(id=>S.figure(id).current); return o; });
+  await new Promise(r=>setTimeout(r,1000)); for(let i=0;i<150&&!allies.every(id=>S.figure(id).current==="Idle");i++) await new Promise(r=>setTimeout(r,100));   /* 느린 기계에선 움찔 동작도 느리게 끝난다 */ o.b=count(); o.cur=allies.map(id=>S.figure(id).current); return o; });
 ok(!wb.missing&&wb.ms>=400&&wb.ms<=1200,"wrongBonk: 0.4~1.2초 안에 끝남",wb);
 ok(wb.peakBooks===wb.allies&&wb.allies===3&&wb.after===0,"wrongBonk: 진행 중 책 수 = 살아 있는 사서 수, 끝나면 0",wb);
 ok(wb.peakShake>0,"wrongBonk: 카메라 흔들림",wb);

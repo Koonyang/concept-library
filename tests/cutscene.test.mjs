@@ -8,6 +8,7 @@ const r = await p.evaluate(async () => {
   const a = U.find(u => u.side === "ally").id, e = U.find(u => u.side === "enemy" && u.leader).id, list = [...S.figures.values()], fx = S.debug.fxApi, live = new Set(), add0 = fx.add, kill0 = fx.kill;
   fx.add = (...x) => { const q = add0(...x); live.add(q); const c = q.cleanup; q.cleanup = () => { live.delete(q); c && c(); }; return q; };
   const snap = () => JSON.stringify(list.map(f => [f.F.obj.visible, f.ring.visible, f.F.obj.rotation.y.toFixed(4), f.F.obj.position.toArray().map(v => v.toFixed(3))])), cam = () => S.camera.position.toArray(), far = (x, y) => Math.hypot(...x.map((v, i) => v - y[i]));
+  o.frame = 0; let f0 = 0; const meter = t => { if (f0) o.frame = Math.max(o.frame, t - f0); f0 = t; requestAnimationFrame(meter); }; requestAnimationFrame(meter);   /* 가장 오래 걸린 한 장(ms): "바로 끝"은 몇 장 안에 끝나는가로 본다 */
   const s0 = snap(), c0 = cam(), pr = S.renderer.info.programs.length, seen = []; S.onCut = c => seen.push(c ? c.kind : null);
   for (const [id, kind] of [[e, "big"], [a, "legend"]]) { const q = o[kind] = {}; if (kind === "big") S.setCharging(e, true); const t0 = now(), pl = S.cutIn(id, kind, {}, { title: "이름" }); let m = 0; const t = setInterval(() => { m = Math.max(m, far(cam(), c0)); }, 30); await pl; clearInterval(t); q.ms = now() - t0; q.moved = m; await wait(120); q.back = far(cam(), c0) < 0.35; q.same = snap() === s0; q.charge = S.chargingIds().length; }
   o.seen = seen.join(); let t0 = now(); await S.cutIn(e, "big", { quick: () => true }); o.quick = now() - t0;
@@ -32,11 +33,11 @@ const r = await p.evaluate(async () => {
 ok(r.big.moved > 2 && r.legend.moved > 2 && r.big.ms > 900 && r.legend.ms < 6000 * HOST, "컷인: 카메라가 얼굴로 다가갔다 돌아옴", r);
 ok(r.big.same && r.legend.same && r.big.back && r.legend.back && r.big.charge === 0, "끝나면 유닛·고리·방향·카메라 그대로, 두른 기운은 몸에 들어감", r);
 ok(r.seen === "big,,legend,", "화면에 시작·끝을 알림", r.seen);
-ok(r.quick < r.big.ms * 0.75 && r.skip < 700 * HOST && r.skipSame && r.fin < 700 * HOST && r.gone, "누르면 빨라지고 길게 누르면 바로 끝, 없는 유닛은 그냥 지나감", r);
+ok(r.quick < r.big.ms * 0.75 && r.skip < 700 + 4 * r.frame && r.skipSame && r.fin < 700 + 4 * r.frame && r.gone, "누르면 빨라지고 길게 누르면 바로 끝, 없는 유닛은 그냥 지나감", r);
 ok(r.held && r.bossOn && r.boss, "우두머리 등장: 이야기 동안 기다렸다가 시작, 끝나면 모두 제자리", r);
 ok(r.left === 0 && r.programs === 0 && r.prog2 === 0, "이펙트가 남지 않고 새 셰이더 없음", r);
 ok(r.fin2 === "finale,,carry," && r.books === 1 && r.dead && r.win === 1 && r.k === 0, "마지막 적: 책이 되는 장면 → 사서가 받아 듦 → 승리 몸짓", r);
-ok(r.cutOff < 500 * HOST && r.books2 === 1 && !r.live, "마지막 컷신도 건너뛰면 바로 끝(책은 한 권)", r);
+ok(r.cutOff < 500 + 2 * r.frame && r.books2 === 1 && !r.live, "마지막 컷신도 건너뛰면 바로 끝(책은 한 권)", r);
 ok(r.quiet === 0 && r.sh === 1 && r.ki === 1 && r.tr >= 1 && r.te === 1 && r.stars, "약한 한 방엔 없고, 큰 한 방·연타 마무리·흐트러짐·비김엔 종이 연출", r);
 ok(r.lost === "fall," && r.down && r.left2 === 0 && r.prog3 === 0, "마지막 사서: 책장 한 장이 남는 장면, 남는 것·새 셰이더 없음", r);
 await finish();
