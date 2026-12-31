@@ -12,10 +12,10 @@ const PAPER = [0xf0e6cc, 0xe2d4b2];
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3();
 
 function pages(n, colors) {
-  const g = sheet.clone(); const I = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: 0xffffff, flatShading: true, side: THREE.DoubleSide, roughness: 0.8 }), n), cols = [...PAPER, ...colors];
+  const I = new THREE.InstancedMesh(sheet, new THREE.MeshStandardMaterial({ color: 0xffffff, flatShading: true, side: THREE.DoubleSide, roughness: 0.8 }), n), cols = [...PAPER, ...colors];
   I.frustumCulled = false; I.userData.noGhost = true; for (let i = 0; i < n; i++) { I.setColorAt(i, new THREE.Color(cols[i % 5 < 3 ? i % 2 : 2 + i % Math.max(1, colors.length)] ?? PAPER[0])); I.setMatrixAt(i, M.makeScale(0.0001, 0.0001, 0.0001)); }
   const put = (i, x, y, z, rx, ry, rz, s) => I.setMatrixAt(i, M.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), S.setScalar(Math.max(0.0001, s))));
-  return { I, put, done() { g.dispose(); I.material.dispose(); I.dispose(); } };
+  return { I, put, done() { I.material.dispose(); I.dispose(); } };
 }
 /* 모임: 발밑에서 휘돌아 올라 몸 높이마다 하나씩 붙는다. grow(k) = 몸 크기 비율 */
 export function gather(fx, { pos, h = 1.8, w = 0.5, colors = [], ms = GATHER_MS, delay = 0, n = 26, grow }) {
