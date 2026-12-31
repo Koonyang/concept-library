@@ -231,7 +231,7 @@ const bal=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi, C=G.engine.
     for(let i=0;i<Q+4&&!m.outcome;i++){ if(i) A.nextScene(); const qid=B.question.id; seq.push(qid); from.push(B.question.fromUnit); const c=!(i%3===1); if(!c&&i<Q) wrong.push(qid); A.answer(c);
       for(const u of B.units) u.dice.forEach(d=>{ d.target=null; }); for(const u of B.units.filter(u=>u.side==="enemy")) u.dice=[]; A.resolveOnly(); }
     const first=seq.slice(0,Q);
-    out.qorder={Q,first,uniq:new Set(first).size,pool:Object.keys(m.qpool).length,deadQs:(X[dead.id].e.q||[]),deadAskedBy:first.map((q,i)=>(X[dead.id].e.q||[]).includes(q)?from[i]:null).filter(Boolean),dead:dead.id,
+    /* 첫 막 문제는 쓰러뜨리기 전에 이미 나와 있으니 누가 냈는지는 둘째 막부터 */ out.qorder={Q,first,uniq:new Set(first).size,pool:Object.keys(m.qpool).length,deadQs:(X[dead.id].e.q||[]),deadAskedBy:first.map((q,i)=>(X[dead.id].e.q||[]).includes(q)&&i>0?from[i]:null).filter(Boolean),dead:dead.id,
       next:seq.slice(Q,Q+wrong.length),wrong,noAdjRepeat:seq.every((q,i)=>!i||q!==seq[i-1])}; }
   /* 간이 시뮬레이션 (사서 1명 Lv1, 고정 시드, 손님마다 20판) */
   function mulX(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}

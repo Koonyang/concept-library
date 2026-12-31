@@ -12,8 +12,8 @@ const WAIT_MS = 1500, GATHER_MS = 760, WALK_MS = 620, WALK_IN = 1.7, DRESS_MS = 
 const PAPER = [0xf0e6cc, 0xe2d4b2];
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3();
 
-export function pages(n, colors) {
-  const I = new THREE.InstancedMesh(sheet, new THREE.MeshStandardMaterial({ color: 0xffffff, flatShading: true, side: THREE.DoubleSide, roughness: 0.8 }), n), cols = [...PAPER, ...colors];
+export function pages(n, colors, geo = sheet) {
+  const I = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: 0xffffff, flatShading: true, side: THREE.DoubleSide, roughness: 0.8 }), n), cols = [...PAPER, ...colors];
   I.frustumCulled = false; I.userData.noGhost = true; for (let i = 0; i < n; i++) { I.setColorAt(i, new THREE.Color(cols[i % 5 < 3 ? i % 2 : 2 + i % Math.max(1, colors.length)] ?? PAPER[0])); I.setMatrixAt(i, M.makeScale(0.0001, 0.0001, 0.0001)); }
   const put = (i, x, y, z, rx, ry, rz, s) => I.setMatrixAt(i, M.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), S.setScalar(Math.max(0.0001, s))));
   return { I, put, done() { I.material.dispose(); I.dispose(); } };

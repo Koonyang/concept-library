@@ -144,7 +144,7 @@ ok(errs.length===0,"오류 없음",errs);
     return {leak:P.filter(e=>e.count<1&&t.includes(nm(e))).map(nm),shown:P.filter(e=>e.count>0).every(e=>t.includes(nm(e))),unk:(t.match(/\?\?\?/g)||[]).length,want:P.filter(e=>e.count<1).length,bg:getComputedStyle(document.querySelector(".guest-detail")).backgroundColor}; });
   ok(!r.leak.length&&r.shown&&r.unk===r.want&&/0\.9\d*\)$/.test(r.bg),"손님 정보 보상: 못 얻은 것은 ???",r); }
 /* 적 기믹 칩을 누르면 표 쪽지: 화면 안에 다 들어오고, 다른 곳을 누르면 닫힘(2026-12-24) */
-{ await p.evaluate(()=>window.__app.nav.battle("aggravated-theft")); await p.waitForSelector("#hud-bars .gm",{timeout:30000}); await p.waitForFunction(()=>!document.querySelector(".mo-open"),null,{timeout:10000}); await p.waitForTimeout(600);   /* 입장 연출이 끝나야 탭이 칩에 닿는다 */
+{ await p.evaluate(()=>window.__app.nav.battle("aggravated-theft")); await p.waitForSelector("#hud-bars .gm",{timeout:30000}); await p.waitForFunction(()=>!document.querySelector(".mo-open")&&!document.querySelector("#ui[data-cut]"),null,{timeout:15000}); await p.waitForTimeout(600);   /* 입장 연출(우두머리 등장 컷신까지)이 끝나야 탭이 칩에 닿는다 */
   const bb=await (await p.$("#hud-bars .gm")).boundingBox(); await p.mouse.click(bb.x+bb.width/2,bb.y+bb.height/2); await p.waitForTimeout(2200);
   const r=await p.evaluate(()=>{ const n=document.querySelector(".peek-note.rich"); if(!n) return null; const b=n.getBoundingClientRect(); return {dt:[...n.querySelectorAll("dt")].map(x=>x.textContent).join(),in:b.left>=0&&b.top>=0&&b.right<=innerWidth&&b.bottom<=innerHeight,over:n.scrollWidth>n.clientWidth+1}; });
   ok(r&&/^조건,효과,정답이면,(오답이면,)?지금$/.test(r.dt)&&r.in&&!r.over,"기믹 칩을 누르면 조건·효과·정답이면·지금 쪽지",r);

@@ -1096,5 +1096,7 @@ button.own-step:hover { background: rgba(212,176,106,.2); }
 #cut .who span { font-size: 13px; font-weight: 600; color: #e9dcc0; opacity: .85; }
 #cut .who b { font-size: 30px; line-height: 1.15; font-weight: 800; letter-spacing: -.02em; color: #fff6e2; word-break: keep-all; }
 #cut.big .who b { color: #ffd9c9; } #cut.legend .who b { color: #ffe2a3; }
+#cut.fall::before { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 34% 52% at 50% 50%, transparent, rgba(4,2,8,.96) 100%); opacity: 0; animation: cut-dark 1.7s .5s ease-in forwards; }
+@keyframes cut-dark { to { opacity: 1; } }
 @keyframes cut-who-l { from { opacity: 0; transform: translateX(-46px); } to { opacity: 1; transform: none; } }
 @keyframes cut-who-r { from { opacity: 0; transform: translateX(46px); } to { opacity: 1; transform: none; } }

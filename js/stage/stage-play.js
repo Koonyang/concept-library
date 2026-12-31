@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { warmItems } from "./hall-acts.js";
 import { warmEntrance } from "./entrance.js";
 import { warmCuts } from "./cutscene.js";
+import { shatter, tear, kickup } from "./moments.js";
 import { MAGIC_MODELS, HAND_ATTACK } from "./looks.js";
 import { SPECIAL_MOVES, libMove, pickMove, pickCombo } from "./moves.js";
 import { unravel, warmUnravel } from "./unravel.js";
@@ -96,7 +97,7 @@ export function installPlay(hub) {
       if (enemy && onCue && !tok.abort) try { onCue("fall"); } catch (e) { console.warn(e); }
       if (!enemy) return null; hub.debug.bookDrops++; return dropBook(hub.fx, pos, coverUrl(), new THREE.Color(hub.debug.spark || 0xffd28a).getHex(), bookMs); };
     if (cut) { const book = await hub.cutWeave(f, bookMs, 520, cine.ctl, turn); if (!tok.abort && !cine.f.dead) await hub.cutCarry(book, cine.f, cine.ctl); return; }
-    turn();
+    turn(); if (cine && cine.lost && isFinal && !fast && !tok.abort && !enemy) { hub.camwork.home(400); await hub.cutFall(f, cine.ctl); return; }
     await sleep(tok, fast ? 150 : (isFinal ? 1100 : 600));
   }
 
@@ -118,6 +119,7 @@ export function installPlay(hub) {
     burst(fake, far, 0xffffff, 2); flash(fake, far, 0xffffff); ring(fake, far, 0xffffff); fragments(fake, far, [0xffffff], 2); dropBook(fake, far, dummyCover, 0xffffff); bonkBook(fake, far); giftMotes(fake, null); warmAuras(warm); warmUnravel(fake, far); warmItems(warm); warmEntrance(fake); warmCuts(fake); hub.emo.warm(warm);   /* 감정 빛 방울·물결 */
     if (hub.furnace) { const B = furnaceCut(fake, hub.cam, { cover: dummyCover, n: 1 }); B.set(0.45); B.group.traverse(n => { n.visible = true; }); }   /* 화로 소각 컷신 */
     warm.add(new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.1), new THREE.MeshBasicMaterial({ map: chargeTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })));   /* 큰 일격 경고 기운 */
+    warm.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.06, 0), new THREE.MeshBasicMaterial({ color: 0xffe08a })));   /* 흐트러짐 별 고리 */
     warm.traverse(n => { if (n.material) [].concat(n.material).forEach(m => { m.colorWrite = false; m.depthWrite = false; }); if (n.isMesh || n.isPoints || n.isLine || n.isSprite) n.frustumCulled = false; });
     return warm;
   }
@@ -243,7 +245,8 @@ export function installPlay(hub) {
       if (tok.abort) break;
       const st = steps[i] || {};
       /* 맞는 순간은 종류별 이펙트(typeFx)와 전용 장치가 말한다. 그 위에 겹치던 옛 노란 도형·삼각 조각은 뺐다(2026-12-28 큐 양). 비김처럼 아무 이펙트도 없는 단계만 작은 빛 하나 */
-      if (!rig && !strikeType(st) && !petWon(st) && ![st.aResult, st.bResult].some(r => r === "block" || r === "evade")) flash(hub.fx, hp, spark, 0.7);
+      if (!rig && !strikeType(st) && !petWon(st) && ![st.aResult, st.bResult].some(r => r === "block" || r === "evade")) {
+        if (st.aResult === "draw" && B) { hub.debug.tears = (hub.debug.tears || 0) + 1; tear(hub.fx, { pos: A.F.obj.position.clone().lerp(B.F.obj.position, 0.5).setY(1.0), dir: Math.sign(B.F.obj.position.x - A.F.obj.position.x) || 1, colors: [A.look.palette.accent, B.look.palette.accent], fast }); } else flash(hub.fx, hp, spark, 0.7); }
       if (rank >= 3 && !rig && !petWon(st)) ring(hub.fx, hp, spark, 4);
       if (petWon(st)) { /* 콕 쪼는 것은 pet.js 가 그린다 */ } else if (rig) { rig.seal(i, !(st.dmg && holder && st.dmg.unit === holder.unit.id)); hub.debug.legend = (hub.debug.legend || 0) + 1; }
       else if (legendCard) { legendFx(hub.fx, legendCard, hp); hub.debug.legend = (hub.debug.legend || 0) + 1; }
@@ -261,6 +264,8 @@ export function installPlay(hub) {
         const lag = fast ? HITLAG_FAST_MS : HITLAG_MS + (HITLAG_HEAVY_MS - HITLAG_MS) * pow, kn = hub.knockOf(hitF, atk && atk !== hitF ? atk.F.obj.position : mid, pow, fast);
         hub.hitlag(hitF, lag, kn.dx, kn); knocked = hitF;
         if (pow > 0.8 && !lastHit) hub.watch(hitF, [A, B, T].filter(Boolean).map(x => x.unit.id));   /* 옆 사람들이 움찔·폴짝 */
+        if (pow > 0.8) { hub.debug.kicks = (hub.debug.kicks || 0) + 1; kickup(hub.fx, { pos: hitF.F.obj.position, pow, colors: [hitF.look.palette.accent], fast }); }
+        { const w = st.winner === "b" ? "b" : "a", atkF = w === "b" ? B : A; if (atkF && atkF !== hitF && !atkF.dead && !rig && !petDie(st, w) && steps.length > 1 && bigStep(ev, i, w)) for (const d of fast ? [0] : [0, 70]) setTimeout(() => { if (!tok.abort && !atkF.dead && atkF.F.obj.visible) { const v = atkF.F.obj.position.clone().sub(hitF.F.obj.position).setY(0); afterimage(hub.fx, atkF.F.obj, { color: new THREE.Color(atkF.look.palette.accent).getHex(), n: d ? 1 : 2, ms: 380, drift: 0.28, back: v.lengthSq() > 1e-4 ? v.normalize() : v.set(-1, 0, 0) }); hub.debug.trails = (hub.debug.trails || 0) + 1; } }, d); }   /* 연타의 마무리: 때리는 몸 뒤로 잔상 */
         if (hub.alive && pow > 0.8) hub.alive.startle(pow);   /* 묵직한 한 방에 무대 식구들이 놀란다 */
         hub.kickCam(kn.dx, kn.dz, (KICK_MIN + (KICK_MAX - KICK_MIN) * pow) * (fast ? 0.5 : 1), lag);
         const hc = hub.debug.hitClock[hub.debug.hitClock.length - 1]; if (hc && !hc.hit) hc.hit = performance.now();
@@ -304,10 +309,11 @@ export function installPlay(hub) {
     hub.dim.target = 0; if (camP && !o.final && !tok.abort) cw.home(520);
     /* 쓰러짐 → 조각 → 책 */
     const dead = (ev.result && ev.result.dead) || [];
-    const cine = o.final && o.cine ? { f: [A, B, ...hub.figures.values()].find(f => f && f.side === "ally" && !f.dead), ctl: { ...o.cine, onCue: o.onCue } } : null;
-    for (const id of dead) await killUnit(tok, id, o.final && id === dead[dead.length - 1], o.onCue, cine);
+    const lost = !!(o.lost && o.cine), cine = lost ? { lost, ctl: { ...o.cine, onCue: o.onCue } } : o.final && o.cine ? { f: [A, B, ...hub.figures.values()].find(f => f && f.side === "ally" && !f.dead), ctl: { ...o.cine, onCue: o.onCue } } : null;
+    for (const id of dead) await killUnit(tok, id, (o.final || lost) && id === dead[dead.length - 1], o.onCue, cine);
     /* 흐트러짐 표시 */
-    for (const id of (ev.result && ev.result.staggered) || []) setStaggered(id, true);
+    for (const id of (ev.result && ev.result.staggered) || []) { const f = hub.figures.get(id); if (f && !f.dead && !f.stars && !tok.abort) { hub.debug.shatters = (hub.debug.shatters || 0) + 1; shatter(hub.fx, { pos: f.F.obj.position, h: Math.min(2.2, f.F.height * f.F.obj.scale.y), w: (f.F.halfW || 0.35) * 2, colors: [f.look.palette.accent, f.look.palette.cloth || f.look.palette.accent], fast });
+      if (!fast) { hub.camwork.aimAt(f.F.obj.position); hub.camwork.jab(0.12, 620); await sleep(tok, 260); f.F.act("Hit_A", { once: true, speed: 0.8, fadeMs: 60 }); hub.camShake.amp = Math.max(hub.camShake.amp, 0.09); await sleep(tok, 220); } } setStaggered(id, true); }
     /* 제자리로 돌아가지 않는다: 남은 시간만 채우고 다음 합으로(막이 끝나면 sceneEnd) */
     const endAt = hitMs + hitSpan * Math.max(0, steps.length - 1) + dur * 0.32 + late;
     if (!dead.length) await sleep(tok, left(endAt));

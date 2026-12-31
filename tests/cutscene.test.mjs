@@ -21,6 +21,12 @@ const r = await p.evaluate(async () => {
   await S.play(ev(e), { final: true, cine: {} }); o.fin2 = seen.join(); o.books = S.debug.bookDrops - b0; o.dead = !S.figures.get(e).F.obj.visible; o.win = S.debug.gest.wins; o.k = S.debug.cut.k; o.prog2 = S.renderer.info.programs.length - pr;
   /* 도중에 건너뜀 */
   await S.setUnits(U, G); const b1 = S.debug.bookDrops, pl = S.play(ev(e), { final: true, cine: {} }); while (S.debug.cut.live !== "finale") await wait(20); await wait(100); S.finishNow(); const t1 = now(); await pl; o.cutOff = now() - t1; o.books2 = S.debug.bookDrops - b1; o.live = S.debug.cut.live;
+  /* 마지막 사서가 쓰러짐 + 흐트러짐·비김·큰 한 방·연타 마무리의 종이 연출(moments.js) */
+  await S.setUnits(U, G); live.clear(); const D = S.debug, base = { sh: D.shatters | 0, te: D.tears | 0, ki: D.kicks | 0, tr: D.trails | 0 }, one = (x, y, steps, res) => ({ kind: "one-sided", a: { unit: x }, target: y, steps, result: { dead: [], staggered: [], ...res } }), hit = (u, hp) => ({ aDie: { type: "타격" }, winner: "a", dmg: { unit: u, hp, stagger: 0 } });
+  await S.play(one(a, e, [hit(e, 2)]), {}); o.quiet = (D.kicks | 0) - base.ki + (D.trails | 0) - base.tr;
+  await S.play(one(a, e, [hit(e, 3), hit(e, 30)], { staggered: [e] }), {}); o.sh = (D.shatters | 0) - base.sh; o.ki = (D.kicks | 0) - base.ki; o.tr = (D.trails | 0) - base.tr; o.stars = !!S.figures.get(e).stars;
+  await S.play({ kind: "clash", a: { unit: a }, b: { unit: e }, target: e, steps: [{ aDie: { type: "참격" }, bDie: { type: "관통" }, aResult: "draw", bResult: "draw" }], result: { dead: [], staggered: [] } }, {}); o.te = (D.tears | 0) - base.te;
+  seen.length = 0; await S.play(one(e, a, [hit(a, 99)], { dead: [a] }), { lost: true, cine: {} }); o.lost = seen.join(); o.down = !S.figures.get(a).F.obj.visible; await wait(1800); o.left2 = [...live].filter(q => q.ms === Infinity).length; o.prog3 = S.renderer.info.programs.length - pr;
   Game.battle.leave(); return o; });
 ok(r.big.moved > 2 && r.legend.moved > 2 && r.big.ms > 900 && r.legend.ms < 6000, "컷인: 카메라가 얼굴로 다가갔다 돌아옴", r);
 ok(r.big.same && r.legend.same && r.big.back && r.legend.back && r.big.charge === 0, "끝나면 유닛·고리·방향·카메라 그대로, 두른 기운은 몸에 들어감", r);
@@ -30,4 +36,6 @@ ok(r.held && r.bossOn && r.boss, "우두머리 등장: 이야기 동안 기다�
 ok(r.left === 0 && r.programs === 0 && r.prog2 === 0, "이펙트가 남지 않고 새 셰이더 없음", r);
 ok(r.fin2 === "finale,,carry," && r.books === 1 && r.dead && r.win === 1 && r.k === 0, "마지막 적: 책이 되는 장면 → 사서가 받아 듦 → 승리 몸짓", r);
 ok(r.cutOff < 500 && r.books2 === 1 && !r.live, "마지막 컷신도 건너뛰면 바로 끝(책은 한 권)", r);
+ok(r.quiet === 0 && r.sh === 1 && r.ki === 1 && r.tr >= 1 && r.te === 1 && r.stars, "약한 한 방엔 없고, 큰 한 방·연타 마무리·흐트러짐·비김엔 종이 연출", r);
+ok(r.lost === "fall," && r.down && r.left2 === 0 && r.prog3 === 0, "마지막 사서: 책장 한 장이 남는 장면, 남는 것·새 셰이더 없음", r);
 await finish();

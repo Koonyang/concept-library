@@ -2,6 +2,7 @@
      boss     우두머리 등장: 빈 자리 가까이 → 책장이 모여 몸이 되는 것을 돌며 봄 → 물러나며 제자리(entrance.js 가 부름)
      big      적의 큰 일격: 얼굴로 확 다가감. 책장 바람이 뒤로 몰아치고, 두르고 있던 기운이 몸속으로 빨려 듦 → 풀리며 돌진으로 이어짐
      legend   전설 책장: 사서가 띄운 책장 한 장이 펼쳐져 낱장 고리가 되고, 고리가 손으로 빨려 듦
+     fall     마지막 사서가 쓰러짐: 불이 잦아드는 동안 마지막 책장 한 장이 내려와 홀로 남음(패배)
      finale   마지막 적: 쓰러진 몸을 낮게 돌며 책장이 책으로 엮이는 것을 봄 → 책이 떠올라 사서에게 → 품에 받아 안음(stage-play.js killUnit)
    카메라는 cutCam 하나가 평소 카메라 위에 섞인다(k 0~1). 시계는 무대 틱(실제 시간): quick() 이면 QUICK 배로, skip() 이면 그 자리에서 끝.
    화면 쪽(위아래 띠·이름)은 hub.S.onCut(정보|null) 로 알린다. 가리는 유닛은 도는 동안만 숨긴다 */
@@ -12,7 +13,7 @@ import { glowMat } from "./legend.js";
 import { burst } from "./fx.js";
 
 const cl = x => x <= 0 ? 0 : x >= 1 ? 1 : x, sm = x => { x = cl(x); return x * x * (3 - 2 * x); }, seg = (t, a, b) => cl((t - a) / (b - a)), out = x => 1 - Math.pow(1 - cl(x), 4), mix = (a, b, k) => a + (b - a) * k;
-export const CUT_MS = { boss: 1900, big: 1050, legend: 1450, carry: 1500 }, QUICK = 4;
+export const CUT_MS = { boss: 1900, big: 1050, legend: 1450, carry: 1500, fall: 2300 }, QUICK = 4;
 const Y = new THREE.Vector3(0, 1, 0);
 
 /* 책장 바람: 카메라 앞(인물 뒤)을 가로질러 흐르는 낱장. 빠르기 선 대신 */
@@ -23,8 +24,8 @@ function wind(fx, cam, dir, colors, far) {
   return { e, set(k) { a = k; } };
 }
 /* 띄운 책장 한 장: 종이 + 뒤에 번지는 테 */
-function pageCard(color) {
-  const g = new THREE.Group(), pm = new THREE.MeshStandardMaterial({ color: 0xf0e6cc, emissive: 0x4a3a20, flatShading: true, transparent: true }), gm = glowMat(color, 0.4);
+function pageCard(color, op = 0.4) {
+  const g = new THREE.Group(), pm = new THREE.MeshStandardMaterial({ color: 0xf0e6cc, emissive: 0x4a3a20, flatShading: true, transparent: true }), gm = glowMat(color, op);
   const p = new THREE.Mesh(sheet, pm), b = new THREE.Mesh(sheet, gm); b.scale.set(1.16, 1.12, 0.6); b.position.z = -0.012; g.add(p, b); return { g, done() { pm.dispose(); gm.dispose(); } };
 }
 export const warmCuts = fx => { const c = pageCard(0xffffff); fx.add(c.g); };
@@ -78,6 +79,12 @@ export function installCuts(hub) {
         if (ring > 0 && !open) { open = true; if (ctl.onCue) ctl.onCue("cutOpen"); } if (into >= 1 && !took) { took = true; burst(hub.fx, hand, 0xd08a10, 16, 1.2); hub.camShake.amp = Math.max(hub.camShake.amp, 0.05); if (ctl.onCue) ctl.onCue("cutTake"); } clear([f]); }; }
     return play(kind, ms, step, () => { fxs.forEach(e => hub.fx.kill(e)); if (big && f.charge) hub.setCharging(id, false); hub.dim.target = 0; if (!f.dead) f.F.obj.rotation.y = ry; hub.gestStop(3); if (!big && !f.dead) f.F.act("Idle", { fadeMs: 80 }); }, ctl, { ...info, side: s });
   };
+
+  /* ---------- 마지막 사서가 쓰러짐 ---------- 흩날린 책장이 내려앉고 서고의 불이 잦아드는 동안, 마지막 한 장이 천천히 내려와 홀로 남는다 */
+  hub.cutFall = (f, ctl) => { const p = f.F.obj.position.clone(), H = tall(f), s = face(f), ms = CUT_MS.fall, card = pageCard(new THREE.Color(f.look.palette.accent).getHex(), 0.2), at = new THREE.Vector3(), e = hub.fx.add(card.g, Infinity, () => {}, card.done);
+    return play("fall", ms, t => { const q = seg(t, 200, 1650), y = H * 1.15 * (1 - q) * (1 - 0.25 * q), sway = Math.sin(q * 11) * 0.2 * (1 - q), lie = sm(seg(q, 0.8, 1)), u = sm(t / ms); at.set(p.x + sway, 0.045 + y, p.z + 0.25 + 0.06 * Math.sin(q * 7) * (1 - q)); cc.k = sm(t / 380);
+      card.g.position.copy(at); card.g.rotation.set(mix(-1.0 + 0.45 * Math.sin(q * 9), -Math.PI / 2, lie), sway * 1.5, mix(sway * 2.4, 0.35, lie)); card.g.scale.setScalar(H * 0.95 * sm(seg(t, 200, 420))); hub.dim.target = 0.35 + 0.65 * sm(seg(t, 500, 1700));
+      at.setY(at.y * 0.8); shot(at, H, s, { az: mix(-0.5, -0.15, u), el: mix(0.12, 0.62, sm(seg(t, 300, 1700))), d: mix(1.6, 0.95, u), h: 0, roll: mix(0.06, -0.03, u) }); clear([f]); }, () => { hub.fx.kill(e); }, ctl); };
 
   /* ---------- 마지막 적이 책이 되어 사서 손에 ---------- 앞(weave) 뒤(carry) 둘로. pos = 쓰러진 자리 */
   hub.cutWeave = async (f, bookMs, wait, ctl, turn) => { let book = null; const p = f.F.obj.position.clone(), H = Math.min(1.9, tall(f)), s = face(f), ms = wait + bookMs * 0.62 + 160;
