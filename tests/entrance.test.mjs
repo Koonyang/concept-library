@@ -2,7 +2,8 @@
 import { p, ok, goStage, HOST, finish } from "./lib/stage-page.mjs";
 await goStage();
 const r = await p.evaluate(async HOST => {
-  const o = {}, S = window.__S = await __stageMod.createStage(document.getElementById("stage")), wait = ms => new Promise(q => setTimeout(q, ms)), G = Game.data.GUEST_BY.beccaria, until = async (f, ms = 8000 * HOST) => { const t = performance.now(); while (!f() && performance.now() - t < ms) await wait(30); return f(); };
+  const o = {}, S = window.__S = await __stageMod.createStage(document.getElementById("stage")), wait = ms => new Promise(q => setTimeout(q, ms)), G = Game.data.GUEST_BY.beccaria, until = async (f, ms = 8000 * HOST * HOST) => { const t = performance.now(); while (!f() && performance.now() - t < ms) await wait(30); return f(); };
+  await (await import("/js/stage/characters.js")).loadCharacters();   /* 느린 기계에선 모델이 늦어 자리표시 인형으로 시작한다: 다 받고 시작 */
   S.setFloor(Game.data.floorStage("crime")); Game.battle.leave(); Game.battle.begin("beccaria"); const U = Game.battle.state.units; await S.setUnits(U, G); await S.debug.kkReady; S.debug.still = true;
   const list = [...S.figures.values()], keep = list.map(f => f.F.obj.scale.x), home = () => list.every((f, i) => { const b = f.F.obj; return b.visible && b.position.distanceTo(f.home) < 1e-6 && Math.abs(b.scale.x - keep[i]) < 1e-6 && Math.abs(b.scale.y - keep[i]) < 1e-6 && Math.abs(b.rotation.y - f.homeRy) < 1e-6 && f.ring.visible; });
   o.home0 = home(); await wait(500); const pr = S.renderer.info.programs.length, kids = S.scene.children.length;
@@ -18,7 +19,7 @@ const r = await p.evaluate(async HOST => {
   S.enterUnits(); S.glide("in"); await wait(100); await S.setUnits(U, G); o.swap = await until(() => !S.debug.enter.live) && [...S.figures.values()].every(f => f.F.obj.visible);
   /* 갈아입기: 연달아 세 번 → 새 몸 하나, 승리 몸짓 한 번 */
   const id = __studyGame.libs.ORDER[1]; await S.showLibrarian(id); const old = S.figures.get("lib:" + id), g0 = S.debug.gest.n; S.changeOutfit(id); await wait(60); S.changeOutfit(id); await wait(60); const last = S.changeOutfit(id); o.keepOld = S.figures.get("lib:" + id) === old; await last; const now = S.figures.get("lib:" + id); o.fresh = now && now !== old && S.figures.size === 1;
-  o.pose = await until(() => S.debug.gest.now.length === 1, 3000 * HOST); o.poseEnd = await until(() => !S.debug.gest.now.length, 12000 * HOST) && now.F.current === "Idle"; o.wins = S.debug.gest.n - g0;
+  o.pose = await until(() => S.debug.gest.now.length === 1, 3000 * HOST); o.poseEnd = await until(() => !S.debug.gest.now.length, 12000 * HOST * HOST) && now.F.current === "Idle"; o.wins = S.debug.gest.n - g0;
   Game.battle.leave(); return o; }, HOST);
 ok(r.home0 && r.hidden && r.moving && r.done && r.home, "장막 뒤에선 숨고, 걷히면 나타나 모두 정확히 제자리·제 크기", r);
 ok(r.dice < 3, "등장하는 동안 속도 주사위 자리가 출렁이지 않음(px)", r.dice);

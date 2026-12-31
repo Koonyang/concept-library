@@ -3,6 +3,7 @@ import { p, ok, goStage, HOST, finish } from "./lib/stage-page.mjs";
 await goStage();
 const r = await p.evaluate(async () => {
   const o = {}, S = window.__S = await __stageMod.createStage(document.getElementById("stage")), wait = ms => new Promise(q => setTimeout(q, ms)), G = Game.data.GUEST_BY.beccaria, now = () => performance.now();
+  await (await import("/js/stage/characters.js")).loadCharacters();   /* 느린 기계에선 모델이 늦어 자리표시 인형으로 시작한다: 다 받고 시작 */
   S.setFloor(Game.data.floorStage("crime")); Game.battle.leave(); Game.battle.begin("beccaria"); const U = Game.battle.state.units; await S.setUnits(U, G); await S.debug.kkReady; S.debug.still = true; await wait(700);
   const a = U.find(u => u.side === "ally").id, e = U.find(u => u.side === "enemy" && u.leader).id, list = [...S.figures.values()], fx = S.debug.fxApi, live = new Set(), add0 = fx.add, kill0 = fx.kill;
   fx.add = (...x) => { const q = add0(...x); live.add(q); const c = q.cleanup; q.cleanup = () => { live.delete(q); c && c(); }; return q; };
