@@ -49,7 +49,10 @@ async function scene(gid, setup, phase, fullHand, peek){
     const r=await p.evaluate(measure); r.hits=r.hits.filter(h=>!(h.includes("learn")&&h.includes("arrow")));   /* 해설은 탭하면 사라지는 쪽지라 뒤의 화살표 선은 세지 않는다 */ return r; }
   if(phase==="imprint"){ /* 각인 고르기(2026-12-24): 글이 가장 긴 카드 세 장, 모두 얼룩 면 */
     const cut=await p.evaluate(()=>{ const m=__studyGame.battleApi.mb, S=Game.save, keep=S.conqueredIds, all=(S.conqueredIds=Game.data.WEAK_POINTS.map(g=>g.id),Game.imprint.list()), L=(S.conqueredIds=keep,all).sort((a,b)=>b.stain.text.concat(b.stain.bad).join("").length-a.stain.text.concat(a.stain.bad).join("").length).slice(0,3); m.battle.phase="imprint"; m.im.offer=L.map(c=>({id:c.id,side:"stain",star:3})); window.__battle.render(); return document.querySelectorAll(".im-card").length!==3||[...document.querySelectorAll(".im-card, .im-card *")].some(x=>x.scrollWidth>x.clientWidth+1&&getComputedStyle(x).display!=="inline"); });
-    if(cut){ fails++; console.log("FAIL 각인 카드 글이 잘림"); } }
+    if(cut){ fails++; console.log("FAIL 각인 카드 글이 잘림"); }
+    await p.waitForSelector("#imprint.fan.show",{timeout:15000}); await p.waitForTimeout(300);   /* 컷신이 펼친 자리: 카드끼리 겹치거나 화면 밖이면 안 됨 */
+    const bad=await p.evaluate(()=>{ const R=[...document.querySelectorAll(".im-card")].map(e=>e.getBoundingClientRect()); return R.map(r=>[r.left,r.top,r.right,r.bottom].map(Math.round)).filter((r,i)=>r[0]<0||r[1]<0||r[2]>innerWidth||r[3]>innerHeight||i&&R[i-1].right>R[i].left+2); });
+    if(bad.length){ fails++; console.log("FAIL 각인 카드 자리",bad); } }
   if(phase==="assign") await p.evaluate(()=>{ const m=__studyGame.battleApi.mb; m.im.taken=[{id:"beccaria",side:"good",star:1},{id:"insult",side:"stain",star:1}]; m.combo=4;
     m.place={kind:"garden",by:"a1",page:"blood-garden",at:m.battle.scene,flowers:12,credit:{},last:null}; m.placeUsed={"blood-garden":1};   /* 막 아래 줄이 가장 길 때: 각인 표지 둘 + 핏빛 정원 + 꽃 수 + 연속 */
     for(const u of m.battle.units) for(const s of ["bleed","str","haste"]) Game.battle.give(u.id,s,2); });   /* 체력 띠마다 상태 칩 셋 */

@@ -223,7 +223,7 @@ await p.setViewportSize({width:844,height:390}); await go("beccaria"); await p.w
 /* 각인(2026-12-24): 문제 자리에 책 세 권 → 한 번 탭하면 바로 문제, 고른 책은 막 아래 표지로, 켜지면 반짝 */
 { await go("beccaria"); await p.evaluate(()=>{ const m=__studyGame.battleApi.mb, c=(id,side)=>({id,side,star:1}); m.battle.phase="imprint"; m.im.offer=[c("insult","good"),c("ml-vs-dl","stain"),c("legality","good")]; window.__battle.render(); });
   const a=await p.evaluate(()=>({n:document.querySelectorAll("#imprint.on .im-card").length,stain:document.querySelectorAll(".im-card.stain p.bad").length,q:!!document.querySelector("#question.on"),img:[...document.querySelectorAll(".im-card img")].every(i=>i.src.includes("/assets/books/"))}));
-  await p.click('.im-card[data-i="1"]'); await p.waitForSelector("#question.on",{timeout:3000});
+  await p.waitForSelector("#imprint.fan.show",{timeout:15000}); await p.click('.im-card[data-i="1"]'); await p.waitForSelector("#question.on",{timeout:15000});
   const z=await p.evaluate(()=>({on:document.querySelector("#imprint").classList.contains("on"),ims:[...document.querySelectorAll("#status .ims i")].map(i=>i.dataset.im+i.className),taken:Game.battle.imprint().taken.length,phase:Game.battle.state.phase}));
   ok(a.n===3&&a.stain===1&&!a.q&&a.img&&!z.on&&z.ims.length===1&&/^ml-vs-dl.*stain/.test(z.ims[0])&&z.taken===1&&z.phase==="question","각인: 세 권 → 탭 한 번 → 바로 문제, 막 아래 표지",{a,z});
   const f=await p.evaluate(()=>{ const m=__studyGame.battleApi.mb; m.im.taken=[{id:"active-recall",side:"stain",star:1}]; window.__battle.render();

@@ -3,6 +3,7 @@
      big      적의 큰 일격: 얼굴로 확 다가감. 책장 바람이 뒤로 몰아치고, 두르고 있던 기운이 몸속으로 빨려 듦 → 풀리며 돌진으로 이어짐
      legend   전설 책장: 사서가 띄운 책장 한 장이 펼쳐져 낱장 고리가 되고, 고리가 손으로 빨려 듦
      fall     마지막 사서가 쓰러짐: 불이 잦아드는 동안 마지막 책장 한 장이 내려와 홀로 남음(패배)
+     imprint  각인 고르기: 카메라가 사서를 휘감아 들어오고 허공에 펼친 책 중 하나를 집음(choose.js)
      finale   마지막 적: 쓰러진 몸을 낮게 돌며 책장이 책으로 엮이는 것을 봄 → 책이 떠올라 사서에게 → 품에 받아 안음(stage-play.js killUnit)
    카메라는 cutCam 하나가 평소 카메라 위에 섞인다(k 0~1). 시계는 무대 틱(실제 시간): quick() 이면 QUICK 배로, skip() 이면 그 자리에서 끝.
    화면 쪽(위아래 띠·이름)은 hub.S.onCut(정보|null) 로 알린다. 가리는 유닛은 도는 동안만 숨긴다 */
@@ -11,6 +12,7 @@ import { pages } from "./entrance.js";
 import { sheet } from "./unravel.js";
 import { glowMat } from "./legend.js";
 import { burst } from "./fx.js";
+import { installChoose } from "./choose.js";
 
 const cl = x => x <= 0 ? 0 : x >= 1 ? 1 : x, sm = x => { x = cl(x); return x * x * (3 - 2 * x); }, seg = (t, a, b) => cl((t - a) / (b - a)), out = x => 1 - Math.pow(1 - cl(x), 4), mix = (a, b, k) => a + (b - a) * k;
 export const CUT_MS = { boss: 1900, big: 1050, legend: 1450, carry: 1500, fall: 2300 }, QUICK = 4;
@@ -49,10 +51,11 @@ export function installCuts(hub) {
     return new Promise(res => { let t = 0, tick, guard; const r = run = { kind, hurry: false, stop };
       function stop() { if (run !== r) return; run = null; clearTimeout(guard); hub.tickers.delete(tick); cc.k = 0; unhide(); try { end && end(); } catch (e) { console.warn(e); } hub.debug.cut.live = null; if (hub.S && hub.S.onCut) hub.S.onCut(null); res(); }
       tick = dt => { t += dt * 1000 * (r.hurry || ctl.quick && ctl.quick() ? QUICK : 1); if (t >= ms || ctl.skip && ctl.skip()) return stop(); hub.debug.cut.t = t; try { step(t); } catch (e) { console.warn("[stage] 컷신", kind, e); stop(); } };
-      hub.debug.cut.n++; hub.debug.cut.live = kind; hub.debug.cut.log.push(kind); if (hub.S && hub.S.onCut) hub.S.onCut({ kind, ms, ...info }); step(0); hub.tickers.add(tick); guard = hub.debug.cut.byHand ? 0 : setTimeout(stop, ms * 3 + 2000); });   /* 그리기가 멈춰도 전투는 이어진다 */
+      hub.debug.cut.n++; hub.debug.cut.live = kind; hub.debug.cut.log.push(kind); if (hub.S && hub.S.onCut) hub.S.onCut({ kind, ms, ...info }); step(0); hub.tickers.add(tick); guard = hub.debug.cut.byHand || ms === Infinity ? 0 : setTimeout(stop, ms * 3 + 2000); });   /* 그리기가 멈춰도 전투는 이어진다 */
   }
   const still = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  hub.cutHurry = () => { if (run) run.hurry = true; }; hub.cutStop = () => { if (run) run.stop(); };
+  hub.cutHurry = () => { if (run) run.hurry = true; }; hub.cutStop = soft => { if (run) (soft && run.leap || run.stop)(); };
+  installChoose(hub, { play, cc, shot, tall, face, still, now: () => run });
 
   /* ---------- 우두머리 등장 ---------- */
   hub.cutBoss = (f, info) => { const H = tall(f), s = face(f);

@@ -10,7 +10,7 @@ export function mountCut(root, stage) {
     root.dataset.cut = c.kind; el.className = "on " + c.kind + (c.tap ? " tap" : "") + (c.side < 0 ? " left" : " right");
     who.innerHTML = c.title ? `${c.sub ? `<span>${esc(c.sub)}</span>` : ""}<b>${esc(c.title)}</b>` : "";
   };
-  el.addEventListener("pointerdown", e => { e.stopPropagation(); clearTimeout(hold); hold = setTimeout(() => stage.cutStop(), HOLD_MS); stage.cutHurry(); });
+  el.addEventListener("pointerdown", e => { e.stopPropagation(); clearTimeout(hold); hold = setTimeout(() => stage.cutStop(true), HOLD_MS); stage.cutHurry(); });
   for (const n of ["pointerup", "pointercancel"]) el.addEventListener(n, () => clearTimeout(hold));
   return () => { stage.onCut = null; delete root.dataset.cut; el.remove(); };
 }

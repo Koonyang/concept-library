@@ -126,9 +126,10 @@ function sparks(x, y, { n = 9, w = 20, h = 20, up = 18, ms = 460, cls = "" } = {
 }
 
 /* ---------- 전투 각인 ---------- */
-export function burnPick(cards, chosen) {
+export function burnPick(cards, chosen, held) {   /* held: 고른 카드는 무대의 책이 이어받는다(각인 컷신) */
   if (calm()) return; const c = box(chosen), mid = innerWidth / 2;
-  chosen.animate([{ translate: "0 0", scale: 1, filter: "brightness(1)" }, { translate: `${mid - c.x}px -6px`, scale: 1.09, filter: "brightness(1.1) drop-shadow(0 0 16px rgba(255,206,110,.85))", offset: 0.6 }, { translate: `${mid - c.x}px -6px`, scale: 1.06, filter: "brightness(1.22) drop-shadow(0 0 26px rgba(255,206,110,1))" }], { duration: PICK_MS, easing: OUT, fill: "forwards" });
+  if (held) chosen.animate([{ opacity: 1, filter: "brightness(1)" }, { opacity: 1, filter: "brightness(1.35)", offset: 0.4 }, { opacity: 0, filter: "brightness(1.6)" }], { duration: 240, fill: "forwards" });
+  else chosen.animate([{ translate: "0 0", scale: 1, filter: "brightness(1)" }, { translate: `${mid - c.x}px -6px`, scale: 1.09, filter: "brightness(1.1) drop-shadow(0 0 16px rgba(255,206,110,.85))", offset: 0.6 }, { translate: `${mid - c.x}px -6px`, scale: 1.06, filter: "brightness(1.22) drop-shadow(0 0 26px rgba(255,206,110,1))" }], { duration: PICK_MS, easing: OUT, fill: "forwards" });
   chosen.style.zIndex = 2;
   cards.forEach(el => { if (el === chosen) return; el.classList.add("mo-burn"); const r = box(el);
     [0, 110, 220].forEach((t, i) => setTimeout(() => el.isConnected && sparks(r.x, r.y + r.h * (0.42 - i * 0.3), { n: 7, w: r.w * 0.45, h: 8, up: 46, ms: 520, cls: " ember" }), t)); });

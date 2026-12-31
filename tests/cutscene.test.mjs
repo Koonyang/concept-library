@@ -29,6 +29,11 @@ const r = await p.evaluate(async () => {
   await S.play(one(a, e, [hit(e, 3), hit(e, 30)], { staggered: [e] }), {}); o.sh = (D.shatters | 0) - base.sh; o.ki = (D.kicks | 0) - base.ki; o.tr = (D.trails | 0) - base.tr; o.stars = !!S.figures.get(e).stars;
   await S.play({ kind: "clash", a: { unit: a }, b: { unit: e }, target: e, steps: [{ aDie: { type: "참격" }, bDie: { type: "관통" }, aResult: "draw", bResult: "draw" }], result: { dead: [], staggered: [] } }, {}); o.te = (D.tears | 0) - base.te;
   seen.length = 0; await S.play(one(e, a, [hit(a, 99)], { dead: [a] }), { lost: true, cine: {} }); o.lost = seen.join(); o.down = !S.figures.get(a).F.obj.visible; await wait(1800); o.left2 = [...live].filter(q => q.ms === Infinity).length; o.prog3 = S.renderer.info.programs.length - pr;
+  /* 각인 고르기(choose.js): 휘감아 들어옴 → 펼침(ready) → 집음. 끝나면 모두 제자리, 도중에 치워도 남지 않음 */
+  await S.setUnits(U, G); live.clear(); S.camera.updateMatrixWorld(); const im = o.im = {}, s1 = snap2(), covers = ["beccaria", "insult", "legality"].map(id => "/" + Game.data.bookCoverSrc(Game.data.GUEST_BY[id])), spots = () => [140, 420, 700].map(x => ({ x, y: 90, w: 230, h: 150, a: 0 }));
+  function snap2() { return JSON.stringify([...S.figures.values()].map(f => [f.F.obj.visible, f.ring.visible, f.F.obj.rotation.y.toFixed(3), f.F.body ? f.F.body.rotation.x.toFixed(3) : 0])); }
+  const go = async pick => { let ready; const w = new Promise(q => { ready = q; }), azs = [], p0 = S.figures.get(a).F.obj.position; seen.length = 0; const c = S.cutChoose(a, { covers, spots, onReady: ready, place: () => { const q = S.camera.position; if (S.debug.cut.k > 0.95) azs.push(Math.atan2(q.x - p0.x, q.z - p0.z)); } }); if (pick === "stop") { await wait(200); c.stop(); return; } if (pick === "leap") S.cutStop(true); await w; let turn = 0; for (let i = 1; i < azs.length; i++) turn += Math.atan2(Math.sin(azs[i] - azs[i - 1]), Math.cos(azs[i] - azs[i - 1])); im.turn = Math.max(im.turn || 0, Math.abs(turn)); await wait(150); im.held = S.debug.cut.live; im.alone = [...S.figures.values()].filter(f => f.F.obj.visible).length; await c.pick(1); };
+  await go(1); im.seen = seen.join(); im.same = snap2() === s1; t0 = now(); await go("leap"); im.leapMs = now() - t0; await go("stop"); im.same2 = snap2() === s1; await wait(60); im.live = S.debug.cut.live; im.left = [...live].filter(q => q.ms === Infinity).length; im.prog = S.renderer.info.programs.length - pr;
   Game.battle.leave(); return o; });
 ok(r.big.moved > 2 && r.legend.moved > 2 && r.big.ms > 900 && r.legend.ms < 6000 * HOST, "컷인: 카메라가 얼굴로 다가갔다 돌아옴", r);
 ok(r.big.same && r.legend.same && r.big.back && r.legend.back && r.big.charge === 0, "끝나면 유닛·고리·방향·카메라 그대로, 두른 기운은 몸에 들어감", r);
@@ -40,4 +45,6 @@ ok(r.fin2 === "finale,,carry," && r.books === 1 && r.dead && r.win === 1 && r.k 
 ok(r.cutOff < 500 + 2 * r.frame && r.books2 === 1 && !r.live, "마지막 컷신도 건너뛰면 바로 끝(책은 한 권)", r);
 ok(r.quiet === 0 && r.sh === 1 && r.ki === 1 && r.tr >= 1 && r.te === 1 && r.stars, "약한 한 방엔 없고, 큰 한 방·연타 마무리·흐트러짐·비김엔 종이 연출", r);
 ok(r.lost === "fall," && r.down && r.left2 === 0 && r.prog3 === 0, "마지막 사서: 책장 한 장이 남는 장면, 남는 것·새 셰이더 없음", r);
+ok(r.im.turn > Math.PI * 0.8 && r.im.held === "imprint" && r.im.alone === 1 && r.im.seen === "imprint,imprint,imprint,", "각인: 카메라가 반 바퀴 넘게 휘감고, 고를 때까지 그 사서만 남아 기다림", r.im);
+ok(r.im.same && r.im.same2 && !r.im.live && r.im.left === 0 && r.im.prog === 0, "각인: 고르거나 도중에 치워도 모두 제자리, 남는 것·새 셰이더 없음", r.im);
 await finish();

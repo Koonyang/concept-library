@@ -207,5 +207,5 @@ export async function mountBattle(root, stage, guestId, { onEnd, onReady, resume
   if (resume && B().phase === "assign") hub.sel = hub.firstEmptyDie();
   render(); if (resume) hub.imShow(); raf = requestAnimationFrame(loop);
   return { render: () => { if (hub.alive) render(); },   /* 화면 밖(API·도구)에서 상태를 바꾼 뒤 다시 그리기 */
-    unmount() { hub.alive = false; uncut(); if (stage.setPlace && stage.place && stage.place()) stage.setPlace(null, { skip: true }); rootAC.abort(); cancelAnimationFrame(raf); if (stage.setArrows) stage.setArrows([]); clearTimeout(msgT); hub.flashT.forEach(clearTimeout); root.innerHTML = ""; delete root.dataset.screen; } };
+    unmount() { hub.alive = false; hub.imCutStop(); uncut(); if (stage.setPlace && stage.place && stage.place()) stage.setPlace(null, { skip: true }); rootAC.abort(); cancelAnimationFrame(raf); if (stage.setArrows) stage.setArrows([]); clearTimeout(msgT); hub.flashT.forEach(clearTimeout); root.innerHTML = ""; delete root.dataset.screen; } };
 }

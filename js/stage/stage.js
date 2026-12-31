@@ -279,7 +279,7 @@ export async function createStage(canvas) {
 
   const S = {
     ok: true, three: THREE, scene, camera: cam, renderer: hub.renderer, debug, camShake, tickers,
-    onCut: null, enterGo: n => hub.enterGo(n), cutIn: hub.cutIn, cutHurry: hub.cutHurry, cutStop: hub.cutStop,
+    onCut: null, enterGo: n => hub.enterGo(n), cutIn: hub.cutIn, cutChoose: hub.cutChoose, cutHurry: hub.cutHurry, cutStop: hub.cutStop,
     setFloor, warmRest: () => hub.warmRest(), resize, snapshot, glide, orbit: orbit.enable, orbitNow: orbit, setPlace: hub.setPlace, placeToll: hub.placeToll, placeClose: hub.placeClose, place: () => hub.placeKind,
     timeScale: () => time.scale, alive: () => hub.alive,
     preloadGuest: hub.preloadGuest, setUnits: hub.setUnits, syncEmotion: hub.syncEmotion, syncStatus: hub.syncStatus, statusAct: hub.statusAct, partyAct: hub.partyAct, syncPets: hub.syncPets, preloadPet: hub.preloadPet, petPos: hub.petPos, showLibrarian: hub.showLibrarian, showParty: hub.showParty, showLife: hub.showLife, lifeNow: () => ({ life: hub.life, spots: hub.lifeSpots }), cheer: hub.cheer, victory: hub.victory, gestStop: hub.gestStop, gestPlay: hub.gestPlay, watch: hub.watch, react: hub.react, enterUnits: hub.enterUnits, changeOutfit: hub.changeOutfit, unitPoint: hub.unitPoint, setArrows: hub.setArrows, flashUnit: hub.flashUnit, giftGlint: hub.giftGlint, ring: hub.ringInfo, figure: id => (hub.figures.get(id) || {}).F || null, figures: hub.figures,
