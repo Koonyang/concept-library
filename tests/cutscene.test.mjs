@@ -17,7 +17,7 @@ const r = await p.evaluate(async () => {
   /* 시전(play 의 cast): 달려간 뒤 책장이 뜨고, 다 풀린 다음에야 맞는다. 다섯 종류의 갈라짐이 모두 치워진다 */
   { const log = o.cast = [], on = S.onCut, kids = S.camera.children.length; S.onCut = c => { on(c); log.push(c ? c.kind : "끝"); };
     for (const ko of ["참격", "관통", "타격", "방어", "회피"]) { const face = { key: "", name: "시전", foe: false, dice: [{ ko, min: 1, max: 2 }] }; if (ko === "참격") { await S.play({ kind: "one-sided", a: { unit: a, card: "three-seals" }, target: e, steps: [{ aDie: { type: ko }, winner: "a", dmg: { unit: e, hp: 1, stagger: 0 } }], result: { dead: [], staggered: [] } }, { onHit: () => log.push("맞음"), cast: { unit: a, kind: "legend", ctl: {}, info: { face } } }); await S.sceneEnd({ fast: true }); } else await S.cutIn(a, "legend", { quick: () => true }, { face }); }
-    S.onCut = on; await wait(1500); o.castLeft = S.camera.children.length - kids; o.castSame = snap() === s0; }
+    S.onCut = on; for (let i = 0; i < 100 && S.camera.children.length > kids; i++) await wait(200);   /* 느린 기계에선 조각이 프레임 수만큼 걸린다 */ o.castLeft = S.camera.children.length - kids; o.castSame = snap() === s0; }
   o.gone = await S.cutIn("nobody", "big").then(() => true);
   /* 우두머리 등장: 이야기를 읽는 동안(hold)은 장막이 걷혀도 기다린다 */
   const enter = S.enterUnits({ hold: true, boss: { title: "우두머리", tap: true } }); S.glide("in"); await wait(1800); o.held = S.debug.enter.live && S.debug.cut.live !== "boss" && list.every(f => !f.F.obj.visible); S.enterGo(true); await wait(120); o.bossOn = S.debug.cut.live === "boss"; S.cutHurry(); await enter; await wait(60); o.boss = snap() === s0;
