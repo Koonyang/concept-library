@@ -158,7 +158,7 @@ import { installOpen } from "./battle-open.js";export async function mountBattle
   function submit(correct, shown, typed) {
     if (hub.busy || B().phase !== "question") return;
     const q = G.battle.question();
-    G.battle.answer(correct);
+    G.battle.answer(correct); if (stage.react) stage.react(correct, correct ? 0 : 800);   /* 사서·우두머리의 반응(gestures.js), 막지 않음 */
     glintGifts(G.battle.giftPings());
     el.learn.classList.remove("on");
     if (correct) { sfx.correct(); setMsg("정답", "good", 2000); }

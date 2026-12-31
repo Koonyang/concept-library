@@ -164,6 +164,15 @@ const WATCH = {
   flinch: async c => { c.face("Hurt"); await c.run(0.62, k => { const q = pop(k * 5) * (1 - sm((k - 0.35) / 0.65)); c.pose([-0.1 * q, 0, 0, -0.17 * q, 0, 0.03 * S(k * 50) * (1 - k), 0.05 * q]); }); },
   yay: async c => { c.face("Happy"); await c.run(0.26, k => c.pose([0, 0, 0, 0.05 * S(PI * k), 0, 0, 0.05 * S(PI * k)])); await c.run(0.5, k => { const h = hop(k, 0.12); c.pose([0, h.y, 0, -0.06 * S(PI * k), 0, 0, h.q * 0.8]); }); }
 };
+/* 답을 낸 순간(0.7~1.1초, 막지 않음): 맞히면 기뻐하고 틀리면 풀이 죽는다. 우두머리는 반대로 */
+export const ANSWER = {
+  yes: { idea: async c => { const s = c.add("star", 0xe8b45a); c.face("Happy"); await c.run(0.95, k => { const h = hop(cl(k * 1.7), 0.1); c.pose([0, h.y, 0, -0.07 * S(PI * cl(k * 1.7)), 0, 0, h.q]); s.position.set(0.44, 0.75 + 0.3 * pop(k * 2.2), 0.25); s.rotation.z = 0.5 * S(k * 9) * (1 - k); size(s, 1.5 * pop(k * 3) * (1 - sm((k - 0.72) / 0.28))); }); },
+    fist: async c => { c.face("Happy"); await c.run(0.18, k => c.pose([0, 0, 0, 0.12 * sm(k), 0.14 * sm(k), 0, 0.07 * sm(k)])); await c.run(0.62, k => { const e = 1 - sm(k), u = S(PI * cl(k * 1.6)); c.pose([0, 0.05 * u, 0, 0.12 * e - 0.1 * u, 0.14 * e - 0.16 * u, 0.05 * u, 0.07 * e - 0.05 * u]); }); },
+    clap: async c => { c.face("Happy"); await c.run(0.9, k => { const e = inout(k, 0.15), a = Math.abs(S(PI * 4 * k)); c.pose([0, 0.035 * a * e, 0, 0.04 * e, 0, 0.07 * S(PI * 4 * k) * e, (0.03 - 0.05 * a) * e]); }); } },
+  no: { droop: async c => { c.face("Hurt"); await c.run(1.1, k => { const q = sm(k / 0.22) * (1 - sm((k - 0.72) / 0.28)); c.pose([0.02 * q, 0, 0, 0.24 * q, 0, 0, 0.09 * q]); }); },
+    shake: async c => { c.face("Hurt"); await c.run(0.95, k => { const e = inout(k, 0.2); c.pose([0, 0, 0, 0.09 * e, 0.24 * S(PI * 5 * k) * e, 0, 0.03 * e]); }); },
+    sigh: async c => { c.face("Blink"); await c.run(1.1, k => { const u = S(PI * cl(k / 0.4)), d = S(PI * seg(k, 0.4, 1)); c.pose([0, 0, 0, -0.07 * u + 0.15 * d, 0, 0, -0.05 * u + 0.08 * d]); }); } }
+};
 const COMMON = ["look", "stretch", "sway", "lean", "toes", "nod", "think"];
 const OWN = { kyu: "read", lib2: "sway", lib3: "cards", pony: "toes", wolf: "look", twin: "spin", slick: "glint", hime: "read", curly: "hum", bun: "sip", braid: "bird", wave: "spin" };
 const personOf = f => String((f.look && f.look.hair) || "Hair_kyu").replace("Hair_", "");
@@ -191,8 +200,8 @@ export function installGestures(hub, { rand = Math.random } = {}) {
   }
   const free = f => !f.dead && !runs.has(f.unit.id) && (f.F.body || f.side === "enemy" && f.F.rig) && !(hub.debug.enter && hub.debug.enter.live) && f.F.obj.visible && f.F.current === "Idle" && !f.stars && !f.F._libPose && !((f.frozenUntil || 0) > performance.now());
   /* hold: 이 초 동안은 새 잔몸짓을 시작하지 않는다 */
-  hub.gestStop = (hold = 3) => { for (const id of [...runs.keys()]) stop(id); next = Math.max(next, hold); };
-  hub.gestPlay = (id, name) => { const f = hub.figures.get(id), fn = f && f.side === "enemy" ? FOE[name] || WATCH[name] : IDLE[name] || VICTORY[name] || WATCH[name]; return !!(f && fn && start(f, name, fn, !!VICTORY[name])); };
+  let pend = 0; hub.gestStop = (hold = 3) => { pend++; for (const id of [...runs.keys()]) stop(id); next = Math.max(next, hold); };
+  hub.gestPlay = (id, name) => { const f = hub.figures.get(id), fn = f && f.side === "ally" && (ANSWER.yes[name] || ANSWER.no[name]) || (f && f.side === "enemy" ? FOE[name] || WATCH[name] : IDLE[name] || VICTORY[name] || WATCH[name]); return !!(f && fn && start(f, name, fn, !!VICTORY[name])); };
   /* 이긴 순간: 서 있는 자리에서 이쪽을 보고 저마다. 같은 막에 두 번 불러도 한 번 */
   hub.victory = () => {
     const L = [...hub.figures.values()].filter(f => f.side === "ally" && !f.dead && f.F.obj.visible); let n = 0;
@@ -201,6 +210,14 @@ export function installGestures(hub, { rand = Math.random } = {}) {
   };
   /* 묵직한 한 방: 싸우는 둘(ids)을 뺀 나머지가 반응한다 */
   hub.watch = (hitF, ids) => { let n = 0; for (const f of hub.figures.values()) { if (ids.includes(f.unit.id) || !free(f)) continue; const nm = f.side === hitF.side ? "flinch" : f.side === "ally" ? "yay" : null; if (nm && start(f, nm, WATCH[nm], false)) n++; } hub.debug.gest.watch = (hub.debug.gest.watch || 0) + n; return n; };
+  /* 답: 산 사서 모두(저마다 다른 몸짓, 조금씩 엇갈려)와 우두머리. 교환이 시작되면 비킨다 */
+  hub.react = (right, after = 0) => {   /* after: 사서들만 이만큼(ms) 뒤에(오답은 머리에 책이 떨어진 다음) */
+    hub.gestStop(2.5 + after / 1000); const P = Object.values(ANSWER[right ? "yes" : "no"]), nm = Object.keys(ANSWER[right ? "yes" : "no"]), o = Math.floor(rand() * P.length); let n = 0;
+    for (const f of hub.figures.values()) { if (!free(f)) continue;
+      if (f.side === "ally") { const i = (o + n) % P.length, late = n * 0.09, go = () => start(f, nm[i], async c => { if (late) await c.run(late, () => {}); await P[i](c); }, false); if (after) { n++; const my = pend; setTimeout(() => { if (my === pend && hub.figures.get(f.unit.id) === f && free(f)) go(); }, after); } else if (go()) n++; }
+      else if (f.unit.leader) start(f, right ? "flinch" : "laugh", right ? WATCH.flinch : FOE.laugh, false); }
+    hub.debug.gest.reacts = (hub.debug.gest.reacts || 0) + 1; return n;
+  };
   /* 도서관에서 옷을 갈아입고: 그 사서의 승리 몸짓을 한 번 하고 다시 선다 */
   hub.showOff = (id, delay = 0) => { const f = hub.figures.get(id); if (!f || !f.F.body) return false; const v = victoryOf(f); setTimeout(() => { if (hub.figures.get(id) !== f || !start(f, v, VICTORY[v], false)) return; const r = runs.get(id); r.until = 2.6; }, delay); return true; };
   hub.tickers.add(dt0 => {

@@ -25,6 +25,9 @@ const r = await p.evaluate(async () => {
   o.watch = E0.length > 1 && S.watch(S.figures.get(E0[0].id), [E0[0].id, a]) === S.figures.size - 2; await go(1.5); if (S.debug.gest.now.length) o.bad.push("구경꾼 안 끝남");
   { const u = E0[0]; u.model = "slime_pink"; const V = E0[1] || E0[0]; V.model = "puppet_mage"; for (const t of T) S.tickers.add(t); await S.setUnits(U, Game.data.GUEST_BY.beccaria); await new Promise(q => setTimeout(q, 1500)); S.tickers.clear(); o.kinds = [G.foesOf(S.figures.get(u.id))[0], G.foesOf(S.figures.get(V.id))[0]].join(); await chk(u.id, ["wobble", "bounce"]); await chk(V.id, ["yank"]); }
   await S.setUnits(U, Game.data.GUEST_BY.beccaria);
+  /* 답을 낸 순간: 산 사서 모두 + 우두머리, 1.5초 안에 끝나고 제자리. 교환 시작(gestStop)이면 바로 비킴 */
+  { const A2 = S.figures.get(a), nA = [...S.figures.values()].filter(f => f.side === "ally" && !f.dead).length; for (const right of [true, false]) { const n = S.react(right); await go(0.3); const names = S.debug.gest.now.slice(); await go(1.8); (o.react = o.react || []).push(n === nA && names.includes(right ? "flinch" : "laugh") && !S.debug.gest.now.length && A2.F.body.position.length() < 1e-6); }
+    S.react(true); await go(0.2); S.gestStop(); o.react.push(!S.debug.gest.now.length && A2.F.body.position.length() < 1e-6); for (const n of [...Object.keys(G.ANSWER.yes), ...Object.keys(G.ANSWER.no)]) { if (!S.gestPlay(a, n)) o.miss.push(n); await go(1.5); if (S.debug.gest.now.length || A2.F.obj.children.length !== kids) o.bad.push(["answer", n]); } }
   /* 가만히 두면 저절로 하나씩, 동시에 한 사람만 */
   S.debug.still = false; const n0 = S.debug.gest.n; let max = 0; for (let i = 0; i < 40; i++) { await go(0.5); max = Math.max(max, S.debug.gest.now.length); } o.auto = S.debug.gest.n - n0; o.max = max;
   /* 승리: 쓰러진 사서는 빼고 전부, 두 번 불러도 한 번 */
@@ -35,6 +38,7 @@ ok(r.names === 12 && r.own === 12 && !r.miss.length, "승리 몸짓 12가지, �
 ok(!r.bad.length, "몸짓마다 몸이 움직이고, 끝나면 물건·자세·손 물건이 제자리로", r.bad);
 ok(r.during && r.afterHit, "맞거나 움직이면 바로 비킴", r);
 ok(r.foeMoved && r.watch && r.kinds === "wobble,yank", "적도 종류마다 잔몸짓, 옆의 묵직한 한 방에 반응", r);
+ok(r.react.length === 3 && r.react.every(Boolean), "맞히면 기뻐하고 틀리면 풀이 죽음, 교환이 시작되면 비킴", r.react);
 ok(r.auto >= 2 && r.max === 1, "기다리는 동안 한 사람씩 저절로", r);
 ok(r.vic && r.again === 0 && r.turn, "승리: 선 사서 전원이 이쪽을 보고 한 번", r);
 ok(r.programs === 0, "새 셰이더 없음", r.programs);
