@@ -27,8 +27,7 @@ export function installImprint(hub) {
     const im = hub.el.im, cards = [...im.querySelectorAll(".im-card")]; im.classList.add("fan"); cards.forEach((c, i) => { c.style.setProperty("--x", F[i][0]); c.style.setProperty("--a", F[i][2] + "deg"); c.style.top = F[i][1] + "px"; });
     const show = () => { clearTimeout(late); if (hub.alive && im.classList.contains("fan")) im.classList.add("show"); }, late = byHand() ? 0 : setTimeout(show, 5000);   /* 그리기가 멈춰도 고를 수는 있게 */
     cut = hub.stage.cutChoose(who.id, { covers: L.map(c => new URL("../../" + hub.G.data.bookCoverSrc(hub.G.data.GUEST_BY[c.id]), import.meta.url).href), onCue: n => n === "imBooks" ? sfx.offer(L.length) : sfx[n] && sfx[n](), onReady: show,
-      spots: () => cards.map((c, i) => ({ x: c.offsetLeft, y: c.offsetTop + c.offsetHeight / 2, w: c.offsetWidth, h: c.offsetHeight, a: F[i][2] * Math.PI / 180 })),   /* offsetLeft = 가운데(CSS 가 반 폭 왼쪽으로 옮김) */
-      place: (i, m) => { const c = cards[i]; c.style.setProperty("--dy", m.y.toFixed(1) + "px"); c.style.setProperty("--lit", Math.min(1, m.lit).toFixed(3)); } });
+      spots: () => cards.map((c, i) => ({ x: c.offsetLeft, y: c.offsetTop + c.offsetHeight / 2, w: c.offsetWidth, h: c.offsetHeight, a: F[i][2] * Math.PI / 180 })) });   /* offsetLeft = 가운데(CSS 가 반 폭 왼쪽으로 옮김) */
     if (!cut) { clearTimeout(late); im.classList.remove("fan"); cards.forEach(c => { c.style.cssText = c.style.cssText.replace(/top:[^;]*;?/, ""); }); return false; }
     if (hub.skipAll) cut.leap(); return true;
   }

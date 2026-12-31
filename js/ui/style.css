@@ -895,9 +895,9 @@ button { font: inherit; color: inherit; }
 /* ---------- 각인(2026-12-24): 접대 중 고르기 · 막 아래 표지 · 도서관 탭 ---------- */
 #imprint { position: absolute; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(690px, calc(100vw - 24px)); display: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 224px); justify-content: center; gap: 9px; }
 #imprint.on { display: grid; }
-/* 각인 컷신: 허공의 책 위에 얹히는 글 카드(자리 --x·--a, 떠오름 --dy, 사서가 보는 정도 --lit 는 battle-imprint.js) */
+/* 각인 컷신: 허공의 책 위에 얹히는 글 카드(자리 --x·--a 는 battle-imprint.js). 읽는 동안 움직이거나 밝기가 바뀌지 않는다 */
 #imprint.fan { display: block; inset: 0; width: auto; transform: none; pointer-events: none; }
-#imprint.fan .im-card { position: absolute; left: calc(50% + var(--x) * min(272px, 50vw - 138px)); width: min(240px, 50vw - 170px); min-height: 150px; opacity: 0; transition: opacity .16s; border-radius: 3px; box-shadow: none; transform: translate(-50%, var(--dy, 0)) rotate(var(--a, 0deg)) scale(calc(1 + .035 * var(--lit, 0))); filter: brightness(calc(.72 + .28 * var(--lit, 0))); }
+#imprint.fan .im-card { position: absolute; left: calc(50% + var(--x) * min(272px, 50vw - 138px)); width: min(240px, 50vw - 170px); min-height: 150px; opacity: 0; transition: opacity .16s; border-radius: 3px; box-shadow: none; transform: translate(-50%, 0) rotate(var(--a, 0deg)); }
 #imprint.fan .im-card:not(.mo-burn) { animation: none; }
 #imprint.fan.show .im-card { opacity: 1; pointer-events: auto; }
 #imprint.fan .im-card::before { content: ""; position: absolute; inset: 0 auto 0 50%; width: 26px; margin-left: -13px; pointer-events: none; background: linear-gradient(90deg, transparent, rgba(74,48,20,.13) 48%, rgba(74,48,20,.13) 52%, transparent); }
@@ -908,7 +908,7 @@ button { font: inherit; color: inherit; }
 .im-card .tx { grid-column: 1 / -1; display: grid; gap: 3px; } .im-card p { margin: 0; font-size: 12.5px; line-height: 1.4; font-weight: 600; word-break: keep-all; }
 .im-card p.bad { color: #a3271f; }
 .im-card.stain { background: radial-gradient(60% 46% at 100% 100%, rgba(140,22,28,.42), rgba(140,22,28,.14) 60%, transparent 75%), radial-gradient(26% 20% at 88% 6%, rgba(140,22,28,.34), transparent 72%), var(--paper-grain), linear-gradient(176deg, #f6ecd9, #ead9bd 70%, #dfc9a8); box-shadow: 0 10px 28px rgba(0,0,0,.55), inset 0 0 0 1px rgba(140,22,28,.45); }
-.im-card:hover, .im-card:focus-visible { transform: translateY(-4px); outline: none; }
+#imprint:not(.fan) .im-card:hover, #imprint:not(.fan) .im-card:focus-visible { transform: translateY(-4px); outline: none; }
 @keyframes im-open { from { opacity: 0; transform: translateY(18px) rotateX(24deg); } }
 #status .sub .msg { flex: none; }
 #status .ims { display: flex; flex: none; gap: 5px; } #status .ims:empty { display: none; }
