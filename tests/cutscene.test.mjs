@@ -23,8 +23,12 @@ const r = await p.evaluate(async () => {
   const enter = S.enterUnits({ hold: true, boss: { title: "우두머리", tap: true } }); S.glide("in"); await wait(1800); o.held = S.debug.enter.live && S.debug.cut.live !== "boss" && list.every(f => !f.F.obj.visible); S.enterGo(true); await wait(120); o.bossOn = S.debug.cut.live === "boss"; S.cutHurry(); await enter; await wait(60); o.boss = snap() === s0;
   await wait(1500); o.left = [...live].filter(q => q.ms === Infinity).length; o.programs = S.renderer.info.programs.length - pr;
   /* 마지막 적: 컷신으로 쓰러뜨리면 책이 바닥에. 이어서 승리 몸짓 */
-  const ev = id => ({ kind: "one-sided", a: { unit: a }, target: id, steps: [{ aDie: { type: "참격" }, winner: "a", dmg: { unit: id, hp: 99, stagger: 0 } }], result: { dead: [id], staggered: [] } }); seen.length = 0; const b0 = S.debug.bookDrops, camLog = []; const onC = S.onCut; let finMs = 0; S.onCut = c => { if (c && c.kind === "finale") finMs = c.ms; onC(c); }; const offC = S.onFrame(() => camLog.push([S.debug.cut.live, S.debug.cut.t, S.debug.cut.k, ...S.camera.position.toArray()]));
-  await S.play(ev(e), { final: true, cine: {} }); offC(); S.onCut = onC; { const C = camLog.filter(c => c[0] === "finale"); o.rest = { ms: finMs - (520 + 1760 * 0.62), k: C.at(-1)[2] }; } o.fin2 = seen.join(); o.books = S.debug.bookDrops - b0; o.dead = !S.figures.get(e).F.obj.visible; o.win = S.debug.gest.wins; await new Promise(q => requestAnimationFrame(() => requestAnimationFrame(q)));   /* 느린 기계에선 안전 타이머가 프레임 사이에 끝낸다: 다음 그림에서 잰다 */ o.k = S.debug.cut.k; o.prog2 = S.renderer.info.programs.length - pr;
+  const ev = id => ({ kind: "one-sided", a: { unit: a }, target: id, steps: [{ aDie: { type: "참격" }, winner: "a", dmg: { unit: id, hp: 99, stagger: 0 } }], result: { dead: [id], staggered: [] } }); seen.length = 0; const b0 = S.debug.bookDrops; let finMs = 0; const onC = S.onCut; S.onCut = c => { if (c && c.kind === "finale") finMs = c.ms; onC(c); };
+  const fin = S.play(ev(e), { final: true, cine: {} }); while (S.debug.cut.live !== "finale") await wait(5);
+  /* 무대 시계를 손으로 넘긴다(느린 기계에선 안전 타이머가 먼저 끝내므로): 카메라가 거의 다 물러난 때까지 → 한 장 그려 섞인 정도를 봄 */
+  while (S.debug.cut.live === "finale" && S.debug.cut.t < finMs - 150) for (const q of [...S.tickers]) if (S.tickers.has(q)) q(0.02, now());
+  { const t1 = S.debug.cut.t, n = S.debug.frames; while (S.debug.frames === n && S.debug.cut.live === "finale") await wait(5); o.rest = { ms: finMs - (520 + 1760 * 0.62), t: finMs - t1, k: S.debug.cut.k }; }
+  await fin; S.onCut = onC; o.fin2 = seen.join(); o.books = S.debug.bookDrops - b0; o.dead = !S.figures.get(e).F.obj.visible; o.win = S.debug.gest.wins; await new Promise(q => requestAnimationFrame(() => requestAnimationFrame(q)));   /* 느린 기계에선 안전 타이머가 프레임 사이에 끝낸다: 다음 그림에서 잰다 */ o.k = S.debug.cut.k; o.prog2 = S.renderer.info.programs.length - pr;
   /* 도중에 건너뜀 */
   await S.setUnits(U, G); const b1 = S.debug.bookDrops, pl = S.play(ev(e), { final: true, cine: {} }); while (S.debug.cut.live !== "finale") await wait(20); await wait(100); S.finishNow(); const t1 = now(); await pl; o.cutOff = now() - t1; o.books2 = S.debug.bookDrops - b1; o.live = S.debug.cut.live;
   /* 마지막 사서가 쓰러짐 + 흐트러짐·비김·큰 한 방·연타 마무리의 종이 연출(moments.js) */
@@ -47,7 +51,7 @@ ok(r.quick < r.big.ms * 0.75 && r.skip < 700 + 4 * r.frame && r.skipSame && r.fi
 ok(r.held && r.bossOn && r.boss, "우두머리 등장: 이야기 동안 기다렸다가 시작, 끝나면 모두 제자리", r);
 ok(r.left === 0 && r.programs === 0 && r.prog2 === 0, "이펙트가 남지 않고 새 셰이더 없음", r);
 ok(r.fin2 === "finale," && r.books === 1 && r.dead && r.win === 1 && r.k === 0, "마지막 적: 책이 되는 장면 하나 → 승리 몸짓", r);
-ok(r.rest.ms >= 1200 && r.rest.k < 0.9, "떨어진 책을 잠시 보여 준 뒤 카메라가 스르르 물러남", r.rest);
+ok(r.rest.ms >= 1200 && r.rest.t <= 150 && r.rest.k < 0.5, "떨어진 책을 잠시 보여 준 뒤 카메라가 스르르 물러남", r.rest);
 ok(r.cutOff < 500 + 2 * r.frame && r.books2 === 1 && !r.live, "마지막 컷신도 건너뛰면 바로 끝(책은 한 권)", r);
 ok(r.quiet === 0 && r.sh === 1 && r.ki === 1 && r.tr >= 1 && r.te === 1 && r.stars, "약한 한 방엔 없고, 큰 한 방·연타 마무리·흐트러짐·비김엔 종이 연출", r);
 ok(r.lost === "fall," && r.down && r.left2 === 0 && r.prog3 === 0, "마지막 사서: 책장 한 장이 남는 장면, 남는 것·새 셰이더 없음", r);
