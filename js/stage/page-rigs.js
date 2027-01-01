@@ -296,3 +296,61 @@ rig("written-steps", { color: 0xcfe8b0, edge: 0xfbfff0,
     [at(0, show("sheet", 60)), at(0, move("l0", 110, { to: [-0.78, 0.63, 1.7], ease: "in" })), at(90, move("l1", 110, { to: [-0.74, 0.59, 1.7], ease: "in" })), at(180, hide(["l0", "l1", "l2"], 80)), at(190, show("arr", 90, { grow: 0.3 })), at(300, move("arr", 110, { to: [0.1, 0.56, 1.4], grow: 1.25, ease: "in" })), at(405, shake(0.1)), at(405, burst([0.1, 0.56, 1.35], 11)), at(405, sound("rig-aim")), at(405, hold(230))]],
   lose: [at(0, show("sheet", 140)), at(180, shatter("sheet", { color: PAPER, n: 8 }))],
   finish: [at(0, move("arr", 180, { to: [1.4, 0.56, 1.4], ease: "in" })), at(60, hide(null, 220))], finishMs: 320 });
+
+/* 한 겹씩 걷어 내기(타격): 잡음 칸이 뭉친 덩어리가 떠 있고 → 끌이 세 번 두드릴 때마다 칸이 떨어져 나가 → 속에 있던 고양이(둥근 머리·귀 둘)가 드러나 들이받음 */
+const DUST = [[-0.32, 0.72, 0x6b7899], [0.3, 0.8, 0xc79fb5], [-0.28, 0.46, 0x38405c], [0.34, 0.5, 0x86c4bc], [0.02, 0.86, 0x9a8fb0], [0.02, 0.42, 0x6b7899]];
+rig("chip-away", { color: 0xffc9a0, edge: 0xfff3e2,
+  parts: { ...Object.fromEntries(DUST.map(([x, y, color], i) => ["n" + i, { shape: "die", size: 0.34, at: [x, y, 1.35 + (i % 2) * 0.1], rot: [0.2 * i, 0.3 * i, 0.15 * i], color, metal: 0.05 }])),
+    head: { shape: "ball", size: 0.4, at: [0, 0.62, 1.25], color: 0xf3ead8, metal: 0 }, ea: { shape: "gem", size: 0.17, at: [-0.26, 0.83, 1.3], color: 0xf3ead8, metal: 0 }, eb: { shape: "gem", size: 0.17, at: [0.26, 0.83, 1.3], color: 0xf3ead8, metal: 0 }, chisel: { shape: "nail", size: 0.5, at: [-1.25, 0.98, 1.5], rot: [0, 0, -1.0], color: IRON, metal: 0.6 } },
+  beats: [[...DUST.map((_, i) => at(i * 12, show("n" + i, 90, { grow: 1.6 }))), at(20, show("chisel", 90, { from: [-1.7, 1.25, 1.5] })),
+    ...[0, 1, 2].flatMap(k => [at(110 + k * 90, move("chisel", 40, { to: [-0.72 + k * 0.12, 0.8 - k * 0.08, 1.5], ease: "in" })), at(150 + k * 90, sound("rig-stone")), at(150 + k * 90, shake(0.04 + k * 0.01)), at(150 + k * 90, shatter("n" + k * 2, { color: DUST[k * 2][2], n: 5 })), at(155 + k * 90, shatter("n" + (k * 2 + 1), { color: DUST[k * 2 + 1][2], n: 5 })), at(160 + k * 90, move("chisel", 35, { to: [-1.15, 0.95, 1.5] }))]),
+    at(300, ["show", { part: "head", ms: 60, grow: 0.7 }]), at(330, show("ea", 60, { grow: 0.3, ease: "back" })), at(330, show("eb", 60, { grow: 0.3, ease: "back" })), at(400, hide("chisel", 90)),
+    ...[["head", 0], ["ea", -0.26], ["eb", 0.26]].map(([p, x]) => at(410, move(p, 80, { to: [x, p === "head" ? 0.56 : 0.77, 1.7], grow: 1.2, ease: "in" }))), at(485, shake(0.11)), at(485, burst([0, 0.56, 1.5], 12)), at(485, sound("rig-press")), at(485, hold(250))]],
+  lose: [at(0, show("n0", 90)), at(30, show("n1", 90)), at(170, shatter("n0", { color: DUST[0][2], n: 6 })), at(200, shatter("n1", { color: DUST[1][2], n: 6 }))],
+  finish: [...["ea", "eb"].map((p, i) => at(i * 50, move(p, 90, { rot: [0, 0, i ? -0.4 : 0.4], ease: "back" }))), at(130, glow([0, 0.6, 1.6], 0.5)), at(170, hide(null, 200))], finishMs: 370 });
+
+/* 둘을 한 숫자로(관통·타격): 높이가 다른 두 기둥(점수 막대)이 서고 바늘이 낮은 쪽을 짚음 → 가로대가 낮은 기둥 높이로 내려와 높은 기둥까지 눌러 맞추고 그대로 내려찍음 */
+rig("harmonic-two", { color: 0xb9d4f2, edge: 0xf4faff,
+  parts: { hi: { shape: "pillar", size: 0.85, at: [-0.75, 0.43, 1.1], color: 0x7fa8d4, metal: 0.2 }, lo: { shape: "pillar", size: 0.4, at: [0.75, 0.2, 1.1], color: 0xd98a6a, metal: 0.2 }, pin: { shape: "nail", size: 0.55, at: [1.35, 0.85, 1.4], rot: [0, 0, 0.75], color: GOLD, metal: 0.5 }, bar: { shape: "slab", size: 0.95, at: [0, 1.15, 1.2], color: 0xdfe8f2, metal: 0.3 } },
+  beats: [[at(0, show("hi", 130, { from: [-0.75, -0.4, 1.1], ease: "back" })), at(80, show("lo", 130, { from: [0.75, -0.3, 1.1], ease: "back" })), at(200, sound("rig-step")), at(210, show("pin", 80, { from: [1.7, 1.2, 1.4] })), at(310, move("pin", 90, { to: [0.3, 0.55, 1.5], ease: "in" })), at(395, shake(0.08)), at(395, burst([0.1, 0.55, 1.4], 9)), at(395, sound("rig-aim")), at(395, hold(210)), at(490, hide("pin", 100))],
+    [at(0, show("hi", 40)), at(0, show("lo", 40)), at(0, show("bar", 120, { from: [0, 1.6, 1.2] })), at(160, move("bar", 130, { to: [0, 0.86, 1.2] })), at(300, move("bar", 100, { to: [0, 0.42, 1.3], ease: "in" })), at(310, move("hi", 90, { to: [-0.75, 0.2, 1.1], grow: 0.47, ease: "in" })), at(395, sound("rig-scale-level")), at(395, shake(0.12)), at(395, burst([0, 0.5, 1.4], 12)), at(395, hold(240))]],
+  lose: [at(0, show("lo", 130, { from: [0.75, -0.3, 1.1] })), at(170, shatter("lo", { color: 0xd98a6a, n: 6 }))],
+  finish: [at(0, move("hi", 130, { to: [-0.35, 0.2, 1.2] })), at(0, move("lo", 130, { to: [0.35, 0.2, 1.2] })), at(140, glow([0, 0.45, 1.5], 0.6)), at(190, hide(null, 190))], finishMs: 380 });
+
+/* 두 번째 흔적(관통·타격): 번호 깃발 하나가 꽂히고 점선이 나가다 멈춤 → 반대편에 둘째 깃발이 꽂히고 두 점선이 한 점에서 만나 그 자리를 누름 */
+const dots = (s, n) => [0, 1, 2].map(i => [s + i, { shape: "ball", size: 0.085, at: [n * (0.92 - i * 0.28), 0.34 + i * 0.07, 1.45], color: 0xffe2a8, glow: true }]);
+rig("second-trace", { color: 0xe8dcb4, edge: 0xfffbea,
+  parts: { f0: { shape: "nail", size: 0.5, at: [-1.15, 0.3, 1.4], rot: [0, 0, 0.12], color: 0xb9523e, metal: 0.2 }, t0: { shape: "plate", size: 0.24, at: [-1.05, 0.6, 1.4], rot: [0, 0, 0.1], color: 0xf0c25e, metal: 0.05 }, f1: { shape: "nail", size: 0.5, at: [1.15, 0.3, 1.4], rot: [0, 0, -0.12], color: 0xb9523e, metal: 0.2 }, t1: { shape: "plate", size: 0.24, at: [1.05, 0.6, 1.4], rot: [0, 0, -0.1], color: 0xf0c25e, metal: 0.05 }, ...Object.fromEntries([...dots("a", -1), ...dots("b", 1)]), lens: { shape: "hoop", size: 0.52, at: [0, 0.56, 1.5], color: 0xd8b36a, metal: 0.5 } },
+  beats: [[at(0, show("f0", 110, { from: [-1.15, 0.9, 1.4], ease: "in" })), at(105, sound("rig-dot")), at(105, shake(0.04)), at(110, show("t0", 90, { grow: 0.4, ease: "back" })), ...["a0", "a1", "a2"].map((p, i) => at(200 + i * 60, show(p, 60, { grow: 0.2 }))), at(380, burst([-0.2, 0.52, 1.5], 7)), at(380, shake(0.07)), at(380, sound("rig-aim")), at(380, hold(190))],
+    [at(0, show("f1", 100, { from: [1.15, 0.9, 1.4], ease: "in" })), at(95, sound("rig-dot")), at(100, show("t1", 80, { grow: 0.4, ease: "back" })), ...["b0", "b1", "b2"].map((p, i) => at(160 + i * 50, show(p, 50, { grow: 0.2 }))), at(300, show("lens", 110, { grow: 2.2, ease: "in" })), at(410, sound("rig-press")), at(410, shake(0.12)), at(410, burst([0, 0.56, 1.5], 13)), at(410, hold(250))]],
+  lose: [at(0, show("f0", 110, { from: [-1.15, 0.9, 1.4] })), at(160, shatter("f0", { color: 0xb9523e, n: 6 }))],
+  finish: [at(0, move("lens", 120, { grow: 0.6 })), at(120, glow([0, 0.56, 1.5], 0.6)), at(160, hide(null, 200))], finishMs: 370 });
+
+/* 진품보다 그럴듯한(전설, 관통·참격): 금테 두른 빈 액자가 상대 앞에 걸리고 상대의 잔상이 그 안으로 빨려 들어감 → 액자가 환해지며 같은 모습이 걸어 나와 꿰뚫음 → 액자가 둘로 늘어 나란히 서고, 붓이 둘을 한 획에 그어 진품 쪽이 부서짐 */
+rig("truer-than-real", { color: 0xffd98a, edge: 0xfffbe6,
+  parts: { fr: { shape: "frame", size: 1.2, at: [-0.15, 0.62, -0.95], color: GOLD, metal: 0.6 }, cv: { shape: "plate", size: 1.05, at: [-0.15, 0.62, -1.02], color: 0xefe2c6, metal: 0 }, spear: { shape: "nail", size: 0.95, at: [0, 0.62, -0.6], rot: [1.57, 0, 0], color: 0xffd24a, metal: 0.5 },
+    fa: { shape: "frame", size: 0.62, at: [-1.0, 0.72, 1.0], rot: [0, 0.3, 0.06], color: GOLD, metal: 0.6 }, ca: { shape: "plate", size: 0.52, at: [-1.0, 0.72, 0.95], rot: [0, 0.3, 0.06], color: 0xa3263a, metal: 0 }, fb: { shape: "frame", size: 0.62, at: [1.0, 0.72, 1.0], rot: [0, -0.3, -0.06], color: GOLD, metal: 0.6 }, cb: { shape: "plate", size: 0.52, at: [1.0, 0.72, 0.95], rot: [0, -0.3, -0.06], color: 0x3a6a9a, metal: 0 },
+    brush: { shape: "sabre", size: 0.75, at: [-1.5, 1.05, 1.5], rot: [0, 0, -0.9], color: WOOD, metal: 0.1 }, line: { shape: "slash", size: 1.2, at: [0, 0.6, 1.35], rot: [0, 0, -0.18], glow: true, color: 0xd8402a } },
+  start: [at(0, ["cam", { k: 0.95 }]), at(0, wave({ size: 2.6 }))],
+  beats: [[at(0, show("fr", 170, { from: [-0.15, 1.5, -0.95], ease: "back" })), at(40, show("cv", 150, { from: [-0.15, 1.5, -1.02], ease: "back" })), at(165, sound("rig-door")), at(190, ghost("foe", { ms: 420, drift: 0.35 })), at(200, hold(320)), at(250, glow([-0.15, 0.66, -0.7], 1.0)), at(260, sound("rig-mirror")), at(330, show("spear", 70, { grow: 0.4 })), at(410, move("spear", 90, { to: [0, 0.58, 1.5], grow: 1.15, ease: "in" })), at(495, shake(0.13)), at(495, burst([0, 0.58, 1.5], 14, { spread: 1.1 })), at(495, ["light", {}]), at(495, sound("rig-aim"))],
+    [at(0, hide("spear", 90)), ...[["fa", "ca", -1], ["fb", "cb", 1]].flatMap(([f, c, s], i) => [at(i * 90, show(f, 110, { from: [0, 0.62, -0.5], grow: 0.5, ease: "back" })), at(i * 90, show(c, 110, { from: [0, 0.62, -0.55], grow: 0.5, ease: "back" }))]), at(200, sound("rig-layer")), at(230, show("brush", 80)), at(330, move("brush", 120, { to: [1.45, 0.45, 1.5], rot: [0, 0, 0.5], ease: "in" })), at(360, show("line", 100, { grow: 0.3 })), at(450, shatter("cb", { color: 0x3a6a9a, n: 7 })), at(455, shatter("fb", { color: GOLD, n: 8 })), at(450, shake(0.14)), at(450, burst([0.1, 0.6, 1.4], 14)), at(450, sound("rig-swish")), at(450, ghost("foe", { ms: 420, drift: 0.25 })), at(450, hold(300))]],
+  lose: [at(0, show("fa", 130, { grow: 0.5 })), at(0, show("ca", 130, { grow: 0.5 })), at(180, shatter("ca", { color: 0xa3263a, n: 6 })), at(190, shatter("fa", { color: GOLD, n: 7 }))],
+  finish: [at(0, hide(["brush", "line"], 180)), at(0, move("fa", 200, { to: [0, 0.9, 0.9], rot: [0, 0, 0], grow: 1.25 })), at(0, move("ca", 200, { to: [0, 0.9, 0.85], rot: [0, 0, 0], grow: 1.25 })), at(210, glow([0, 0.9, 1.1], 0.8)), at(210, sound("rig-dot")), at(260, hide(["fr", "cv"], 180)), at(380, hide(["fa", "ca"], 180))], finishMs: 580 });
+
+/* 여섯째 손가락(참격·참격·관통): 긁힌 자국이 셋 → 둘 더, 다섯에서 그칠 줄 알았는데 → 여섯째가 한가운데로 뚫고 나옴 */
+const CLAW = [-0.62, -0.31, 0, 0.31, 0.62], claw = i => ({ shape: "slash", size: 0.72, at: [CLAW[i], 0.6, 1.3], rot: [0, 0, 1.15], glow: true, color: 0xc9b6a2 });
+rig("six-fingers", { color: 0xfff0dc, edge: 0xffffff,
+  parts: { s0: claw(0), s1: claw(1), s2: claw(2), s3: claw(3), s4: claw(4), six: { shape: "nail", size: 0.95, at: [0, 0.6, 1.5], rot: [0, 0, 2.3], color: 0xf4ece0, metal: 0.05 } },
+  beats: [[...[0, 1, 2].map(i => at(i * 55, show("s" + i, 80, { from: [CLAW[i] - 0.15, 0.95, 1.3], grow: 0.4 }))), at(190, shake(0.06)), at(190, burst([-0.3, 0.6, 1.4], 7)), at(190, sound("rig-swish")), at(190, hold(170))],
+    [...[3, 4].map((i, k) => at(k * 70, show("s" + i, 80, { from: [CLAW[i] - 0.15, 0.95, 1.3], grow: 0.4 }))), at(160, shake(0.07)), at(160, burst([0.45, 0.6, 1.4], 7)), at(160, sound("rig-swish")), at(160, hold(170))],
+    [at(0, hold(300)), at(140, show("six", 90, { from: [1.5, 1.35, 1.8], ease: "back" })), at(250, move("six", 90, { to: [0.05, 0.55, 1.5], grow: 1.2, ease: "in" })), at(335, shake(0.13)), at(335, burst([0, 0.56, 1.5], 13)), at(335, sound("rig-press")), at(335, hold(240))]],
+  lose: [at(0, show("s2", 100, { grow: 0.4 })), at(150, hide("s2", 160))],
+  finish: [...[0, 1, 2, 3, 4].map(i => at(i * 30, hide("s" + i, 140))), at(190, move("six", 90, { to: [0.05, 0.7, 1.5] })), at(260, hide("six", 140))], finishMs: 410 });
+
+/* 망설임 없는 다음 획(방어·관통): 획 셋이 잇달아 그어져 화살괄호처럼 막아 서고 → 마지막 획 끝에서 붓촉이 멈추지 않고 그대로 뻗어 나가 꿰뚫음 */
+rig("next-stroke", { color: 0xff9f8a, edge: 0xfff0ea,
+  parts: { a: { shape: "slash", size: 0.75, at: [-0.5, 0.82, 1.3], rot: [0, 0, 0.5], glow: true, color: 0xa02838 }, b: { shape: "slash", size: 0.75, at: [0.45, 0.7, 1.35], rot: [0, 0, -0.5], glow: true, color: 0xa02838 }, c: { shape: "slash", size: 0.85, at: [-0.3, 0.45, 1.4], rot: [0, 0, 0.25], glow: true, color: 0xc43a3a }, tip: { shape: "blade", size: 0.6, at: [-1.15, 0.32, 1.5], rot: [0, 0, -1.3], color: 0x2a1c2c, metal: 0.2 } },
+  beats: [[...["a", "b", "c"].flatMap((p, i) => [at(i * 100, show(p, 100, { grow: 0.25 })), at(i * 100 + 20, sound("rig-swish"))]), at(330, glow([0, 0.65, 1.5], 0.5)), at(330, shake(0.06)), at(330, hold(190))],
+    [at(0, show("tip", 90, { grow: 0.4 })), at(110, move("tip", 90, { to: [-0.95, 0.4, 1.5] })), at(230, move("tip", 110, { to: [0.35, 0.58, 1.55], grow: 1.2, ease: "in" })), at(240, hide(["a", "b", "c"], 120)), at(335, shake(0.11)), at(335, burst([0.1, 0.57, 1.5], 12)), at(335, sound("rig-aim")), at(335, hold(230))]],
+  lose: [at(0, show("a", 120, { grow: 0.3 })), at(160, hide("a", 170))],
+  finish: [at(0, move("tip", 180, { to: [1.9, 0.75, 1.5], ease: "in" })), at(120, hide(null, 180))], finishMs: 320 });

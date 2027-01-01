@@ -19,7 +19,7 @@ export const MADE = {
   owl: ["owl"], bookmoth: ["bookmoth"], crane: ["crane"], neuron: ["neuron"],
   glassknight: ["glassknight"], lantern: ["lantern"], signpost: ["signpost"], angler: ["angler"], dicebeast: ["dicebeast"], loco: ["loco"],
   /* 보스 전용(2026-12-28, bosskit.py) */
-  redhand: ["redhand"], peacock: ["peacock"], sidelong: ["sidelong"],
+  redhand: ["redhand"], peacock: ["peacock"], sidelong: ["sidelong"], painter: ["painter"],
   vending: ["vending"], mirror: ["mirror"], grandclock: ["grandclock"], typewriter: ["typewriter"],
 };
 const want = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(MADE);

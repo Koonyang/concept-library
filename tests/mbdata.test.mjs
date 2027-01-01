@@ -232,13 +232,15 @@ const bal=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi, C=G.engine.
         for(const u of Bt.units.filter(u=>u.side==="ally"&&u.hp>0)) u.dice.forEach((d,j)=>{ const h=A.hand(u.id).filter(c=>A.usable(u.id,c).usable).sort((x,y)=>score(y)-score(x)); const e=en[j%Math.max(1,en.length)]; if(h.length&&e) A.assign(u.id,j,h[0],{unit:e.id,die:e.dice.length?0:null}); });
         const dmgPct=Object.fromEntries(Bt.units.filter(u=>u.side==="ally").map(u=>[u.id,(m.x[u.id].mods&&m.x[u.id].mods.dmgPct)||0]));
         const stOf=(u,id)=>(u.status||[]).filter(x=>x.id===id&&!x.pending).reduce((t,x)=>t+x.stacks,0), flatOf=Object.fromEntries(Bt.units.map(u=>[u.id,stOf(u,"frag")-stOf(u,"prot")]));   /* 무방비(+)·보호(−): 맞는 쪽, 막 시작에 켜진 것만 */
-        for(const e of A.resolveOnly()||[]) for(const s2 of e.steps||[]) for(const x of s2.events){ if(x.kind!=="hit") continue;
+        for(const e of A.resolveOnly()||[]){ const cover={}; for(const f of e.fx||[]) if(f.kind==="cover") cover[f.unit]=(cover[f.unit]||0)+f.n;   /* 덮개가 대신 깎은 양: 앞 타격부터 */
+          for(const s2 of e.steps||[]) for(const x of s2.events){ if(x.kind!=="hit") continue;
           const toEnemy=x.target==="G", atk=toEnemy?s2.pd:s2.gd, def=toEnemy?s2.gd:s2.pd; if(!atk) continue;
           const v=def&&def.type==="방어"?atk.roll-def.roll:atk.roll;   /* 방어에 막히면 차이만큼 */
-          const mul=toEnemy?(1+dmgPct[e.ally]):(correct?1:A.MB.WRONG.hp), flat=flatOf[toEnemy?e.enemy:e.ally]||0, exp=v>0&&T[x.tagHp]>0?Math.max(0,Math.max(1,Math.floor(v*T[x.tagHp]*mul))+flat):0, cutG=g.gimmick&&g.gimmick.cut, cut=!!(cutG&&toEnemy&&!correct&&x.tagHp!=="치명"&&v<=cutG.at&&(Bt.units.find(u=>u.id===e.enemy)||{}).key===cutG.key);
+          const mul=toEnemy?(1+dmgPct[e.ally]):(correct?1:A.MB.WRONG.hp), flat=flatOf[toEnemy?e.enemy:e.ally]||0, raw=v>0&&T[x.tagHp]>0?Math.max(0,Math.max(1,Math.floor(v*T[x.tagHp]*mul))+flat):0, hitId=toEnemy?e.enemy:e.ally, cov=Math.min(raw,cover[hitId]||0), exp=raw-cov, cutG=g.gimmick&&g.gimmick.cut, cut=!!(cutG&&toEnemy&&!correct&&x.tagHp!=="치명"&&v<=cutG.at&&(Bt.units.find(u=>u.id===e.enemy)||{}).key===cutG.key);
+          cover[hitId]=(cover[hitId]||0)-cov;
           if(cut){ cutN++; if(x.hp!==0) bad.push({g:g.id,v,hp:x.hp,cut:1}); continue; }   /* 약한 신호 자르기 */
           n++; if(flat) flatN++; if(x.hp!==exp) bad.push({g:g.id,toEnemy,v,flat,tag:x.tagHp,mul,hp:x.hp,exp});
-          if(x.tagHp==="보통"&&mul===1&&!flat){ plainN++; if(x.hp===v) plainEq++; } }
+          if(x.tagHp==="보통"&&mul===1&&!flat&&!cov){ plainN++; if(x.hp===v) plainEq++; } } }
         if(!m.outcome){ if(i===2) for(const u of m.battle.units) Game.battle.give(u.id,k%2?"frag":"prot",1);   /* 셋째 판은 무방비·보호를 번갈아 걸어 더하기·빼기도 본다 */ A.nextScene(); } } }
     out.rule={n,flatN,cutN,bad:bad.slice(0,5),nBad:bad.length,plainN,plainEq}; }
   const mul=a=>function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -285,9 +287,10 @@ const bal=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi, C=G.engine.
           let t=null; for(const e of en) e.dice.forEach((ed,j)=>{ if(!t&&ed.target&&ed.target.unit===u.id&&ed.target.die===k) t={unit:e.id,die:j}; }); for(const e of en) e.dice.forEach((ed,j)=>{ if(!t&&ed.target&&ed.target.unit===u.id) t={unit:e.id,die:j}; });
           if(!t){ const e=en.slice().sort((x,y)=>x.hp-y.hp)[0]; if(!e) return; t={unit:e.id,die:e.dice.length?0:null}; } A.assign(u.id,k,h[0],t); });
         resolveTrack(m,A.questionCount(g.id)<20?H:null); if(!m.outcome) A.nextScene(); }   /* 한 방 비율은 문제 20개 미만 손님만(위 사서 1명 판과 같은 기준, 2026-12-02) */
-      R.push(m.outcome==="win"); }
-    return {n:R.length,win:+(R.filter(Boolean).length/R.length).toFixed(2)}; };
-    out.sim30x3=runL(0.3,31); out.sim70x3=runL(0.7,71,HIT); runL(0.7,73,HIT); runL(0.7,79,HIT); }
+      R.push([m.outcome==="win",A.questionCount(g.id)>=20]); }
+    return R; }, rate=R=>({n:R.length,win:+(R.filter(r=>r[0]).length/Math.max(1,R.length)).toFixed(3)});
+    out.sim30x3=rate(runL(0.3,31));
+    const R7=[71,73,79].flatMap(x=>runL(0.7,x,HIT)); out.sim70x3=rate(R7.filter(r=>!r[1])); out.sim70x3hard=rate(R7.filter(r=>r[1])); }   /* 기준 docs/battle.md 6절: 보통 손님 75%↑ · 문제 20개 이상 60%↑. 시드 셋을 합침(하나면 ±1.2%p 흔들림) */
   { const r=HIT.r.slice().sort((a,b)=>a-b); out.hit={n:r.length,med:+r[r.length>>1].toFixed(3),q1:+r[r.length>>2].toFixed(3),q3:+r[(r.length*3)>>2].toFixed(3),fullN:HIT.fullN,fullK:HIT.fullK,oneShot:+(HIT.fullK/Math.max(1,HIT.fullN)).toFixed(3)}; }
   for(const id in gift0) G.gifts.libOf(s,id).gifts=JSON.parse(gift0[id]);
   if(party0.length) G.libs.setParty(s,party0);
@@ -312,7 +315,7 @@ ok(QO.next.length>0&&JSON.stringify(QO.next)===JSON.stringify(QO.wrong.slice(0,Q
 ok(bal.simParty===1&&bal.sim30.win<=0.36,"sim solo 30%: win ≤ 36% (solo 70% is recorded only: "+bal.sim70.win+")",{s70:bal.sim70,s30:bal.sim30});
 ok(bal.hit.n>500&&bal.hit.med>=0.07&&bal.hit.med<=0.16,"Ruina-size enemies: one librarian hit ≈ 7~16% of that enemy's max HP (median)",bal.hit);
 ok(bal.hit.fullN>100&&bal.hit.oneShot<=0.05,"a full-HP enemy is one-shot by a single hit ≤ 5% of the time",bal.hit);
-ok(bal.giftHp>0&&bal.sim30x3.win<=0.36&&bal.sim70x3.win>=0.75,"sim three librarians with normal gifts: 30% → mostly loses (≤36% target), 70% → wins",{giftHp:bal.giftHp,s30:bal.sim30x3,s70:bal.sim70x3});
+ok(bal.giftHp>0&&bal.sim30x3.win<=0.36&&bal.sim70x3.win>=0.75&&bal.sim70x3hard.win>=0.6,"sim three librarians with normal gifts: 30% → mostly loses (≤36% target), 70% → wins (20문제 미만 75%↑ · 20문제 이상 60%↑)",{giftHp:bal.giftHp,s30:bal.sim30x3,s70:bal.sim70x3,hard:bal.sim70x3hard});
 
 /* ---------- 6-b) 장서복 능력치·효과·감정 4 주사위 (2026-12-09 Ruina 정렬) ---------- */
 const kp=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi, s=G.save, o={}, X0=()=>A.internals();

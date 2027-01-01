@@ -8,7 +8,8 @@ const FLOORS = OWN_FLOORS ? OWN_FLOORS : [   /* 내 서고(js/core/own/)면 그 
   { id:"memory", name:"기억의 층 · 예시", subject:"학습법 (예시)", motto:"잊힐 때까지 기다리는 책장.", stage:{ kind:"clock", accent:"#7fc8e8", props:["hourglass","bookpile"] } },
   { id:"cognition", name:"인지의 층 · 예시", subject:"학습법 (예시)", motto:"알고 있는지, 아직 모르는지를 보는 창.", stage:{ kind:"observatory", accent:"#a99be0", props:["globe","clock"] } },
   { id:"criminal-law", name:"형법의 층", subject:"형법", motto:"진실과 공익이 함께 설 때, 적시한 말은 벌하지 않는다.", stage:{ kind:"court", accent:"#c4705a", props:["scales","scroll"] } },
-  { id:"ai", name:"인공지능의 층", subject:"AI 학개론", motto:"규칙을 적어 주는 대신, 예시를 보여 주면 스스로 배운다.", stage:{ kind:"workshop", accent:"#5fc4d0", props:["gear","orb"] } }
+  { id:"ai", name:"인공지능의 층", subject:"AI 학개론", motto:"규칙을 적어 주는 대신, 예시를 보여 주면 스스로 배운다.", stage:{ kind:"workshop", accent:"#5fc4d0", props:["gear","orb"] } },
+  { id:"pathology", name:"병리학의 층", subject:"병리학", motto:"흔적은 거짓말을 하지 않는다. 다만 혼자서는 다 말하지 않는다.", stage:{ kind:"crypt", accent:"#9fc0a8", props:["lantern","candles"] } }
 ];
 
 /* 손님 데이터는 손님마다 한 파일(js/core/guests/<id>.js, 2026-12-23). 여기는 공용(층·수치·시작 책장·학습법 예시 책장)만 두고, 파일이 실린 순서대로 모은다 */

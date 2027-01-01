@@ -1,0 +1,92 @@
+/* 손님 「생성형 AI의 대서고」 — 이 파일 하나에 손님·문제·적 책장·기프트·사서 책장·장서복·소각 풀이 모두 있다(형식은 js/core/guests/_define.js). 이야기만 assets/data/lore.js */
+defineGuest({
+  guest: {
+    id:"generative-boss", floorId:"ai", concept:"생성형 AI의 대서고", subject:"AI 학개론", weakness:2, archetype:"mage", palette:"crimson", accessory:"quill", book:12,
+    boss:{ parts:["llm","prompt","generative-ai"], title:"생성형 AI" },
+    sourceNote:"AI 학개론 · 11~13강 LLM·프롬프트·생성형 AI 총정리 (보스)",
+    enemyHpMul:0.69,   /* 덧칠이 막는 만큼 (2027-01-01 시뮬) */
+    explanation:"생성형 AI는 수많은 예시에서 확률을 익혀 새 글과 그림을 만듭니다. 글을 맡은 LLM은 토큰을 하나씩 예측하며 이어 쓰고, 사전학습으로 말을 배운 뒤 파인튜닝과 RLHF로 대답하는 법을 익힙니다. 그림을 맡은 확산 모델은 잡음을 조금씩 걷어 내고, GAN은 생성자와 판별자를 겨루게 합니다. 둘 다 프롬프트가 출발점이자 방향입니다. 역할·맥락·작업·형식을 적고, 견본을 보여 주거나(퓨샷) 단계별로 풀게 하면(사고의 사슬) 결과가 좋아집니다. 그러나 뽑는 기준은 사실이 아니라 그럴듯함이라, 없는 책의 지은이나 여섯째 손가락 같은 환각이 남습니다. 결과물은 사람이 확인해야 합니다.",
+    /* 덧칠(2027-01-01, 기믹 부품만): 두 막마다 그럴듯한 겉을 한 겹 덧칠한다. 벗겨 내지 않으면 쌓인다 */
+    gimmick:{ rules:[ { id:"overpaint", name:"그럴듯한 덧칠", key:"generative-boss-painter", when:{every:2}, do:{give:{st:"barrier",n:6}}, answer:"any" },
+      { id:"sure-stroke", name:"망설임 없는 붓", key:"generative-boss-painter", when:{streak:1}, do:{dice:1}, answer:"wrong" } ] },
+    questions:[
+      { id:"generative-boss-q0", type:"mc", prompt:"글을 짓는 LLM과 그림을 만드는 확산 모델이 한 걸음씩 하는 일은?", options:["LLM은 잡음 걷기, 확산은 토큰 잇기","LLM은 토큰 잇기, 확산은 잡음 걷기","둘 다 사진에서 잡음 걷기","둘 다 문장을 통째로 찍어 내기"], correctIndex:1,
+        why:"글은 조각을 하나씩 이어 가고, 그림은 전체를 놓고 조금씩 선명하게 만든다." },
+      { id:"generative-boss-q1", type:"mc", prompt:"다음 중 판별 AI가 하는 일은?", options:["동화 한 편 쓰기","바다 그림 그리기","메일이 스팸인지 가르기","새 노래 짓기"], correctIndex:2,
+        why:"이미 있는 메일을 보고 갈라 낼 뿐 새로 만들지 않는다. 나머지는 모두 생성이다." },
+      { id:"generative-boss-q2", type:"ox", prompt:"사전학습만 마친 LLM은 질문을 받으면 대답하는 법을 이미 잘 안다.", options:["O","X"], correctIndex:1,
+        why:"아직은 글을 이어 쓰는 기계에 가깝다. 묻고 답하는 법은 파인튜닝과 RLHF로 배운다.",
+        alt:[ { prompt:"사전학습만 마친 LLM은 대답하기보다 글을 이어 쓰는 기계에 가깝다.", correctIndex:0 } ] },
+      { id:"generative-boss-q3", type:"mc", prompt:"사람이 두 답 가운데 나은 쪽에 동그라미를 쳐서 길들이는 방법은?", options:["사전학습","제로샷","확산","RLHF"], correctIndex:3,
+        why:"사람의 고름이 상이 되는 학습이다. 모범 답안을 보고 따라 쓰게 하는 것은 파인튜닝이다." },
+      { id:"generative-boss-q4", type:"short", prompt:"LLM이 글을 읽고 쓸 때 쓰는, 요금과 길이 제한의 단위가 되는 글 조각은 (    )이다.", answer:"토큰", accept:["token","토큰(token)"],
+        term:"용어", why:"글자도 단어도 아닌 조각이다. 다음에 올 이 조각을 맞히는 것이 LLM이 하는 일의 전부다." },
+      { id:"generative-boss-q5", type:"ox", prompt:"그림을 만드는 AI에게 적는 글은 프롬프트라고 부르지 않는다.", options:["O","X"], correctIndex:1,
+        why:"글이든 그림이든 AI에게 건네는 입력 글은 프롬프트다. 그림에서는 잡음을 걷을 방향이 된다.",
+        alt:[ { prompt:"그림을 만드는 AI에게 적어 주는 글도 프롬프트다.", correctIndex:0 } ] },
+      { id:"generative-boss-q6", type:"mc", prompt:"“알레르기가 있어서 땅콩은 못 먹어.” 요리법을 부탁하며 덧붙인 이 말은 어떤 재료인가?", options:["맥락","역할","형식","작업"], correctIndex:0,
+        why:"AI가 알 길이 없는 내 사정이다. 요리법을 써 달라는 부탁 자체가 작업이다." },
+      { id:"generative-boss-q7", type:"mc", prompt:"퓨샷과 사고의 사슬을 바르게 견준 것은?", options:["둘 다 예시를 빼는 방법이다","퓨샷은 풀이를, 사고의 사슬은 견본을 보여 준다","퓨샷은 견본을 보여 주고, 사고의 사슬은 풀이를 쓰게 한다","둘 다 모델을 새로 학습시킨다"], correctIndex:2,
+        why:"하나는 따라 할 틀을, 하나는 중간 풀이라는 힌트를 준다. 어느 쪽도 모델은 바꾸지 않는다." },
+      { id:"generative-boss-q8", type:"ox", prompt:"‘사고의 사슬’이 통하는 까닭은 적어 둔 중간 풀이가 다음 토큰을 고를 때 힌트가 되기 때문이다.", options:["O","X"], correctIndex:0,
+        why:"LLM은 앞에 놓인 글을 보고 다음을 뽑는다. 제가 적은 풀이도 앞글이 된다." },
+      { id:"generative-boss-q9", type:"mc", prompt:"GAN에서 판별자가 전혀 가려내지 못하면 생성자에게 생기는 일로 알맞은 것은?", options:["더 빨리 정교해진다","판별자로 바뀐다","잡음을 걷기 시작한다","속이기 쉬워 더 나아질 까닭이 줄어든다"], correctIndex:3,
+        why:"둘은 겨루며 큰다. 맞수가 잡아내야 더 정교하게 만들 까닭이 생긴다." },
+      { id:"generative-boss-q10", type:"ox", prompt:"확산 모델은 만들 때 사진에 잡음을 조금씩 더해 완성한다.", options:["O","X"], correctIndex:1,
+        why:"더하는 것은 배울 때의 일이다. 만들 때는 잡음에서 시작해 걷어 낸다.",
+        alt:[ { prompt:"확산 모델은 만들 때 잡음에서 시작해 조금씩 걷어 내며 완성한다.", correctIndex:0 } ] },
+      { id:"generative-boss-q11", type:"mc", prompt:"없는 논문을 지어낸 답과 손가락이 여섯인 그림의 공통된 까닭은?", options:["사실이 아니라 그럴듯함을 기준으로 뽑아서","토큰이 모자라서","사람이 거짓을 시켜서","컴퓨터가 느려서"], correctIndex:0,
+        why:"글이든 그림이든 확률로 뽑는다. 정말 있는지, 몇 개인지 세는 단계가 없다." },
+      { id:"generative-boss-q12", type:"short", prompt:"AI가 사실이 아닌 것을 그럴듯하고 자신 있게 지어내는 현상을 (    )이라고 한다.", answer:"환각", accept:["hallucination","할루시네이션","환각(hallucination)","환각 현상"],
+        term:"용어", why:"프롬프트를 잘 쓰면 줄지만 사라지지는 않는다. 그래서 확인은 사람 몫으로 남는다." },
+      { id:"generative-boss-q13", type:"ox", prompt:"LLM에게 어제 일어난 일을 물어 답이 막힘없이 나왔다면 사실로 믿어도 된다.", options:["O","X"], correctIndex:1,
+        why:"학습이 끝난 뒤의 소식은 배운 적이 없다. 막힘없는 말투는 사실의 증거가 아니다." },
+      { id:"generative-boss-q14", type:"mc", prompt:"“칭찬→😊, 불만→😠, 문의→?”라고 적어 답의 모양을 가르쳤다. 어떤 방법인가?", options:["RLHF","퓨샷","파인튜닝","사고의 사슬"], correctIndex:1,
+        why:"프롬프트 안에 견본을 넣었을 뿐이다. 모범 답안으로 모델을 다시 훈련하면 파인튜닝이다." },
+      { id:"generative-boss-q15", type:"ox", prompt:"생성형 AI가 새 그림을 내놓는 바탕은 수많은 예시에서 익힌 확률 분포다.", options:["O","X"], correctIndex:0,
+        why:"무엇과 무엇이 함께 나올 법한지를 익혀 두고 거기서 새로 뽑는다.",
+        alt:[ { prompt:"생성형 AI는 예시 없이 사람이 적어 준 규칙만으로 새 그림을 내놓는다.", correctIndex:1, why:"규칙을 적어 주지 않는다. 수많은 예시에서 무엇이 나올 법한지를 스스로 익힌다." } ] }
+    ],
+    enemies:[
+      { key:"generative-boss-painter", name:"여섯 손가락의 초상화가", topic:"LLM·프롬프트·생성형 AI", leader:true, solo:3, model:"painter",
+        q:["generative-boss-q0","generative-boss-q1","generative-boss-q2","generative-boss-q3","generative-boss-q4","generative-boss-q5","generative-boss-q6","generative-boss-q7","generative-boss-q8","generative-boss-q9","generative-boss-q10","generative-boss-q11","generative-boss-q12","generative-boss-q13","generative-boss-q14","generative-boss-q15","generative-boss-k0","generative-boss-k1"] }
+    ]
+  },
+  keyQuestions: [
+    {id:"generative-boss-k0",type:"mc",hard:true,prompt:"甲은 계산 문제의 답이 자꾸 틀려 AI에게 견본 세 개를 보여 주었다. 모양은 맞는데 계산은 그대로 틀린다. 다음에 해 볼 것은?",
+      options:["견본을 모두 뺀다","역할을 수학자로만 바꾼다","답만 짧게 쓰라고 한다","풀이를 단계별로 적게 한다"],correctIndex:3,
+      why:"견본은 모양을 가르쳤다. 계산 실수는 중간 풀이를 적게 해 다음 말의 힌트로 삼아야 준다."},
+    {id:"generative-boss-k1",type:"mc",hard:true,prompt:"乙의 AI는 두 부분으로 되어 있다. 하나는 얼굴 사진을 지어내고, 하나는 진짜 사진과 섞어 놓고 가려낸다. 무엇인가?",
+      options:["GAN","확산 모델","RLHF로 길들인 LLM","퓨샷 프롬프트"],correctIndex:0,
+      why:"지어내는 생성자와 가려내는 판별자의 겨룸이다. RLHF에서는 사람이 나은 쪽을 고른다."}
+  ],
+  concepts: [
+    { id:"generate-vs-judge", q:["q1"] },
+    { id:"probability-table", q:["q0","q11","q15"] },
+    { id:"diffusion", q:["q0","q5","q10"] },
+    { id:"gan", q:["q9","k1"] },
+    { id:"token", q:["q4"] },
+    { id:"pretraining", q:["q2"] },
+    { id:"fine-tuning", q:["q2","q3"] },
+    { id:"prompt-what", q:["q5"] },
+    { id:"prompt-parts", q:["q6"] },
+    { id:"few-shot", q:["q7","q14","k0"] },
+    { id:"chain-of-thought", q:["q7","q8","k0"] },
+    { id:"hallucination", q:["q11","q12"] },
+    { id:"llm-limits", q:["q13"] }
+  ],
+  combat: {names:["여섯 손가락의 초상화가","덧칠한 얼굴","서명 없는 그림"],bigName:"본 적 있는 얼굴",atk:"참격",alt:"관통",
+    pages:[{name:"세어 보지 않은 손",of:"six-fingers",dice:[{type:"참격",min:1,max:3},{type:"참격",min:1,max:3},{type:"관통",min:1,max:3}]},
+      {name:"그럴 법한 다음 획",of:"next-stroke",dice:[{type:"방어",min:3,max:6},{type:"관통",min:2,max:5}],fx:[{on:"win",give:"str",n:1,to:"self"}],text:"[합 승리] 다음 막 힘 1."},
+      {name:"남의 서명",of:"unsigned-canvas",dice:[{type:"참격",min:2,max:6}],fx:[{on:"hit",give:"bind",n:1}],text:"[적중] 다음 막 속박 1."}],
+    big:{name:"본 적 있는 얼굴",of:"truer-than-real",dice:[{type:"관통",min:5,max:9},{type:"참격",min:3,max:6}],fx:[{on:"hit",give:"frag",n:1}],text:"[적중] 다음 막 무방비 1."}},
+  bodies: { "generative-boss-painter":"puppet" },
+  pages: [
+    /* 전설: 베끼기(2027-01-01, effects.js DIE_FX.forge). 맞선 주사위를 베껴 늘 한 눈 더 그럴듯하게 */
+    {id:"truer-than-real",name:"진품보다 그럴듯한",cost:2,emotion:2,dice:[{type:"관통",min:3,max:6,forge:true},{type:"참격",min:3,max:6,forge:true}],text:"맞선 주사위의 눈 범위를 베껴 1씩 높인다(내 범위보다 낮은 쪽은 베끼지 않는다).",rarity:"L",floorId:"ai",subject:"AI 학개론",sourceGuest:"generative-boss",flavor:"나란히 걸어 두면 다들 이쪽을 가리킨다."},
+    {id:"six-fingers",name:"여섯째 손가락",cost:2,emotion:2,dice:[{type:"참격",min:2,max:3},{type:"참격",min:1,max:3},{type:"관통",min:1,max:3}],text:"세는 사람이 없어서 하나가 더 있다.",rarity:"SR",floorId:"ai",subject:"AI 학개론",sourceGuest:"generative-boss",flavor:"악수를 하고 나서야 알았다."},
+    {id:"next-stroke",name:"망설임 없는 다음 획",cost:2,emotion:2,dice:[{type:"방어",min:3,max:6},{type:"관통",min:2,max:5}],fx:[{on:"win",give:"str",n:1,to:"self"}],text:"[합 승리] 다음 막 힘 1.",rarity:"SR",floorId:"ai",subject:"AI 학개론",sourceGuest:"generative-boss",flavor:"획이 획을 부른다. 멈추는 법은 배우지 않았다."},
+    {id:"unsigned-canvas",name:"서명 없는 그림",cost:1,emotion:0,dice:[{type:"참격",min:3,max:5}],fx:[{on:"hit",give:"bind",n:1}],text:"[적중] 다음 막 속박 1.",rarity:"R",floorId:"ai",subject:"AI 학개론",sourceGuest:"generative-boss",flavor:"누구 것이냐고 물으면 모두 입을 다문다."},
+  ],
+  pool: [{k:"page",id:"truer-than-real",w:4},{k:"page",id:"six-fingers",w:10},{k:"page",id:"next-stroke",w:10},{k:"page",id:"unsigned-canvas",w:8}],
+});

@@ -58,6 +58,18 @@ const ps = J(`const o={}, run=(right,dice,power)=>{ const P={id:"t-q",name:"시�
   o.mean=[mean(false,false),mean(false,true),mean(true,true)]; o.lows=run(true,[{type:"참격",min:5,max:5}],{when:"shots",n:2,add:2}).map(s=>s.pRange[0]); return o;`);
 ok(Math.abs(ps.mean[0] - .5) < .06 && ps.mean[1] > ps.mean[0] + .08 && ps.mean[2] > ps.mean[1] + .02, "골라 굴리기: 두 번 중 나은 눈, 정답 막엔 세 번", ps.mean);
 ok(ps.lows.length >= 3 && ps.lows[0] === ps.lows[1] && ps.lows[2] === ps.lows[0] + 2, "견본: 이번 막 먼저 쓰인 책장이 둘이면 셋째부터 위력", ps.lows);
+/* 2027-01-01 쓸수록(grow)·앞 눈에 따라(pair)·맞선 눈 베끼기(forge) */
+const gp = J(`const o={}, P={id:"t-g",name:"시험",cost:0,fx:[]}; PAGE_BY[P.id]=P;
+  const run=(dice,n)=>{ P.dice=dice; mb=mbCreate("beccaria",{}); const out=[]; for(let s=0;s<n;s++){ mbStartScene(); mbAnswer(false); const u=mbLive("ally")[0], e=mbLive("enemy")[0]; for(const x of mb.battle.units){ x.status=[]; x.emotion=0; if(x.side==="enemy"){ x.dice=[]; x.maxHp=x.maxStagger=999; const c=mb.x[x.id].cu; c.hp=c.hpMax=x.hp=999; c.st=c.stMax=999; c.stag=0; } }
+      mb.x[u.id].handIds=[P.id]; mbAssign(u.id,0,P.id,{unit:e.id,die:null}); const ev=mbResolve().filter(x=>x.ally===u.id&&x.steps&&x.steps.some(s=>s.pd))[0]; out.push(ev.steps.filter(s=>s.pd)); } return out; };
+  o.grow=run([{type:"참격",min:2,max:4,grow:true}],4).map(s=>s[0].pRange);
+  o.hi=run([{type:"참격",min:9,max:9},{type:"참격",min:4,max:6,pair:{at:5,add:2,sub:1}}],1)[0].map(s=>s.pRange); o.lo=run([{type:"참격",min:1,max:1},{type:"참격",min:4,max:6,pair:{at:5,add:2,sub:1}}],1)[0].map(s=>s.pRange);
+  o.alone=run([{type:"참격",min:2,max:4,forge:true}],1)[0][0].pRange; const f=DIE_FX.forge.range({},2,4,[],"P","pd",{vs:[5,9]}); o.forge=[f,DIE_FX.forge.range({},2,12,[],"P","pd",{vs:[1,3]})];
+  { mb=mbCreate("beccaria",{}); mbStartScene(); mbAnswer(true); P.dice=[{type:"참격",min:1,max:1,forge:true}]; const u=mbLive("ally")[0]; const e=mbLive("enemy").find(x=>x.dice.length); mb.x[u.id].handIds=[P.id]; u.dice[0].speed=99; mbAssign(u.id,0,P.id,{unit:e.id,die:0}); const s=mbResolve().filter(x=>x.steps&&x.ally===u.id).flatMap(x=>x.steps).find(s=>s.pRange&&s.gRange); o.clash=s&&s.gRange?[s.pRange,s.gRange]:null; }
+  delete PAGE_BY[P.id]; return o;`);
+ok(gp.grow.map(r => r.join("~")).join() === "1~3,2~3,3~3,3~3", "쓸수록: 쓴 횟수만큼 최솟값, 최댓값은 그대로", gp.grow);
+ok(gp.hi[1][0] - gp.lo[1][0] === 3 && gp.hi[1][1] - gp.lo[1][1] === 3, "앞 눈에 따라: 높으면 +2, 낮으면 −1", [gp.hi, gp.lo]);
+ok(gp.alone.join() === "1,3" && gp.forge.map(r => r.join("~")).join() === "6~10,2~12" && gp.clash && gp.clash[0][0] === gp.clash[1][0] + 1 && gp.clash[0][1] === gp.clash[1][1] + 1, "맞선 눈 베끼기: 범위 +1, 내 범위가 높으면 그대로, 맞설 주사위가 없으면 그대로", [gp.alone, gp.forge, gp.clash]);
 const c = J(`return [pageFxErrors({fx:[{on:"hit",give:"없는상태"}]},true),pageFxErrors({fx:[{on:"언제",light:1}]},true),pageFxErrors({fx:[{on:"use",draw:1}]},false),pageFxErrors({fx:[{on:"use",dorw:1}]},true),pageFxErrors({power:{when:"x"}},true),gmRuleErrors({gimmick:{nigth:{}},enemies:[]}),gmRuleErrors({gimmick:{flee:{key:"없음"}},enemies:[{key:"a"}]})].map(x=>x.length);`);
 ok(c.every(n => n > 0), "잘못 적은 책장·기믹을 검사가 잡음", c);
 console.log("fails", fails); process.exitCode = fails ? 1 : 0;

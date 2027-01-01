@@ -50,6 +50,7 @@ const TABLE = {
   /* 보스 전용(2026-12-28 큐 양: 보스는 전용 모델링). 그 보스만 쓴다. 손님 색으로 물들이지 않음(tint 0) */
   redhand: q("boss", 1.9, { tint: 0, maxW: 2.5, rotY: 0.5 }),
   peacock: q("boss", 1.9, { tint: 0, maxW: 2.6, rotY: 0.5 }),   /* 신경망의 대서고(2026-12-29) */
+  painter: q("boss", 1.9, { tint: 0, maxW: 2.5, rotY: 0.5 }),   /* 생성형 AI의 대서고(2027-01-01) */
   sidelong: q("boss", 0.8, { tint: 0, maxW: 0.8, rotY: 0.4 }),   /* 공작 꼬리에서 떨어진 깃눈. 전설 책장의 곁눈(js/stage/pet.js)도 이 몸 */
   /* 꼭두각시: 파일 없이 코드로 만든다(js/stage/puppet.js). base = 바탕 사람 모델(KayKit) 또는 해골 */
   puppet_knight: q("puppet", 1.75, { puppet: { base: "Knight" } }), puppet_barbarian: q("puppet", 1.75, { puppet: { base: "Barbarian" } }),

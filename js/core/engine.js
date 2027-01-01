@@ -74,9 +74,9 @@ function resolveScene(o){
     if(pH&&pd&&gd&&isGuard(pd)&&isGuard(gd)){ keptG.push(GI[j++]); continue; }
     if(gH&&pd&&gd&&isGuard(pd)&&isGuard(gd)){ keptP.push(PI[i++]); continue; }
     let pr=0,gr=0,pRange=null,gRange=null;
-    if(pd){ pRange=o.pRangeFn?o.pRangeFn(pd,steps):playerDieRange(pd,correct,isKey,o.emotion,mods.dieMin); pr=randInt(rng,pRange[0],pRange[1]);
+    if(pd){ pRange=o.pRangeFn?o.pRangeFn(pd,steps,gd):playerDieRange(pd,correct,isKey,o.emotion,mods.dieMin); pr=randInt(rng,pRange[0],pRange[1]);
       for(let n=o.pPick?o.pPick(pd):0;n>0;n--) pr=Math.max(pr,randInt(rng,pRange[0],pRange[1])); }   /* 골라 굴리기: n 번 더 굴려 나은 쪽 */
-    if(gd){ gRange=o.gRangeFn?o.gRangeFn(gd,steps):guestDieRange(gd,correct,isKey); gr=randInt(rng,gRange[0],gRange[1]); }
+    if(gd){ gRange=o.gRangeFn?o.gRangeFn(gd,steps,pd):guestDieRange(gd,correct,isKey); gr=randInt(rng,gRange[0],gRange[1]); }
     /* 폭주(2026-12-21, [경계] 확률의 방 아키타입): 최댓값이 나오면 한 번 더 굴려 더한다(한 번만). o.pBoom/o.gBoom(d) 가 참인 주사위만 */
     let pBoom=0,gBoom=0;
     if(pd&&o.pBoom&&o.pBoom(pd)&&pr===pRange[1]){ pBoom=randInt(rng,pRange[0],pRange[1]); pr+=pBoom; }

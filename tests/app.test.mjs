@@ -37,7 +37,7 @@ await p.click("#nav-bm"); await p.waitForSelector("#nav-drawer.open"); await p.c
 await p.waitForSelector('#ui[data-screen="floors"]');
 { await drag(-200,0); await p.waitForTimeout(900); const q=await orb(); ok(!q.on&&q.az===0&&!q.front,"다른 화면에선 정면으로 돌아오고 밀어도 안 돌아감",q); }
 const nFloors=await p.$$eval(".floor-card",e=>e.length);
-ok(nFloors===5,"층 카드 5개",{nFloors});
+ok(nFloors===6,"층 카드 6개",{nFloors});
 /* 2026-12-25 층 안내판: 판 하나에 줄이 나란히(폭·왼쪽이 같고 화면 안), 무대엔 접대에 나갈 사서들(전투 고리 없이) */
 { await p.waitForFunction(()=>{ const f=window.__app.stage.figure("lib:"+Game.save.party[0]); return !!f; },null,{timeout:30000});
   const r=await p.evaluate(()=>[...document.querySelectorAll(".floor-row > button")].map(e=>{ const b=e.getBoundingClientRect(); return [b.left,b.width,b.top,b.bottom].map(Math.round); }));

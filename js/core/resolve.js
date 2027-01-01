@@ -60,8 +60,10 @@ function mbResolveNext(R){
     const ent=mb.entrust&&mb.entrust.from!==ally.id?mb.entrust:null;   /* 찾아갈 수 있는 맡긴 값 */
     const fresh=u=>!(held&&tu===u), foc={}; for(const [u,pg] of [[ally,pPage],[enemy,gPage]]) foc[u.id]=!!pg&&(fresh(u)?mbSt(u,"focus")>=MB_FOCUS:!!held.focus);   /* 집중이 찬 쪽: 새로 내는 책장의 주사위가 모두 최댓값(그 책장에서 남은 수비 주사위도) */
     let numb=null;   /* 마비로 최솟값이 된 주사위: 최댓값을 굴린 게 아니니 폭주하지 않는다 */
+    /* 베낄 주사위의 범위: 바탕 + 적 기믹 + 힘·허약(굴리기 전이라 표식·마비처럼 쓰면 사라지는 것은 안 봄) */
+    const vsRange=(foe,v,base)=>{ let [lo,hi]=base(v); const n=mbGmDice(foe)+(isAttack(v.type)?mbSt(foe,"str")-mbSt(foe,"feeble"):0); lo=Math.max(1,lo+n); return [lo,Math.max(lo,hi+n)]; };
     const aim={};   /* 표식을 쓴 주사위(유닛마다 하나) */
-    const wrap=(u,page,foe,base)=>(d,steps)=>{ if(d.relay) return [d.min,d.max];   /* 넘겨받은 주사위: 정해진 값 그대로 */
+    const wrap=(u,page,foe,base,vsBase)=>(d,steps,vs)=>{ if(d.relay) return [d.min,d.max];   /* 넘겨받은 주사위: 정해진 값 그대로 */
       let [lo,hi]=base(d); const X=mb.x[u.id];
       if(ent&&u===ally&&d.type===ent.type&&(!ent.die||ent.die===d)){ ent.die=d; lo+=ent.n; hi+=ent.n; }   /* 같은 주사위가 비겨서 다시 굴려도 그대로 */
       if(u.side==="ally"){ const cb=mbComboBonus(); lo+=cb; hi+=cb; }   /* 연속 정답 콤보 */
@@ -72,17 +74,18 @@ function mbResolveNext(R){
       if(u.side==="ally"&&!d.pet){ const k=pageFit(page,X.keyId); lo+=k; hi+=k; }   /* 적합(data.js) */
       if(u.side==="ally"&&X.passive&&X.passive.boomMin&&(d.boom||(mb.place&&mb.place.kind==="chance"))) lo=Math.min(hi,lo+X.passive.boomMin);   /* 표본 추출의 장서복: 폭주 주사위 범위를 좁혀 더 자주 터지게 */
       [lo,hi]=imAdd(u,foe,page,d,!!(pDice&&gDice),lo,hi);   /* 각인 */
-      for(const k of DIE_KINDS) if(d[k]) [lo,hi]=DIE_FX[k].range(d,lo,hi,steps,u===ally?"P":"G",u===ally?"pd":"gd");   /* 앞 주사위를 이어받는 주사위 */
+      for(const k of DIE_KINDS) if(d[k]) [lo,hi]=DIE_FX[k].range(d,lo,hi,steps,u===ally?"P":"G",u===ally?"pd":"gd",{X,page,vs:d.forge&&vs?vsRange(foe,vs,vsBase):null});   /* 앞 주사위를 이어받는 주사위 */
       if(isAttack(d.type)&&(!aim[u.id]||aim[u.id]===d)){ const m=mbSt(foe,"mark"); if(m){ aim[u.id]=d; lo+=m; hi+=m; } }
       if(foc[u.id]) lo=hi;
       if((X.paraLeft||0)>0){ X.paraLeft--; hi=lo; if(u===ally) numb=d; }
       return [lo,hi]; };
     /* 흐트러짐 배율은 1:1 과 같다: 정답이면 사서→적 흐트러짐 피해만 ×correctStagger(핵심 ×keyCorrectStagger), 적→사서 는 ×1 (resolveScene 기본값) */
+    const pBase=d=>playerDieRange(d,qc.correct,qc.isKey,ally.emotion||0,AX.mods&&AX.mods.dieMin), gBase=d=>guestDieRange(d,qc.correct,qc.isKey);
     const coverA=mbBarrierOpen(ally), coverE=mbBarrierOpen(enemy);   /* 덮개 */
     const steps=resolveScene({P:AX.cu,G:EX.cu,pDice,gDice,correct:qc.correct,isKey:qc.isKey,emotion:ally.emotion||0,rng:mb.rng,mods:AX.mods,
       pTaken:qc.correct?null:MB.WRONG,pHeld:held&&tu===ally?heldIdx:null,gHeld:held&&tu===enemy?heldIdx:null,
-      pRangeFn:wrap(ally,pPage,enemy,d=>playerDieRange(d,qc.correct,qc.isKey,ally.emotion||0,AX.mods&&AX.mods.dieMin)),
-      gRangeFn:wrap(enemy,gPage,ally,d=>guestDieRange(d,qc.correct,qc.isKey)),
+      pRangeFn:wrap(ally,pPage,enemy,pBase,gBase),
+      gRangeFn:wrap(enemy,gPage,ally,gBase,pBase),
       pFlat:mbSt(ally,"frag")-mbSt(ally,"prot"), gFlat:mbSt(enemy,"frag")-mbSt(enemy,"prot"), gCut:mbCutAt(enemy),
       pPick:d=>d.pick?(qc.correct?2:1):0,
       pBoom:d=>!d.relay&&d!==numb&&(!!d.boom||!!(mb.place&&mb.place.kind==="chance"))});
@@ -131,7 +134,7 @@ function mbResolveNext(R){
       if(before[enemy.id].alive&&EX.cu.hp<=0) fire("kill"); }
     { const hpTo=t=>steps.some(st=>st.events.some(e=>e.kind==="hit"&&e.target===t&&e.hp>0)), w=steps.filter(st=>st.outcome==="P").length, l=steps.filter(st=>st.outcome==="G").length, clash=!!(pDice&&gDice);
       imExchange(ally,enemy,{clash,acted:!!pDice,win:clash&&w>l,lose:clash&&l>w,guard:clash&&w>l&&steps.some(st=>st.outcome==="P"&&st.pd&&st.pd.type==="방어"),hit:hpTo("G"),hurt:hpTo("P"),kill:before[enemy.id].alive&&EX.cu.hp<=0},fxOut); }   /* 각인 */
-    for(const [u,foe,pg] of [[ally,enemy,pPage],[enemy,ally,gPage]]) if(pg&&fresh(u)&&(steps.length||steps.keptP.length||steps.keptG.length)){ const s=mb.x[foe.id].shots; mb.x[foe.id].shots={scene:B.scene,n:(s&&s.scene===B.scene?s.n:0)+1}; }   /* 견본: 이번 막 이 상대에게 쓰인 책장 수 */
+    for(const [u,foe,pg] of [[ally,enemy,pPage],[enemy,ally,gPage]]) if(pg&&fresh(u)&&(steps.length||steps.keptP.length||steps.keptG.length)){ const s=mb.x[foe.id].shots; mb.x[foe.id].shots={scene:B.scene,n:(s&&s.scene===B.scene?s.n:0)+1}; const w=mb.x[u.id].worn=mb.x[u.id].worn||{}; w[pg.id]=(w[pg.id]||0)+1; }   /* 견본: 이번 막 이 상대에게 쓰인 책장 수 · worn = 이 접대에서 그 책장을 쓴 횟수(grow) */
     mbSync(ally); mbSync(enemy); mbSpawnFall();
     const clash=!!(pDice&&gDice);
     const res={kind:clash?"clash":"one-sided",by:{unit:a.u.id,die:a.i},speed:a.d.speed,ally:ally.id,allyDie,enemy:enemy.id,enemyDie,

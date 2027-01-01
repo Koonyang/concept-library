@@ -144,11 +144,17 @@ const PAGE_POWER={
   outnumbered:{ on:(w,u)=>mbLive(u.side==="ally"?"enemy":"ally").length>mbLive(u.side).length, p:.3, tag:w=>`수가 밀리면 +${w.add}` }
 };
 /* ---------- 주사위 하나에 붙는 성질(die.rise·die.carry, 2026-12-25). 같은 책장의 앞 주사위를 이어받는다. steps = 이 교환에서 이미 굴린 단계, w 이긴 쪽 글자, k 내 주사위 칸 ----------
+   grow:true  이번 접대에서 이 책장을 이미 쓴 횟수만큼 최솟값 +1(최댓값까지, 2027-01-01 확산 모델). C.X = 굴리는 쪽의 mb.x, 셈은 resolve.js
+   pair:{at,add,sub}  앞 주사위가 at 이상 나왔으면 +add, 아니면 −sub(2027-01-01 F1). 앞 주사위를 굴리지 못했으면 그대로
+   forge:true 맞선 주사위의 범위를 베껴 1씩 높인다(내 범위보다 낮은 끝은 그대로, 2027-01-01 생성형 AI 보스). C.vs = 맞선 주사위의 범위
    pick:true  두 번(정답 막엔 세 번) 굴려 가장 큰 눈(사서만, 2026-12-31)
    rise:n   이 교환에서 앞서 이긴 주사위마다 +n     carry:true  앞 주사위가 굴린 값이 이 주사위의 최솟값(최댓값은 넘지 않음) */
 const DIE_FX={
   rise:{ range(d,lo,hi,steps,w){ const n=d.rise*steps.filter(s=>s.outcome===w).length; return [lo+n,hi+n]; }, tag:d=>`이길수록 +${d.rise}`, worth:(d,i)=>d.rise*i*.5 },
   carry:{ range(d,lo,hi,steps,w,k){ const p=steps.filter(s=>s[k]).pop(); return p?[Math.min(hi,Math.max(lo,p[k].roll)),hi]:[lo,hi]; }, tag:()=>"앞 눈 이어받음", worth:(d,i)=>i?(d.max-d.min)*.25:0 },
+  grow:{ range:(d,lo,hi,steps,w,k,C)=>[Math.min(hi,lo+((C.X.worn||{})[C.page&&C.page.id]||0)),hi], tag:()=>"쓸수록 최솟값 +1", worth:()=>1.2 },   /* 세기: 한 접대에 두세 번 쓴다고 봄 */
+  pair:{ range(d,lo,hi,steps,w,k){ const p=steps.filter(s=>s[k]).pop(); if(!p) return [lo,hi]; const n=p[k].roll>=d.pair.at?d.pair.add:-(d.pair.sub||0); return [Math.max(1,lo+n),Math.max(1,hi+n)]; }, tag:d=>`앞 눈 ${d.pair.at} 이상이면 +${d.pair.add}`, worth:d=>d.pair.add*.6-(d.pair.sub||0)*.4 },
+  forge:{ range:(d,lo,hi,steps,w,k,C)=>C.vs?[Math.max(lo,C.vs[0]+1),Math.max(hi,C.vs[1]+1)]:[lo,hi], tag:()=>"맞선 눈 베끼기 +1", worth:()=>1 },
   pick:{ range:(d,lo,hi)=>[lo,hi], tag:()=>"나은 눈 고르기", worth:d=>(d.max-d.min+1)*.23 }   /* 굴리기는 engine.js o.pPick. 세기: 두 번 중 나은 눈 = 범위/6, 세 번 = 범위/4 */
 };
 const DIE_KINDS=Object.keys(DIE_FX);

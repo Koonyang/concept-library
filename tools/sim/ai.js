@@ -30,6 +30,7 @@ const SimAI=(()=>{
     const AX=mb.x[ally.id], EX=mb.x[enemy.id], q=mbQState();
     const pd=aPage?aPage.dice.map(d=>({type:d.type,pick:!!d.pick,boom:!!d.boom||!!(mb.place&&mb.place.kind==="chance"),r:rangeOf(ally,aPage,enemy,d,null,!!ePage)})):null;
     const gd=ePage?ePage.dice.map(d=>({type:d.type,r:rangeOf(enemy,ePage,ally,d,card,!!aPage)})):null;
+    if(pd) pd.forEach((x,i)=>{ const d=aPage.dice[i], n=d.grow&&AX.worn?AX.worn[aPage.id]||0:0, v=d.forge&&gd&&gd[i]; if(n) x.r=[Math.min(x.r[1],x.r[0]+n),x.r[1]]; if(v) x.r=[Math.max(x.r[0],v.r[0]+1),Math.max(x.r[1],v.r[1]+1)]; if(d.pair&&i) x.r=x.r.map(k=>k+1); });   /* 쓸수록·베끼기·앞 눈 조건은 어림 */
     const pf=mbSt(ally,"frag")-mbSt(ally,"prot"), gf=mbSt(enemy,"frag")-mbSt(enemy,"prot"), cut=mbCutAt(enemy), es=EX.cu.stag>0, as=AX.cu.stag>0;
     const D=L=>L?L.map(d=>d.type[0]+d.type[1]+d.r[0]+"-"+d.r[1]+(d.boom?"b":"")+(d.pick?"p":"")).join(","):"_", m=AX.mods||{};
     const R=u=>u._rk||(u._rk=ATK_TYPES.map(t=>u.resist.hp[t]+u.resist.st[t]).join(""));
