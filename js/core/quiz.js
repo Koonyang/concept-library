@@ -92,7 +92,8 @@ function masteryAfterWin(gid,acc,firstClear){
   /* 첫 정복은 접대 끝(mbFinish)에서 정복 목록에 먼저 들어가므로, 예전 저장 취급(★1·오래전)하지 않게 0부터 */
   const cur=firstClear&&!(save.mastery||{})[gid]?{stars:0,at:0,due:0}:masteryOf(gid), now=nowMs(); let next={stars:cur.stars,at:cur.at,due:cur.due};
   if(cur.stars===0) next={stars:1,at:now,due:now+MASTERY.due[0]*DAY_MS};
-  else if(cur.stars<3){ if(now-cur.at>=MASTERY.wait[cur.stars]*DAY_MS&&acc>=MASTERY.acc[cur.stars]-1e-9){ const k=cur.stars+1; next={stars:k,at:now,due:now+MASTERY.due[k-1]*DAY_MS}; } }
+  else if(cur.stars<3){ if(now-cur.at>=MASTERY.wait[cur.stars]*DAY_MS&&acc>=MASTERY.acc[cur.stars]-1e-9){ const k=cur.stars+1; next={stars:k,at:now,due:now+MASTERY.due[k-1]*DAY_MS}; }
+    else if(now>=cur.due) next.due=now+MASTERY.due[cur.stars-1]*DAY_MS; }   /* 정답률이 모자라도 이겼으면 오늘은 돌아간다(at 은 그대로라 바로 다시 이겨 별을 받을 수 있다) */
   else if(now>=cur.due) next={stars:3,at:cur.at,due:now+MASTERY.due[3]*DAY_MS};
   save.mastery={...(save.mastery||{}),[gid]:next};
   return {before:cur.stars,after:next.stars};

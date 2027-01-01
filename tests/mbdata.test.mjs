@@ -468,9 +468,9 @@ ok(errs.length===0,"no errors",errs);
     const M=()=>Game.mastery("pomodoro");
     o.m0=M(); const r1=win("pomodoro",0.6); o.m1=M(); o.r1=r1.mastery;
     now+=DAY*0.5; win("pomodoro",0.9); o.m1b=M();                 /* 하루 안 지남 → 그대로 */
-    now+=DAY*0.6; o.due1=M().dueNow; win("pomodoro",0.6); o.m1c=M(); /* 정답률 60% → 그대로 */
+    now+=DAY*0.6; o.due1=M().dueNow; win("pomodoro",0.6); o.m1c=M(); o.gap1=(M().due-now)/DAY; /* 정답률 60% → 별 그대로, 손님은 돌아감 */
     win("pomodoro",0.75); o.m2=M();                                 /* 하루 지남 + 70% → ★2 */
-    now+=DAY*3.1; o.due2=M().dueNow; win("pomodoro",0.7); o.m2b=M(); win("pomodoro",0.85); o.m3=M();
+    now+=DAY*3.1; o.due2=M().dueNow; win("pomodoro",0.7); o.m2b=M(); o.gap2=(M().due-now)/DAY; win("pomodoro",0.85); o.m3=M();
     now+=DAY*7.1; o.due3=M().dueNow; win("pomodoro",0.5); o.m3b=M();   /* ★3 유지 관리: 이기면 30일 뒤로 */
     /* 예전 저장(정복했지만 숙달 기록 없음) → ★1, 바로 다시 찾아옴 */
     s.conqueredIds=[...new Set([...s.conqueredIds,"bentham"])]; delete s.mastery.bentham; o.legacy=Game.mastery("bentham");
@@ -482,6 +482,7 @@ ok(errs.length===0,"no errors",errs);
   ok(r.m0.stars===0&&r.m1.stars===1&&r.r1&&r.r1.after===1,"첫 정복 → ★1(결과에 실림)",r);
   ok(r.m1b.stars===1&&!r.due1===false&&r.m1c.stars===1&&r.m2.stars===2,"★2: 하루 지나고 정답률 70% 이상",r);
   ok(r.due2===true&&r.m2b.stars===2&&r.m3.stars===3,"★3: 3일 지나고 80% 이상",r);
+  ok(r.m1c.dueNow===false&&r.gap1===1&&r.m2b.dueNow===false&&r.gap2===3,"다시 찾아온 손님을 이기면 정답률이 모자라 별이 안 올라도 표식은 사라짐(★1 1일·★2 3일 뒤 다시)",r);
   ok(r.due3===true&&r.m3b.stars===3&&r.m3b.dueNow===false,"★3 뒤엔 7일마다 찾아오고, 이기면 다음으로",r);
   ok(r.legacy.stars===1&&r.legacy.dueNow===true,"예전 저장의 정복 손님은 ★1·다시 찾아옴",r.legacy);
   ok(r.rate.due>r.rate.notDue,"다시 찾아온 손님은 기프트 확률↑",r.rate); }
