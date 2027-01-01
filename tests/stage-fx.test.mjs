@@ -302,6 +302,7 @@ const cp=await p.evaluate(async()=>{ Game.battle.leave(); Game.battle.begin("bec
   const ev={kind:"clash",a:{unit:a,card:id},b:{unit:e},target:e,win:"ally",steps:[{aDie:{type:"참격"},bDie:{type:"참격"},winner:"a",dmg:{unit:e,hp:2,stagger:1}},{aDie:{type:"방어"},bDie:{type:"관통"},winner:"b",dmg:{unit:a,hp:1,stagger:1}},{aDie:{type:"회피"},bDie:{type:"참격"},winner:"a",aResult:"evade"}],result:{dead:[],staggered:[]}};
   const t0=performance.now(); await S.play(ev,{onCue:n=>cues.push(n)}); const ms=performance.now()-t0, info={...S.debug.legendRig}; await new Promise(r=>setTimeout(r,1500)); const later={done:S.debug.legendRig.done,left:!!kids()};
   const t1=performance.now(); await S.play(ev,{fast:true}); const fastMs=performance.now()-t1;
+  for(let i=0;i<200&&kids();i++) await new Promise(r=>setTimeout(r,50));   /* 빨리 감기는 맺음을 안 기다리고 끝난다: 그 꼬리가 사라진 뒤 건너뛰기를 잰다 */
   const pr=S.play(ev); await new Promise(r=>setTimeout(r,500)); S.finishNow(); await pr; const skip={done:S.debug.legendRig.done,left:!!kids(),frozen:(E.frozenUntil||0)>performance.now()};
   delete CO.PAGE_RIGS[id]; return {info,ms,fastMs,later,skip,cues,ghosts:S.debug.ghosts,newProgs:progs().filter(x=>!p0.includes(x)),errs:CO.composeErrors(SAMPLE),bad:CO.composeErrors({parts:{a:{shape:"none"}},beats:[[[0,"nope"],[0,"show",{part:"zz"}]]]}),
     all:Object.entries(CO.PAGE_RIGS).flatMap(([k,m])=>CO.composeErrors(m.spec||{}).map(x=>k+": "+x)),pages:Object.keys(CO.PAGE_RIGS).filter(k=>!Game.data.COMBAT_PAGES.some(p=>p.id===k))}; });

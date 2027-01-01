@@ -1,4 +1,5 @@
-/* 3D 무대 테스트(stage*.test.mjs) 공용 준비: 서버·브라우저·페이지·ok·SLOW·finish. 실제로 그린다(noDraw 안 씀).
+/* 3D 무대 테스트(stage*.test.mjs) 공용 준비: 서버·브라우저·페이지·ok·SLOW·finish.
+   픽셀은 안 그린다(noDraw, 2027-01-01): 시간·순서를 보는 검사가 CPU 로 3D 를 그리느라 느린 기계에서 한 장에 2초씩 걸려 흔들렸다. 그림을 읽는 곳만 그 직전에 window.__noDraw=false.
    무대 검사는 혼자 7분이라 둘로 나눠 동시에 돌린다(2026-12-25). 구역마다 goStage() 로 페이지를 새로 열어 앞 구역에 기대지 않는다. */
 import { chromium } from "playwright-core";
 import { LIB_ROOT, launchBrowser } from "./browser.mjs";
@@ -9,7 +10,7 @@ const ROOT=LIB_ROOT;
 const MIME={".html":"text/html; charset=utf-8",".css":"text/css",".js":"text/javascript",".woff2":"font/woff2",".png":"image/png",".jpg":"image/jpeg",".svg":"image/svg+xml",".webp":"image/webp",".mp3":"audio/mpeg"};
 const server=createServer((q,r)=>{const u=decodeURIComponent((q.url||"/").split("?")[0]);const a=normalize(join(ROOT,u==="/"?"/index.html":u));if(!a.startsWith(ROOT)||!existsSync(a)){r.writeHead(404);return r.end();}r.writeHead(200,{"content-type":MIME[extname(a)]||"application/octet-stream"});r.end(readFileSync(a));});
 await new Promise(r=>server.listen(0,"127.0.0.1",r)); const BASE="http://127.0.0.1:"+server.address().port+"/";
-const b=await launchBrowser(chromium,{args:["--no-sandbox","--use-gl=swiftshader","--enable-webgl","--ignore-gpu-blocklist"]});
+const b=await launchBrowser(chromium,{noDraw:true,args:["--no-sandbox","--use-gl=swiftshader","--enable-webgl","--ignore-gpu-blocklist"]});
 let fails=0; const ok=(c,n,o)=>{if(!c)fails++;console.log(c?"PASS":"FAIL",n,o===undefined?"":JSON.stringify(o).slice(0,c?700:3000));};
 const p=await (await b.newContext({viewport:{width:844,height:390}})).newPage(); const errs=[]; p.on("pageerror",e=>errs.push(e.message)); p.on("console",m=>{if(m.type()==="error")errs.push(m.text());});
 if(+process.env.THROTTLE>1) await (await p.context().newCDPSession(p)).send("Emulation.setCPUThrottlingRate",{rate:+process.env.THROTTLE});   /* THROTTLE=3: 느린 기계(GitHub 검사) 흉내 */

@@ -6,7 +6,7 @@ await goStage();
 const t3=await p.evaluate(async()=>{ const S=await __stageMod.createStage(document.getElementById("stage")); window.__S=S;
   S.setFloor(Game.data.floorStage("crime")); const a={ok:S.ok,kind:S.debug.kind,props:S.debug.props.slice()};
   { const t0=performance.now(); while(!S.debug.frames&&performance.now()-t0<4000) await new Promise(r=>setTimeout(r,50)); }   /* 느린 소프트웨어 GL 에선 층 셰이더 준비(warmFx)가 오래 걸려 첫 프레임이 늦다 */
-  S.renderer.render(S.scene,S.camera); /* 그린 직후 같은 작업 안에서 읽어야 버퍼가 비어 있지 않다 */
+  window.__noDraw=false; S.renderer.render(S.scene,S.camera); /* 그린 직후 같은 작업 안에서 읽어야 버퍼가 비어 있지 않다 */
   const c=document.getElementById("stage"), g=document.createElement("canvas"); g.width=c.width; g.height=c.height; const x=g.getContext("2d"); x.drawImage(c,0,0);
   const d=x.getImageData(0,0,g.width,g.height).data; let distinct=new Set(); for(let i=0;i<d.length;i+=4*97) distinct.add(d[i]<<16|d[i+1]<<8|d[i+2]);
   a.colors=distinct.size; a.frames=S.debug.frames;
@@ -45,7 +45,7 @@ for(const [w,h] of [[844,390],[390,844]]){
   if(h>w){ const xs=r.pts.map(q=>q.x), ys=r.pts.map(q=>q.y);
     /* 머리 위 좌표 기준: 폭 75% 이상(몸까지 치면 80% 이상), 머리는 위쪽 20%~50%(발은 60% 위) — 아래 40%는 문제·손패 자리 */
     ok((Math.max(...xs)-Math.min(...xs))>=0.75*r.w&&ys.every(y=>y>=0.2*r.h&&y<=0.5*r.h),`${w}×${h}: 세로 화면 — 유닛이 폭 75% 이상, 머리가 위쪽 20%~50%`,{xspan:(Math.max(...xs)-Math.min(...xs))/r.w,ys:ys.map(y=>+(y/r.h).toFixed(3))}); }
-  await p.screenshot({path:join(ROOT,`shots/stage-units-${w}.png`)});
+  await p.evaluate(()=>{ window.__noDraw=false; return new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))); }); await p.screenshot({path:join(ROOT,`shots/stage-units-${w}.png`)});
 }
 await p.setViewportSize({width:844,height:390});
 await p.route(/\.glb$/, r=>r.fulfill({status:404,body:""}));
@@ -118,7 +118,7 @@ const cl=await p.evaluate(async()=>{ const S=await __stageMod.createStage(docume
   const wait=ms=>new Promise(r=>setTimeout(r,ms));
   ext.loseContext(); await wait(300); const f1=S.debug.frames; await wait(300); const lostFrames=S.debug.frames-f1, lostFlag=S.debug.contextLost;
   ext.restoreContext(); await wait(600); const f2=S.debug.frames; await wait(300);
-  S.renderer.render(S.scene,S.camera); const c=document.getElementById("stage"), g=document.createElement("canvas"); g.width=c.width; g.height=c.height; const x=g.getContext("2d"); x.drawImage(c,0,0);
+  window.__noDraw=false; S.renderer.render(S.scene,S.camera); const c=document.getElementById("stage"), g=document.createElement("canvas"); g.width=c.width; g.height=c.height; const x=g.getContext("2d"); x.drawImage(c,0,0);
   const d=x.getImageData(0,0,g.width,g.height).data; const set=new Set(); for(let i=0;i<d.length;i+=4*97) set.add(d[i]<<16|d[i+1]<<8|d[i+2]);
   return {lostFlag,lostFrames,resumed:S.debug.frames-f2,colors:set.size,after:S.debug.contextLost}; });
 ok(cl.skip||(cl.lostFlag===true&&cl.lostFrames===0),"컨텍스트 손실 중엔 그리기 멈춤",cl);
@@ -198,7 +198,7 @@ const lt=await p.evaluate(async()=>{ const S=await __stageMod.createStage(docume
   const o=F.obj.position, v=o.clone().project(S.camera);
   return {px:+(up.x/r.width).toFixed(3), py:+(up.y/r.height).toFixed(3), feetY:+((1-v.y)/2).toFixed(3)}; });
 ok(lt.px>=0.4&&lt.px<=0.6&&lt.py>=0.25&&lt.py<=0.45&&lt.feetY<=0.46,"showLibrarian(390×844): 가로 가운데, 머리가 위쪽 25~45%, 발이 아래 패널(54%) 위",lt);
-await p.screenshot({path:join(ROOT,"shots/stage-library-390.png")});
+await p.evaluate(()=>{ window.__noDraw=false; return new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))); }); await p.screenshot({path:join(ROOT,"shots/stage-library-390.png")});
 await p.setViewportSize({width:844,height:390});
 /* ---------- 실제 복장 데이터: 모든 장서복 look 이 경고 없이 입혀지고 소품 수가 맞음 ---------- */
 await goStage();
