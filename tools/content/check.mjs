@@ -35,6 +35,18 @@ const WHY_MAX = 85;
 const TERM = ["인명", "고유명사", "법률명", "죄명", "용어", "숫자"];
 /* 적 구성 검사(2026-12-28 큐 양: 앞으로는 적 3명·주사위 4개로 굳지 않게). 그 전 손님은 그대로 둔다 */
 const FOE_BEFORE = new Set("beccaria three-conditions bentham legality deterrence limits pomodoro active-recall spaced-repetition metacognition defamation-truth insult business-value credit-bid business-means business-dispute residence-intrusion business-boss property-theft theft-intent aggravated-theft robbery theft-boss quasi-robbery robbery-boss what-is-ai ml-vs-dl data-learning learning-types neural-network loss-gradient overfitting cnn rnn-sequence".split(" "));
+/* 이야기 흐름 검사(2027-01-01 큐 양: 두 줄에 마침표가 너무 많아 흐름이 끊긴다). 대사(「」)를 뺀 서술에서 15자 이하 토막 문장을 센다.
+   LORE_BEFORE = 아직 옛 문장 그대로인 손님(다시 쓰면 여기서 뺀다). 이 목록에 새 손님을 넣지 않는다 */
+const LORE = new Function(readFileSync(join(root, "assets/data/lore.js"), "utf8") + ";return GUEST_LORE")();
+const CHOP = { len: 15, share: 40, runs: 2 }, LORE_BEFORE = new Set("beccaria three-conditions legality pomodoro spaced-repetition business-means theft-intent theft-boss learning-types neural-network loss-gradient overfitting cnn rnn-sequence transformer network-boss llm prompt".split(" "));
+function loreChop(L) {
+  const paras = [], walk = x => { if (typeof x === "string") paras.push(x); else if (x && typeof x === "object") Object.values(x).forEach(walk); }; walk(L);
+  let n = 0, short = 0; const runs = [];
+  for (const p of paras) { let r = 0, hit = false;
+    for (const s of p.replace(/「[^」]*」/g, "").split(/[.?!…\n]+/).map(s => s.trim()).filter(Boolean)) { n++; if (s.length <= CHOP.len) { short++; if (++r >= 3) hit = true; } else r = 0; }
+    if (hit) runs.push(p); }
+  return { share: n ? Math.round(short / n * 100) : 0, runs };
+}
 const foeDice = g => (g.enemies || []).map((e, i) => D.mbEnemyDice(g, e, !!e.leader || (i === 0 && !g.enemies.some(x => x.leader))));
 const errs = [], warns = [];
 const bad = (where, msg) => errs.push(`✗ ${where}: ${msg}`);
@@ -80,6 +92,12 @@ for (const g of guests) {
   if (!PALETTE.includes(g.palette)) bad(W, `palette "${g.palette}"`);
   if (!ACCESSORY.includes(g.accessory)) bad(W, `accessory "${g.accessory}"`);
   if (!(Number.isInteger(g.book) && g.book >= 1 && g.book <= 35)) warn(W, `book ${g.book} → 표지를 id 해시로 고름(1~35 권장)`);
+
+  if (!OWN && LORE[g.id] && !LORE_BEFORE.has(g.id)) {
+    const c = loreChop(LORE[g.id]);
+    if (c.share > CHOP.share) bad(W, `이야기 토막 문장 ${c.share}% > ${CHOP.share}% (${CHOP.len}자 이하) → 이어질 말은 한 문장으로 잇는다(docs/writing-craft.md 0절)`);
+    if (c.runs.length > CHOP.runs) bad(W, `토막 문장 셋이 이어진 장 ${c.runs.length}개 > ${CHOP.runs}: ${c.runs.map(p => `「${p.slice(0, 18)}…」`).join(" ")}`);
+  }
 
   /* 문제 */
   const qs = g.questions || [], ks = D.KEY_QUESTIONS[g.id] || g.keyQuestions || [];
