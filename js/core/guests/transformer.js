@@ -1,7 +1,7 @@
 /* 손님 「트랜스포머」 — 이 파일 하나에 손님·문제·적 책장·기프트·사서 책장·장서복·소각 풀이 모두 있다(형식은 js/core/guests/_define.js). 이야기만 assets/data/lore.js */
 defineGuest({
   guest: {
-    id:"transformer", floorId:"ai", concept:"트랜스포머", subject:"AI 학개론", weakness:2, archetype:"mage", palette:"violet", accessory:"lantern", book:68,
+    id:"transformer", floorId:"ai", concept:"트랜스포머", subject:"AI 학개론", weakness:2, archetype:"mage", palette:"violet", accessory:"lantern", book:85,
     sourceNote:"AI 학개론 · 10강 트랜스포머 (12/28)",
     enemyHpMul:0.92,
     explanation:"트랜스포머는 글 전체를 한꺼번에 보고 중요한 단어끼리 직접 잇는 신경망입니다. 어텐션은 단어마다 다른 단어를 얼마나 주목할지 점수를 매기는 일로, 이 점수(어텐션 가중치)의 합은 100%입니다. 같은 문장 안의 단어들끼리 서로 점수를 매기면 셀프 어텐션입니다. RNN은 한 단어씩 줄을 서서 읽었지만 트랜스포머는 모든 단어를 동시에 처리(병렬 처리)해 GPU와 잘 맞고, 큰 모델을 빨리 학습시킬 수 있습니다. 동시에 보면 순서를 잃으므로 단어마다 몇 번째인지 번호표를 붙이는데, 이것이 위치 인코딩입니다. 인코더는 문장을 읽고 뜻을 숫자로 요약하는 이해 담당, 디코더는 그 요약으로 문장을 만드는 생성 담당입니다. 번역기는 둘 다, BERT는 인코더만, GPT는 디코더만 씁니다. 2017년 논문 「Attention Is All You Need」에서 나왔고, ChatGPT의 T가 트랜스포머입니다.",

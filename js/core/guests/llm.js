@@ -1,7 +1,7 @@
 /* 손님 「LLM」 — 이 파일 하나에 손님·문제·적 책장·기프트·사서 책장·장서복·소각 풀이 모두 있다(형식은 js/core/guests/_define.js). 이야기만 assets/data/lore.js */
 defineGuest({
   guest: {
-    id:"llm", floorId:"ai", concept:"LLM (대규모 언어 모델)", subject:"AI 학개론", weakness:2, archetype:"fixer", palette:"amber", accessory:"orb", book:69,
+    id:"llm", floorId:"ai", concept:"LLM (대규모 언어 모델)", subject:"AI 학개론", weakness:2, archetype:"fixer", palette:"amber", accessory:"orb", book:84,
     sourceNote:"AI 학개론 · 11강 LLM (12/29)",
     enemyHpMul:0.9,
     explanation:"LLM(대규모 언어 모델)은 글을 엄청나게 많이 읽고 다음에 올 말을 맞히도록 훈련한 거대한 트랜스포머입니다. 글은 토큰이라는 조각으로 나눠 읽고 쓰며, 요금과 길이 제한도 토큰으로 셉니다. 사전학습에서는 다음 토큰 맞히기를 수없이 되풀이하고, 그 부산물로 문법·상식·코딩 능력이 생깁니다. 이때까지는 글을 이어 쓰는 기계에 가깝습니다. 그 뒤 사람이 쓴 모범 답안으로 더 훈련하는 것이 파인튜닝, 사람이 더 나은 답을 골라 주어 길들이는 것이 RLHF입니다. LLM은 사실인지가 아니라 그럴듯한지를 따라 말을 고르므로 모르는 것도 자신 있게 지어낼 수 있는데, 이것이 환각입니다. 한 번에 볼 수 있는 길이(컨텍스트 윈도우)가 정해져 있고 학습 이후의 소식은 모르니, 중요한 사실은 출처로 확인해야 합니다.",

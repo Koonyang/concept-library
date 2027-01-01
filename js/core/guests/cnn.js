@@ -1,7 +1,7 @@
 /* 손님 「CNN(합성곱 신경망)」 — 이 파일 하나에 손님·문제·적 책장·기프트·사서 책장·장서복·소각 풀이 모두 있다(형식은 js/core/guests/_define.js). 이야기만 assets/data/lore.js */
 defineGuest({
   guest: {
-    id:"cnn", floorId:"ai", concept:"CNN(합성곱 신경망)", subject:"AI 학개론", weakness:2, archetype:"fixer", palette:"teal", accessory:"mirror", book:37,
+    id:"cnn", floorId:"ai", concept:"CNN(합성곱 신경망)", subject:"AI 학개론", weakness:2, archetype:"fixer", palette:"teal", accessory:"mirror", book:88,
     sourceNote:"AI 학개론 · 8강 CNN (12/26)",
     enemyHpMul:0.85,
     explanation:"컴퓨터에게 사진은 픽셀마다 밝기 숫자(0=검정, 255=흰색)가 적힌 표입니다. CNN은 사진을 보는 데 맞춘 신경망입니다. 합성곱은 3×3 같은 작은 숫자 표인 필터를 사진 위에서 한 칸씩 밀며 조각과 곱해 더하는 일로, 값이 크면 그 무늬가 있다는 뜻입니다. 같은 필터를 사진 전체에 재사용하므로 다이얼 수가 확 줄고, 무늬가 어디 있든 찾아냅니다. 그 결과 지도가 특징 맵입니다. 풀링은 핵심만 남기고 크기를 줄이는 일로, 2×2 칸에서 가장 큰 값만 남기는 최대 풀링을 하면 크기가 1/4이 되고 위치가 살짝 달라져도 결과가 비슷합니다. 층을 쌓으면 앞쪽은 선, 중간은 눈·귀 같은 부품, 뒤쪽은 전체를 알아보며, 필터 값은 AI가 스스로 학습합니다. 흐름은 [합성곱 → 풀링] 여러 번 → 일반 신경망 → 답입니다.",

@@ -1,7 +1,7 @@
 /* 손님 「야간주거침입절도·특수절도·상습절도」 — 이 파일 하나에 손님·문제·적 책장·기프트·사서 책장·장서복·소각 풀이 모두 있다(형식은 js/core/guests/_define.js). 이야기만 assets/data/lore.js */
 defineGuest({
   guest: {
-    id:"aggravated-theft", floorId:"criminal-law", concept:"야간주거침입절도·특수절도·상습절도", subject:"형법", weakness:2, archetype:"fixer", palette:"violet", accessory:"lantern", book:53,
+    id:"aggravated-theft", floorId:"criminal-law", concept:"야간주거침입절도·특수절도·상습절도", subject:"형법", weakness:2, archetype:"fixer", palette:"violet", accessory:"lantern", book:73,
     sourceNote:"형법 · 야간주거침입절도죄·특수절도죄·상습절도 (12/11)",
     explanation:"야간은 일몰 후 일출 전이고, 야간주거침입절도죄는 야간에 절취의 의사로 주거에 침입해야 합니다. 주간에 침입해 훔치면 주거침입죄와 절도죄의 경합범, 주간에 손괴하고 침입해 훔치면 손괴·주거침입·절도의 경합범입니다. 주간에 침입해 야간에 훔쳐 달아난 경우와 가스 배관을 타고 올라가다 적발된 경우는 야간주거침입절도가 아니고, 알루미늄 새시로 된 담배 점포(건조물)에 침입한 경우는 해당합니다. 특수절도는 손괴 후 야간주거침입절도, 흉기 휴대 절도, 합동 절도 세 가지입니다. 공범이 가까운 곳에서 대기했다면 합동이 인정되지만, 창문과 방충망을 창틀에서 분리한 것은 손괴가 아니고, 드라이버 사용은 흉기 휴대가 아닙니다(위험한 물건과 흉기는 별개). 상습절도는 형을 1.5배까지 가중하고, 상습절도를 위한 주거침입은 상습절도죄와 실체적 경합입니다.",
     enemyHpMul:0.85,   /* 합동 기믹이 무거워 적 체력을 조금 낮춤 (2026-12-11 시뮬) */

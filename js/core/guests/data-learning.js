@@ -1,7 +1,7 @@
 /* 손님 「데이터와 학습」 — 이 파일 하나에 손님·문제·적 책장·기프트·사서 책장·장서복·소각 풀이 모두 있다(형식은 js/core/guests/_define.js). 이야기만 assets/data/lore.js */
 defineGuest({
   guest: {
-    id:"data-learning", floorId:"ai", concept:"데이터와 학습", subject:"AI 학개론", weakness:1, archetype:"beast", palette:"verdant", accessory:"watch", book:46,
+    id:"data-learning", floorId:"ai", concept:"데이터와 학습", subject:"AI 학개론", weakness:1, archetype:"beast", palette:"verdant", accessory:"watch", book:89,
     sourceNote:"AI 학개론 · 3강 데이터와 학습 (12/21)",
     enemyHpMul:0.75,   /* 쉬움(1) 손님인데 문제가 16개라 적 체력을 낮춤 */
     explanation:"데이터는 AI의 교과서로, 사진·글·숫자·소리가 모두 데이터이며 엉망인 데이터를 넣으면 결과도 엉망입니다(Garbage In, Garbage Out). 문제에 해당하는 것이 입력(input), 데이터에 붙은 정답표가 레이블(label)입니다. 학습(training)은 풀고 → 정답과 비교하고 → 틀린 만큼 조정하기를 수만 번 되풀이하는 일이고, 이때 조정되는 다이얼이 파라미터, 학습이 끝난 결과물이 모델입니다. 데이터는 훈련(문제집)·검증(모의고사)·시험(최종 수능)으로 나누며, 답을 외운 것이 아닌 진짜 실력을 처음 보는 문제로 재야 하므로 시험 데이터는 학습 중에 절대 보여 주지 않습니다. 흰 고양이만 배운 AI가 검은 고양이를 못 알아보듯, 데이터는 양만큼 질과 다양성도 중요합니다.",

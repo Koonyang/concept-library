@@ -1,7 +1,7 @@
 /* 손님 「업무방해죄의 위계와 위력」 — 이 파일 하나에 손님·문제·적 책장·기프트·사서 책장·장서복·소각 풀이 모두 있다(형식은 js/core/guests/_define.js). 이야기만 assets/data/lore.js */
 defineGuest({
   guest: {
-    id:"business-means", floorId:"criminal-law", concept:"업무방해죄의 위계와 위력", subject:"형법", weakness:2, archetype:"scholar", palette:"teal", accessory:"mirror", book:56,
+    id:"business-means", floorId:"criminal-law", concept:"업무방해죄의 위계와 위력", subject:"형법", weakness:2, archetype:"scholar", palette:"teal", accessory:"mirror", book:75,
     sourceNote:"형법 · 업무방해죄 요건 2(위계)·요건 3(위력) (12/01)",
     explanation:"위계는 상대를 속여 판단을 그르치게 하는 방법입니다. 우리나라 공무는 업무방해죄가 아니라 공무방해로 다루고, 외국 공무는 업무방해죄가 성립합니다. 삼성전자 톨게이트 성능평가 조작도 성립하고, 전자투표의 컴퓨터는 수단일 뿐이라 컴퓨터 등 장애업무방해죄로 바뀌지 않습니다. 대학 업무는 사립이면 업무방해, 국립이면 공무방해입니다. 그 조작이 없었더라도 자격이 충분했을 것이라는 이유로 성립이 부정되지는 않습니다. 다만 족집게 예상문제 적중처럼 속임이 아닌 경우, 자기 자신을 속이는 경우, 은행 직원이 추궁할 권한이 없는 사항을 속인 경우는 위계가 아닙니다. 위력은 상대의 자유의사를 제압할 만한 힘으로, 광고주에 대한 집단 항의나 업무가 불가능한 전화 테러는 성립하고, 해임·책임에 대한 압박이나 실질적 압박이 없는 상사의 심리적 부담은 성립하지 않으며, 압박의 강도와 피고인·피해자의 관계도 중요합니다.",
     questions:[

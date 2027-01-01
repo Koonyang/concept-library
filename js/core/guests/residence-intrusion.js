@@ -1,7 +1,7 @@
 /* 손님 「주거침입죄와 퇴거불응죄」 — 이 파일 하나에 손님·문제·적 책장·기프트·사서 책장·장서복·소각 풀이 모두 있다(형식은 js/core/guests/_define.js). 이야기만 assets/data/lore.js */
 defineGuest({
   guest: {
-    id:"residence-intrusion", floorId:"criminal-law", concept:"주거침입죄와 퇴거불응죄", subject:"형법", weakness:2, archetype:"scholar", palette:"bone", accessory:"cage", book:58,
+    id:"residence-intrusion", floorId:"criminal-law", concept:"주거침입죄와 퇴거불응죄", subject:"형법", weakness:2, archetype:"scholar", palette:"bone", accessory:"cage", book:78,
     sourceNote:"형법 · 주거침입죄와 퇴거불응죄 (12/05)",
     explanation:"주거침입죄의 보호법익은 주거권이 아니라 주거의 사실상 평온이라, 집주인도 세입자의 집에 들어가면 주거침입죄가 됩니다. 정원·마당·건물 복도·엘리베이터 같은 위요지도 주거 구역입니다. 출입 목적을 속인 경우(도청장치 설치 위장 손님), 무인 편의점 절도 목적 출입, 계약이 해제된 건물에 매도인이 들어간 경우는 평온이 깨지지 않았거나 보호받을 평온이 사라져 성립하지 않습니다. 착각한 승낙은 누구에게 떨어졌는지가 갈래입니다: 남편인 줄 알고 연 화장실 문은 낯선 남자에게 한 승낙이 아니라 성립하고, 원래 드나들 수 있는 식당에 목적만 숨기고 들어간 사람은 출입을 막지 않았으니 본인에게 한 승낙이라 성립하지 않습니다. 실행의 착수는 문고리를 잡아당기거나 창문을 여는 때(몸이 들어갈 필요 없음, 초인종 확인은 아님)이고, 신체 일부만 들어가도 기수입니다. 퇴거불응죄는 적법하게 또는 과실로 들어간 사람에게만 성립해 주거침입죄와 동시에 성립할 수 없고, 모텔의 퇴거 불응은 성립하지만 일반적인 주거 점유 계약은 아닙니다. 두 죄 모두 미수범을 처벌합니다.",
     questions:[

@@ -1,7 +1,7 @@
 /* 손님 「생성형 AI」 — 이 파일 하나에 손님·문제·적 책장·기프트·사서 책장·장서복·소각 풀이 모두 있다(형식은 js/core/guests/_define.js). 이야기만 assets/data/lore.js */
 defineGuest({
   guest: {
-    id:"generative-ai", floorId:"ai", concept:"생성형 AI", subject:"AI 학개론", weakness:2, archetype:"puppet", palette:"rust", accessory:"mirror", book:57,
+    id:"generative-ai", floorId:"ai", concept:"생성형 AI", subject:"AI 학개론", weakness:2, archetype:"puppet", palette:"rust", accessory:"mirror", book:90,
     sourceNote:"AI 학개론 · 13강 생성형 AI (12/31)",
     enemyHpMul:0.9,
     explanation:"판별 AI가 주어진 것을 보고 맞히는 감정사라면, 생성형 AI는 새 결과물을 만들어 내는 화가입니다. 비결은 베끼기가 아니라 수많은 예시에서 패턴을 익히는 것이고, 그 패턴의 정체가 확률 분포(무엇이 나올 가능성이 얼마인지 적은 표)입니다. 확산 모델은 사진에 잡음을 섞는 과정을 배운 뒤 거꾸로 되돌리는 법을 익혀, 잡음 덩어리에서 조금씩 형태를 드러냅니다. 이때 프롬프트가 깎는 방향을 안내합니다. GAN은 위조범인 생성자와 경찰인 판별자가 겨루며 함께 자라는 방식입니다. 생성형 AI는 맞는 것이 아니라 그럴듯한 것을 뽑으므로 환각이 생기고, 손가락이 여섯 개인 그림도 같은 까닭입니다. 학습 데이터와 결과물의 권리는 아직 논쟁 중이니 결과물은 사람이 검증해야 합니다.",
