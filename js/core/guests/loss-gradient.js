@@ -1,7 +1,7 @@
 /* 손님 「손실함수와 경사하강법」 — 이 파일 하나에 손님·문제·적 책장·기프트·사서 책장·장서복·소각 풀이 모두 있다(형식은 js/core/guests/_define.js). 이야기만 assets/data/lore.js */
 defineGuest({
   guest: {
-    id:"loss-gradient", floorId:"ai", concept:"손실함수와 경사하강법", subject:"AI 학개론", weakness:2, archetype:"beast", palette:"verdant", accessory:"lantern", book:29,
+    id:"loss-gradient", floorId:"ai", concept:"손실함수와 경사하강법", subject:"AI 학개론", weakness:2, archetype:"beast", palette:"verdant", accessory:"lantern", book:39,
     sourceNote:"AI 학개론 · 6강 손실함수와 경사하강법 (12/24)",
     enemyHpMul:0.82,   /* 문제가 19개라 적 체력을 낮춤 */
     explanation:"손실함수는 AI의 답이 정답과 얼마나 다른지를 숫자 하나로 재는 자입니다. 차이를 보통 제곱해서 쓰는데, 크게 틀린 것을 더 크게 혼내기 위해서입니다. 학습의 목표는 이 손실이 가장 작아지는 다이얼(가중치·편향) 값을 찾는 것입니다. 경사하강법은 안개 낀 산에서 발밑의 기울기를 느끼며 내리막으로 한 걸음씩 가는 방법으로, 새 다이얼 값 = 지금 값 − (보폭 × 경사)입니다. 보폭이 학습률이며, 너무 크면 골짜기를 넘어 튀어 버리고 너무 작으면 학습이 끝나질 않습니다. 학습률처럼 사람이 정해 주는 설정값을 하이퍼파라미터라고 합니다. 역전파는 출력 쪽의 오차를 뒤로 거슬러 올라가며 다이얼마다 책임(경사)을 계산하는 과정입니다. 순전파 → 손실 계산 → 역전파 → 다이얼 수정, 이 한 바퀴를 수없이 반복하는 것이 학습입니다.",

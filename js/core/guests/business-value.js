@@ -1,7 +1,7 @@
 /* 손님 「업무방해죄와 업무의 보호가치」 — 이 파일 하나에 손님·문제·적 책장·기프트·사서 책장·장서복·소각 풀이 모두 있다(형식은 js/core/guests/_define.js). 이야기만 assets/data/lore.js */
 defineGuest({
   guest: {
-    id:"business-value", floorId:"criminal-law", concept:"업무방해죄와 업무의 보호가치", subject:"형법", weakness:2, archetype:"fixer", palette:"steel", accessory:"gear", book:32,
+    id:"business-value", floorId:"criminal-law", concept:"업무방해죄와 업무의 보호가치", subject:"형법", weakness:2, archetype:"fixer", palette:"steel", accessory:"gear", book:61,
     sourceNote:"형법 · 업무방해죄(업무와 공무), 업무의 보호가치 (11/30)",
     explanation:"업무방해죄의 ‘업무’는 보호가치가 있어야 합니다. 업무의 기초가 된 계약이나 행정이 적법하지 않아도 성립할 수 있지만, 형사법을 어긴 업무는 보호가치가 없어 성립하지 않습니다(성매매 알선, 자격 없는 공인중개·의료행위, 직무 집행이 정지된 자의 직무). 반면 대여 계약이 만료된 자영업, 공유수면 허가는 못 받았지만 선착장 점유가 허가된 자영업, 의료자격 없는 자에게 고용된 의료인의 의료행위는 보호받습니다. 업무방해죄는 공무방해와 다르며, 위력으로 공무를 방해해도 판례는 업무방해죄를 인정하지 않습니다.",
     questions:[

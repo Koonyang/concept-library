@@ -52,7 +52,7 @@ function battleSettle(){
     const giftGuests=guest.boss?bossParts(guest).map(id=>GUEST_BY[id]).filter(Boolean):[guest];
     drops=libIds.flatMap(id=>giftGuests.map(g=>rollEgoGift(g,!!rec.isRecall,id,moon,revisit)));
     rec.droppedGift=drops;
-    /* 선명함(2026-12-12): 다시 찾아온 날 이기면 그 손님(보스면 하위 손님들) 기프트가 며칠 동안 한 단계 커진다 */
+    /* 선명함(2026-12-12, 2027-01-02 처음 이겼을 때도 — 막 정화한 손님은 dueNow 라 revisit 이 참): 다시 찾아온 날 이기면 그 손님(보스면 하위 손님들) 기프트가 며칠 동안 한 단계 커진다 */
     if(revisit){ const until=nowMs()+EGO_GIFT_RULES.vividDays*DAY_MS; save.vivid={...(save.vivid||{})}; for(const g of giftGuests) save.vivid[g.id]=until; }
   }
   save.hp=effectiveMaxHp(save);

@@ -29,7 +29,7 @@
 | `LIB_UNLOCK_AT` | 장서복 개수로 사서 해금 |
 | `assets/data/moon-words.js` | `window.MOON_WORDS`. 달의 계시 어휘 |
 | `assets/data/moon-words.sample.js` | 예시 폴백(`window.MOON_WORDS_SAMPLE`). 실제 파일이 없을 때만 씀 |
-| `assets/books/book-1.webp` … `book-35.webp` | 손님 책 표지 |
+| `assets/books/book-1.webp` … `book-71.webp` | 손님 책 표지 |
 
 화면 그리기 함수 이름과 파일 배치는 [docs/ui.md](ui.md)를 보세요.
 
@@ -63,7 +63,7 @@ const FLOORS = [
 | `archetype` | `GUEST_ARCHETYPES`: `knight` `scholar` `beast` `puppet` `fixer` `mage` |
 | `palette` | `GUEST_PALETTES` 키: `amber` `steel` `violet` `rust` `verdant` `bone` `crimson` `teal` |
 | `accessory` | `GUEST_ACCESSORIES`: `lantern` `chain` `hourglass` `quill` `mirror` `watch` `banner` `gear` `cage` `orb` |
-| `book` | 표지 번호 `1`–`35`. 없거나 범위 밖이면 `id` 해시로 고름 (`bookCoverIndex`) |
+| `book` | 표지 번호 `1`–`71`. 없거나 범위 밖이면 `id` 해시로 고름 (`bookCoverIndex`) |
 | `sourceNote` | 출처 한 줄(선택). 예: `"형법 · 명예에 관한 죄 (11/18)"` |
 | `explanation` | 손님 시트에 나오는 해설 |
 | `questions` | 일반 문항 배열 |
@@ -86,7 +86,7 @@ const FLOORS = [
 }
 ```
 
-책 표지(`assets/books/book-N.webp`, `BOOK_COVER_N=35`):
+책 표지(`assets/books/book-N.webp`, `BOOK_COVER_N=71`):
 
 1. 별자리·달
 2. 눈 삼각형
@@ -104,6 +104,9 @@ const FLOORS = [
 29. 탐험 지도(양피지) 30. 룬의 전승(별빛 파랑) 31. 물약 조합(빨강) 32. 대장장이(강철·톱니) 33. 요정 이야기(꽃)
 34. 달·별자리(보라) 35. 광산 곡괭이(돌·철)
 
+36 용암 용 / 37 눈꽃 / 38 뇌운·번개 / 39 바위 결정 / 40 숲의 나무 / 41 독약·뱀 / 42 갈비뼈 해골 / 43 날개 성검 / 44 보라 혼천의 / 45 사슬 감긴 눈 / 46 증류 실험 / 47 태엽 계기판 / 48 붉은 용 눈 / 49 모래시계 / 50 소라·삼지창 / 51 약초 지팡이 / 52 붉은 보석 / 53 단검·곁쇠 / 54 송곳니 / 55 이끼 석판·칼 / 56 뿔 악마 / 57 빛 나비 / 58 비둘기·구름 / 59 태양 / 60 초승달 / 61 검·방패 / 62 소 해골 / 63 소용돌이 눈 / 64 바늘 꽂힌 해골 / 65 모루·망치 / 66 풍뎅이·상형문자 / 67 리라 / 68 안경·깃펜 / 69 문어 눈 / 70 별자리 망원경 / 71 사슬 자물쇠
+
+36~71은 2027-01-02 시트에서 `tools/assets/book-sheet.py` 로 키워 잘라 냄. 9~35(글자가 뭉개진 옛 시트)는 지금 아무도 안 씀: 새 손님은 42·64(남은 새 표지) 먼저.
 1~8은 첫 시트(9번째는 워터마크로 뺌), 9~35는 2026-12-16 두 시트에서 원근을 펴서 앞표지만 잘라 냄(만화풍 한 권은 뺌).
 손님마다 되도록 겹치지 않게 고르세요.
 

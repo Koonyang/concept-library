@@ -1,7 +1,7 @@
 /* 손님 「업무방해죄와 쟁의행위」 — 이 파일 하나에 손님·문제·적 책장·기프트·사서 책장·장서복·소각 풀이 모두 있다(형식은 js/core/guests/_define.js). 이야기만 assets/data/lore.js */
 defineGuest({
   guest: {
-    id:"business-dispute", floorId:"criminal-law", concept:"업무방해죄와 쟁의행위", subject:"형법", weakness:2, archetype:"knight", palette:"rust", accessory:"banner", book:35,
+    id:"business-dispute", floorId:"criminal-law", concept:"업무방해죄와 쟁의행위", subject:"형법", weakness:2, archetype:"knight", palette:"rust", accessory:"banner", book:65,
     sourceNote:"형법 · 업무방해죄 요건 4(쟁의행위) (12/02)",
     explanation:"쟁의행위는 목적과 절차가 정당해야 합니다. 구조조정에 반대하는 목적의 쟁의, 찬반투표를 거치지 않은 쟁의, 노동쟁의 조정신청을 하지 않은 쟁의는 업무방해죄가 성립합니다. 반면 찬반투표를 위한 작업 중단은 성립하지 않고, 서면 신고 의무를 지키지 않은 쟁의도 과태료로 따로 제재할 뿐 업무방해죄는 성립하지 않습니다. 과거 판례는 쟁의행위를 위력에 해당하지만 위법성이 조각되어 무죄라고 보았고, 현재는 업무방해죄의 구성요건에 해당하지 않아 무죄로 봅니다. 쟁의에 대항하는 적법한 직장폐쇄 뒤에 퇴거 요청에 불응하면 퇴거불응죄, 침입하면 주거침입죄가 성립합니다.",
     questions:[

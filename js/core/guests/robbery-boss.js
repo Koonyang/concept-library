@@ -1,7 +1,7 @@
 /* 손님 「강도죄의 대서고」 — 이 파일 하나에 손님·문제·적 책장·기프트·사서 책장·장서복·소각 풀이 모두 있다(형식은 js/core/guests/_define.js). 이야기만 assets/data/lore.js */
 defineGuest({
   guest: {
-    id:"robbery-boss", floorId:"criminal-law", concept:"강도죄의 대서고", subject:"형법", weakness:2, archetype:"fixer", palette:"steel", accessory:"gear", book:9,
+    id:"robbery-boss", floorId:"criminal-law", concept:"강도죄의 대서고", subject:"형법", weakness:2, archetype:"fixer", palette:"steel", accessory:"gear", book:36,
     boss:{ parts:["robbery","quasi-robbery"], title:"강도죄" },
     sourceNote:"형법 · 강도죄 1~2 총정리 (보스)",
     enemyHpMul:0.8,   /* 홀로 선 적은 무리처럼 쓰러지며 주사위가 줄지 않아 체력을 낮춤 (2026-12-21 시뮬) */

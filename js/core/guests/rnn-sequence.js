@@ -1,7 +1,7 @@
 /* 손님 「RNN과 시퀀스」 — 이 파일 하나에 손님·문제·적 책장·기프트·사서 책장·장서복·소각 풀이 모두 있다(형식은 js/core/guests/_define.js). 이야기만 assets/data/lore.js */
 defineGuest({
   guest: {
-    id:"rnn-sequence", floorId:"ai", concept:"RNN과 시퀀스", subject:"AI 학개론", weakness:2, archetype:"scholar", palette:"bone", accessory:"quill", book:20,
+    id:"rnn-sequence", floorId:"ai", concept:"RNN과 시퀀스", subject:"AI 학개론", weakness:2, archetype:"scholar", palette:"bone", accessory:"quill", book:50,
     sourceNote:"AI 학개론 · 9강 RNN과 시퀀스 (12/27)",
     enemyHpMul:0.92,
     explanation:"시퀀스는 문장·음성·주가·멜로디처럼 순서가 의미인 데이터입니다. 일반 신경망은 답을 내고 나면 앞의 입력을 잊지만, RNN(순환 신경망)은 단어를 하나씩 차례로 읽으며 지금까지 읽은 내용의 메모인 은닉 상태를 고쳐 씁니다. 단어마다 같은 가중치 세트를 되풀이해 쓰기 때문에 '순환'이라고 부릅니다. 글의 감정 맞히기, 번역, 다음 단어 맞히기 등에 쓰입니다. 약점은 긴 글에서 앞 내용이 덮어써져 흐려지는 장기 의존성 문제, 학습 때 오차 신호가 거꾸로 전달될수록 약해져 사라지는 기울기 소실, 한 단어씩 처리해서 느린 점입니다. LSTM과 GRU는 간직할 것과 지울 것을 고르는 문(게이트)을 달아 더 긴 글을 기억합니다. 순서대로 읽지 말고 한꺼번에 보며 중요한 곳에 집중하자는 생각은 트랜스포머로 이어졌습니다.",

@@ -1,7 +1,7 @@
 /* 손님 「과적합」 — 이 파일 하나에 손님·문제·적 책장·기프트·사서 책장·장서복·소각 풀이 모두 있다(형식은 js/core/guests/_define.js). 이야기만 assets/data/lore.js */
 defineGuest({
   guest: {
-    id:"overfitting", floorId:"ai", concept:"과적합", subject:"AI 학개론", weakness:2, archetype:"mage", palette:"crimson", accessory:"hourglass", book:16,
+    id:"overfitting", floorId:"ai", concept:"과적합", subject:"AI 학개론", weakness:2, archetype:"mage", palette:"crimson", accessory:"hourglass", book:66,
     sourceNote:"AI 학개론 · 7강 과적합 (12/25)",
     enemyHpMul:0.85,
     explanation:"과적합은 훈련 데이터의 규칙이 아니라 우연한 특징과 잡음까지 외워서, 처음 보는 데이터에 약해지는 것입니다. AI의 진짜 목표는 처음 보는 데이터도 잘 맞히는 일반화입니다. 훈련 점수는 계속 오르는데 검증 점수가 오르다가 내려가기 시작하면 과적합 신호입니다. 반대로 과소적합은 모델이 너무 단순하거나 덜 배워서 훈련 데이터조차 못 맞히는 상태입니다. 과적합은 데이터가 너무 적거나, 모델이 너무 복잡하거나, 너무 오래 학습할 때 생깁니다. 막는 방법에는 데이터 늘리기(데이터 증강), 모델 단순화, 검증 점수가 떨어지기 시작하면 멈추는 조기 종료, 다이얼 값이 너무 커지면 벌점을 주는 규제, 학습 중 뉴런을 무작위로 끄는 드롭아웃이 있습니다.",

@@ -1,7 +1,7 @@
 /* 손님 「강도죄·특수강도·인질강도」 — 이 파일 하나에 손님·문제·적 책장·기프트·사서 책장·장서복·소각 풀이 모두 있다(형식은 js/core/guests/_define.js). 이야기만 assets/data/lore.js */
 defineGuest({
   guest: {
-    id:"robbery", floorId:"criminal-law", concept:"강도죄·특수강도·인질강도", subject:"형법", weakness:2, archetype:"knight", palette:"rust", accessory:"chain", book:26,
+    id:"robbery", floorId:"criminal-law", concept:"강도죄·특수강도·인질강도", subject:"형법", weakness:2, archetype:"knight", palette:"rust", accessory:"chain", book:55,
     sourceNote:"형법 · 강도죄·특수강도죄·인질강도죄 (12/11)",
     explanation:"강도죄는 폭행·협박으로 상대의 반항을 억압한 뒤 재물을 탈취해야 합니다. 폭행당한 피해자가 재물을 빼앗긴 줄 몰랐어도 성립하고, 폭행의 목적이 강간이었어도 그 뒤 탈취한 재물에는 강도죄가 성립합니다. 반면 강도의 의사 없이 폭행한 피해자의 물건을 모르는 새 우발적으로 가져가면 강도가 아닙니다(폭행 시점에 취거의 목적이 있었는지가 중요). 일반적인 날치기는 절도지만 강제력 행사가 지나치면 강도라, 저지하는 피해자를 끌고 다녔다면 강도, 저지하다 넘어진 정도면 절도입니다. 제333조의 재산상 이익은 재물 이외의 것을 뜻하고, 사법상 유효한 이득뿐 아니라 외견상 이득을 인정하는 사실관계만 있어도 됩니다. 특수강도는 야간주거침입강도, 흉기 휴대 강도, 2인 이상 합동 강도이고, 흉기·2인 이상 특수강도는 폭행 시 착수합니다. 인질강도죄에는 해방감경이 없습니다.",
     questions:[

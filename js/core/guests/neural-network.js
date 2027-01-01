@@ -1,7 +1,7 @@
 /* 손님 「신경망 기초」 — 이 파일 하나에 손님·문제·적 책장·기프트·사서 책장·장서복·소각 풀이 모두 있다(형식은 js/core/guests/_define.js). 이야기만 assets/data/lore.js */
 defineGuest({
   guest: {
-    id:"neural-network", floorId:"ai", concept:"신경망 기초", subject:"AI 학개론", weakness:1, archetype:"scholar", palette:"rust", accessory:"chain", book:32,
+    id:"neural-network", floorId:"ai", concept:"신경망 기초", subject:"AI 학개론", weakness:1, archetype:"scholar", palette:"rust", accessory:"chain", book:38,
     sourceNote:"AI 학개론 · 5강 신경망 기초 (12/23)",
     enemyHpMul:0.95,   /* 쉬움(1) 손님인데 문제가 17개라 적 체력을 낮춤 */
     explanation:"뉴런(퍼셉트론)은 숫자 여러 개를 받아 계산하고 숫자 하나를 내보내는 작은 계산기로, 뇌에서 아이디어만 빌렸을 뿐 실제 뇌와는 많이 다릅니다. 계산은 (입력 × 가중치)를 다 더하고 + 편향이며, 가중치는 입력이 얼마나 중요한지, 편향은 입력과 상관없는 기본 성향입니다. AI가 학습한다는 것은 층 수를 바꾸는 게 아니라 이 가중치와 편향을 알맞게 맞추는 일입니다. 활성화 함수는 결과를 변환하는 스위치로, 없으면 몇 겹을 쌓아도 직선 하나짜리 계산밖에 못 합니다(ReLU: 0보다 작으면 0, 아니면 그대로 / 시그모이드: 0~1 사이로 누름). 층은 입력층 → 은닉층(특징을 뽑음) → 출력층(최종 답)이고 은닉층이 많이 쌓이면 딥러닝입니다. 입력이 앞으로 흘러 답이 나오는 과정이 순전파이며, 처음엔 다이얼이 아무렇게나 맞춰져 있어 엉터리 답이 나옵니다.",

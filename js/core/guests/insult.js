@@ -1,7 +1,7 @@
 /* 손님 「모욕죄와 출판물 명예훼손」 — 이 파일 하나에 손님·문제·적 책장·기프트·사서 책장·장서복·소각 풀이 모두 있다(형식은 js/core/guests/_define.js). 이야기만 assets/data/lore.js */
 defineGuest({
   guest: {
-    id:"insult", floorId:"criminal-law", concept:"모욕죄와 출판물 명예훼손", subject:"형법", weakness:2, archetype:"knight", palette:"crimson", accessory:"banner", book:10,
+    id:"insult", floorId:"criminal-law", concept:"모욕죄와 출판물 명예훼손", subject:"형법", weakness:2, archetype:"knight", palette:"crimson", accessory:"banner", book:41,
     sourceNote:"형법 · 모욕죄, 출판물 명예훼손 (11/23)",
     explanation:"모욕죄는 친고죄입니다. 무례하고 저속한 표현만으로는 성립하지 않고, 구체적 사실 없는 욕설처럼 '순화하고 순화해도 세다' 싶은 말이 모욕적 언사입니다. 집단을 모욕해도 구성원 개개인에 대한 모욕은 원칙적으로 아니지만, 개인이 특정되면 성립할 수 있고, 국가·자치단체는 대상이 아닙니다. 모욕적이면 구성요건은 성립해도 사회상규 범위 안이면 위법성이 없어 무죄입니다. 신문·잡지·라디오 같은 출판물로 명예를 훼손하면 가중처벌되지만, 비방할 목적이 있어야 하고 없으면 일반 명예훼손입니다.",
     questions:[

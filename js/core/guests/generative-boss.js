@@ -1,7 +1,7 @@
 /* 손님 「생성형 AI의 대서고」 — 이 파일 하나에 손님·문제·적 책장·기프트·사서 책장·장서복·소각 풀이 모두 있다(형식은 js/core/guests/_define.js). 이야기만 assets/data/lore.js */
 defineGuest({
   guest: {
-    id:"generative-boss", floorId:"ai", concept:"생성형 AI의 대서고", subject:"AI 학개론", weakness:2, archetype:"mage", palette:"crimson", accessory:"quill", book:12,
+    id:"generative-boss", floorId:"ai", concept:"생성형 AI의 대서고", subject:"AI 학개론", weakness:2, archetype:"mage", palette:"crimson", accessory:"quill", book:63,
     boss:{ parts:["llm","prompt","generative-ai"], title:"생성형 AI" },
     sourceNote:"AI 학개론 · 11~13강 LLM·프롬프트·생성형 AI 총정리 (보스)",
     enemyHpMul:0.69,   /* 덧칠이 막는 만큼 (2027-01-01 시뮬) */

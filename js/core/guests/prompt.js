@@ -1,7 +1,7 @@
 /* 손님 「프롬프트」 — 이 파일 하나에 손님·문제·적 책장·기프트·사서 책장·장서복·소각 풀이 모두 있다(형식은 js/core/guests/_define.js). 이야기만 assets/data/lore.js */
 defineGuest({
   guest: {
-    id:"prompt", floorId:"ai", concept:"프롬프트", subject:"AI 학개론", weakness:2, archetype:"scholar", palette:"verdant", accessory:"quill", book:11,
+    id:"prompt", floorId:"ai", concept:"프롬프트", subject:"AI 학개론", weakness:2, archetype:"scholar", palette:"verdant", accessory:"quill", book:67,
     sourceNote:"AI 학개론 · 12강 프롬프트 (12/30)",
     enemyHpMul:1.12,
     explanation:"프롬프트는 AI에게 주는 입력 글 전체입니다. 질문뿐 아니라 부탁·예시·배경 설명까지 모두 들어갑니다. LLM은 다음 토큰을 예측하므로 프롬프트는 예측이 시작되는 출발점입니다. 좋은 프롬프트의 재료는 역할·맥락·작업·형식 네 가지이고, 맥락은 AI가 모르는 내 사정입니다. 예시 없이 바로 시키면 제로샷, 예시를 몇 개 보여 주고 시키면 퓨샷입니다. ‘단계별로 생각해 봐’라고 시켜 풀이 과정을 쓰게 하는 방법이 사고의 사슬이며, 적어 둔 중간 풀이가 다음 글을 예측할 때 힌트가 되어 계산·추론 실수가 줄어듭니다. 한 번에 완벽할 필요 없이 결과를 보고 고쳐 가며 다듬으면 됩니다. 잘 써도 환각은 사라지지 않으니 중요한 사실은 확인하고, 비밀번호나 민감한 개인정보는 넣지 않습니다.",

@@ -1,7 +1,7 @@
 /* 손님 「절도죄의 대서고」 — 이 파일 하나에 손님·문제·적 책장·기프트·사서 책장·장서복·소각 풀이 모두 있다(형식은 js/core/guests/_define.js). 이야기만 assets/data/lore.js */
 defineGuest({
   guest: {
-    id:"theft-boss", floorId:"criminal-law", concept:"절도죄의 대서고", subject:"형법", weakness:2, archetype:"beast", palette:"bone", accessory:"hourglass", book:30,
+    id:"theft-boss", floorId:"criminal-law", concept:"절도죄의 대서고", subject:"형법", weakness:2, archetype:"beast", palette:"bone", accessory:"hourglass", book:45,
     boss:{ parts:["property-theft","theft-intent","aggravated-theft"], title:"절도죄" },
     sourceNote:"형법 · 절도죄 1~3 총정리 (보스)",
     explanation:"재물과 재산상 이익을 모두 객체로 하는 것은 강도·사기·공갈이고, 배임으로 얻은 이익은 장물죄의 본범이 될 수 없습니다. 강취한 현금카드로 뽑은 현금은 따로 절도입니다. 신뢰로 처분을 맡은 하위자가 빼돌리면 횡령, 예금통장은 쓰고 돌려놓아도 절도입니다. 친족상도례는 사위와 장인에게 적용되고 행위 시가 기준입니다. 불법영득의사가 있어야 절도라, 증거를 없애려고 가져간 것은 아니고 휴대전화를 쓰고 화분 밑에 둔 것은 해당합니다. 착용해 보겠다며 받은 금목걸이를 걸고 달아나면 절도, 두고 내린 물건은 점유이탈물입니다. 물색하면 착수, 들어 올리면 기수이며 야간주거침입절도는 문고리를 돌릴 때 착수합니다. 명의신탁 수탁자가 신탁자의 물건을 가져가면 절도입니다. 야간주거침입절도는 야간에 절취의 의사로 침입해야 하고, 주간에 침입해 밤에 훔치면 해당하지 않습니다. 방충망 분리는 손괴가 아니고 드라이버는 흉기가 아니며, 공범이 가까이서 대기하면 합동절도입니다. 상습절도는 1.5배까지 가중하고, 상습절도를 위한 주거침입은 따로 처벌합니다.",

@@ -1,7 +1,7 @@
 /* 손님 「병리학이란」 — 이 파일 하나에 손님·문제·적 책장·기프트·사서 책장·장서복·소각 풀이 모두 있다(형식은 js/core/guests/_define.js). 이야기만 assets/data/lore.js */
 defineGuest({
   guest: {
-    id:"pathology-intro", floorId:"pathology", concept:"병리학이란", subject:"병리학", weakness:2, archetype:"scholar", palette:"bone", accessory:"lantern", book:14,
+    id:"pathology-intro", floorId:"pathology", concept:"병리학이란", subject:"병리학", weakness:2, archetype:"scholar", palette:"bone", accessory:"lantern", book:51,
     sourceNote:"병리학 · 01강 병리학·법의학·프로파일링의 차이 (01/01)",
     explanation:"병리학은 질병을 연구하는 학문으로, 부검만이 아니라 살아 있는 환자의 진단에도 쓰입니다. 병은 원인 → 발병기전 → 형태 변화 → 임상 양상의 네 칸으로 읽습니다. 병은 앞에서 뒤로 진행되지만 병리학자는 형태 변화라는 흔적에서 원인으로 거슬러 올라갑니다. 다른 원인이 비슷한 흔적을 남길 수 있어 흔적 하나로 단정하지 않습니다. 법의학은 의학 지식으로 법적인 물음에 답하며 살아 있는 사람의 상처도 평가합니다. 사망의 원인은 죽음을 시작하게 한 병이나 손상, 기전은 죽음을 직접 부른 몸의 기능 이상, 종류는 자연사·사고사·자살·타살·불명처럼 상황에 따른 분류입니다. 종류는 부검만으로 늘 정할 수 없습니다. 프로파일링은 부검 결과와 현장을 읽고 범인의 특징을 추정해 수사를 돕는 보조 도구이지 범인을 지목하는 증거가 아닙니다.",
     /* 근거가 얕은 결론(2027-01-01, 기믹 부품만): 가벼운 책장 하나로 덤비면 의사봉이 더 세게 내려친다 */

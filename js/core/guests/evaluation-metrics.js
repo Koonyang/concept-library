@@ -1,7 +1,7 @@
 /* 손님 「평가 지표」 — 이 파일 하나에 손님·문제·적 책장·기프트·사서 책장·장서복·소각 풀이 모두 있다(형식은 js/core/guests/_define.js). 이야기만 assets/data/lore.js */
 defineGuest({
   guest: {
-    id:"evaluation-metrics", floorId:"ai", concept:"평가 지표", subject:"AI 학개론", weakness:2, archetype:"knight", palette:"steel", accessory:"gear", book:21,
+    id:"evaluation-metrics", floorId:"ai", concept:"평가 지표", subject:"AI 학개론", weakness:2, archetype:"knight", palette:"steel", accessory:"gear", book:43,
     sourceNote:"AI 학개론 · 14강 평가 지표 (01/01)",
     explanation:"정확도는 전체 중 맞힌 비율이지만 쉽게 속습니다. 환자가 1%뿐이면 모두 건강하다고만 해도 99%입니다. 그래서 맞고 틀린 것을 네 칸(TP·TN·FP·FN)으로 나누는 혼동행렬을 봅니다. FP는 건강한데 환자라고 한 오경보, FN은 환자인데 건강하다고 한 놓침입니다. 정밀도는 환자라고 찍은 것 중 진짜의 비율 TP÷(TP+FP), 재현율은 진짜 환자 중 찾아낸 비율 TP÷(TP+FN)이며 둘은 보통 줄다리기를 합니다. 놓치면 큰일인 암 검진은 재현율을, 중요한 메일을 지우면 큰일인 스팸 필터는 정밀도를 중시합니다. F1은 둘의 조화평균이라 한쪽이 형편없으면 함께 깎입니다. 모든 지표는 처음 보는 데이터에서 재야 하고, 시험 문제를 미리 보면(데이터 누수) 점수가 부풀려집니다.",
     /* 한쪽만 보기(2027-01-01, 기믹 부품만): 정밀도든 재현율이든 한쪽에만 매달리면 다른 쪽이 솟는다 */

@@ -91,7 +91,7 @@ for (const g of guests) {
   if (!ARCH.includes(g.archetype)) bad(W, `archetype "${g.archetype}"`);
   if (!PALETTE.includes(g.palette)) bad(W, `palette "${g.palette}"`);
   if (!ACCESSORY.includes(g.accessory)) bad(W, `accessory "${g.accessory}"`);
-  if (!(Number.isInteger(g.book) && g.book >= 1 && g.book <= 35)) warn(W, `book ${g.book} → 표지를 id 해시로 고름(1~35 권장)`);
+  if (!(Number.isInteger(g.book) && g.book >= 1 && g.book <= 71)) warn(W, `book ${g.book} → 표지를 id 해시로 고름(1~71 권장)`);
 
   if (!OWN && LORE[g.id] && !LORE_BEFORE.has(g.id)) {
     const c = loreChop(LORE[g.id]);

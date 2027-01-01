@@ -1,7 +1,7 @@
 /* 손님 「신경망의 대서고」 — 이 파일 하나에 손님·문제·적 책장·기프트·사서 책장·장서복·소각 풀이 모두 있다(형식은 js/core/guests/_define.js). 이야기만 assets/data/lore.js */
 defineGuest({
   guest: {
-    id:"network-boss", floorId:"ai", concept:"신경망의 대서고", subject:"AI 학개론", weakness:2, archetype:"beast", palette:"teal", accessory:"orb", book:31,
+    id:"network-boss", floorId:"ai", concept:"신경망의 대서고", subject:"AI 학개론", weakness:2, archetype:"beast", palette:"teal", accessory:"orb", book:44,
     boss:{ parts:["cnn","rnn-sequence","transformer"], title:"신경망" },
     sourceNote:"AI 학개론 · 8~10강 CNN·RNN·트랜스포머 총정리 (보스)",
     enemyHpMul:0.76,   /* 딸린 깃눈 둘이 나오는 만큼 (2026-12-29 시뮬) */

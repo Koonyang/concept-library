@@ -1,7 +1,7 @@
 /* 손님 「지도·비지도·강화학습」 — 이 파일 하나에 손님·문제·적 책장·기프트·사서 책장·장서복·소각 풀이 모두 있다(형식은 js/core/guests/_define.js). 이야기만 assets/data/lore.js */
 defineGuest({
   guest: {
-    id:"learning-types", floorId:"ai", concept:"지도·비지도·강화학습", subject:"AI 학개론", weakness:1, archetype:"fixer", palette:"amber", accessory:"orb", book:33,
+    id:"learning-types", floorId:"ai", concept:"지도·비지도·강화학습", subject:"AI 학개론", weakness:1, archetype:"fixer", palette:"amber", accessory:"orb", book:62,
     sourceNote:"AI 학개론 · 4강 지도 / 비지도 / 강화학습 (12/22)",
     enemyHpMul:0.75,   /* 쉬움(1) 손님인데 문제가 16개라 적 체력을 낮춤 */
     explanation:"지도학습은 정답(레이블)이 붙은 데이터로 풀고 채점하고 고치며 배우는 방식으로, 종류를 맞히는 분류(스팸/정상)와 숫자를 맞히는 회귀(기온·집값)로 나뉩니다. 비지도학습은 정답 없이 스스로 패턴을 찾는 방식으로, 비슷한 것끼리 묶는 군집화가 대표 예입니다. 정답 붙이는 사람 손이 안 들지만 묶은 결과의 의미는 사람이 해석해야 합니다. 강화학습은 정답 대신 보상으로 배우는 방식으로, 행동하는 AI 본인이 에이전트, 움직이는 세상이 환경, 행동의 결과로 받는 점수가 보상입니다(바둑 AI·게임 AI·로봇 걷기). 정답이 일부만 있으면 준지도학습, 정답을 데이터 자체에서 만들어 내면 자기지도학습이고, 요즘 거대 언어 모델은 자기지도학습이 핵심입니다.",

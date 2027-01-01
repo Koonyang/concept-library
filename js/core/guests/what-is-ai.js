@@ -1,7 +1,7 @@
 /* 손님 「AI란 무엇인가」 — 이 파일 하나에 손님·문제·적 책장·기프트·사서 책장·장서복·소각 풀이 모두 있다(형식은 js/core/guests/_define.js). 이야기만 assets/data/lore.js */
 defineGuest({
   guest: {
-    id:"what-is-ai", floorId:"ai", concept:"AI란 무엇인가", subject:"AI 학개론", weakness:1, archetype:"scholar", palette:"steel", accessory:"gear", book:12,
+    id:"what-is-ai", floorId:"ai", concept:"AI란 무엇인가", subject:"AI 학개론", weakness:1, archetype:"scholar", palette:"steel", accessory:"gear", book:59,
     sourceNote:"AI 학개론 · 1강 AI란 무엇인가 (12/19)",
     explanation:"AI(인공지능)는 알아보기·말 알아듣기·판단·글쓰기처럼 사람이 머리를 써야 했던 일을 기계가 하게 만든 기술 전체로, '교통수단'처럼 여러 기술을 품는 큰 우산입니다. 옛날에는 사람이 \"이러면 저렇게\"를 일일이 적는 규칙 기반(예: 자판기)이었지만, 요즘 AI는 예시를 잔뜩 보고 규칙을 스스로 찾는 학습 기반이 거의 전부입니다(고양이 사진 1만 장 → 뾰족한 귀·수염·동그란 눈). 지금 쓰는 AI는 바둑 AI·번역기처럼 한 가지만 잘하는 약한 AI(좁은 AI)이고, 사람처럼 뭐든 해내는 강한 AI(범용 AI, AGI)는 아직 목표 단계입니다. AI의 3요소는 데이터(교재)·알고리즘(공부 방법)·컴퓨팅(체력, GPU)이며 하나라도 부족하면 성능이 안 납니다. 지금 AI는 \"이런 입력엔 이런 출력이 많았다\"는 통계적 패턴을 정교하게 쓰는 것이고, 그것이 사람의 이해와 같은지는 학자들도 갈립니다. 그래서 그럴듯하지만 틀릴 수 있습니다.",
     enemyHpMul:0.8,   /* 쉬움(1) 손님인데 문제가 14개라 적 체력이 커서 낮춤 (2026-12-19 시뮬 70%·사서 3명) */

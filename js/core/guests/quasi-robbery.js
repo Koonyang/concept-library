@@ -1,7 +1,7 @@
 /* 손님 「준강도·강도살인치사·강도강간」 — 이 파일 하나에 손님·문제·적 책장·기프트·사서 책장·장서복·소각 풀이 모두 있다(형식은 js/core/guests/_define.js). 이야기만 assets/data/lore.js */
 defineGuest({
   guest: {
-    id:"quasi-robbery", floorId:"criminal-law", concept:"준강도·강도살인치사·강도강간", subject:"형법", weakness:2, archetype:"beast", palette:"crimson", accessory:"cage", book:23,
+    id:"quasi-robbery", floorId:"criminal-law", concept:"준강도·강도살인치사·강도강간", subject:"형법", weakness:2, archetype:"beast", palette:"crimson", accessory:"cage", book:54,
     sourceNote:"형법 · 강도살인·치사·강도강간·상습강도·준강도 (12/16)",
     explanation:"준강도는 절도범이 재물을 탈취한 뒤 탈환 항거·체포 면탈 등의 목적으로 폭행·협박한 경우로, 주체는 적어도 절도에 착수한 사람이어야 합니다. 기수·미수는 절도를 기준으로, 흉기 소지는 폭행 시를 기준으로 판정합니다. 붙잡혔어도 신병 확보가 불확실한 상태에서 체포자를 폭행하면 준강도이고, 술값을 면하려 도주하며 상해한 경우는 재산상 이익이라 절도가 되지 않으니 준강도도 아닙니다. 공범 중 1인이 살인하면 예견 가능성만 있으면 강도치사, 살의의 공모까지 있으면 강도살인입니다. 강간을 마친 뒤 강도하면 강도강간이 아니라 강간과 강도의 경합이고, 상습강도는 1.5배 가중이 아니라 무기 또는 10년 이상의 별도형입니다.",
     gimmick:{ flee:{ key:"quasi-robbery-cornered", at:0.5, add:1 } },   /* 체포 면탈(2026-12-16): 우두머리 체력 절반 아래면 주사위 +1, 그 막 문제를 맞히면 신병 확보로 풀림 */

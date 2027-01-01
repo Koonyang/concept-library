@@ -3,7 +3,7 @@ defineGuest({
   /* 보스(2026-12-02 큐 양): 업무방해죄 파트 손님들의 책(책장·장서복)을 모두 모으면 책이 합쳐져 열린다. 전 범위를 변형해서 묻는다. 보스 책에서는 전설(L) 1장 + 준수한 등급 책장만(장서복 없음)
      boss.parts = 하위 손님 id. 기프트는 하위 손님 기프트가 각자 원래 확률로 나온다(api.js battleSettle). 책에서는 전설(L) 책장·장서복만 나온다 */
   guest: {
-    id:"business-boss", floorId:"criminal-law", concept:"업무방해죄의 대서고", subject:"형법", weakness:2, archetype:"mage", palette:"amber", accessory:"orb", book:25,
+    id:"business-boss", floorId:"criminal-law", concept:"업무방해죄의 대서고", subject:"형법", weakness:2, archetype:"mage", palette:"amber", accessory:"orb", book:48,
     boss:{ parts:["business-value","business-means","business-dispute"], title:"업무방해죄" },
     sourceNote:"형법 · 업무방해죄 요건 1~4 총정리 (보스)",
     explanation:"업무는 보호가치가 있어야 하고(형사법을 어긴 업무는 보호받지 못함, 계약 만료·고용된 의료인은 보호), 위력으로 공무를 방해해도 업무방해죄는 아닙니다. 위계는 상대를 속여 판단을 그르치게 하는 것으로, 우리 공무·국립대학은 공무방해, 외국 공무·사립대학은 업무방해입니다. 위력은 압박의 강도와 관계로 판단합니다. 쟁의행위는 목적·절차를 어기면(구조조정 반대, 찬반투표·조정신청 없음) 업무방해죄가 성립하고, 찬반투표를 위한 작업 중단과 서면 신고 위반(과태료)은 성립하지 않습니다. 적법한 직장폐쇄 뒤 퇴거 불응은 퇴거불응죄, 침입은 주거침입죄입니다.",

@@ -55,7 +55,7 @@ P("on: " + run(`Object.entries(IM_ON).map(([k,O])=>k+" "+O.tx(2)).join(" / ")`))
 
 P("\n# 자리와 겹침");
 const nBook = readdirSync(join(ROOT, "assets/books")).map(f => +(f.match(/^book-(\d+)\.webp$/) || [])[1]).filter(Boolean), cnt = n => guests.filter(g => g.book === n).length, low = Math.min(...nBook.map(cnt));
-P(`표지: 덜 쓴 번호 ${nBook.filter(n => cnt(n) === low).sort((a, b) => a - b).join(" ")} (${low}명씩 씀, 그림 목록은 요약본 6절)`);
+P(`표지: 덜 쓴 번호 ${nBook.filter(n => cnt(n) === low).sort((a, b) => (b > 35) - (a > 35) || a - b).join(" ")} (${low}명씩 씀, 그림 목록은 요약본 6절)`);
 const keys = J("KEY_PAGES"), pages = J("COMBAT_PAGES"), gifts = J("EGO_GIFTS");
 P(`장서복 다음 coat: ${Math.max(...keys.map(k => k.coat || 0)) + 1}`);
 const src = rd("js/stage/monsters.js"), { MONSTERS } = await import("data:text/javascript;charset=utf-8," + encodeURIComponent(src)), used = guests.flatMap(g => g.enemies.map(e => e.model)), K = {};

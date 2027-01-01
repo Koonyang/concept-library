@@ -1,7 +1,7 @@
 /* 손님 「머신러닝과 딥러닝」 — 이 파일 하나에 손님·문제·적 책장·기프트·사서 책장·장서복·소각 풀이 모두 있다(형식은 js/core/guests/_define.js). 이야기만 assets/data/lore.js */
 defineGuest({
   guest: {
-    id:"ml-vs-dl", floorId:"ai", concept:"머신러닝과 딥러닝", subject:"AI 학개론", weakness:1, archetype:"mage", palette:"violet", accessory:"cage", book:14,
+    id:"ml-vs-dl", floorId:"ai", concept:"머신러닝과 딥러닝", subject:"AI 학개론", weakness:1, archetype:"mage", palette:"violet", accessory:"cage", book:40,
     sourceNote:"AI 학개론 · 2강 머신러닝 vs 딥러닝 (12/20)",
     enemyHpMul:0.8,   /* 쉬움(1) 손님인데 문제가 15개라 적 체력을 낮춤 (2026-12-21 시뮬 70%·사서 3명) */
     explanation:"AI, 머신러닝, 딥러닝은 러시아 인형처럼 AI ⊃ 머신러닝 ⊃ 딥러닝으로 들어 있습니다. 머신러닝은 사람이 규칙을 짜지 않고 데이터를 보여 줘서 컴퓨터가 규칙을 스스로 찾게 하는 기술이고(예: 스팸 메일 걸러내기), 전통 머신러닝은 판단에 쓸 단서인 특징(feature, 예: 평수·층수·역 거리)을 사람이 골라 줘야 했습니다. 딥러닝은 인공신경망을 여러 겹 쌓아 단서 찾기까지 스스로 하는 머신러닝으로, '딥'은 층이 많다는 뜻입니다. 대신 데이터가 아주 많이 필요하고 계산이 무거우며(GPU), 이유를 설명하기 어려운 블랙박스라, 표 형태 데이터에는 가벼운 전통 머신러닝이 더 나을 때도 있습니다.",

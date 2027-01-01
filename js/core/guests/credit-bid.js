@@ -1,7 +1,7 @@
 /* 손님 「신용훼손·장애업무방해·입찰방해」 — 이 파일 하나에 손님·문제·적 책장·기프트·사서 책장·장서복·소각 풀이 모두 있다(형식은 js/core/guests/_define.js). 이야기만 assets/data/lore.js */
 defineGuest({
   guest: {
-    id:"credit-bid", floorId:"criminal-law", concept:"신용훼손·장애업무방해·입찰방해", subject:"형법", weakness:2, archetype:"mage", palette:"violet", accessory:"chain", book:13,
+    id:"credit-bid", floorId:"criminal-law", concept:"신용훼손·장애업무방해·입찰방해", subject:"형법", weakness:2, archetype:"mage", palette:"violet", accessory:"chain", book:52,
     sourceNote:"형법 · 신용훼손, 컴퓨터 등 장애업무방해, 경매·입찰방해 (11/30)",
     explanation:"신용훼손죄의 ‘신용’은 지불 의사와 지불 능력에 한정되고 상품의 품질·가격과는 무관하며, 소문이 사실이라면 성립하지 않습니다. 컴퓨터 등 장애업무방해죄는 컴퓨터에 입력하는 방법으로 방해해야 하며, 컴퓨터 장애는 실제로 발생해야 하지만 그로 인한 업무방해는 위험으로 충분합니다. 경매·입찰방해죄는 입찰의 공정에 영향을 준 담합이어야 성립하고, 담합이 있어도 공정에 영향이 없으면 성립하지 않으며, 미수범은 처벌하지 않습니다.",
     questions:[
