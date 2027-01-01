@@ -10,6 +10,8 @@
 <script src="core-scripts.js"></script>
 <script type="module">
   if(new URLSearchParams(location.search).has("nogl")) HTMLCanvasElement.prototype.getContext=()=>null;
-  const mod=await import("../js/stage/stage.js"); window.__stageMod=mod;
+  const mod=await import("../js/stage/stage.js"); 
+  /* 기다리는 사서·적의 무작위 잔몸짓은 꺼 둔다: 몸이 제자리인지 재는 순간에 걸리면 검사가 흔들린다(2027-01-01). 볼 땐 S.debug.still=false */
+  window.__stageMod={...mod,createStage:async(...a)=>{ const S=await mod.createStage(...a); if(S.debug) S.debug.still=true; return S; }};
 </script>
 </body></html>
