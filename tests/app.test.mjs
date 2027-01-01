@@ -130,8 +130,14 @@ ok(errs.length===0,"오류 없음",errs);
   ok(bec&&/★★☆/.test(bec.stars)&&!bec.due&&nw&&nw.stars==="","★2 손님은 별만, 새 손님은 별 없음",g);
   const rs=await p.evaluate(async()=>{ const S=await import("/js/ui/screens.js"); const d=document.createElement("div"); document.body.appendChild(d);
     S.renderResult(d,{won:true,guestId:"beccaria",isRecall:true,bookGain:1,books:2,gifts:[],correct:8,total:10,explanation:"",mastery:{before:1,after:2},revisit:true},{floors(){},floor(){},battle(){}});
-    const t=d.textContent; d.remove(); return t; });
-  ok(/숙달/.test(rs)&&/★★☆/.test(rs),"결과 화면: 별이 오르면 숙달 줄",rs.slice(0,200)); }
+    const q=()=>({on:d.querySelectorAll(".star-row .st.on").length,nw:d.querySelectorAll(".st.new").length,part:d.querySelectorAll(".st.part").length,say:(d.querySelector(".star-row .say")||{}).textContent||"",im:(d.querySelector(".im-gain")||{}).textContent||""});
+    const o={gain:q()}; o.play=!!d.querySelector("#result.play"); d.querySelector("h1").dispatchEvent(new PointerEvent("pointerdown",{bubbles:true})); o.skipped=!d.querySelector("#result.play");
+    const again=(won,mastery)=>{ S.renderResult(d,{won,guestId:"beccaria",isRecall:true,bookGain:1,books:2,gifts:[],correct:6,total:10,explanation:"",mastery},{floors(){},floor(){},battle(){}}); return q(); };
+    o.short=again(true,{before:1,after:1,acc:.699,need:.7,from:0}); o.wait=again(true,{before:1,after:1,acc:1,need:.7,from:Date.now()+1e7}); o.max=again(true,{before:3,after:3,acc:1,need:0,from:0}); o.lost=again(false,{before:1,after:1}); d.remove(); return o; });
+  ok(rs.gain.on===2&&rs.gain.nw===1&&/두 번째 별/.test(rs.gain.say)&&/→/.test(rs.gain.im),"결과 화면: 별을 받으면 새 별과 달라진 각인",rs.gain);
+  ok(rs.play&&rs.skipped,"별 연출은 누르면 바로 끝",rs);
+  ok(rs.short.on===1&&rs.short.part===1&&/받지 못했어/.test(rs.short.say)&&/69%.*70%/.test(rs.short.say)&&!rs.short.im,"정답률이 모자라면 덜 찬 별",rs.short);
+  ok(/월/.test(rs.wait.say)&&!rs.wait.part&&rs.max.on===3&&!rs.lost.say,"이르면 받을 수 있는 때, 다 받았으면 세 별, 졌으면 별 없음",rs); }
 /* 2026-11-28 손님 카드: 난이도(약함) 대신 이 손님에게서 얻을 수 있는 책장마다 ●(얻음)/○(아직) */
 { await p.goto(BASE); await p.waitForFunction(()=>window.__app,null,{timeout:30000});
   const r=await p.evaluate(async()=>{ const s=Game.save; s.unlockedPageIds=[...new Set([...s.unlockedPageIds,"crime-and-punishment"])]; s.pageCounts={...s.pageCounts,"crime-and-punishment":1};

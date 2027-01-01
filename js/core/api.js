@@ -252,7 +252,7 @@ const Game={
     seen(ids){ const k=new Set(ids||[]); const before=(save.pageNew||[]).length; save.pageNew=(save.pageNew||[]).filter(id=>!k.has(id)); if(save.pageNew.length!==before) persist(); }},
   libs:{list:()=>libsList(save),pick:pickLibrarian,rename:(id,name)=>{ const r=libRename(save,id,name); if(r.ok) persist(); return r; },toggleParty,equipKey,equipGift,unlockedCount:()=>libUnlockedCount(save),nextAt:()=>libNextAt(save),
     keyOf:id=>libsKeyOf(save,id),keyStats:id=>keyStats(KEY_PAGES.find(k=>k.id===id)),giftTotals:id=>giftTotals(save,id),activeSets:id=>activeSets(save,id),bonusLabel},
-  imprint:{list:imList,slots:()=>imSlots().slice(),toggle:imToggle,max:IM.slots},   /* 각인 편성(js/core/imprint.js) */
+  imprint:{list:imList,slots:()=>imSlots().slice(),toggle:imToggle,change:imChange,max:IM.slots},   /* 각인 편성(js/core/imprint.js) */
   moon:MoonCore, moonBonus:()=>moonBonus(save,todaySeoul()),
   checkShort, setAudio, persist, saveStale, exportSave, importSave, exportPlayLog, playLog:()=>(save.playLog||[]).slice(),
   reset(){ battleForget(); save=defaultSave(); ensureDecks(save); persist(); return save; }

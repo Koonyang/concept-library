@@ -96,7 +96,9 @@ function masteryAfterWin(gid,acc,firstClear){
     else if(now>=cur.due) next.due=now+MASTERY.due[cur.stars-1]*DAY_MS; }   /* 정답률이 모자라도 이겼으면 오늘은 돌아간다(at 은 그대로라 바로 다시 이겨 별을 받을 수 있다) */
   else if(now>=cur.due) next={stars:3,at:cur.at,due:now+MASTERY.due[3]*DAY_MS};
   save.mastery={...(save.mastery||{}),[gid]:next};
-  return {before:cur.stars,after:next.stars};
+  /* 결과 화면의 별 연출용: acc 이번 정답률 · need 다음 별에 필요한 정답률 · from 아직 이르면 별을 받을 수 있는 때(아니면 0) */
+  const k=cur.stars, from=k>0&&k<3?cur.at+MASTERY.wait[k]*DAY_MS:0;
+  return {before:k,after:next.stars,acc,need:k<3?MASTERY.acc[k]:0,from:from>now?from:0};
 }
 function mbAnswer(correct){
   const B=mb&&mb.battle; if(!B||B.phase!=="question") return false;

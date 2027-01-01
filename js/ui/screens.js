@@ -155,6 +155,39 @@ export function renderGuests(root, floorId, nav, openId, stage) {
   }
 }
 
+/* ---------- 결과의 별(2027-01-02 큐 양: 받았는지 못 받았는지 쉽게) ----------
+   별은 거푸집: 정답률만큼 금빛이 차오르고, 기준에 닿으면 박힌다. 모자라면 찬 만큼 식어 잿빛으로 남는다. 받은 별로 달라진 각인은 오른쪽 책장에 바뀐 숫자만 짚어 보인다 */
+const ORD = ["첫 번째", "두 번째", "세 번째"], pct = x => Math.floor(x * 100 + 1e-6);
+function starState(r) {
+  const m = r.won && r.mastery; if (!m) return null;
+  if (m.after > m.before) return { kind: "gain", i: m.after - 1, f: 1, say: `${ORD[m.after - 1]} 별`, sub: m.before && m.acc != null ? `정답률 ${pct(m.acc)}%` : "" };
+  if (m.after >= 3) return { kind: "max", i: -1, f: 0, say: "별을 모두 받은 책", sub: "" };
+  if (m.from) { const d = new Date(m.from + 36e5 - 1); return { kind: "wait", i: -1, f: 0, say: "아직 별을 받을 수 없어", sub: `${d.getMonth() + 1}월 ${d.getDate()}일 ${d.getHours()}시부터` }; }
+  return m.need ? { kind: "short", i: m.after, f: Math.min(.94, (m.acc || 0) / m.need), say: "별을 받지 못했어", sub: `정답률 ${pct(m.acc || 0)}% · ${pct(m.need)}%부터` } : null;
+}
+function starRow(r, s) {
+  if (!s) return ""; const n = r.mastery.after;
+  return `<div class="star-row ${s.kind}" aria-label="숙달 ${n}">${[0, 1, 2].map(k => `<span class="st${k === s.i ? (s.kind === "gain" ? " on new" : " part") : k < n ? " on" : ""}"${k === s.i ? ` style="--f:${s.f.toFixed(3)}"` : ""}><i class="cup"><i class="fl"></i></i>${k === s.i && s.kind === "gain" ? `<i class="ring"></i>${Array.from({ length: 10 }, (_, j) => `<i class="sp" style="--a:${j * 36 + 18}deg;--r:${36 + j * 7 % 15}px"></i>`).join("")}` : ""}</span>`).join("")}<span class="say"><b>${s.say}</b>${s.sub ? `<small class="num">${s.sub}</small>` : ""}</span></div>`;
+}
+/* 전·뒤 글이 숫자만 다르면 그 숫자만 2 → 3, 아니면 뒤 글 통째로 */
+function numDiff(was, now) {
+  const re = /([+−]?\d+)/, a = was.split(re), b = now.split(re); if (a.length !== b.length || a.some((x, i) => i % 2 === 0 && x !== b[i])) return `<em>${esc(now)}</em>`;
+  return b.map((x, i) => x === a[i] ? esc(x) : `<span class="ch"><s>${esc(a[i])}</s><i>→</i><em>${esc(x)}</em></span>`).join("");
+}
+function imprintGain(r, g) {
+  const m = r.mastery, C = G().imprint && G().imprint.change(r.guestId, m.before, m.after); if (!C) return ""; let n = 0;
+  const line = x => `<p class="${x.bad ? "bad" : ""}${x.now ? "" : " gone"}" style="--d:${n++}">${x.now == null ? `<s>${esc(x.was)}</s>` : x.was == null ? (m.before ? `<em>${esc(x.now)}</em>` : esc(x.now)) : numDiff(x.was, x.now)}</p>`;
+  const part = (side, name) => { const L = C.rows.filter(x => x.side === side); return L.length ? `<div class="${side}"><small>${name}</small>${L.map(line).join("")}</div>` : ""; };
+  return `<div class="im-gain"><header><small>${m.before ? "각인" : "새 각인"}</small><b>${esc(C.name)}</b></header>${C.rows.length ? part("good", "각인 면") + part("stain", "얼룩 면") : `<p class="same">이번 별로는 달라지지 않았어</p>`}</div>`;
+}
+/* 연출은 겉옷(.play) 하나: 벗기면 끝 모습. 아무 데나 누르면 바로 끝 */
+function playStars(root, kind) {
+  const box = root.querySelector("#result"), T = [], end = () => { T.forEach(clearTimeout); box.classList.remove("play"); box.removeEventListener("pointerdown", end, true); };
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches || !/gain|short/.test(kind)) return;
+  box.classList.add("play"); const at = (ms, f) => T.push(setTimeout(() => box.isConnected && f(), ms));
+  at(1230, () => kind === "gain" ? sfx.starSet() : sfx.starFade()); at(3600, end); box.addEventListener("pointerdown", end, true);
+}
+
 /* ---------- 결과 (80% 이상 불투명한 검은 화면) ---------- */
 export function renderResult(root, r, nav) {
   const D = G().data, g = D.GUEST_BY[r.guestId];
@@ -168,17 +201,20 @@ export function renderResult(root, r, nav) {
   }
   if (r.review) return renderReviewResult(root, r, nav);
   const gifts = (r.gifts || []).map(x => `<li><b>${esc(x.libName)}</b> · 에고 기프트 <span>${esc(x.item.name)}</span> <small>${esc(x.item.slot)}</small></li>`).join("");
+  const st = starState(r), im = st && st.kind === "gain" ? imprintGain(r, g) : "";
   const body = r.won
     ? `${coverWrap(`<img class="cover big" src="${coverUrl(g)}" alt="${esc(g.concept)} 책 표지" width="120" height="152">`, r.won ? { stars: r.mastery ? r.mastery.after : 0 } : null)}
        <div class="txt"><p class="eyebrow">${r.isRecall ? "회상 완료" : "접대 완료"}</p><h1>${esc(g.concept)}</h1>
        <p>${r.isRecall ? "다시 한 번 손님을 책으로 돌려보냈어." : "손님이 서고의 책이 됐어."}</p>
-       <ul class="gains"><li><b>책</b> · ${esc(g.concept)} ×${r.bookGain} <small>보유 ${r.books}권</small></li>${r.mastery && r.mastery.after > r.mastery.before ? `<li class="mastery"><b>숙달</b> · <span class="stars">${starsTxt(r.mastery.after)}</span> <small>${r.mastery.after >= 3 ? "완전히 익혔어" : "다음엔 며칠 뒤 다시 찾아와"}</small></li>` : ""}${gifts || `<li class="muted">이번엔 기프트가 떨어지지 않았어</li>`}</ul>
-       <p class="score num">정답 ${r.correct}/${r.total}</p></div>`
+       ${starRow(r, st)}
+       <ul class="gains"><li><b>책</b> · ${esc(g.concept)} ×${r.bookGain} <small>보유 ${r.books}권</small></li>${gifts || `<li class="muted">이번엔 기프트가 떨어지지 않았어</li>`}</ul>
+       <p class="score num">정답 ${r.correct}/${r.total}</p></div>${im}`
     : `<div class="txt"><p class="eyebrow bad">접대 실패</p><h1>접대가 꺾였어</h1>
        <p class="expl">${esc(r.explanation)}</p><p class="score num">정답 ${r.correct}/${r.total}</p></div>`;
   const next = G().battle.nextGuest(r.guestId);
-  root.innerHTML = `<div id="result" class="${r.won ? "won" : "lost"}"><div class="rcard">${body}
+  root.innerHTML = `<div id="result" class="${r.won ? "won" : "lost"}${st ? " s-" + st.kind : ""}${im ? " has-im" : ""}"><div class="rcard">${body}
     <div class="acts">${r.won && r.books > 0 ? `<button id="btn-burn" type="button">도서관에서 소각</button>` : ""}<button id="btn-retry" type="button">다시 접대</button>${r.won && next ? `<button id="btn-next" type="button">다음 손님</button>` : ""}<button id="btn-floors" type="button" class="primary">층으로</button></div></div></div>`;
+  if (st) playStars(root, st.kind);
   root.querySelector("#btn-retry").addEventListener("click", () => nav.battle(r.guestId));
   const bb = root.querySelector("#btn-burn"); if (bb) bb.addEventListener("click", () => nav.library("books", r.guestId));
   root.querySelector("#btn-floors").addEventListener("click", () => nav.floors());

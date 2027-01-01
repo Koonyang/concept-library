@@ -59,6 +59,9 @@ function imText(r,up){
   const O=IM_ON[r.on], who=r.to==="foe"?"그 적 ":r.to==="all"||!O.ex?"사서 전원 ":""; return `${O.tx(n)} ${who}${IM_DO[r.do].tx(k,!O.ex)}${O.ex?" ·\u00a0막마다\u00a01번":""}`; }
 function imCard(gid,side,star){ const g=GUEST_BY[gid]; star=star||imStar(gid); const R=imRules(gid,side,star);
   return {id:gid,concept:g.concept,name:IMPRINTS[gid].name,side,star,text:R.filter(x=>!x[2]).map(x=>imText(x[0],x[1])),bad:R.filter(x=>x[2]).map(x=>imText(x[0],x[1]))}; }
+/* 별이 from→to 로 바뀌면 달라지는 규칙만: [{side 면, bad 대가인가, was 전 글|null(새로 붙음), now 뒤 글|null(없어짐)}]. from 0 = 처음 얻음(전부 새것) */
+function imChange(gid,from,to){ const C=IMPRINTS[gid]; if(!C) return null; const tx=(r,star,at)=>{ const up=star>=at; return star<1||imVal(r.k,up)===0?null:imText(r,up); };
+  return {name:C.name,rows:[["good","good",3],["stain","stain",3],["stain","bad",2]].flatMap(([side,key,at])=>C[key].map(r=>({side,bad:key==="bad",was:tx(r,from,at),now:tx(r,to,at)}))).filter(x=>x.was!==x.now)}; }
 const imList=()=>WEAK_POINTS.filter(g=>IMPRINTS[g.id]).map(g=>{ const open=save.conqueredIds.includes(g.id); return {id:g.id,open,on:open&&imSlots().includes(g.id),floorId:g.floorId,...(open?{good:imCard(g.id,"good"),stain:imCard(g.id,"stain")}:{})}; });
 
 /* ---------- 접대 중 ---------- */
