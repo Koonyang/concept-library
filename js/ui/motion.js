@@ -140,7 +140,8 @@ let opening = null;
 export function coverRect(root) { const e = root.querySelector(".guest-detail .cover, #result .cover"); return e ? { at: box(e) } : null; }
 /* o: {cover 표지 주소, from 표지 자리(coverRect), again 재도전} */
 export function openBook(root, stage, o = {}) {
-  if (opening) opening.kill(); if (calm()) return { ready() {} };
+  if (opening) opening.kill(); if (calm()) return { ready() {}, opened: Promise.resolve() };
+  let open; const opened = new Promise(r => { open = r; });   /* 장막이 걷히고 카메라가 제자리에 선 때(stage.glide 0.72초) */
   const snap = stage.snapshot && stage.snapshot(), g = lift(root), wrap = div("mo-open", front); if (snap) shots.appendChild(snap);
   let ready = false, lit = false, done = false, held = false, gone = false; const timers = [], at = (ms, fn) => timers.push(setTimeout(fn, ms));
   const T = o.again ? { light: 60, full: 150, end: REOPEN_MS } : { light: 700, full: 850, end: OPEN_MS };
@@ -148,7 +149,7 @@ export function openBook(root, stage, o = {}) {
   /* 건너뛴 그 손가락의 click 이 아래 전투를 누르지 않게, 뗄 때까지는 겹을 남긴다 */
   const bye = () => { if (opening === me) opening = null; gone = true; if (!held) setTimeout(() => wrap.remove(), 60); };
   const up = () => { held = false; if (gone) setTimeout(() => wrap.remove(), 60); };
-  const reveal = ms => { if (done) return; done = true; timers.forEach(clearTimeout); clear(); if (stage.glide) stage.glide("in"); light.animate([{ opacity: lit ? 1 : 0.5 }, { opacity: 0 }], { duration: ms, easing: "ease-out", fill: "forwards" }).finished.catch(() => {}).then(bye); };
+  const reveal = ms => { if (done) return; done = true; timers.forEach(clearTimeout); clear(); if (stage.glide) stage.glide("in"); setTimeout(open, 720); light.animate([{ opacity: lit ? 1 : 0.5 }, { opacity: 0 }], { duration: ms, easing: "ease-out", fill: "forwards" }).finished.catch(() => {}).then(bye); };
   const dark = div("mo-dark", wrap);
   if (!o.again) {
     const H = Math.min(innerHeight * 0.62, 250), W = H * 0.79, cx = innerWidth / 2, cy = innerHeight / 2, f = o.from ? o.from.at : { x: cx, y: innerHeight + H * 0.6, w: W * 0.7, h: H * 0.7 };
@@ -167,7 +168,7 @@ export function openBook(root, stage, o = {}) {
   /* 빛이 화면을 덮은 뒤에야 전투가 드러난다. 전투가 아직 안 섰으면(모델 받는 중) 빛 속에서 기다리되 4초까지만 */
   at(T.full, () => { lit = true; if (ready) reveal(T.end - T.full); }); at(4000, () => { lit = true; reveal(200); });
   wrap.addEventListener("pointerdown", e => { e.preventDefault(); held = true; ["pointerup", "pointercancel"].forEach(t => addEventListener(t, up, { once: true, capture: true })); if (!done) reveal(130); });
-  const me = opening = { ready() { ready = true; if (lit) reveal(T.end - T.full); }, kill() { done = true; timers.forEach(clearTimeout); clear(); wrap.remove(); if (opening === me) opening = null; } };
+  const me = opening = { opened, ready() { ready = true; if (lit) reveal(T.end - T.full); }, kill() { done = true; open(); timers.forEach(clearTimeout); clear(); wrap.remove(); if (opening === me) opening = null; } };
   return me;
 }
 export const closeBook = () => { if (opening) opening.kill(); };

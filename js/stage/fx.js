@@ -65,7 +65,7 @@ export function dropBook(fx, pos, coverUrl, glowColor, ms = 1100) {
   const g = new THREE.Group(); g.add(book); g.position.copy(pos);
   const fall = 0.62;
   fx.add(g, ms + 2600, (k, _dt, el) => {
-    const t = el / ms;   /* 낙하 진행 */
+    const t = el / ms, left = (ms + 2600 - el) / 320; if (left < 1) g.scale.setScalar(Math.max(0.001, left * left * (3 - 2 * left)));   /* 낙하 진행 · 끝엔 스르르 작아짐 */
     if (t < fall) { const q = t / fall; book.position.y = 3.2 - 3.1 * q * q; book.rotation.set((1 - q) * 2.4, el / 600, (1 - q) * 1.2); if (L) L.intensity = q * 2.2; }
     else { const s = (el - fall * ms) / 1000; book.position.y = 0.1 + Math.sin(s * 18) * Math.exp(-s * 7) * 0.08; book.rotation.set(0, el / 1600, 0); /* 빛은 놓인 뒤 1.2초에 꺼지고 돌려준다(다음 타격 빛이 쓰게) */
       if (L) { if (s < 1.2) L.intensity = 2.2 * (1 - s / 1.2); else { L.release(); L = null; } } }

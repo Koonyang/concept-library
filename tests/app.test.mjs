@@ -143,6 +143,11 @@ ok(errs.length===0,"오류 없음",errs);
 { const r=await p.evaluate(async()=>{ document.querySelector('.guest-card[data-guest="beccaria"]').click(); await new Promise(r=>setTimeout(r,200)); const D=Game.data, t=document.querySelector(".pool-tx").textContent, nm=e=>(e.k==="page"?D.PAGE_BY[e.id]:D.KEY_BY[e.id]).name, P=Game.books.pool("beccaria");
     return {leak:P.filter(e=>e.count<1&&t.includes(nm(e))).map(nm),shown:P.filter(e=>e.count>0).every(e=>t.includes(nm(e))),unk:(t.match(/\?\?\?/g)||[]).length,want:P.filter(e=>e.count<1).length,bg:getComputedStyle(document.querySelector(".guest-detail")).backgroundColor}; });
   ok(!r.leak.length&&r.shown&&r.unk===r.want&&/0\.9\d*\)$/.test(r.bg),"손님 정보 보상: 못 얻은 것은 ???",r); }
+/* 첫 막부터 각인을 고르는 접대(감정 단계 1로 시작): 입장이 다 끝나고 카메라가 선 뒤에야 각인 컷신(2027-01-01). 아주 느린 기계는 12초 안전 타이머로 */
+{ await p.evaluate(()=>{ const B=Game.battle, bg=B.begin; B.begin=(...a)=>{ B.begin=bg; const r=bg(...a), m=__studyGame.battleApi.mb; m.battle.phase="imprint"; m.im.offer=["insult","ml-vs-dl","legality"].map(id=>({id,side:"good",star:2})); return r; };
+    const S=window.__app.stage, D=S.debug, n0=D.enter.n, o=window.__ent={}; const off=S.onFrame(()=>{ const t=performance.now(); if(D.enter.n>n0&&D.enter.live) o.in=o.in||t; if(o.in&&!o.out&&!D.enter.live) o.out=t; if(D.cut.live==="imprint"){ o.im=t; off(); } }); window.__app.nav.battle("beccaria"); });
+  await p.waitForFunction(()=>window.__ent.im,null,{timeout:60000}); const r=await p.evaluate(()=>{ const o=window.__ent; return {seen:!!o.in,rest:o.im-o.out,wait:o.im-o.in}; });
+  ok(r.seen&&(r.rest>=300||r.wait>=11000),"첫 막 각인: 입장이 끝나고 한숨 돌린 뒤 각인 컷신",r); }
 /* 적 기믹 칩을 누르면 표 쪽지: 화면 안에 다 들어오고, 다른 곳을 누르면 닫힘(2026-12-24) */
 { await p.evaluate(()=>window.__app.nav.battle("aggravated-theft")); await p.waitForSelector("#hud-bars .gm",{timeout:30000}); await p.waitForFunction(()=>!document.querySelector(".mo-open")&&!document.querySelector("#ui[data-cut]"),null,{timeout:15000}); await p.waitForTimeout(600);   /* 입장 연출(우두머리 등장 컷신까지)이 끝나야 탭이 칩에 닿는다 */
   const bb=await (await p.$("#hud-bars .gm")).boundingBox(); await p.mouse.click(bb.x+bb.width/2,bb.y+bb.height/2); await p.waitForTimeout(2200);

@@ -84,12 +84,12 @@ export function installPlay(hub) {
     return base;
   }
 
-  /* cine = {f: 책을 받을 사서, ctl}: 마지막 적이면 컷신(cutscene.js finale) */
+  /* cine = {ctl}: 마지막 적이면 컷신(cutscene.js finale) */
   async function killUnit(tok, id, isFinal, onCue, cine) {
     const f = hub.figures.get(id); if (!f || f.dead) return; f.dead = true;
     const fast = tok.fast; f.ring.visible = false;
     f.F.act("Death_A", { once: true, speed: fast ? 2.4 : 1.4 });
-    const cut = cine && isFinal && !fast && !tok.abort && f.side === "enemy" && cine.f && !cine.f.dead; if (cut) hub.camwork.home(500); else await sleep(tok, fast ? 220 : 520);
+    const cut = cine && isFinal && !fast && !tok.abort && f.side === "enemy"; if (cut) hub.camwork.home(500); else await sleep(tok, fast ? 220 : 520);
     const pos = f.F.obj.position.clone();
     const pal = f.look ? [f.look.palette.accent, f.look.palette.cloth, f.look.palette.light] : [0x6e2c38];
     const hex = pal.map(c => new THREE.Color(c).getHex()), enemy = f.side === "enemy", bookMs = isFinal ? 1760 : 1100;   /* 몸이 책장으로 풀려 떨어지는 책에 모인다(사서는 흩날림) */
@@ -98,7 +98,7 @@ export function installPlay(hub) {
       unravel(hub.fx, { body: f.F.obj, pos, h: f.F.height * f.F.obj.scale.y, colors: hex, book: enemy ? bookMs : 0, ms: fast ? 700 : 1500 }); hub.debug.unravels = (hub.debug.unravels || 0) + 1;
       if (enemy && onCue && !tok.abort) try { onCue("fall"); } catch (e) { console.warn(e); }
       if (!enemy) return null; hub.debug.bookDrops++; return dropBook(hub.fx, pos, coverUrl(), new THREE.Color(hub.debug.spark || 0xffd28a).getHex(), bookMs); };
-    if (cut) { const book = await hub.cutWeave(f, bookMs, 520, cine.ctl, turn); if (!tok.abort && !cine.f.dead) await hub.cutCarry(book, cine.f, cine.ctl); else hub.cutLetGo(); return; }
+    if (cut) { await hub.cutWeave(f, bookMs, 520, cine.ctl, turn); return; }
     turn(); if (cine && cine.lost && isFinal && !fast && !tok.abort && !enemy) { hub.camwork.home(400); await hub.cutFall(f, cine.ctl); return; }
     await sleep(tok, fast ? 150 : (isFinal ? 1100 : 600));
   }
@@ -316,7 +316,7 @@ export function installPlay(hub) {
     hub.dim.target = 0; if (camP && !o.final && !tok.abort) cw.home(520);
     /* 쓰러짐 → 조각 → 책 */
     const dead = (ev.result && ev.result.dead) || [];
-    const lost = !!(o.lost && o.cine), cine = lost ? { lost, ctl: { ...o.cine, onCue: o.onCue } } : o.final && o.cine ? { f: [A, B, ...hub.figures.values()].find(f => f && f.side === "ally" && !f.dead), ctl: { ...o.cine, onCue: o.onCue } } : null;
+    const lost = !!(o.lost && o.cine), cine = lost ? { lost, ctl: { ...o.cine, onCue: o.onCue } } : o.final && o.cine ? { ctl: { ...o.cine, onCue: o.onCue } } : null;
     for (const id of dead) await killUnit(tok, id, (o.final || lost) && id === dead[dead.length - 1], o.onCue, cine);
     /* 흐트러짐 표시 */
     for (const id of (ev.result && ev.result.staggered) || []) { const f = hub.figures.get(id); if (f && !f.dead && !f.stars && !tok.abort) { hub.debug.shatters = (hub.debug.shatters || 0) + 1; shatter(hub.fx, { pos: f.F.obj.position, h: Math.min(2.2, f.F.height * f.F.obj.scale.y), w: (f.F.halfW || 0.35) * 2, colors: [f.look.palette.accent, f.look.palette.cloth || f.look.palette.accent], fast });

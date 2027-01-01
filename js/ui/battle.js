@@ -16,6 +16,7 @@ import { installAssign } from "./battle-assign.js";
 import { installOpen } from "./battle-open.js";
 import { mountCut } from "./cut.js";
 
+const ENTER_REST_MS = 450;   /* 입장이 끝나고 각인 컷신까지 */
 export async function mountBattle(root, stage, guestId, { onEnd, onReady, resume } = {}) {
   const hub = {};   /* 나눈 파일들이 함께 쓰는 것 */
   Object.assign(hub, { root, stage, onEnd, setMsg, renderStatus, render, dropEmo, gmWatch });
@@ -53,7 +54,7 @@ export async function mountBattle(root, stage, guestId, { onEnd, onReady, resume
     try { if (born.length && stage.addUnits) await stage.addUnits(born, { skip: true }); if (stage.syncUnits) stage.syncUnits(B().units); const pl = G.battle.place(); if (pl && pl.open && stage.setPlace) await stage.setPlace(pl.kind, { skip: true }); } catch (e) { console.warn(e); }
   }
   const uncut = mountCut(root, stage), intro = loreOn() && G.lore ? G.lore.intro(guestId) : null, reads = !!(intro && intro.paras.length);
-  if (onReady) onReady(reads);   /* 무대가 섰다: 입장 연출이 걷혀도 됨(app.js) */
+  const entered = onReady ? onReady(reads) : null; hub.entering = !!(entered && entered.then);   /* 무대가 섰다: 입장 연출이 걷혀도 됨(app.js) */
   /* 손님 이야기: 이 회차의 발현을 처음 만날 때 한 번(1차는 탈출·도서관 상황부터) */
   if (reads) await playLore(root, intro.paras, { eyebrow: intro.act === 1 ? guest.concept : LORE_LABEL.rise(intro.act), cover: G.data.bookCoverSrc(guest) });
   if (reads && stage.enterGo) stage.enterGo(true);   /* 이야기를 다 읽은 다음 등장 */
@@ -209,6 +210,8 @@ export async function mountBattle(root, stage, guestId, { onEnd, onReady, resume
   }
   const loop = () => { if (!hub.alive) return; hub.layoutTop(); hub.placeDice(); hub.placeStack(); hub.placeClash(); hub.drawArrows(); markLinks(); raf = requestAnimationFrame(loop); };
   if (resume && B().phase === "assign") hub.sel = hub.firstEmptyDie();
+  /* 첫 막부터 각인을 고르는 접대(감정 1단계로 시작하는 장서복): 입장이 끝나고 한숨 돌린 뒤에 카메라가 각인으로 간다(2027-01-01). 그리기가 멈춰도 12초면 고를 수 있게 */
+  if (hub.entering) { let t = 0; const go = () => { clearTimeout(t); if (!hub.entering) return; hub.entering = false; if (hub.alive && !hub.imT) hub.renderImprint(); }; t = setTimeout(go, 12000); entered.then(() => setTimeout(go, ENTER_REST_MS)); }
   render(); if (resume) hub.imShow(); raf = requestAnimationFrame(loop);
   return { render: () => { if (hub.alive) render(); },   /* 화면 밖(API·도구)에서 상태를 바꾼 뒤 다시 그리기 */
     unmount() { hub.alive = false; hub.imCutStop(); uncut(); if (stage.setPlace && stage.place && stage.place()) stage.setPlace(null, { skip: true }); rootAC.abort(); cancelAnimationFrame(raf); if (stage.setArrows) stage.setArrows([]); clearTimeout(msgT); hub.flashT.forEach(clearTimeout); root.innerHTML = ""; delete root.dataset.screen; } };

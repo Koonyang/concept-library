@@ -4,7 +4,7 @@
               들어옴(사서 것은 손에서 돌며 떠오르고, 적의 것은 위에서 내리찍힘) → 주사위가 하나씩 찍힘 → 읽을 멈춤 → 화면을 덮고 종류대로 갈라짐 → 그 틈으로 실제 타격(stage-play.js)
      fall     마지막 사서가 쓰러짐: 불이 잦아드는 동안 마지막 책장 한 장이 내려와 홀로 남음(패배)
      imprint  각인 고르기: 카메라가 사서를 휘감아 들어오고 허공에 펼친 책 중 하나를 집음(choose.js)
-     finale   마지막 적: 쓰러진 몸을 낮게 돌며 책장이 책으로 엮이는 것을 봄 → 책이 떠올라 사서에게 → 품에 받아 안음(stage-play.js killUnit)
+     finale   마지막 적: 쓰러진 몸을 낮게 돌며 책장이 책으로 엮이는 것을 봄 → 바닥에 놓인 책 → 카메라가 물러나며 사서들의 승리 몸짓으로(stage-play.js killUnit)
    카메라는 cutCam 하나가 평소 카메라 위에 섞인다(k 0~1). 시계는 무대 틱(실제 시간): quick() 이면 QUICK 배로, skip() 이면 그 자리에서 끝.
    화면 쪽(위아래 띠·이름)은 hub.S.onCut(정보|null) 로 알린다. 가리는 유닛은 도는 동안만 숨긴다 */
 import * as THREE from "three";
@@ -16,7 +16,7 @@ import { installChoose, tome } from "./choose.js";
 import { makePage, prepPage, warmPage } from "./castpage.js";
 
 const cl = x => x <= 0 ? 0 : x >= 1 ? 1 : x, sm = x => { x = cl(x); return x * x * (3 - 2 * x); }, seg = (t, a, b) => cl((t - a) / (b - a)), out = x => 1 - Math.pow(1 - cl(x), 4), mix = (a, b, k) => a + (b - a) * k;
-export const CUT_MS = { boss: 2500, big: 1500, legend: 1750, carry: 1900, fall: 2300 }, REST_MS = 750, QUICK = 4, BOOK_MS = 850, CAST = { stamp: 470, gap: 130, rush: 250, fill: 4.3 };   /* 시전: 첫 주사위가 찍히는 때 · 주사위 사이 · 화면을 덮는 데 · 덮었을 때 배율. BOOK_MS 우두머리의 책이 펼쳐지는 때. REST_MS 떨어진 책이 바닥에 놓여 있는 시간(그다음 사서에게) */
+export const CUT_MS = { boss: 2500, big: 1500, legend: 1750, fall: 2300 }, REST_MS = 750, AWAY_MS = 560, QUICK = 4, BOOK_MS = 850, CAST = { stamp: 470, gap: 130, rush: 250, fill: 4.3 };   /* 시전: 첫 주사위가 찍히는 때 · 주사위 사이 · 화면을 덮는 데 · 덮었을 때 배율. BOOK_MS 우두머리의 책이 펼쳐지는 때. REST_MS 떨어진 책이 바닥에 놓여 있는 시간, AWAY_MS 그다음 카메라가 물러나는 시간 */
 const Y = new THREE.Vector3(0, 1, 0);
 
 /* 책장 바람: 카메라 앞(인물 뒤)을 가로질러 흐르는 낱장. 빠르기 선 대신 */
@@ -46,12 +46,11 @@ export function installCuts(hub) {
   function clear(keep) { if (cc.k < 0.45) return unhide(); for (const f of hub.figures.values()) if (f.ring && f.ring.visible) { f.ring.visible = false; hid.add(f.ring); } const a = cc.pos, b = cc.look, ab = b.clone().sub(a).setY(0), L = ab.length() || 1;
     for (const f of hub.figures.values()) { const o = f.F.obj; if (keep.includes(f) || !o.visible || hid.has(o)) continue; const v = o.position.clone().sub(a).setY(0), u = v.dot(ab) / (L * L), off = v.addScaledVector(ab, -u).length(); if (u > -0.1 && u < 0.92 && off < 0.75) { o.visible = false; hid.add(o); } } }
   function unhide() { for (const f of hub.figures.values()) { if (hid.has(f.F.obj)) f.F.obj.visible = !f.dead; if (f.ring && hid.has(f.ring)) f.ring.visible = !f.dead; } hid.clear(); }
-  /* step(t ms) 를 끝까지 돌린다. ctl = {quick(), skip()}. info.join = 다음 컷신이 이 카메라를 이어받는다(사이에 전투 시점이 비치지 않게). 이어받지 않으면 부른 쪽이 cutLetGo */
-  const letGo = hub.cutLetGo = () => { cc.k = 0; unhide(); };
+  /* step(t ms) 를 끝까지 돌린다. ctl = {quick(), skip()} */
   function play(kind, ms, step, end, ctl = {}, info = {}) {
     if (run) run.stop();
     return new Promise(res => { let t = 0, tick, guard; const r = run = { kind, hurry: false, stop };
-      function stop() { if (run !== r) return; run = null; clearTimeout(guard); hub.tickers.delete(tick); if (!info.join) letGo(); try { end && end(); } catch (e) { console.warn(e); } hub.debug.cut.live = null; if (hub.S && hub.S.onCut) hub.S.onCut(null); res(); }
+      function stop() { if (run !== r) return; run = null; clearTimeout(guard); hub.tickers.delete(tick); cc.k = 0; unhide(); try { end && end(); } catch (e) { console.warn(e); } hub.debug.cut.live = null; if (hub.S && hub.S.onCut) hub.S.onCut(null); res(); }
       tick = dt => { t += dt * 1000 * (r.hurry || ctl.quick && ctl.quick() ? QUICK : 1); if (t >= ms || ctl.skip && ctl.skip()) return stop(); hub.debug.cut.t = t; try { step(t); } catch (e) { console.warn("[stage] 컷신", kind, e); stop(); } };
       hub.debug.cut.n++; hub.debug.cut.live = kind; hub.debug.cut.log.push(kind); if (hub.S && hub.S.onCut) hub.S.onCut({ kind, ms, ...info }); step(0); hub.tickers.add(tick); guard = hub.debug.cut.byHand || ms === Infinity ? 0 : setTimeout(stop, ms * 3 + 2000); });   /* 그리기가 멈춰도 전투는 이어진다 */
   }
@@ -97,14 +96,8 @@ export function installCuts(hub) {
       card.g.position.copy(at); card.g.rotation.set(mix(-1.0 + 0.45 * Math.sin(q * 9), -Math.PI / 2, lie), sway * 1.5, mix(sway * 2.4, 0.35, lie)); card.g.scale.setScalar(H * 0.95 * sm(seg(t, 200, 420))); hub.dim.target = 0.35 + 0.65 * sm(seg(t, 500, 1700));
       at.setY(at.y * 0.8); shot(at, H, s, { az: mix(-0.5, -0.15, u), el: mix(0.12, 0.62, sm(seg(t, 300, 1700))), d: mix(1.6, 0.95, u), h: 0, roll: mix(0.06, -0.03, u) }); clear([f]); }, () => { hub.fx.kill(e); }, ctl); };
 
-  /* ---------- 마지막 적이 책이 되어 사서 손에 ---------- 앞(weave) 뒤(carry) 둘로. pos = 쓰러진 자리 */
-  hub.cutWeave = async (f, bookMs, wait, ctl, turn) => { let book = null; const p = f.F.obj.position.clone(), H = Math.min(1.9, tall(f)), s = face(f), land = wait + bookMs * 0.62, ms = land + REST_MS;
-    await play("finale", ms, t => { if (t >= wait && !book) book = turn(); const u = t / ms, b = seg(t, wait, wait + bookMs * 0.47), dn = sm(seg(t, wait + bookMs * 0.42, land)), rest = sm(seg(t, land - 100, ms));   /* rest: 놓인 책으로 천천히 더 다가감 */ cc.k = sm(t / 420); hub.dim.target = 0.25;
-      shot(p, H, s, { az: mix(-0.35, 0.75, sm(u)), el: mix(0.14, 0.3, dn), d: mix(2.3, 1.95, sm(b)) - 0.35 * dn - 0.18 * rest, h: 0.25 + 0.75 * sm(b) * (1 - dn), dx: 0, roll: mix(0.05, 0, sm(u)) }); clear([f]); }, () => { book = book || turn(); }, ctl, { join: true }); return book; };
-  hub.cutCarry = (g, f, ctl) => { const a = g.position.clone(), H = tall(f), s = Math.sign(a.x - f.F.obj.position.x) || 1, p = f.F.obj.position, ry = Math.atan2(a.x - p.x, a.z - p.z + 1.2), end = p.clone().add(new THREE.Vector3(Math.sin(ry) * 0.34, H * 0.42, Math.cos(ry) * 0.34)); let got = false; const ry0 = f.F.obj.rotation.y, dry = Math.atan2(Math.sin(ry - ry0), Math.cos(ry - ry0)), pos0 = cc.pos.clone(), look0 = cc.look.clone(); f.F.act("Idle", { fadeMs: 120 });
-    const ms = CUT_MS.carry, mid = new THREE.Vector3(), m2 = new THREE.Vector3();
-    return play("carry", ms, t => { const k = sm(seg(t, 380, 1220)), hold = seg(t, 1220, 1550), go = seg(t, 1520, ms), lift = sm(seg(t, 0, 520)); f.F.obj.rotation.y = ry0 + dry * sm(seg(t, 0, 420)); g.position.lerpVectors(a, end, k); g.position.y += Math.sin(Math.PI * k) * 0.55 - 0.1 * k + 0.22 * lift * (1 - k); g.scale.setScalar(Math.max(0.001, mix(1, 0.5, k) * (1 - sm(seg(t, 1400, 1650))))); g.rotation.x = 0.9 * k;
-      if (t > 960 && !got) { got = true; f.F.act("Interact", { once: true, speed: 1.1, fadeMs: 90 }); if (ctl.onCue) ctl.onCue("slot"); }
-      /* 책이 제자리에서 떠오른 뒤, 앞 장면의 카메라에서 이어서 책을 따라가다 사서에게 */ mid.copy(g.position).setY(0); m2.copy(p); const w = sm(seg(t, 560, 1300)), j = 1 - sm(seg(t, 120, 1250)); mid.lerp(m2, w); shot(mid, mix(1.9, H, w), s, { az: mix(0.75, 0.5, w), el: mix(0.3, 0.1, w), d: mix(1.6, 1.5, w), h: mix(0.25, 0.62, w), dx: 0.1 * w }); cc.pos.lerp(pos0, j); cc.look.lerp(look0, j); cc.k = 1 - sm(go); hub.dim.target = 0.25 * (1 - hold); clear([f]); },
-      () => { hub.dim.target = 0; g.visible = false; f.F.obj.rotation.y = ry; if (!f.dead) f.F.act("Idle", { fadeMs: 120 }); }, ctl); };
+  /* ---------- 마지막 적이 책이 됨 ---------- */
+  hub.cutWeave = (f, bookMs, wait, ctl, turn) => { let book = null; const p = f.F.obj.position.clone(), H = Math.min(1.9, tall(f)), s = face(f), land = wait + bookMs * 0.62, away = land + REST_MS, ms = away + AWAY_MS;
+    return play("finale", ms, t => { if (t >= wait && !book) book = turn(); const u = Math.min(1, t / away), b = seg(t, wait, wait + bookMs * 0.47), dn = sm(seg(t, wait + bookMs * 0.42, land)), rest = sm(seg(t, land - 100, away)), back = sm(seg(t, away, ms));   /* rest: 놓인 책으로 천천히 더 다가감 */ cc.k = sm(t / 420) * (1 - back); hub.dim.target = 0.25 * (1 - back);
+      shot(p, H, s, { az: mix(-0.35, 0.75, sm(u)), el: mix(0.14, 0.3, dn), d: mix(2.3, 1.95, sm(b)) - 0.35 * dn - 0.18 * rest, h: 0.25 + 0.75 * sm(b) * (1 - dn), dx: 0, roll: mix(0.05, 0, sm(u)) }); clear([f]); }, () => { hub.dim.target = 0; book = book || turn(); }, ctl); };
 }

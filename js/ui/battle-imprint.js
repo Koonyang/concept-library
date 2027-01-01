@@ -13,7 +13,7 @@ export function installImprint(hub) {
   function renderImprint() {
     const I = hub.G.battle.imprint ? hub.G.battle.imprint() : { offer: null, taken: [] }, ims = hub.el.status.querySelector(".ims"), key = I.taken.map(c => c.id).join();
     if (ims.dataset.k !== key) { ims.dataset.k = key; ims.innerHTML = I.taken.map(c => `<i class="${c.side}" data-im="${c.id}" data-peek="${esc(c.name)}" data-peek-tap><template class="peek-rich"><div class="im-note ${c.side}"><b>${esc(c.name)}</b>${imTx(c)}</div></template><img src="${imCover(c)}" alt="${esc(c.concept)}"></i>`).join(""); }
-    const on = hub.B().phase === "imprint" && !hub.busy && !!I.offer, k = on ? hub.B().scene + I.offer.map(c => c.id).join() : ""; if (k === imKey) return; imKey = k;
+    const on = hub.B().phase === "imprint" && !hub.busy && !hub.entering && !!I.offer, k = on ? hub.B().scene + I.offer.map(c => c.id).join() : ""; if (k === imKey) return; imKey = k;
     if (cut) { cut.stop(); cut = null; } hub.el.im.classList.toggle("on", on); hub.el.im.classList.remove("fan", "show"); if (!on) { hub.el.im.innerHTML = ""; return; }
     hub.el.im.innerHTML = I.offer.map((c, i) => `<button type="button" class="im-card ${c.side}" data-i="${i}" style="--d:${i * 60}ms">${coverWrap(`<img src="${imCover(c)}" alt="" width="44" height="56">`, { stars: c.star })}<span class="hd"><b>${esc(c.name)}</b><small>${esc(c.concept)}</small></span><span class="tx">${imTx(c)}</span></button>`).join("");
     if (!openCut(I.offer)) sfx.offer(I.offer.length);
