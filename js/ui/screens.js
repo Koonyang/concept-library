@@ -1,4 +1,5 @@
 /* 평면 화면 3개(층 고르기·손님 고르기·결과). 각 함수는 root 를 채우고 이벤트를 붙인다. 규칙은 Game, 이동은 nav 콜백. */
+import { starFx, marksOf } from "./star-fx.js";
 import { sfx } from "./sfx.js";
 import { change } from "./motion.js";
 import { entryOf, rarOf, rarTag } from "./pageinfo.js";
@@ -167,7 +168,7 @@ function starState(r) {
 }
 function starRow(r, s) {
   if (!s) return ""; const n = r.mastery.after;
-  return `<div class="star-row ${s.kind}" aria-label="숙달 ${n}">${[0, 1, 2].map(k => `<span class="st${k === s.i ? (s.kind === "gain" ? " on new" : " part") : k < n ? " on" : ""}"${k === s.i ? ` style="--f:${s.f.toFixed(3)}"` : ""}><i class="cup"><i class="fl"></i></i>${k === s.i && s.kind === "gain" ? `<i class="ring"></i>${Array.from({ length: 10 }, (_, j) => `<i class="sp" style="--a:${j * 36 + 18}deg;--r:${36 + j * 7 % 15}px"></i>`).join("")}` : ""}</span>`).join("")}<span class="say"><b>${s.say}</b>${s.sub ? `<small class="num">${s.sub}</small>` : ""}</span></div>`;
+  return `<div class="star-row ${s.kind}" aria-label="숙달 ${n}">${[0, 1, 2].map(k => `<span class="st${k === s.i ? (s.kind === "gain" ? " on new" : " part") : k < n ? " on" : ""}"${k === s.i ? ` style="--f:${s.f.toFixed(3)}"` : ""}><i class="cup"><i class="fl"></i></i></span>`).join("")}<span class="say"><b>${s.say}</b>${s.sub ? `<small class="num">${s.sub}</small>` : ""}</span></div>`;
 }
 /* 전·뒤 글이 숫자만 다르면 그 숫자만 2 → 3, 아니면 뒤 글 통째로 */
 function numDiff(was, now) {
@@ -180,12 +181,13 @@ function imprintGain(r, g) {
   const part = (side, name) => { const L = C.rows.filter(x => x.side === side); return L.length ? `<div class="${side}"><small>${name}</small>${L.map(line).join("")}</div>` : ""; };
   return `<div class="im-gain"><header><small>${m.before ? "각인" : "새 각인"}</small><b>${esc(C.name)}</b></header>${C.rows.length ? part("good", "각인 면") + part("stain", "얼룩 면") : `<p class="same">이번 별로는 달라지지 않았어</p>`}</div>`;
 }
-/* 연출은 겉옷(.play) 하나: 벗기면 끝 모습. 아무 데나 누르면 바로 끝 */
-function playStars(root, kind) {
-  const box = root.querySelector("#result"), T = [], end = () => { T.forEach(clearTimeout); box.classList.remove("play"); box.removeEventListener("pointerdown", end, true); };
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches || !/gain|short/.test(kind)) return;
-  box.classList.add("play"); const at = (ms, f) => T.push(setTimeout(() => box.isConnected && f(), ms));
-  at(1230, () => kind === "gain" ? sfx.starSet() : sfx.starFade()); at(3600, end); box.addEventListener("pointerdown", end, true);
+/* 연출: 별은 star-fx.js 캔버스, 글·각인 책장은 CSS(.play, 별이 맺히는 때 --L 기준). 벗기면 끝 모습. 아무 데나 누르면 바로 끝 */
+function playStars(root, r, s) {
+  const box = root.querySelector("#result"); if (!/gain|short/.test(s.kind) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const fx = starFx(box, { marks: marksOf(r), gain: s.kind === "gain", f: s.f }); if (!fx) return;
+  const T = [], end = () => { T.forEach(clearTimeout); fx.end(); box.classList.remove("play"); box.removeEventListener("pointerdown", end, true); }, at = (t, f) => T.push(setTimeout(() => box.isConnected && f(), t * 1000));
+  box.style.setProperty("--L", fx.land + "s"); box.classList.add("play"); box._stars = { end, draw: fx.draw };
+  fx.hits.forEach(h => at(h.t, () => sfx.starDrop(h.k))); at(fx.land, () => s.kind === "gain" ? sfx.starSet() : sfx.starFade()); at(fx.land + 2.4, end); box.addEventListener("pointerdown", end, true);
 }
 
 /* ---------- 결과 (80% 이상 불투명한 검은 화면) ---------- */
@@ -214,7 +216,7 @@ export function renderResult(root, r, nav) {
   const next = G().battle.nextGuest(r.guestId);
   root.innerHTML = `<div id="result" class="${r.won ? "won" : "lost"}${st ? " s-" + st.kind : ""}${im ? " has-im" : ""}"><div class="rcard">${body}
     <div class="acts">${r.won && r.books > 0 ? `<button id="btn-burn" type="button">도서관에서 소각</button>` : ""}<button id="btn-retry" type="button">다시 접대</button>${r.won && next ? `<button id="btn-next" type="button">다음 손님</button>` : ""}<button id="btn-floors" type="button" class="primary">층으로</button></div></div></div>`;
-  if (st) playStars(root, st.kind);
+  if (st) playStars(root, r, st);
   root.querySelector("#btn-retry").addEventListener("click", () => nav.battle(r.guestId));
   const bb = root.querySelector("#btn-burn"); if (bb) bb.addEventListener("click", () => nav.library("books", r.guestId));
   root.querySelector("#btn-floors").addEventListener("click", () => nav.floors());

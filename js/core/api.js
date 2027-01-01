@@ -61,7 +61,7 @@ function battleSettle(){
   rec.settled=true;
   rec.result={won,guestId:guest.id,isRecall:!!rec.isRecall,bookGain:won?(rec.bookGain||0):0,books:shownBookCount(save,guest.id),
     gifts:drops.filter(d=>d&&!d.dup&&d.item).map(d=>({libId:d.libId,libName:d.libName,item:d.item})),
-    correct:rec.sessionCorrect||0,total:rec.sessionTotal||0,explanation:guest.explanation,mastery,revisit};
+    correct:rec.sessionCorrect||0,total:rec.sessionTotal||0,explanation:guest.explanation,mastery,revisit,marks:mb.trace?mb.trace.ans.map(a=>a[1]):[]};   /* marks = 답한 순서대로 맞힘 1·틀림 0(별 연출) */
   return rec.result;
 }
 function battleLeave(){ if(mb&&!mb.outcome&&mb.trace&&mb.trace.ans.length){ mbPlayRecord("quit"); persist(); } if(mb&&mb.keep) battleForget(); mb=null; reception=null; }

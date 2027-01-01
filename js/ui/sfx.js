@@ -4,7 +4,7 @@
    sfx.<이름>() 은 아래 sfx 객체, sfx.setMuted(bool) */
 const FILES = { tap: ["tap-1", "tap-2", "tap-3"], correct: ["correct"], wrong: ["wrong"], clash: ["correct"], hit: ["hit"], hit참격: ["hit-slash-1", "hit-slash-2"], hit관통: ["hit-pierce-1", "hit-pierce-2"], hit타격: ["hit-blunt-1", "hit-blunt-2"], hitHeavy: ["hit-heavy"], stagger: ["stagger"], drawer: ["drawer"], bookmark: ["bookmark"], burn: ["burn"],
   enter: ["enter"], enterPages: ["enter-pages"], reopen: ["reopen"], fall: ["fall"], offer: ["offer"], seal: ["seal"], lift: ["lift"], merge: ["merge"], mergeClose: ["merge-close"], slab: ["slab"], gather: ["gather"],
-  guest: ["guest"], back: ["back"], floors: ["floors"], floor: ["floor"], library: ["library"], moon: ["moon"], own: ["own"], starSet: ["star-set"], starFade: ["star-fade"],
+  guest: ["guest"], back: ["back"], floors: ["floors"], floor: ["floor"], library: ["library"], moon: ["moon"], own: ["own"], starSet: ["star-set"], starFade: ["star-fade"], starDrop: ["star-drop"],
   "garden-gather": ["garden-gather"], "garden-burst": ["garden-burst"],   /* 핏빛 정원이 닫힘(stage/garden-close.js): 꽃잎이 휘몰아 모임 / 봉오리가 터져 쏟아짐 */
   "party-lid": ["party-lid"], "party-shut": ["party-shut"], "party-claim": ["party-claim"], "party-copy": ["party-copy"], "party-toss": ["party-toss"], "party-catch": ["party-catch"], "party-relay": ["party-relay"], "party-grab": ["party-grab"], "party-open": ["party-open"], "party-gone": ["party-gone"] };
 /* 희귀 책장 전용 연출(js/stage/page-rigs.js)의 소리: 한 순간에 하나씩, 파일 이름 = 큐 이름 "rig-…". [이름, 크기] */
@@ -12,7 +12,7 @@ const RIGS = [["dot", 0.7], ["pillars", 0.7], ["scale-tip", 0.7], ["scale-level"
 for (const [n, v] of RIGS) FILES["rig-" + n] = ["rig-" + n];
 /* 합 들어갈 때(clash)도 정답과 같은 핑거스냅(2026-11-20 큐 양: 둔탁한 나무 소리 대신) */
 const VOL = { tap: 0.15, correct: 0.8, wrong: 0.9, clash: 0.75, hit: 0.8, hit참격: 0.8, hit관통: 0.85, hit타격: 0.9, hitHeavy: 0.9, stagger: 0.7, drawer: 0.7, bookmark: 0.6, burn: 0.85,
-  enter: 0.8, enterPages: 0.75, reopen: 0.75, fall: 0.75, offer: 0.6, seal: 0.8, lift: 0.7, merge: 0.8, mergeClose: 0.85, slab: 0.85, gather: 0.8, guest: 0.6, back: 0.65, floors: 0.65, floor: 0.7, library: 0.65, moon: 0.6, own: 0.6, starSet: 0.85, starFade: 0.7,
+  enter: 0.8, enterPages: 0.75, reopen: 0.75, fall: 0.75, offer: 0.6, seal: 0.8, lift: 0.7, merge: 0.8, mergeClose: 0.85, slab: 0.85, gather: 0.8, guest: 0.6, back: 0.65, floors: 0.65, floor: 0.7, library: 0.65, moon: 0.6, own: 0.6, starSet: 0.85, starFade: 0.7, starDrop: 0.5,
   "garden-gather": 0.7, "garden-burst": 0.9,
   "party-lid": 0.7, "party-shut": 0.8, "party-claim": 0.7, "party-copy": 0.55, "party-toss": 0.65, "party-catch": 0.75, "party-relay": 0.65, "party-grab": 0.75, "party-open": 0.7, "party-gone": 0.65 };   // 소리별 크기(탭은 자주 나니 작게)
 for (const [n, v] of RIGS) VOL["rig-" + n] = v;
@@ -113,6 +113,7 @@ export const sfx = {
   moon() { play("moon") || noise(0.05, { gain: 0.12, hp: 2000, lp: 6000 }); },
   /* 결과 화면의 별: 거푸집에 박힘 / 모자라 식음 */
   starSet() { play("starSet") || tone(96, 0.22, { gain: 0.32, slide: 0.6 }); },
+  starDrop(k = 0) { play("starDrop", { rate: 0.85 + 0.4 * k, gain: 0.7 + 0.3 * k }) || noise(0.05, { gain: 0.1, hp: 1500, lp: 6000 }); },   /* 빛 조각이 별에 녹아듦. 찰수록 높게 */
   starFade() { play("starFade") || noise(0.6, { gain: 0.14, hp: 1500, lp: 6000 }); },
   own() { play("own") || noise(0.2, { gain: 0.1, hp: 1500, lp: 6000 }); },
 };
