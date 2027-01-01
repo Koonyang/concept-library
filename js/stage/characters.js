@@ -6,6 +6,7 @@
      F.current, F.placeholder, F.height(머리까지 높이), F.update(dt), F.hand(side) 손 뼈
    사서(look.chibi)는 자작 꼬마 Chibi.glb(몸 하나 + 머리카락·옷·모자·망토 메시를 골라 보임), 툰 재질 + 외곽선, KayKit 동작을 뼈 길이에 맞춰 옮겨 씀.
      F.parts = { hand: 손 물건, mirror?: 등 거울 소품 } — 전용 모션(moves.js)이 씀 */
+import { ashable } from "./ash.js";
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";   /* 모델은 meshopt 압축(tools/assets/pack.mjs) */
@@ -361,6 +362,7 @@ export function makeFigure(look) {
     if (F.monster) acc.position.set(Math.max(0.32, (F.halfW || 0) + 0.05), 0.55 * F.height / TARGET_H, -0.25); else acc.position.set(0.32, 0.55, -0.25); F.obj.add(acc); } }
   /* 발밑 둥근 그림자 판 */
   F.obj.add(shadowDisc());
+  ashable(F.obj);   /* 쓰러질 때 바스라지는 셰이더를 미리(ash.js) */
   /* 이 figure 가 따로 만든 지오메트리·재질(소품·그림자·자리표시 도형)은 정리할 때 지운다. 모델 지오메트리는 원본과 공유라 남긴다 */
   F.obj.traverse(n => { if (n.isMesh && !n.isSkinnedMesh && !n.userData.fromModel) n.userData.own = true; });
   return F;

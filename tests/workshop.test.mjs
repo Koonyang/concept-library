@@ -62,12 +62,16 @@ ok(pa.fast < 400 * SLOW && pa.fast < pa.r.lend.ms && pa.skip < 300 * SLOW && !pa
 ok(!pa.fresh.length, "지원 연출: 새 셰이더 없음", pa.fresh);
 /* 쓰러짐 = 몸이 책장으로 풀려 떨어지는 책에 모임, 감정 단계 오름 = 단계 수만큼 조각(unravel.js) */
 const un = await p.evaluate(async () => { const T = await import("three"), M = await import("/js/stage/unravel.js"), o = {}, mk = () => ({ add(obj, ms, step, done) { const e = { obj, ms }; step(0, 0, 0); e.to = el => { step(Math.min(1, el / ms), 0.016, el); if (el >= ms) done(); }; return e; } });
-  const run = (book) => { const body = new T.Object3D(); body.scale.setScalar(1.2); body.position.set(1, 0, 2); const e = M.unravel(mk(), { body, pos: body.position.clone(), h: 1.8, book, ms: 900 }), r = { shown: 0, top: 0, wide: 0 };
-    for (let t = 16; t <= e.ms + 20; t += 16) { e.to(Math.min(t, e.ms)); const v = e.obj.children.filter(m => m.visible); r.shown = Math.max(r.shown, v.length); if (t > e.ms * 0.8) for (const m of v) { r.wide = Math.max(r.wide, Math.hypot(m.position.x, m.position.z)); r.top = Math.max(r.top, m.position.y); } }
-    return { ...r, ms: e.ms, hidden: !body.visible, back: body.scale.x === 1.2 && body.position.x === 1 && body.position.z === 2 }; };
+  const run = (book) => { const A = window.__ash, geo = new T.BoxGeometry(0.5, 1.6, 0.4, 4, 8, 4), mat = new T.MeshStandardMaterial(), mesh = new T.Mesh(geo, mat), body = new T.Group(); mesh.position.y = 0.8; body.add(mesh); body.scale.setScalar(1.2); body.position.set(1, 0, 2); A.ashable(body); const key = mat.customProgramCacheKey();
+    const e = M.unravel(mk(), { body, pos: body.position.clone(), h: 1.8, book, lead: book ? 260 : 0, ms: 900 }), I = e.obj.children[0], m4 = new T.Matrix4(), v = new T.Vector3(), q = new T.Quaternion(), s = new T.Vector3(), r = { shown: 0, gathered: 0, floor: 0, kept: true, swapped: mesh.material !== mat && mesh.material.customProgramCacheKey() === key };
+    const T1 = 260 + 1100 * M.UNRAVEL_MEET; for (let t = 16; t < e.ms + 16; t += 16) { e.to(Math.min(t, e.ms)); let n = 0, near = 0, low = 0; if (body.scale.x !== 1.2 || body.position.x !== 1) r.kept = false; if (t < 150 && !body.visible) r.kept = false;
+      for (let i = 0; i < I.count; i++) { I.getMatrixAt(i, m4); m4.decompose(v, q, s); if (s.x < 1e-4) continue; n++; if (v.y > 1 && Math.hypot(v.x, v.z) < 0.7) near++; if (v.y < 0.05) low++; }
+      r.shown = Math.max(r.shown, n); if (book && Math.abs(t - T1 * 0.97) < 9) r.gathered = near; if (t < e.ms * 0.95) r.floor = low; }
+    return { ...r, ms: e.ms, hidden: !body.visible, back: mesh.material === mat }; };
+  window.__ash = await import("/js/stage/ash.js");
   o.foe = run(1100); o.ally = run(0); const f = new T.Vector3(3, 0, 1), L = [1, 3, 5].map(lv => { const e = M.levelUp(mk(), { at: () => f, h: 1.6, lv, max: lv === 5 }); e.to(300); return [e.obj.children.filter(m => m.geometry.type === "OctahedronGeometry").length, e.obj.position.x, e.obj.children.length]; }); o.lv = L; return o; });
-ok(un.foe.hidden && un.foe.back && un.foe.shown > 20 && un.foe.wide < 0.7 && un.foe.top > 1.2, "쓰러진 적이 책장으로 풀려 책으로 모이고 몸은 숨겨짐(자리·배율은 되돌림)", un.foe);
-ok(un.ally.hidden && un.ally.back && un.ally.shown > 20, "쓰러진 사서는 책장이 흩날림", un.ally);
+ok(un.foe.hidden && un.foe.back && un.foe.kept && un.foe.swapped && un.foe.shown > 40 && un.foe.gathered > 25 && un.foe.floor > 5, "쓰러진 적은 작아지지 않고 바스라짐: 낱장이 책으로 모이고 몇 장은 바닥에 앉음(셰이더 그대로, 재질 되돌림)", un.foe);
+ok(un.ally.hidden && un.ally.back && un.ally.kept && un.ally.shown > 40 && un.ally.floor > 30, "쓰러진 사서는 낱장이 모두 흩날려 내려앉음", un.ally);
 ok(un.lv.map(x => x[0]).join() === "1,3,5" && un.lv.every(x => x[1] === 3) && un.lv[2][2] === un.lv[1][2] + 3, "감정 단계 수만큼 조각, 최고 단계엔 고리 하나 더", un.lv);
 /* 망토도 꼬리머리처럼 끌림 */
 const cp = await p.evaluate(async () => { const C = await import("/js/stage/characters.js"); await C.preloadModels?.(); const keys = Game.data.KEY_PAGES.filter(k => k.look && !(k.look.hide || []).includes("cape")).map(k => k.id); return { n: keys.length, bone: !!C.CAPE_TAIL && C.CAPE_TAIL[0][0] }; });

@@ -217,7 +217,7 @@ assets/models/characters/  KayKit Adventurers 5종 + anims.glb (tools/assets/bui
 - **상태가 일을 하는 순간**(2026-12-25, `js/stage/status-act.js`, `stage.statusAct(f)`): 터뜨림·씻김·덮개·표식·집중·회복·흐트러짐 회복·막 끝 화상·옮겨 감마다 움직임이 다르다. 머리 위 글자가 뜰 때 같이 나온다. 확인 `shot.mjs acts[:종류+종류]`(한 번에 2~3종).
 - **곁눈**(2026-12-29, `js/stage/pet.js`, `stage.syncPets([{unit,left,sulk}])`): 사서를 따라다니는 작은 몸(모델 `sidelong`). 위에서 떨어져 통통 → 곁을 따라다님 → 책장 끝 주사위(`die.pet`)마다 달려들어 쪼기(`hub.petStrike`, 주인은 그 주사위에 휘두르지 않음) → 오답 막엔 돌아앉음 → 막이 다하면 떠오르며 사라짐. 전투 화면이 `Game.battle.pets()` 로 맞춘다(`battle.js syncPets`, 덱에 그 책장이 있으면 모델을 미리 받음). 확인 `node tools/shot.mjs pet`.
 - **동료를 돕는 책장**(2026-12-28, `js/stage/party-act.js`, `stage.partyAct(f)`): 맡겨 두기(상자에 힘을 담아 닫음)·찾아감(상자에서 튀어나와 달리는 동료에게, 안 기다림)·빌려줌(책장이 갈라져 사본을 던짐)·이어받음(친 힘을 낮게 던짐)·사본 펼침·사본 사라짐. 건네는 쪽·받는 쪽 몸동작은 `PARTY` 표(`libMove` 형식). 0.7~1초, 빨리 감기 1/3. 소리는 같은 표의 `cues`(`sfx["party-…"]`, 화면이 `onCue` 로 넘김). 확인 `shot.mjs support[:종류+종류]`.
-- **쓰러짐·감정 단계**(2026-12-25, `js/stage/unravel.js`): `unravel` 적은 몸이 책장으로 풀려 떨어지는 책에 모이고 사서는 흩날린다. `levelUp` 감정 단계 수만큼 조각이 떠올라 몸을 감고 스민다(글자 없음). 확인 `shot.mjs unravel[:ally]` · `levelup[:단계[:neg]]`.
+- **쓰러짐·감정 단계**(2026-12-25, `js/stage/unravel.js`): `unravel` 몸이 발끝부터 머리까지 종이로 바래 뜯겨 나가고(2027-01-01, `ash.js` 셰이더 — `makeFigure` 가 모든 캐릭터 재질에 미리 심어 둠, 평소 꺼짐) 뜯긴 낱장은 떨어지는 책에 모이며 몇 장은 바닥에 앉는다. 사서는 모두 흩날린다. 몸 크기는 줄이지 않는다. `levelUp` 감정 단계 수만큼 조각이 떠올라 몸을 감고 스민다(글자 없음). 확인 `shot.mjs unravel[:ally]` · `levelup[:단계[:neg]]`.
 
 ## 7-7. 사서 전투 몸동작 (2026-12-04, 다양화 2026-12-23, `js/stage/moves.js`)
 - 사서(꼬마)는 합의 **단계마다 그 주사위 종류**의 동작을 한다: KayKit 클립 + 몸 전체 움직임(`F.body`, holder→body→뼈대 사이에 낀 그룹, 사서만). 손님(적)은 예전대로 `attackClip`.

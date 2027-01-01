@@ -92,15 +92,16 @@ export function installPlay(hub) {
     const cut = cine && isFinal && !fast && !tok.abort && f.side === "enemy"; if (cut) hub.camwork.home(500); else await sleep(tok, fast ? 220 : 520);
     const pos = f.F.obj.position.clone();
     const pal = f.look ? [f.look.palette.accent, f.look.palette.cloth, f.look.palette.light] : [0x6e2c38];
-    const hex = pal.map(c => new THREE.Color(c).getHex()), enemy = f.side === "enemy", bookMs = isFinal ? 1760 : 1100;   /* 몸이 책장으로 풀려 떨어지는 책에 모인다(사서는 흩날림) */
+    const hex = pal.map(c => new THREE.Color(c).getHex()), enemy = f.side === "enemy", bookMs = isFinal ? 1760 : 1100, lead = enemy && !isFinal && !fast ? 260 : 0;   /* 몸이 낱장으로 바스라져 떨어지는 책에 모인다(사서는 흩날림). lead = 바스라지는 게 보이고 나서 책이 떨어진다 */
     const turn = () => {
-      fragments(hub.fx, pos, hex, 10);
-      unravel(hub.fx, { body: f.F.obj, pos, h: f.F.height * f.F.obj.scale.y, colors: hex, book: enemy ? bookMs : 0, ms: fast ? 700 : 1500 }); hub.debug.unravels = (hub.debug.unravels || 0) + 1;
+      unravel(hub.fx, { body: f.F.obj, pos, h: f.F.height * f.F.obj.scale.y, colors: hex, book: enemy ? bookMs : 0, lead, ms: fast ? 700 : 1500 }); hub.debug.unravels = (hub.debug.unravels || 0) + 1;
       if (enemy && onCue && !tok.abort) try { onCue("fall"); } catch (e) { console.warn(e); }
-      if (!enemy) return null; hub.debug.bookDrops++; return dropBook(hub.fx, pos, coverUrl(), new THREE.Color(hub.debug.spark || 0xffd28a).getHex(), bookMs); };
+      return enemy && !lead ? drop() : null; };
+    const drop = () => { hub.debug.bookDrops++; return dropBook(hub.fx, pos, coverUrl(), new THREE.Color(hub.debug.spark || 0xffd28a).getHex(), bookMs); };
     if (cut) { await hub.cutWeave(f, bookMs, 520, cine.ctl, turn); return; }
     turn(); if (cine && cine.lost && isFinal && !fast && !tok.abort && !enemy) { hub.camwork.home(400); await hub.cutFall(f, cine.ctl); return; }
-    await sleep(tok, fast ? 150 : (isFinal ? 1100 : 600));
+    if (lead) { await sleep(tok, lead); drop(); }
+    await sleep(tok, fast ? 150 : (isFinal ? 1100 : 520));
   }
 
   /* 종류별 로우폴리 타격 이펙트(fx.js typeFx): 맞은 쪽 몸에 이긴 주사위 종류(참격·관통·타격), 막거나 흘린 쪽엔 방어·회피. 비김엔 없음 */
