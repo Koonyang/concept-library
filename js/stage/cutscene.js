@@ -1,5 +1,5 @@
 /* 개념의 서고 — 전투 컷신(2026-12-31 큐 양: "아예 컷씬도 있으면 멋있겠네"). 규칙과 무관한 그림.
-     boss     우두머리 등장: 빈 자리에 그 손님의 책이 떠 표지를 보임 → 펼쳐지며 책장이 쏟아져 몸이 됨 → 물러나며 제자리(entrance.js 가 부름)
+     boss     우두머리 등장: 빈 자리에 그 손님의 책이 떠 표지를 보임 → 떨다가 바닥에 내리꽂혀 펼쳐지고, 넘어가는 책장 속에서 낱장이 솟아 몸이 됨 → 물러나며 제자리(entrance.js 가 부름)
      big·legend  시전(적의 큰 일격 / 전설·최상급 책장): 달려가 휘두르기 직전에 멈추고 그 책장이 화면의 주인공으로 뜬다(castpage.js).
               들어옴(사서 것은 손에서 돌며 떠오르고, 적의 것은 위에서 내리찍힘) → 주사위가 하나씩 찍힘 → 읽을 멈춤 → 화면을 덮고 종류대로 갈라짐 → 그 틈으로 실제 타격(stage-play.js)
      fall     마지막 사서가 쓰러짐: 불이 잦아드는 동안 마지막 책장 한 장이 내려와 홀로 남음(패배)
@@ -12,7 +12,7 @@ import { pages } from "./entrance.js";
 import { sheet } from "./unravel.js";
 import { glowMat } from "./legend.js";
 import { burst } from "./fx.js";
-import { installChoose, tome } from "./choose.js";
+import { installChoose, tome, gleam } from "./choose.js";
 import { makePage, prepPage, warmPage } from "./castpage.js";
 
 const cl = x => x <= 0 ? 0 : x >= 1 ? 1 : x, sm = x => { x = cl(x); return x * x * (3 - 2 * x); }, seg = (t, a, b) => cl((t - a) / (b - a)), out = x => 1 - Math.pow(1 - cl(x), 4), mix = (a, b, k) => a + (b - a) * k;
@@ -32,7 +32,7 @@ function pageCard(color, op = 0.4) {
   const g = new THREE.Group(), pm = new THREE.MeshStandardMaterial({ color: 0xf0e6cc, emissive: 0x4a3a20, flatShading: true, transparent: true }), gm = glowMat(color, op);
   const p = new THREE.Mesh(sheet, pm), b = new THREE.Mesh(sheet, gm); b.scale.set(1.16, 1.12, 0.6); b.position.z = -0.012; g.add(p, b); return { g, done() { pm.dispose(); gm.dispose(); } };
 }
-export const warmCuts = fx => { const c = pageCard(0xffffff); fx.add(c.g); warmPage(fx); };
+export const warmCuts = fx => { const c = pageCard(0xffffff), g = gleam(0xffffff, 1, 0); g.put(new THREE.Vector3(), 0.1, 1, 0); fx.add(c.g); fx.add(g.g); warmPage(fx); };
 
 export function installCuts(hub) {
   const cc = { k: 0, pos: new THREE.Vector3(), look: new THREE.Vector3(), roll: 0 }, q0 = new THREE.Quaternion(), hid = new Set(); let run = null;
@@ -43,6 +43,8 @@ export function installCuts(hub) {
   /* 인물 p(발밑)를 보는 자리. az 앞(+)·옆, el 높이, d 키 대비 거리, h 볼 높이(키 비율), dx 보는 방향으로 비켜 봄(이름 자리) */
   function shot(p, H, s, { az = 0.5, el = 0.08, d = 1.2, h = 0.7, dx = 0, roll = 0 }) {
     cc.look.set(p.x + s * dx * H, p.y + H * h, p.z); cc.pos.set(Math.sin(az * s) * Math.cos(el), Math.sin(el), Math.cos(az * s) * Math.cos(el)).multiplyScalar(d * H).add(cc.look); cc.pos.y = Math.max(0.25, cc.pos.y); cc.roll = roll * s; }
+  /* 컷신 카메라의 흔들림(평소 camShake 는 컷신이 덮어써 안 보인다). shot 다음에 부른다 */
+  function quake(a, t) { if (a < 1e-4) return; const x = a * Math.sin(t / 13), y = a * Math.sin(t / 9 + 1); cc.pos.x += x; cc.look.x += x * 0.6; cc.pos.y += y; cc.look.y += y; }
   /* 카메라와 인물 사이를 막는 유닛은 숨긴다 */
   function clear(keep) { if (cc.k < 0.45) return unhide(); for (const f of hub.figures.values()) if (f.ring && f.ring.visible) { f.ring.visible = false; hid.add(f.ring); } const a = cc.pos, b = cc.look, ab = b.clone().sub(a).setY(0), L = ab.length() || 1;
     for (const f of hub.figures.values()) { const o = f.F.obj; if (keep.includes(f) || !o.visible || hid.has(o)) continue; const v = o.position.clone().sub(a).setY(0), u = v.dot(ab) / (L * L), off = v.addScaledVector(ab, -u).length(); if (u > -0.1 && u < 0.92 && off < 0.75) { o.visible = false; hid.add(o); } } }
@@ -57,14 +59,22 @@ export function installCuts(hub) {
   }
   const still = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   hub.cutHurry = () => { if (run) run.hurry = true; }; hub.cutStop = soft => { if (run) (soft && run.leap || run.stop)(); if (!soft && hub.castLive) hub.castLive.kill(); };
-  installChoose(hub, { play, cc, shot, tall, face, still, now: () => run });
+  installChoose(hub, { play, cc, shot, tall, face, still, now: () => run, quake });
 
   /* ---------- 우두머리 등장 ---------- */
-  hub.cutBoss = (f, info) => { const H = tall(f), s = face(f), url = hub.coverUrl && hub.coverUrl(), B = url ? tome(url, 0x4a2a22) : null, e = B && hub.fx.add(B.g, Infinity, () => {}, B.done), lamp = hub.fx.light && hub.fx.light(0xffd9a0, 6, f.home.clone().add(new THREE.Vector3(0.6 * s, H * 1.1, H * 1.3))); hub.dim.target = 0.5;
-    return play("boss", CUT_MS.boss, ms => { const t = ms / BOSS_SLOW, T = CUT_MS.boss / BOSS_SLOW, go = sm(seg(t, T - 600, T)), body = sm(seg(t, BOOK_MS - 60, BOOK_MS + 700)), low = sm(seg(t, BOOK_MS - 330, BOOK_MS + 30)) * (1 - sm(seg(t, BOOK_MS + 180, BOOK_MS + 750))); cc.k = 1 - go; hub.dim.target = 0.5 * (1 - body); if (lamp) lamp.intensity = 3 * sm(t / 200) * (1 - body);
-      shot(f.home, H, s, { az: mix(0.5, 0.08, sm(t / (T * 0.8))), el: mix(0.05, 0.12, body) + 0.42 * low, d: mix(1.35, 1.8, body) + 0.35 * low - 0.12 * sm(t / BOOK_MS) * (1 - body), h: 0.6 - 0.36 * low, dx: 0.36, roll: mix(0.06, 0, body) });
-      if (B) { const up = out(t / 380), op = sm(seg(t, BOOK_MS - 170, BOOK_MS + 60)), lie = Math.pow(seg(t, BOOK_MS - 170, BOOK_MS + 40), 2), off = sm(seg(t, BOOK_MS + 450, BOOK_MS + 850)), k = H * 0.6 * up * (1 - off) * (1 + 0.1 * Math.sin(Math.PI * op)); B.g.position.set(f.home.x, mix(H * (mix(0.3, 0.58, up) + 0.015 * Math.sin(t / 260)), 0.1, lie), f.home.z + 0.12); B.g.rotation.set(mix(-0.06, -1.5, lie), s * mix(0.32, 0.2, t / BOOK_MS) + (1 - up) * 5 * s, 0.05 * s * (1 - op)); B.open(op); B.glow(0.35 * Math.sin(Math.PI * op)); B.g.scale.set(Math.max(1e-3, k * 1.5), Math.max(1e-3, k), Math.max(1e-3, k)); }
-      clear([f]); }, () => { if (e) hub.fx.kill(e); if (lamp) lamp.release(); hub.dim.target = 0; }, {}, { ...info, side: s }); };
+  /* 떠서 표지를 보임 → 더 떠오르며 떨고 틈으로 빛이 샘 → 내리꽂혀 펼쳐짐(바닥 종이가 밀려나고 빛이 솟음) → 책장이 촤르륵 넘어가며 그 속에서 낱장이 솟아 몸이 됨(entrance.js gather from) */
+  hub.cutBoss = (f, info) => { const H = tall(f), s = face(f), url = hub.coverUrl && hub.coverUrl(), B = url ? tome(url, 0x4a2a22) : null, lamp = hub.fx.light && hub.fx.light(0xffd9a0, 6, f.home.clone().add(new THREE.Vector3(0.6 * s, H * 1.1, H * 1.3))); hub.dim.target = 0.5;
+    const L = BOOK_MS, N = 30, G = B && pages(N, [f.look.palette.accent]), GL = B && gleam(0xffcf7a, 7, 0.75), E = B ? [hub.fx.add(B.g, Infinity, () => {}, B.done), hub.fx.add(G.I, Infinity, () => {}, G.done), hub.fx.add(GL.g, Infinity, () => {}, GL.done)] : [], at = new THREE.Vector3(); let cue = 0;
+    if (B) { G.I.position.copy(f.home); GL.g.visible = false; }
+    return play("boss", CUT_MS.boss, ms => { const t = ms / BOSS_SLOW, T = CUT_MS.boss / BOSS_SLOW, go = sm(seg(t, T - 600, T)), body = sm(seg(t, L + 60, L + 800)), low = sm(seg(t, L - 120, L + 50)) * (1 - sm(seg(t, L + 300, L + 850))), wound = sm(seg(t, L - 300, L - 130)), fall = Math.pow(seg(t, L - 110, L), 2), hit = t >= L ? Math.exp(-(t - L) / 85) : 0; cc.k = 1 - go; hub.dim.target = 0.5 * (1 - body); if (lamp) lamp.intensity = (3 * sm(t / 200) + 6 * hit) * (1 - body);
+      shot(f.home, H, s, { az: mix(0.5, 0.08, sm(t / (T * 0.8))), el: mix(0.05, 0.12, body) + 0.42 * low, d: mix(1.35, 1.8, body) + 0.35 * low - 0.12 * sm(t / L) * (1 - body) - 0.1 * wound * (1 - fall) + 0.14 * hit, h: 0.6 + 0.07 * wound * (1 - low) - 0.36 * low, dx: 0.36, roll: mix(0.06, 0, body) }); quake(0.06 * H * hit + 0.004 * H * wound * (1 - fall), t);
+      if (B) { const up = out(t / 380), op = mix(0.2 * wound, 1, fall), off = sm(seg(t, L + 480, L + 850)), k = H * 0.6 * up * (1 - off) * (1 + 0.12 * hit), shiver = wound * (1 - fall);
+        B.g.position.set(f.home.x + 0.01 * H * shiver * Math.sin(t * 0.19), mix(H * (mix(0.3, 0.58, up) + 0.13 * wound + 0.015 * Math.sin(t / 260)), 0.1, fall), f.home.z + 0.12); B.g.rotation.set(mix(-0.06 + 0.16 * wound, -1.5, fall), s * mix(0.32, 0.2, t / L) + (1 - up) * 5 * s, 0.05 * s * (1 - fall) + 0.02 * shiver * Math.sin(t * 0.23)); B.open(op); B.glow(0.5 * shiver + hit);
+        { const x = seg(t, L - 20, L + 700); B.flip(3.4 * (1 - (1 - x) * (1 - x)), x > 0 && x < 1 && off < 1); } B.g.scale.set(Math.max(1e-3, k * 1.5), Math.max(1e-3, k), Math.max(1e-3, k));
+        at.copy(B.g.position); at.y += 0.06 * H; at.z += mix(0.16, 0.05, fall) * H; at.x += 0.2 * H * (1 - fall);   /* 떠 있을 땐 벌어진 오른쪽 틈에서 */ GL.put(at, H * mix(0.42, 0.72, fall), t < L ? 0.85 * shiver : Math.min(1, 0.55 * (1 - sm(seg(t, L + 350, L + 800))) + 0.5 * hit), t);
+        for (let i = 0; i < N; i++) { const r1 = (i * 0.618) % 1, r2 = (i * 0.37) % 1, q = cl((t - L) / (380 + 260 * r2)), a = i * 2.39996, r = H * (0.45 + (0.5 + 0.75 * r1) * (1 - Math.pow(1 - q, 3))); G.put(i, Math.cos(a) * r, 0.03 + H * (0.3 + 0.35 * r2) * 2.6 * q * (1 - q), Math.sin(a) * r * 0.9 + 0.1, Math.PI / 2 + (1 - q) * Math.sin(q * 11 + i) * 1.5, a, q * 5, t < L ? 0 : H * 0.42 * (1 - sm(seg(t, L + 620, L + 950)))); } G.I.instanceMatrix.needsUpdate = true;
+        if (info.onCue) { if (cue < 1 && t > L - 300) { cue = 1; info.onCue("bossWind"); } if (cue < 2 && t > L - 15) { cue = 2; info.onCue("bossLand"); } if (cue < 3 && t > L + 40) { cue = 3; info.onCue("bossPages"); } } }
+      clear([f]); }, () => { E.forEach(e => hub.fx.kill(e)); if (lamp) lamp.release(); hub.dim.target = 0; }, {}, { ...info, side: s }); };
 
   /* ---------- 시전: 책장이 주인공 ---------- info.face = castpage.js 의 책장 앞면 */
   const faceOf = (kind, info) => info.face || { key: "", name: info.title || "", foe: kind === "big", dice: [] };

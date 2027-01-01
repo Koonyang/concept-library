@@ -177,7 +177,7 @@ const nav = {
     if (my !== battleSeq || battleGid !== gid) return;
     if (!g.review) floorId = g.floorId; showFloor(g.floorId, true); battlePick = BGM.battle[Math.floor(Math.random() * BGM.battle.length)]; playBgm(bgmOf(g)); if (bgmOn() && G.deck.owned().includes("blood-garden")) bgm.load(BGM.garden);
     root.innerHTML = "";
-    battle = await mountBattle(root, stage, gid, { resume, onReady: reads => { let entered = book.opened; if (!resume && stage.enterUnits) { const L = G.battle.state.units.find(u => u.side === "enemy" && u.leader); entered = stage.enterUnits({ hold: reads, boss: again || !L || window.__noCut ? null : { title: L.name, sub: g.concept && g.concept !== L.name ? g.concept : "", tap: true } }); } book.ready(); return entered; }, onEnd: r => { change(root, "in", () => { closePause(); battleGid = null; battle && battle.unmount(); battle = null; renderResult(root, r, nav); }); playBgm("lobby"); } });
+    battle = await mountBattle(root, stage, gid, { resume, onReady: reads => { let entered = book.opened; if (!resume && stage.enterUnits) { const L = G.battle.state.units.find(u => u.side === "enemy" && u.leader); entered = stage.enterUnits({ hold: reads, boss: again || !L || window.__noCut ? null : { title: L.name, sub: g.concept && g.concept !== L.name ? g.concept : "", tap: true, onCue: n => sfx[n] && sfx[n]() } }); } book.ready(); return entered; }, onEnd: r => { change(root, "in", () => { closePause(); battleGid = null; battle && battle.unmount(); battle = null; renderResult(root, r, nav); }); playBgm("lobby"); } });
     book.ready();
   },
 };

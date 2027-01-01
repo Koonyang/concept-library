@@ -3,7 +3,7 @@
    한 소리는 한 자리에만 쓴다(2026-12-25 큐 양: 책 펼치는 소리 돌려막기 금지). 새 자리가 생기면 새 소리를 만든다.
    sfx.<이름>() 은 아래 sfx 객체, sfx.setMuted(bool) */
 const FILES = { tap: ["tap-1", "tap-2", "tap-3"], correct: ["correct"], wrong: ["wrong"], clash: ["correct"], hit: ["hit"], hit참격: ["hit-slash-1", "hit-slash-2"], hit관통: ["hit-pierce-1", "hit-pierce-2"], hit타격: ["hit-blunt-1", "hit-blunt-2"], hitHeavy: ["hit-heavy"], stagger: ["stagger"], drawer: ["drawer"], bookmark: ["bookmark"], burn: ["burn"],
-  enter: ["enter"], enterPages: ["enter-pages"], reopen: ["reopen"], fall: ["fall"], offer: ["offer"], seal: ["seal"], lift: ["lift"], merge: ["merge"], mergeClose: ["merge-close"], slab: ["slab"], gather: ["gather"],
+  enter: ["enter"], enterPages: ["enter-pages"], reopen: ["reopen"], fall: ["fall"], offer: ["offer"], seal: ["seal"], lift: ["lift"], merge: ["merge"], mergeClose: ["merge-close"], slab: ["slab"], gather: ["gather"], bossWind: ["boss-wind"], bossLand: ["boss-land"], bossPages: ["boss-pages"], imGulp: ["im-gulp"], imFull: ["im-full"], imShut: ["im-shut"],
   guest: ["guest"], back: ["back"], floors: ["floors"], floor: ["floor"], library: ["library"], moon: ["moon"], own: ["own"], starSet: ["star-set"], starFade: ["star-fade"], starDrop: ["star-drop"],
   "garden-gather": ["garden-gather"], "garden-burst": ["garden-burst"],   /* 핏빛 정원이 닫힘(stage/garden-close.js): 꽃잎이 휘몰아 모임 / 봉오리가 터져 쏟아짐 */
   "party-lid": ["party-lid"], "party-shut": ["party-shut"], "party-claim": ["party-claim"], "party-copy": ["party-copy"], "party-toss": ["party-toss"], "party-catch": ["party-catch"], "party-relay": ["party-relay"], "party-grab": ["party-grab"], "party-open": ["party-open"], "party-gone": ["party-gone"] };
@@ -12,7 +12,7 @@ const RIGS = [["dot", 0.7], ["pillars", 0.7], ["scale-tip", 0.7], ["scale-level"
 for (const [n, v] of RIGS) FILES["rig-" + n] = ["rig-" + n];
 /* 합 들어갈 때(clash)도 정답과 같은 핑거스냅(2026-11-20 큐 양: 둔탁한 나무 소리 대신) */
 const VOL = { tap: 0.15, correct: 0.8, wrong: 0.9, clash: 0.75, hit: 0.8, hit참격: 0.8, hit관통: 0.85, hit타격: 0.9, hitHeavy: 0.9, stagger: 0.7, drawer: 0.7, bookmark: 0.6, burn: 0.85,
-  enter: 0.8, enterPages: 0.75, reopen: 0.75, fall: 0.75, offer: 0.6, seal: 0.8, lift: 0.7, merge: 0.8, mergeClose: 0.85, slab: 0.85, gather: 0.8, guest: 0.6, back: 0.65, floors: 0.65, floor: 0.7, library: 0.65, moon: 0.6, own: 0.6, starSet: 0.85, starFade: 0.7, starDrop: 0.5,
+  enter: 0.8, enterPages: 0.75, reopen: 0.75, fall: 0.75, offer: 0.6, seal: 0.8, lift: 0.7, merge: 0.8, mergeClose: 0.85, slab: 0.85, gather: 0.8, guest: 0.6, back: 0.65, floors: 0.65, floor: 0.7, library: 0.65, moon: 0.6, own: 0.6, starSet: 0.85, starFade: 0.7, starDrop: 0.5, bossWind: 0.6, bossLand: 0.95, bossPages: 0.7, imGulp: 0.6, imFull: 0.55, imShut: 0.95,
   "garden-gather": 0.7, "garden-burst": 0.9,
   "party-lid": 0.7, "party-shut": 0.8, "party-claim": 0.7, "party-copy": 0.55, "party-toss": 0.65, "party-catch": 0.75, "party-relay": 0.65, "party-grab": 0.75, "party-open": 0.7, "party-gone": 0.65 };   // 소리별 크기(탭은 자주 나니 작게)
 for (const [n, v] of RIGS) VOL["rig-" + n] = v;
@@ -100,7 +100,13 @@ export const sfx = {
   castDie1() { play("seal", { rate: 1.25, gain: 0.55 }) || tone(170, 0.1, { gain: 0.2, slide: 0.7 }); }, castDie2() { play("seal", { rate: 1.4, gain: 0.55 }) || tone(200, 0.1, { gain: 0.2, slide: 0.7 }); }, castDie3() { play("seal", { rate: 1.55, gain: 0.6 }) || tone(230, 0.1, { gain: 0.2, slide: 0.7 }); },
   castGo() { play("enterPages", { rate: 1.45, gain: 0.8 }) || noise(0.3, { gain: 0.2, hp: 700, lp: 5000 }); },
   cutWhirl() { play("lift", { rate: 0.8, gain: 0.9 }) || noise(0.9, { gain: 0.14, hp: 120, lp: 1300 }); },   /* 각인: 카메라가 사서를 휘감음 */
-  cutTake() { play("seal", { rate: 1.1 }) || tone(140, 0.16, { gain: 0.26, slide: 0.6 }); },
+  /* 각인: 남은 책을 한 권씩 삼킴(갈수록 높게) / 넘칠 듯 떪 / 온몸으로 탁 덮음 */
+  cutGulp1() { play("imGulp") || noise(0.12, { gain: 0.2, hp: 300, lp: 2500 }); }, cutGulp2() { play("imGulp", { rate: 1.18, gain: 1.1 }) || noise(0.12, { gain: 0.24, hp: 400, lp: 3000 }); },
+  cutFull() { play("imFull") || noise(0.3, { gain: 0.14, hp: 700, lp: 5000 }); },
+  cutTake() { play("imShut") || tone(140, 0.16, { gain: 0.26, slide: 0.6 }); },
+  /* 우두머리의 책: 떠오르며 떪 / 바닥에 내리꽂혀 펼쳐지고 책장이 촤르륵 */
+  bossWind() { play("bossWind") || noise(0.4, { gain: 0.14, hp: 300, lp: 2500 }); },
+  bossLand() { play("bossLand") || (tone(70, 0.3, { gain: 0.34, slide: 0.5 })); }, bossPages() { play("bossPages") || noise(0.5, { gain: 0.2, hp: 700, lp: 5000 }); },
   /* 희귀 책장 연출(page-rigs.js): 돌 석판이 내려앉음 / 서류를 탁 추려 모음 */
   slab() { play("slab") || tone(80, 0.3, { gain: 0.35, slide: 0.6 }); },
   gather() { play("gather") || noise(0.06, { gain: 0.2, hp: 500, lp: 4000 }); },
