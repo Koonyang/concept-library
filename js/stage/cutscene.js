@@ -16,7 +16,8 @@ import { installChoose, tome } from "./choose.js";
 import { makePage, prepPage, warmPage } from "./castpage.js";
 
 const cl = x => x <= 0 ? 0 : x >= 1 ? 1 : x, sm = x => { x = cl(x); return x * x * (3 - 2 * x); }, seg = (t, a, b) => cl((t - a) / (b - a)), out = x => 1 - Math.pow(1 - cl(x), 4), mix = (a, b, k) => a + (b - a) * k;
-export const CUT_MS = { boss: 2500, big: 1500, legend: 1750, fall: 2300 }, REST_MS = 750, AWAY_MS = 560, QUICK = 4, BOOK_MS = 850, CAST = { stamp: 470, gap: 130, rush: 250, fill: 4.3 };   /* 시전: 첫 주사위가 찍히는 때 · 주사위 사이 · 화면을 덮는 데 · 덮었을 때 배율. BOOK_MS 우두머리의 책이 펼쳐지는 때. REST_MS 떨어진 책이 바닥에 놓여 있는 시간, AWAY_MS 그다음 카메라가 물러나는 시간 */
+export const BOSS_SLOW = 1.6;   /* 우두머리 등장 전체 박자(2027-01-01 큐 양: 카메라 템포가 너무 빠름). 아래 cutBoss 와 entrance.js 의 시각표는 이 배수를 곱하기 전 값 */
+export const CUT_MS = { boss: 2500 * BOSS_SLOW, big: 1500, legend: 1750, fall: 2300 }, REST_MS = 750, AWAY_MS = 560, QUICK = 4, BOOK_MS = 850, CAST = { stamp: 470, gap: 130, rush: 250, fill: 4.3 };   /* 시전: 첫 주사위가 찍히는 때 · 주사위 사이 · 화면을 덮는 데 · 덮었을 때 배율. BOOK_MS 우두머리의 책이 펼쳐지는 때. REST_MS 떨어진 책이 바닥에 놓여 있는 시간, AWAY_MS 그다음 카메라가 물러나는 시간 */
 const Y = new THREE.Vector3(0, 1, 0);
 
 /* 책장 바람: 카메라 앞(인물 뒤)을 가로질러 흐르는 낱장. 빠르기 선 대신 */
@@ -60,7 +61,7 @@ export function installCuts(hub) {
 
   /* ---------- 우두머리 등장 ---------- */
   hub.cutBoss = (f, info) => { const H = tall(f), s = face(f), url = hub.coverUrl && hub.coverUrl(), B = url ? tome(url, 0x4a2a22) : null, e = B && hub.fx.add(B.g, Infinity, () => {}, B.done), lamp = hub.fx.light && hub.fx.light(0xffd9a0, 6, f.home.clone().add(new THREE.Vector3(0.6 * s, H * 1.1, H * 1.3))); hub.dim.target = 0.5;
-    return play("boss", CUT_MS.boss, t => { const T = CUT_MS.boss, go = sm(seg(t, T - 480, T)), body = sm(seg(t, BOOK_MS - 60, BOOK_MS + 700)), low = sm(seg(t, BOOK_MS - 260, BOOK_MS + 20)) * (1 - sm(seg(t, BOOK_MS + 180, BOOK_MS + 750))); cc.k = 1 - go; hub.dim.target = 0.5 * (1 - body); if (lamp) lamp.intensity = 3 * sm(t / 200) * (1 - body);
+    return play("boss", CUT_MS.boss, ms => { const t = ms / BOSS_SLOW, T = CUT_MS.boss / BOSS_SLOW, go = sm(seg(t, T - 600, T)), body = sm(seg(t, BOOK_MS - 60, BOOK_MS + 700)), low = sm(seg(t, BOOK_MS - 330, BOOK_MS + 30)) * (1 - sm(seg(t, BOOK_MS + 180, BOOK_MS + 750))); cc.k = 1 - go; hub.dim.target = 0.5 * (1 - body); if (lamp) lamp.intensity = 3 * sm(t / 200) * (1 - body);
       shot(f.home, H, s, { az: mix(0.5, 0.08, sm(t / (T * 0.8))), el: mix(0.05, 0.12, body) + 0.42 * low, d: mix(1.35, 1.8, body) + 0.35 * low - 0.12 * sm(t / BOOK_MS) * (1 - body), h: 0.6 - 0.36 * low, dx: 0.36, roll: mix(0.06, 0, body) });
       if (B) { const up = out(t / 380), op = sm(seg(t, BOOK_MS - 170, BOOK_MS + 60)), lie = Math.pow(seg(t, BOOK_MS - 170, BOOK_MS + 40), 2), off = sm(seg(t, BOOK_MS + 450, BOOK_MS + 850)), k = H * 0.6 * up * (1 - off) * (1 + 0.1 * Math.sin(Math.PI * op)); B.g.position.set(f.home.x, mix(H * (mix(0.3, 0.58, up) + 0.015 * Math.sin(t / 260)), 0.1, lie), f.home.z + 0.12); B.g.rotation.set(mix(-0.06, -1.5, lie), s * mix(0.32, 0.2, t / BOOK_MS) + (1 - up) * 5 * s, 0.05 * s * (1 - op)); B.open(op); B.glow(0.35 * Math.sin(Math.PI * op)); B.g.scale.set(Math.max(1e-3, k * 1.5), Math.max(1e-3, k), Math.max(1e-3, k)); }
       clear([f]); }, () => { if (e) hub.fx.kill(e); if (lamp) lamp.release(); hub.dim.target = 0; }, {}, { ...info, side: s }); };
