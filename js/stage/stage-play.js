@@ -98,7 +98,7 @@ export function installPlay(hub) {
       unravel(hub.fx, { body: f.F.obj, pos, h: f.F.height * f.F.obj.scale.y, colors: hex, book: enemy ? bookMs : 0, ms: fast ? 700 : 1500 }); hub.debug.unravels = (hub.debug.unravels || 0) + 1;
       if (enemy && onCue && !tok.abort) try { onCue("fall"); } catch (e) { console.warn(e); }
       if (!enemy) return null; hub.debug.bookDrops++; return dropBook(hub.fx, pos, coverUrl(), new THREE.Color(hub.debug.spark || 0xffd28a).getHex(), bookMs); };
-    if (cut) { const book = await hub.cutWeave(f, bookMs, 520, cine.ctl, turn); if (!tok.abort && !cine.f.dead) await hub.cutCarry(book, cine.f, cine.ctl); return; }
+    if (cut) { const book = await hub.cutWeave(f, bookMs, 520, cine.ctl, turn); if (!tok.abort && !cine.f.dead) await hub.cutCarry(book, cine.f, cine.ctl); else hub.cutLetGo(); return; }
     turn(); if (cine && cine.lost && isFinal && !fast && !tok.abort && !enemy) { hub.camwork.home(400); await hub.cutFall(f, cine.ctl); return; }
     await sleep(tok, fast ? 150 : (isFinal ? 1100 : 600));
   }
