@@ -60,7 +60,7 @@ ok(Math.abs(ps.mean[0] - .5) < .06 && ps.mean[1] > ps.mean[0] + .08 && ps.mean[2
 ok(ps.lows.length >= 3 && ps.lows[0] === ps.lows[1] && ps.lows[2] === ps.lows[0] + 2, "견본: 이번 막 먼저 쓰인 책장이 둘이면 셋째부터 위력", ps.lows);
 /* 2027-01-01 쓸수록(grow)·앞 눈에 따라(pair)·맞선 눈 베끼기(forge) */
 const gp = J(`const o={}, P={id:"t-g",name:"시험",cost:0,fx:[]}; PAGE_BY[P.id]=P;
-  const run=(dice,n)=>{ P.dice=dice; mb=mbCreate("beccaria",{}); const out=[]; for(let s=0;s<n;s++){ mbStartScene(); mbAnswer(false); const u=mbLive("ally")[0], e=mbLive("enemy")[0]; for(const x of mb.battle.units){ x.status=[]; x.emotion=0; if(x.side==="enemy"){ x.dice=[]; x.maxHp=x.maxStagger=999; const c=mb.x[x.id].cu; c.hp=c.hpMax=x.hp=999; c.st=c.stMax=999; c.stag=0; } }
+  const run=(dice,n)=>{ P.dice=dice; mb=mbCreate("beccaria",{}); const out=[]; for(let s=0;s<n;s++){ mbStartScene(); mb.cur.isKey=false; /* 핵심 문제는 오답 벌점이 커서 범위가 달라진다 */ mbAnswer(false); const u=mbLive("ally")[0], e=mbLive("enemy")[0]; for(const x of mb.battle.units){ x.status=[]; x.emotion=0; if(x.side==="enemy"){ x.dice=[]; x.maxHp=x.maxStagger=999; const c=mb.x[x.id].cu; c.hp=c.hpMax=x.hp=999; c.st=c.stMax=999; c.stag=0; } }
       mb.x[u.id].handIds=[P.id]; mbAssign(u.id,0,P.id,{unit:e.id,die:null}); const ev=mbResolve().filter(x=>x.ally===u.id&&x.steps&&x.steps.some(s=>s.pd))[0]; out.push(ev.steps.filter(s=>s.pd)); } return out; };
   o.grow=run([{type:"참격",min:2,max:4,grow:true}],4).map(s=>s[0].pRange);
   o.hi=run([{type:"참격",min:9,max:9},{type:"참격",min:4,max:6,pair:{at:5,add:2,sub:1}}],1)[0].map(s=>s.pRange); o.lo=run([{type:"참격",min:1,max:1},{type:"참격",min:4,max:6,pair:{at:5,add:2,sub:1}}],1)[0].map(s=>s.pRange);
