@@ -81,9 +81,10 @@ export async function mountBattle(root, stage, guestId, { onEnd, onReady, resume
   const statusChips = uid => { const L = [...(G.battle.marks ? G.battle.marks(uid) : []), ...(G.battle.status ? G.battle.status(uid) : [])], gm = gmChips(uid); if (!L.length && !gm) return "";
     return `<span class="sts">${gm}${L.map(x => `<i class="st-${x.id}${x.bad ? " bad" : ""}${x.pending ? " next" : ""}" data-peek="${esc(`${x.pending ? "다음 막 · " : ""}${x.name} ${x.stacks}\n${x.text || ""}${/[+−]$/.test(x.text || "") ? x.stacks : ""}`)}" data-peek-tap>${statusIcon(x.id, esc(x.name)) || esc(x.name)}<b class="num">${x.stacks}</b></i>`).join("")}</span>`; }; hub.statusChips = statusChips;
   /* 분신·소환된 적은 부모 줄 안에 작게(부모가 쓰러져도 남는 적은 제 줄로) */
-  const kidsOf = u => units("enemy").filter(x => x.parentId === u.id && x.hp > 0); hub.kidsOf = kidsOf;
-  const isKid = u => !!u.parentId && (B().units.find(x => x.id === u.parentId) || {}).hp > 0;
-  const standOrder = side => units(side).filter(u => !u.parentId || (!isKid(u) && u.hp > 0)).sort((a, b) => (b.leader ? 1 : 0) - (a.leader ? 1 : 0)); hub.standOrder = standOrder;
+  const seenHp = u => { const s = hub.barSnap && hub.barSnap[u.id]; return s ? s.hp : u.hp; };   /* 화면에 보이는 체력: 연출 중엔 아직 안 맞은 모습(막대에서 미리 사라지지 않게) */
+  const kidsOf = u => units("enemy").filter(x => x.parentId === u.id && seenHp(x) > 0); hub.kidsOf = kidsOf;
+  const isKid = u => !!u.parentId && seenHp(B().units.find(x => x.id === u.parentId) || { hp: 0 }) > 0;
+  const standOrder = side => units(side).filter(u => !u.parentId || (!isKid(u) && seenHp(u) > 0)).sort((a, b) => (b.leader ? 1 : 0) - (a.leader ? 1 : 0)); hub.standOrder = standOrder;
   /* 위쪽 체력 띠는 무대에 선 순서대로 왼쪽 → 오른쪽(2026-12-23): 칸 바로 아래쪽에 그 캐릭터가 서 있다. 번호는 그대로 */
   const homeX = u => { const f = stage.figures && stage.figures.get(u.id); return f && f.home ? f.home.x : 0; }; hub.homeX = homeX;
   const noOf = u => { const P = isKid(u) ? units().find(x => x.id === u.parentId) : u; return standOrder(u.side).findIndex(x => x.id === P.id) + 1; }; hub.noOf = noOf;

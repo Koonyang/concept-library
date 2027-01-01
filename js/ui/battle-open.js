@@ -54,11 +54,10 @@ export function installOpen(hub) {
       for (const f of ev.fx || []) if (f.kind === "claim") partyAct(f, [ev.a.unit, ev.b && ev.b.unit, ev.target]);   /* 맡긴 힘은 달려가는 동안 손에 닿는다(기다리지 않음) */
       const cast = ev.idle || hub.fast || hub.skipAll ? null : castOf(ev);
       if (!ev.idle) { sfx.clash(); hub.showClash(ev, hub.fast); }
-      if (!ev.idle) try { await hub.stage.play(ev, { fast: hub.fast || hub.skipAll, final: hub.G.battle.outcome === "win", lost: hub.G.battle.outcome === "lose", cine: ctl, cast, onStep: i => hub.revealClash(i), onCue: n => { if (n === "fall") fell = true; if (sfx[n]) sfx[n](); }, onHit: i => {
+      if (!ev.idle) try { await hub.stage.play(ev, { fast: hub.fast || hub.skipAll, final: hub.G.battle.outcome === "win", lost: hub.G.battle.outcome === "lose", cine: ctl, cast, onStep: i => { hub.revealClash(i); hub.snapStep(ev, i); }, onCue: n => { if (n === "fall") fell = true; if (sfx[n]) sfx[n](); }, onHit: i => {
         const s = ev.steps[i]; if (!s || !s.dmg) return; const side = (hub.B().units.find(u => u.id === s.dmg.unit) || {}).side;
         const hu = hub.B().units.find(u => u.id === s.dmg.unit), hd = s[(s.winner === "b" ? "b" : "a") + "Die"], hr = hu && hu.maxHp ? (s.dmg.hp || 0) / hu.maxHp : 0;
-        sfx.hit(hd && hd.type, Math.min(1, hr / HEAVY_HIT), hr >= HEAVY_HIT); if (s.dmg.hp) floatNum(s.dmg.unit, "-" + s.dmg.hp, "hp" + (side === "ally" ? " ally" : "")); if (s.dmg.stagger) floatNum(s.dmg.unit, "-" + s.dmg.stagger, "st");
-        hub.barSnap = null; hub.renderBars(); } });
+        sfx.hit(hd && hd.type, Math.min(1, hr / HEAVY_HIT), hr >= HEAVY_HIT); if (s.dmg.hp) floatNum(s.dmg.unit, "-" + s.dmg.hp, "hp" + (side === "ally" ? " ally" : "")); if (s.dmg.stagger) floatNum(s.dmg.unit, "-" + s.dmg.stagger, "st"); } });
       } catch (e) { console.warn("[battle] 연출 오류 — 건너뛰고 계속", e); }
       if (!ev.idle) hub.revealClash(); hub.barSnap = null; hub.renderBars(); if (hub.stage.syncStatus) hub.stage.syncStatus(hub.B().units); hub.syncPets();
       if (!hub.skipAll) hub.glintGifts(ev.giftPings);

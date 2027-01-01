@@ -248,5 +248,21 @@ await p.setViewportSize({width:844,height:390}); await go("beccaria"); await p.w
   await p.evaluate(async()=>(await import("/js/ui/peek.js")).bindPeek(document.getElementById("ui")));   /* 쪽지는 app.js 가 붙인다(battle.html 엔 없음) */
   await p.click(".unit-bar.enemy .sts i.st-frag"); await p.waitForTimeout(250); const nt=await p.evaluate(()=>(document.querySelector(".peek-note")||{}).textContent||""); await p.screenshot({path:"shots/status-icons.png"});
   ok(c.n===c.ids&&c.svg===c.ids&&/^\d+$/.test(c.txt)&&/무방비/.test(nt),"상태 칩: 아이콘이 저마다 다르고 이름은 쪽지로",{c,nt}); }
+/* 합 연출 중 결과 미리 보이지 않기(2027-01-02): 연출이 시작될 때 체력·상태 칩은 교환 전 그대로, 단계마다 체력은 그 단계 값까지만 */
+{ await go("beccaria",3); await answer(true); await assignAll();
+  await p.evaluate(()=>{ const api=Game.battle, next=api.stepNext, pl=__stage.play, all=()=>api.state.units;
+    for(const u of all()) api.give(u.id,"bleed",3);
+    const bars=()=>Object.fromEntries([...document.querySelectorAll(".unit-bar")].map(n=>[n.dataset.unit,{hp:parseInt(n.querySelector(".hp .v").textContent),sts:(n.querySelector(".sts")||{}).textContent||""}]));
+    const R=window.__sp={n:0,changed:0,multi:0,bad:[]}; let pre=null;
+    window.__battle.render();
+    api.stepNext=r=>{ pre=bars(); return next(r); };
+    __stage.play=(ev,o)=>{ const was=pre, now=bars(); R.n++; if(JSON.stringify(was)!==JSON.stringify(now)) R.bad.push(["시작",was,now]);
+      const late=document.querySelectorAll(".cp-die.again:not(.shown)"); for(const x of late) if(x.offsetHeight) R.bad.push(["다시 굴림 줄"]);
+      const on=o.onStep; return pl(ev,{...o,onStep:i=>{ on(i); const b=bars(), s=ev.steps[i], last=i===ev.steps.length-1; if(!last) R.multi++;
+        for(const [id,k] of [[ev.ally,"pHp"],[ev.enemy,"gHp"]]) if(b[id]){ const dead=last&&ev.result.dead.includes(id); if(b[id].hp!==(dead?0:s.snap[k])) R.bad.push(["단계"+i,id,b[id].hp,s.snap[k]]); if(b[id].hp>0&&b[id].sts!==was[id].sts) R.bad.push(["칩"+i,id,was[id].sts,b[id].sts]); }
+        if(ev.fx.some(f=>f.kind==="bleed")) R.changed++; }}); }; });
+  await p.click("#btn-open"); await p.waitForFunction(()=>window.__end||Game.battle.state.phase==="question",null,{timeout:60000}); await p.waitForTimeout(200);
+  const sp=await p.evaluate(()=>{ const hp=[...document.querySelectorAll(".unit-bar")].every(n=>parseInt(n.querySelector(".hp .v").textContent)===Game.battle.state.units.find(u=>u.id===n.dataset.unit).hp); return {...__sp,hp}; });
+  ok(sp.n>0&&sp.changed>0&&sp.multi>0&&!sp.bad.length&&sp.hp,"합 연출: 결과(체력·상태)를 미리 보이지 않고 단계마다 그만큼만, 끝나면 실제 값",{...sp,bad:sp.bad.slice(0,3)}); }
 ok(errs.length===0,"오류 없음",errs);
 console.log("fails",fails); await b.close(); server.close(); process.exit(fails?1:0);

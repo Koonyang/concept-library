@@ -11,7 +11,7 @@ export function installBoard(hub) {
         const hot = hub.sel && hub.sel.unit === u.id ? " hot" : "";
         return `<div class="unit-bar ${side}${hp <= 0 ? " dead" : ""}${s.staggered ? " stag" : ""}${hot}" data-unit="${u.id}" role="button" aria-label="${esc(u.name)} 위치 보기">
           <span class="nm${u.name.length > 9 ? " lg" : ""}" title="${esc(u.name)}"><b class="no num${u.leader ? " ld" : ""}">${i + 1}</b><span>${esc(u.name)}</span></span>
-          <span class="bars"><span class="hp"><i style="transform:scaleX(${(hp / u.maxHp).toFixed(3)})"></i><b class="v num">${hp}<small>/${u.maxHp}</small></b></span><span class="st"><i style="transform:scaleX(${(st / u.maxStagger).toFixed(3)})"></i></span></span>${hp > 0 ? hub.statusChips(u.id) : ""}${side === "enemy" ? hub.kidsOf(u).map(x => { const q = snap && snap[x.id] || x, h = Math.max(0, q.hp); return `<span class="kid${q.staggered ? " stag" : ""}" data-unit="${x.id}" aria-label="${esc(x.name)} 위치 보기"><b>${esc(x.name)}</b><span class="hp"><i style="transform:scaleX(${(h / x.maxHp).toFixed(3)})"></i></span><em class="num">${h}/${x.maxHp}</em></span>`; }).join("") : ""}</div>`; }).join("");
+          <span class="bars"><span class="hp"><i style="transform:scaleX(${(hp / u.maxHp).toFixed(3)})"></i><b class="v num">${hp}<small>/${u.maxHp}</small></b></span><span class="st"><i style="transform:scaleX(${(st / u.maxStagger).toFixed(3)})"></i></span></span>${hp > 0 ? (s.chips != null ? s.chips : hub.statusChips(u.id)) : ""}${side === "enemy" ? hub.kidsOf(u).map(x => { const q = snap && snap[x.id] || x, h = Math.max(0, q.hp); return `<span class="kid${q.staggered ? " stag" : ""}" data-unit="${x.id}" aria-label="${esc(x.name)} 위치 보기"><b>${esc(x.name)}</b><span class="hp"><i style="transform:scaleX(${(h / x.maxHp).toFixed(3)})"></i></span><em class="num">${h}/${x.maxHp}</em></span>`; }).join("") : ""}</div>`; }).join("");
     }
   }
   /* 세로 화면: 상태판·학습 패널을 체력바 묶음 바로 아래에(상태 칩으로 막대가 길어져도 겹치지 않게). 가로는 CSS 그대로 */
@@ -22,7 +22,15 @@ export function installBoard(hub) {
     let b = 0; for (const sd of hub.el.bars.querySelectorAll(".side")) b = Math.max(b, sd.getBoundingClientRect().bottom);
     const t = Math.round(b + 6) + "px"; if (hub.el.status.style.top !== t) { hub.el.status.style.top = t; hub.el.learn.style.top = Math.round(b + 6 + (hub.el.status.offsetHeight || 26) + 6) + "px"; }
   }
-  const snapUnits = () => Object.fromEntries(hub.B().units.map(u => [u.id, { hp: u.hp, stagger: u.stagger, staggered: u.staggered }])); hub.snapUnits = snapUnits;
+  /* 교환 전 모습(체력·흐트러짐·상태 칩). 엔진은 교환 하나를 한꺼번에 풀므로, 연출 중에는 이것으로 그려 결과를 미리 보이지 않는다(2027-01-02) */
+  const snapUnits = () => Object.fromEntries(hub.B().units.map(u => [u.id, { hp: u.hp, stagger: u.stagger, staggered: u.staggered, chips: hub.statusChips(u.id) }])); hub.snapUnits = snapUnits;
+  /* 단계 i 까지 친 모습으로: 체력·흐트러짐만(step.snap, P 사서·G 적). 상태 칩은 교환이 끝날 때. 마지막 단계에서 쓰러지는 이는 0(출혈 등으로 쓰러져도) */
+  hub.snapStep = (ev, i) => {
+    const L = ev.steps || [], t = L[i] && L[i].snap, S = hub.barSnap; if (!t || !S) return;
+    for (const [id, k] of [[ev.ally, "p"], [ev.enemy, "g"]]) if (S[id]) Object.assign(S[id], { hp: t[k + "Hp"], stagger: t[k + "St"], staggered: t[k + "Stag"] > 0 });
+    if (i === L.length - 1) for (const id of (ev.result && ev.result.dead) || []) if (S[id]) S[id].hp = 0;
+    renderBars(S);
+  };
 
   const HEX = `<svg class="hx" viewBox="0 0 30 26" aria-hidden="true"><path d="M8.6 2H21.4L28 13L21.4 24H8.6L2 13Z"/></svg>`;   /* 속도 주사위 = 육각. 색은 CSS(책장을 끼우면 속이 찬다) */
   const dieKey = (uid, i) => uid + ":" + i; hub.dieKey = dieKey;
