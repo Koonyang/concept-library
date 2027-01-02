@@ -126,7 +126,7 @@ ok(!(await p.$("#enemy-info.on")),"다른 데 누르면 닫힘");
     await p.mouse.up(); await p.waitForTimeout(150); ok(re.test(r.tx)&&r.in&&(id!=="blood-garden"||r.fx==="경계 : 핏빛 정원"),"꾹 누르면 키워드 뜻: "+id,r); }
   /* 열린 뒤엔 막 아래 이름을 눌러 그 공간의 효과를(2027-01-01) */
   await p.evaluate(async()=>{ (await import("/js/ui/peek.js")).bindPeek(document.getElementById("ui")); });
-  for(const [kind,re] of [["garden",/핏빛 정원.*열린 동안 맞으면 출혈 1.*터진다/],["chance",/확률의 방.*접대 끝까지.*폭주한다/]]){
+  for(const [kind,re] of [["garden",/핏빛 정원.*열린 동안 맞으면 출혈 1.*터진다/],["chance",/확률의 방.*접대 끝까지.*폭주 1/]]){
     await p.evaluate(k=>{ const m=__studyGame.battleApi.mb; m.place={kind:k,by:"a1",page:null,at:m.battle.scene,flowers:6,credit:{},last:null}; window.__battle.render(); }, kind);
     await p.click("#status .pl-name"); await p.waitForTimeout(250); const r=await p.evaluate(()=>{ const n=document.querySelector(".peek-note.on"), b=n&&n.getBoundingClientRect(); return n&&{tx:n.textContent,in:b.left>=0&&b.top>=0&&b.right<=innerWidth&&b.bottom<=innerHeight}; }); if(process.env.KW_SHOT) await p.screenshot({path:`shots/kw-place-${kind}.png`});
     ok(r&&r.in&&re.test(r.tx),"막 아래 경계 이름을 누르면 공간 효과: "+kind,r); } }
