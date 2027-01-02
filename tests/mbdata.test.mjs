@@ -629,13 +629,17 @@ ok(errs.length===0,"no errors",errs);
       for(const x of m.battle.units.filter(x=>x.side==="ally")) x.dice.forEach((dd,i)=>{ if(dd.card) A.unassign(x.id,i); });
       A.assign("a1",0,"chance-room",{unit:en[0].id,die:en[0].dice.length?0:null}); A.resolveOnly(); o.open=m.place&&m.place.kind;
       if(!m.outcome){ A.nextScene(); A.answer(false); A.resolveOnly(); o.stay=m.place&&m.place.kind; } o.api=Game.battle.place(); }
+    /* 열린 방의 폭주(2027-01-02): 둘 이상이면 첫 주사위만 1, 원래 폭주는 +1, 하나뿐인 보통 책장은 그대로 */
+    { const keep=m.place, two=G.data.COMBAT_PAGES.find(x=>x.dice.length>1&&!x.dice.some(d=>d.boom)), one=G.data.COMBAT_PAGES.find(x=>x.dice.length===1&&!x.dice[0].boom), ri=E.PAGE_BY["random-init"], f=x=>x.dice.map(d=>mbBoomOf(d,x)).join("");
+      m.place={kind:"chance"}; o.room=[f(two),f(one),f(ri),mbBoomOf({type:"타격",min:1,max:1,relay:"a2"},one)]; m.place=null; o.shut=[f(two),f(ri)]; m.place=keep; }
     return o; });
   ok(c.boom[0]>3&&c.boom[1]>0&&c.boom[2]===3&&!c.boom[3],"폭주: 최댓값이면 한 번 더 굴려 더함(폭주 없으면 그대로)",c.boom);
   ok(c.rolls[2]==="3"&&c.rolls[3]==="3,3"&&c.rolls[4]===12,"폭주 n: 더 굴린 눈도 최댓값이면 또 터지고 n 번에서 멈춤",c.rolls);
   ok(c.dice.every(x=>x.split(":")[0]===x.split(":")[1]),"폭주 숫자: 카드 글 = 실제",c.dice);
   ok(c.rolls[0]==="3"&&!c.rolls[1],"폭주: 첫 눈이 연출용으로 남음(다시 굴리지 않는 주사위엔 없음)",c.rolls);
   ok(!c.notYet&&c.inBound&&c.dealt,"확률의 방: 처음엔 손패에 없고, 한 막 폭주 need 번 뒤 다음 막 손패로",c);
-  ok(c.open==="chance"&&(c.stay===undefined||c.stay==="chance"),"확률의 방: 쓰면 열리고 닫히지 않음(상주형)",c); }
+  ok(c.open==="chance"&&(c.stay===undefined||c.stay==="chance"),"확률의 방: 쓰면 열리고 닫히지 않음(상주형)",c);
+  ok(/^10+$/.test(c.room[0])&&c.room[1]==="0"&&c.room[2]==="3"&&c.room[3]===0&&/^0+$/.test(c.shut[0])&&c.shut[1]==="2","확률의 방이 열리면 여러 주사위 책장의 첫 주사위만 폭주 1, 원래 폭주는 +1",c); }
 /* ---------- 표본 추출의 장서복(2026-12-21): 폭주 주사위 최솟값 +1, 폭주가 터지면 다음 막 빛 +1(막마다 한 번) ---------- */
 { const k=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi, s=G.save, o={};
     s.unlockedKeyIds=[...new Set([...(s.unlockedKeyIds||[]),"sampling-coat"])]; G.libs.setParty(s,["kyu"]); G.libs.equipKey(s,"kyu","sampling-coat");

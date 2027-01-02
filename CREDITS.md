@@ -138,4 +138,6 @@ Attribution is not required by CC0, but it is gratefully given. Pretendard and S
 - 접대 BGM (assets/audio/bgm-reception.mp3, bgm-reception-1.mp3, bgm-reception-2.mp3, 셋 중 무작위): 큐 양 제공 음원 "turning the heavy page", "tiptoeing between the folios", "the midnight script" (끝 무음을 잘라 반복, 128kbps; 뒤 두 곡은 2026-12-16 추가).
 - 보스전 BGM (assets/audio/bgm-boss.mp3): 큐 양 제공 음원 "velvet and blade" (끝 무음을 잘라 반복, 128kbps, 2026-12-05).
 - 핏빛 정원 BGM (assets/audio/bgm-garden.mp3): 큐 양 제공 음원 "scissors in the roses" (끝 무음을 잘라 반복, 보스전 곡과 크기 맞춤, 128kbps, 2026-12-28).
+- 확률의 방 BGM (assets/audio/bgm-chance.mp3): 큐 양 제공 음원 "checkmate in the library" (끝의 조용한 여운을 잘라 반복, 보스전 곡과 크기 맞춤, 128kbps, 2027-01-02).
+- 확률로 겨루는 보스용 BGM (assets/audio/bgm-gambit.mp3): 큐 양 제공 음원 "gambit in the stacks" (끝 무음을 잘라 반복, 128kbps, 2027-01-02. 아직 쓰는 손님 없음).
 - 손님 책 표지 (assets/books/book-1.webp … book-90.webp): 큐 양 제공 (owner-provided covers). 9~35는 2026-12-16 큐 양이 준 책 시트 두 장에서 배경을 지우고(rembg isnet-general-use) 앞표지를 원근 보정해 잘라 냄. 36~71은 2027-01-02 큐 양이 준 시트를 Real-ESRGAN(x4plus anime 6B, BSD-3-Clause, 도구로만 씀)으로 키워 앞표지만 잘라 냄. 72~90은 같은 날 큐 양이 준 큰 그림 다섯 장에서 앞표지만 잘라 냄.

@@ -72,7 +72,7 @@ function mbResolveNext(R){
       if(page&&page.power&&mbPowerOn(page.power,u,foe)){ lo+=page.power.add||0; hi+=page.power.add||0; }
       if(u.side==="ally"&&X.passive){ const k=mbPassiveAdd(u,X.passive,page,foe,d); if(k){ lo+=k; hi+=k; } }   /* 장서복 효과 (2026-12-09) */
       if(u.side==="ally"&&!d.pet){ const k=pageFit(page,X.keyId); lo+=k; hi+=k; }   /* 적합(data.js) */
-      if(u.side==="ally"&&X.passive&&X.passive.boomMin&&(d.boom||(mb.place&&mb.place.kind==="chance"))) lo=Math.min(hi,lo+X.passive.boomMin);   /* 표본 추출의 장서복: 폭주 주사위 범위를 좁혀 더 자주 터지게 */
+      if(u.side==="ally"&&X.passive&&X.passive.boomMin&&mbBoomOf(d,page)) lo=Math.min(hi,lo+X.passive.boomMin);   /* 표본 추출의 장서복: 폭주 주사위 범위를 좁혀 더 자주 터지게 */
       [lo,hi]=imAdd(u,foe,page,d,!!(pDice&&gDice),lo,hi);   /* 각인 */
       for(const k of DIE_KINDS) if(d[k]) [lo,hi]=DIE_FX[k].range(d,lo,hi,steps,u===ally?"P":"G",u===ally?"pd":"gd",{X,page,vs:d.forge&&vs?vsRange(foe,vs,vsBase):null});   /* 앞 주사위를 이어받는 주사위 */
       if(isAttack(d.type)&&(!aim[u.id]||aim[u.id]===d)){ const m=mbSt(foe,"mark"); if(m){ aim[u.id]=d; lo+=m; hi+=m; } }
@@ -88,7 +88,7 @@ function mbResolveNext(R){
       gRangeFn:wrap(enemy,gPage,ally,gBase,pBase),
       pFlat:mbSt(ally,"frag")-mbSt(ally,"prot"), gFlat:mbSt(enemy,"frag")-mbSt(enemy,"prot"), gCut:mbCutAt(enemy),
       pPick:d=>d.pick?(qc.correct?2:1):0,
-      pBoom:d=>d.relay||d===numb?0:Math.max(+d.boom||0,mb.place&&mb.place.kind==="chance"?MB.CHANCE.boom:0)});
+      pBoom:d=>d.relay||d===numb?0:mbBoomOf(d,pPage)});
     /* 기믹 발동: 출혈(굴린 공격 주사위 수만큼) → 책장 효과(fx). 결과는 res.fx=[{unit,kind:"bleed",hp}|{unit,kind:"give",status,n}|{unit,kind:"light",n}] */
     const fxOut=[];
     for(const [u,n,T] of [[ally,coverA,"P"],[enemy,coverE,"G"]]){ const k=mbBarrierClose(u,n,steps,T); if(k) fxOut.push({unit:u.id,kind:"cover",status:"barrier",n:k}); }

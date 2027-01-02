@@ -85,7 +85,7 @@ defineGuest({
       flavor:"처음엔 아무렇게나 시작한다. 가끔은 그 아무렇게가 정답 근처에 떨어진다."},
     {id:"stochastic-step",name:"확률적 경사 하강",cost:1,emotion:0,dice:[{type:"관통",min:3,max:5,boom:1}],text:"[폭주 1] 최댓값이면 한 번 더 굴려 더한다.",rarity:"R",floorId:"ai",subject:"AI 학개론",sourceGuest:"what-is-ai",
       flavor:"전부 보지 않고 몇 개만 집어 한 걸음. 흔들리며 내려가도 결국 골짜기에 닿는다."},
-    {id:"chance-room",name:"확률의 방",boundary:true,cost:1,emotion:0,dice:[{type:"참격",min:2,max:4,boom:1}],text:"[경계] 덱에서 뽑지 않고, 한 막에 폭주가 3번 터지면 다음 막 손패로 들어온다. [사용 시] 확률의 방을 연다(접대 끝까지). 열린 동안 사서 주사위가 모두 [폭주 1]이 된다.",rarity:"SR",floorId:"ai",subject:"AI 학개론",sourceGuest:"what-is-ai",
+    {id:"chance-room",name:"확률의 방",boundary:true,cost:1,emotion:0,dice:[{type:"참격",min:2,max:4,boom:1}],text:"[경계] 덱에서 뽑지 않고, 한 막에 폭주가 3번 터지면 다음 막 손패로 들어온다. [사용 시] 확률의 방을 연다(접대 끝까지). 열린 동안 주사위가 둘 이상인 책장은 첫 주사위가 [폭주 1]이 되고, 원래 폭주인 주사위는 폭주 +1.",rarity:"SR",floorId:"ai",subject:"AI 학개론",sourceGuest:"what-is-ai",
       fx:[{on:"use",place:"chance"}],flavor:"같은 물음에도 매번 조금씩 다른 답. 배우는 기계는 정해진 길이 아니라 확률 위를 걷는다."},
     {id:"confidence-interval",name:"신뢰 구간",cost:1,emotion:0,dice:[{type:"방어",min:3,max:5,boom:1}],text:"[폭주 1] 최댓값이면 한 번 더 굴려 더한다. [합 승리] 다음 막 빛 +1.",rarity:"SR",floorId:"ai",subject:"AI 학개론",sourceGuest:"what-is-ai",exclusiveKey:"sampling-coat",
       fx:[{on:"win",nextLight:1}],flavor:"한 번의 답은 믿지 않는다. 여러 번 뽑아 본 폭 안에서만 버틴다."},

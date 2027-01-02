@@ -4,7 +4,12 @@ function mbPlaceOpen(kind,u,page){
   mb.placeUsed=mb.placeUsed||{}; if(page) mb.placeUsed[page.id]=1;
   mb.place={kind,by:u.id,page:page&&page.id,at:mb.battle.scene,flowers:0,credit:{},last:null};
   if(mb.trace) mb.trace.place=(mb.trace.place||0)+1;
-  mb.log.push(`${mb.battle.scene}막 — ${u.name}이(가) 핏빛 정원을 열었다.`);
+  mb.log.push(`${mb.battle.scene}막 — ${u.name}이(가) ${page?page.name:"핏빛 정원"}을 열었다.`);
+}
+/* 사서 책장 page 의 주사위 d 가 지금 몇 번까지 폭주하나(MB.CHANCE 주석). 덧붙은 주사위(합동 연타·곁눈)는 책장의 것이 아니라 세지 않는다 */
+function mbBoomOf(d,page){
+  const n=+d.boom||0, C=MB.CHANCE; if(!mb.place||mb.place.kind!=="chance") return n;
+  const D=(page&&page.dice)||[]; return n?n+C.up:D.length>1&&D[0]===d?C.boom:0;
 }
 /* 지금 닫히면 산 적마다 터질 피해(꽃이 없으면 0) */
 const mbFlowerEach=()=>{ const n=mbLive("enemy").length, F=mb.place?mb.place.flowers:0; return F>0&&n?Math.max(1,Math.floor(F/n)):0; };

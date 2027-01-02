@@ -21,14 +21,14 @@ const SimAI=(()=>{
     if(page&&page.power&&mbPowerOn(page.power,u,foe)){ lo+=page.power.add||0; hi+=page.power.add||0; }
     if(u.side==="ally"&&X.passive){ const pv=X.passive; if(pv.guardAdd&&(d.type==="방어"||(page&&page.counter))){ lo+=pv.guardAdd; hi+=pv.guardAdd; }
       if(pv.exclusiveAdd&&pv.page&&page&&page.id===pv.page&&isAttack(d.type)){ lo+=pv.exclusiveAdd; hi+=pv.exclusiveAdd; }
-      if(pv.boomMin&&d.boom) lo=Math.min(hi,lo+pv.boomMin); }
+      if(pv.boomMin&&mbBoomOf(d,page)) lo=Math.min(hi,lo+pv.boomMin); }
     { const e=mb.entrust; if(e&&u.side==="ally"&&e.from!==u.id&&page&&page.dice&&page.dice.find(x=>x.type===e.type)===d){ lo+=e.n; hi+=e.n; } }   /* 찾아갈 맡긴 값 */
     return imAdd(u,foe,page,d,clash,lo,hi); }
 
   /* 교환 하나의 평균 결과: dh/ds 적이 받는 체력·흐트러짐, th/ts 사서가 받는 것, win/lose 합 결과, hit/hurt 체력 피해를 준·받은 비율 */
   function exch(ally,aPage,enemy,ePage,card){
     const AX=mb.x[ally.id], EX=mb.x[enemy.id], q=mbQState();
-    const pd=aPage?aPage.dice.map(d=>({type:d.type,pick:!!d.pick,boom:Math.max(+d.boom||0,mb.place&&mb.place.kind==="chance"?MB.CHANCE.boom:0),r:rangeOf(ally,aPage,enemy,d,null,!!ePage)})):null;
+    const pd=aPage?aPage.dice.map(d=>({type:d.type,pick:!!d.pick,boom:mbBoomOf(d,aPage),r:rangeOf(ally,aPage,enemy,d,null,!!ePage)})):null;
     const gd=ePage?ePage.dice.map(d=>({type:d.type,r:rangeOf(enemy,ePage,ally,d,card,!!aPage)})):null;
     if(pd) pd.forEach((x,i)=>{ const d=aPage.dice[i], n=d.grow&&AX.worn?AX.worn[aPage.id]||0:0, v=d.forge&&gd&&gd[i]; if(n) x.r=[Math.min(x.r[1],x.r[0]+n),x.r[1]]; if(v) x.r=[Math.max(x.r[0],v.r[0]+1),Math.max(x.r[1],v.r[1]+1)]; if(d.pair&&i) x.r=x.r.map(k=>k+1); });   /* 쓸수록·베끼기·앞 눈 조건은 어림 */
     const pf=mbSt(ally,"frag")-mbSt(ally,"prot"), gf=mbSt(enemy,"frag")-mbSt(enemy,"prot"), cut=mbCutAt(enemy), es=EX.cu.stag>0, as=AX.cu.stag>0;

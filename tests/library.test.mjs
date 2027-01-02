@@ -201,8 +201,8 @@ await p.setViewportSize({width:844,height:390});
     Game.save.bgmMuted=false; bgm.play("assets/audio/bgm.mp3"); await until(()=>on().includes("bgm.mp3")); await w(1200);
     S.onPlace("garden",{}); await until(()=>on().length===2); o.both=on(); await until(()=>on().length===1); o.garden=on(); o.v=__debug().find(t=>t.src==="bgm-garden.mp3").v;
     S.onPlace(null,{}); await until(()=>on().length===2); await until(()=>on().length===1); o.back=on();
-    S.onPlace(null,{}); S.onPlace("chance",{}); await w(200); o.still=on(); bgm.stop(); Game.save.bgmMuted=keep; return o; });
-  ok(s.both.length===2&&s.garden.join()==="bgm-garden.mp3"&&s.v>0.3&&s.back.length===1&&s.back[0]!=="bgm-garden.mp3"&&s.still.join()===s.back.join(),"핏빛 정원: 전용 곡으로 겹쳐 넘어갔다 돌아옴",s); }
+    S.onPlace(null,{}); await w(200); o.still=on(); S.onPlace("chance",{}); await until(()=>on().length===2); await until(()=>on().length===1); o.chance=on(); bgm.stop(); Game.save.bgmMuted=keep; return o; });
+  ok(s.both.length===2&&s.garden.join()==="bgm-garden.mp3"&&s.v>0.3&&s.back.length===1&&s.back[0]!=="bgm-garden.mp3"&&s.still.join()===s.back.join(),"핏빛 정원: 전용 곡으로 겹쳐 넘어갔다 돌아옴",s); ok(s.chance.join()==="bgm-chance.mp3","확률의 방: 전용 곡으로 넘어감",s); }
 /* @@NEXT@@ */
 ok(errs.length===0,"오류 없음",errs);
 console.log("fails",fails); await b.close(); server.close(); process.exit(fails?1:0);

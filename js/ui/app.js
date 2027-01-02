@@ -21,20 +21,22 @@ let booting = true;   /* 켜고 첫 화면: 메뉴부터 보이고 무대는 그
 let battle = null, floorId = null, shownFloor = null, sub = null;   /* sub: 계시처럼 타이머가 있는 화면의 {unmount} */
 
 /* ---------- 소리 ---------- */
-const BGM = { lobby: "assets/audio/bgm.mp3", battle: ["assets/audio/bgm-reception.mp3", "assets/audio/bgm-reception-1.mp3", "assets/audio/bgm-reception-2.mp3"], boss: "assets/audio/bgm-boss.mp3", garden: "assets/audio/bgm-garden.mp3" };   /* boss: 보스전(손님 boss 칸, 2026-12-05 큐 양) */
+const BGM = { lobby: "assets/audio/bgm.mp3", battle: ["assets/audio/bgm-reception.mp3", "assets/audio/bgm-reception-1.mp3", "assets/audio/bgm-reception-2.mp3"], boss: "assets/audio/bgm-boss.mp3", garden: "assets/audio/bgm-garden.mp3", chance: "assets/audio/bgm-chance.mp3",
+  gambit: "assets/audio/bgm-gambit.mp3" };   /* boss: 보스전(손님 boss 칸, 2026-12-05 큐 양) · gambit: 확률로 겨루는 보스(손님 boss.bgm:"gambit", 2027-01-02 큐 양이 미리 뽑아 둠) */
 /* 일반 접대는 세 곡 중 하나를 접대 들어갈 때마다 무작위로(2026-12-16 큐 양) */
 let battlePick = BGM.battle[0];
 const bgmSrc = k => (Array.isArray(BGM[k]) ? battlePick : BGM[k]);
 let bgmWant = "lobby";
-const bgmOf = g => (g && g.boss ? "boss" : "battle");
+const bgmOf = g => (g && g.boss ? (BGM[g.boss.bgm] ? g.boss.bgm : "boss") : "battle");
 const bgmOn = () => G.save.bgmMuted === false;            /* 기본 꺼짐 */
 /* 곡을 바꿀 때 페이드 아웃 → 페이드 인(bgm.js) */
 function playBgm(kind, o) { bgmWant = kind || bgmWant; if (!bgmOn()) { bgm.stop(); return; } bgm.play(bgmSrc(bgmWant), o); }
-/* 아공간 「핏빛 정원」 전용 곡(2026-12-28 큐 양): 핏물이 번지는 동안 접대 곡과 겹치며 넘어가고, 닫히면 멈췄던 자리부터 돌아온다. 접대를 떠나는 중이면(이미 다른 곡) 그대로 */
+/* 아공간 전용 곡(핏빛 정원 2026-12-28, 확률의 방 2027-01-02 큐 양): 무대가 번지는 동안 접대 곡과 겹치며 넘어가고, 닫히면 멈췄던 자리부터 돌아온다. 접대를 떠나는 중이면(이미 다른 곡) 그대로 */
+const PLACE_BGM = { garden: "blood-garden", chance: "chance-room" };   /* 아공간 → 여는 책장(가진 것만 미리 받아 둔다) */
 let bgmBack = "battle";
 stage.onPlace = (kind, { fast, skip } = {}) => {
-  if (kind === "garden") { if (bgmWant !== "garden") bgmBack = bgmWant; playBgm("garden", { cross: skip ? 0.5 : fast ? 0.9 : 1.8 }); }
-  else if (bgmWant === "garden") playBgm(bgmBack, { cross: skip ? 0.6 : 1.4, resume: true });
+  if (PLACE_BGM[kind]) { if (!PLACE_BGM[bgmWant]) bgmBack = bgmWant; playBgm(kind, { cross: skip ? 0.5 : fast ? 0.9 : 1.8 }); }
+  else if (PLACE_BGM[bgmWant]) playBgm(bgmBack, { cross: skip ? 0.6 : 1.4, resume: true });
 };
 sfx.setMuted(!!G.save.sfxMuted);
 
@@ -175,7 +177,7 @@ const nav = {
     leaveBattle(); sfx.tap(); battleGid = gid; armBack();
     await new Promise(r => { requestAnimationFrame(() => requestAnimationFrame(r)); setTimeout(r, 90); });   /* 무거운 무대 짓기 전에 연출이 먼저 움직이기 시작하게 */
     if (my !== battleSeq || battleGid !== gid) return;
-    if (!g.review) floorId = g.floorId; showFloor(g.floorId, true); battlePick = BGM.battle[Math.floor(Math.random() * BGM.battle.length)]; playBgm(bgmOf(g)); if (bgmOn() && G.deck.owned().includes("blood-garden")) bgm.load(BGM.garden);
+    if (!g.review) floorId = g.floorId; showFloor(g.floorId, true); battlePick = BGM.battle[Math.floor(Math.random() * BGM.battle.length)]; playBgm(bgmOf(g)); if (bgmOn()) { const own = G.deck.owned(); for (const k in PLACE_BGM) if (own.includes(PLACE_BGM[k])) bgm.load(BGM[k]); }
     root.innerHTML = "";
     battle = await mountBattle(root, stage, gid, { resume, onReady: reads => { let entered = book.opened; if (!resume && stage.enterUnits) { const L = G.battle.state.units.find(u => u.side === "enemy" && u.leader); entered = stage.enterUnits({ hold: reads, boss: again || !L || window.__noCut ? null : { title: L.name, sub: g.concept && g.concept !== L.name ? g.concept : "", tap: true, onCue: n => sfx[n] && sfx[n]() } }); } book.ready(); return entered; }, onEnd: r => { change(root, "in", () => { closePause(); battleGid = null; battle && battle.unmount(); battle = null; renderResult(root, r, nav); }); playBgm("lobby"); } });
     book.ready();
