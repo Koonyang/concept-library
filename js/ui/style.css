@@ -471,15 +471,16 @@ button { font: inherit; color: inherit; }
 /* 서랍(필터) + 색인 탭(정렬) */
 .deck-bar { display: flex; gap: 6px; align-items: stretch; padding-top: 4px; }
 .drawers { flex: 1; min-width: 0; display: flex; align-items: flex-end; gap: 2px; }   /* 필터: 손잡이 없는 납작한 색인 탭. 누르면 아래(.tray)가 미끄러져 열린다(2026-12-09 큐 양) */
-.drawers .drawer { position: relative; display: flex; align-items: center; gap: 3px; padding: 4px 9px 5px; border: 0; border-radius: 6px 6px 0 0; font-size: 11px; font-weight: 600;
+.drawers .drawer { position: relative; display: flex; align-items: center; gap: 3px; padding: 4px 7px 5px; border: 0; border-radius: 6px 6px 0 0; font-size: 11px; font-weight: 600;
   color: #4a3d2b; background: #cbbb9a; box-shadow: inset 0 -2px 3px rgba(0,0,0,.12); white-space: nowrap; transition: padding-bottom .16s, background .16s; }
 .drawers .drawer .lb { line-height: 14px; }
 .drawers .drawer .hd { width: 0; height: 0; border-left: 3.5px solid transparent; border-right: 3.5px solid transparent; border-top: 4px solid currentColor; opacity: .55; transition: transform .18s; }
 .drawers .drawer .n { min-width: 13px; height: 13px; padding: 0 3px; box-sizing: border-box; border-radius: 3px; background: var(--stamp); color: var(--paper); font-size: 9px; font-weight: 700; line-height: 13px; text-align: center; }
+.drawers .drawer:has(.n) .hd { display: none; }   /* 고른 수가 화살표 자리에: 탭 여섯이 모두 켜져도 한 줄 */
 .drawers .drawer.open { background: #4a2a1c; color: #f1e3c7; padding-bottom: 7px; box-shadow: none; }
 .drawers .drawer.open .hd { transform: rotate(180deg); opacity: .9; }
 .sorts { flex: none; margin-left: auto; display: flex; align-items: flex-end; gap: 2px; }
-.sort-tab { padding: 4px 8px 5px; border: 0; border-radius: 6px 6px 0 0; font-size: 11px; font-weight: 600; color: #4a3d2b; background: #cbbb9a; box-shadow: inset 0 -2px 3px rgba(0,0,0,.12); white-space: nowrap; }
+.sort-tab { padding: 4px 6px 5px; border: 0; border-radius: 6px 6px 0 0; font-size: 11px; font-weight: 600; color: #4a3d2b; background: #cbbb9a; box-shadow: inset 0 -2px 3px rgba(0,0,0,.12); white-space: nowrap; }
 .sort-tab.on { background: var(--paper); color: var(--ink-1); padding-bottom: 7px; box-shadow: none; }
 .sort-tab .ar { font-size: 9px; margin-left: 2px; color: var(--stamp); }
 /* 검색 칸(2026-12-28): 색인 탭과 같은 높이의 종이 쪽지 */
@@ -500,6 +501,8 @@ button { font: inherit; color: inherit; }
 .chip { padding: 3px 8px 3px 6px; border-radius: 2px; border: 0; font-size: 11px; font-weight: 600; color: var(--ink-2); background: #d8ccb1; display: flex; gap: 4px; align-items: center; }
 .chip::before { content: ""; width: 9px; height: 9px; border-radius: 2px; border: 1.5px solid #8a7a5e; }
 .chip.on { background: var(--paper); color: var(--ink-1); } .chip.on::before { border-color: var(--stamp); background: var(--stamp); box-shadow: inset 0 0 0 1.5px var(--paper); }
+.tray-in.rel { max-height: 50px; overflow-y: auto; scrollbar-width: none; align-items: center; } .tray-in.rel .chip:not(.clear) { padding-left: 8px; background: var(--paper); color: var(--ink-1); } .tray-in.rel .chip::before { display: none; }
+.chip .x { font-style: normal; font-size: 13px; line-height: 10px; color: var(--stamp); } .tray-in .none { font-size: 11px; color: #a8977a; padding: 3px 2px; }
 .chip.clear { margin-left: auto; background: none; color: #d8ccb1; } .chip.clear::before { display: none; }
 #deck-pool { display: grid; grid-template-columns: 1fr 1fr; column-gap: 26px; align-content: start; padding: 4px 14px 10px; overflow-y: auto; min-height: 0; border-radius: 3px; scrollbar-width: thin; scrollbar-color: #b8a782 transparent;
   background: linear-gradient(90deg, var(--paper-2) 0%, var(--paper) 4%, var(--paper) 46%, #d6c6a3 49.6%, #c2b08a 50%, #d6c6a3 50.4%, var(--paper) 54%, var(--paper) 96%, var(--paper-2) 100%); background-attachment: local; }
@@ -515,6 +518,7 @@ button { font: inherit; color: inherit; }
 .pool-card .t-참격 { color: #a8402e; font-weight: 700; } .pool-card .t-관통 { color: #2f6f8a; font-weight: 700; } .pool-card .t-타격 { color: #7a5a14; font-weight: 700; }
 .pool-card .t-방어 { color: #3b7a4a; font-weight: 700; } .pool-card .t-회피 { color: #6a4f9a; font-weight: 700; }
 .pool-card .fx { font-size: 10.5px; line-height: 1.4; color: #5b3d1c; }   /* 기믹 효과 */
+.pool-card .rel { font-size: 10.5px; line-height: 1.4; font-weight: 600; color: #2f6a5c; } .pool-card .rel b { margin-right: 5px; }   /* 관련: 왜 이어졌는지 */
 .pool-card .own { font-size: 10px; color: var(--ink-3); } .pool-card .own em { font-style: normal; font-family: var(--sans); color: var(--ribbon); margin-left: 6px; font-weight: 600; }
 .pool-card.full { opacity: .5; }
 .pool-card.locked { opacity: .38; filter: grayscale(.6); } .pool-card .excl { font-size: 10px; color: var(--ribbon); font-weight: 600; } .pool-card .own em.el { color: var(--ink-3); font-weight: 500; } .pool-card .own em.got { color: var(--ink-3); font-weight: 500; }

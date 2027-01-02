@@ -14,6 +14,7 @@
 - GitHub 자동 검사: 작업 브랜치에 코드가 올라가면 저절로. 결과 `gh api 'repos/koonyang/concept-library/commits/<커밋>/check-runs' --jq '.check_runs[]|[.name,.status,.conclusion]|@csv'`.
 - 엔진 고치기 전후 비교: `npm run golden save` → 고침 → `npm run golden check`(7초, 동작이 그대로여야 하는 정리 작업용).
 - 밸런스 시뮬레이션: `npm run sim`(`tools/sim/balance.mjs`, `CSV=<경로>` 면 한 판 한 행 원자료 CSV), 체력표 `npm run sim:hp`(`tools/sim/hp.mjs`). 기본 AI 는 똑똑한 AI(`tools/sim/ai.js`), 옛 수치와 견주려면 `AI=basic`, 나란히는 `AI=both`. 새 상태를 넣으면 `ai.js` 의 `W` 에 값을 넣어야 돈다.
+- 묶음(아키타입) 덱 시험: `npm run sim:deck -- red-underline,lifted-moment`(약 20초. 씨앗 책장 → 관련 지도로 사서 셋의 덱, 비용·공격 비율·세기가 비슷한 안 이어진 덱 둘과 승률·막 수 비교. `DRY=1` 덱만, `OUTFITS`·`ACC`·`GUESTS`·`N`). "씨앗과 이어진 책장 n/24" 가 낮으면 그 묶음은 아직 책장이 모자란 것. 첫 결과(2027-01-02, 정답률 0.7, 1050판씩): 출혈 98.9%·5.1막 / 견줄 덱 96.4%·6.4막, 99.1%·5.5막. 폭주(7/24) 95.5%·7.5막 / 92.8%·8.2막, 94.4%·8.5막. 승률이 높은 쪽에 몰려 있으니 막 수·남은 체력도 본다.
 - 내 공부로 하기 손님의 세기: `npm run sim:own`(약 30초, 소주제 수 `TOPICS=1~3`). 난이도마다 기존 손님 평균과 견줘 벗어나면 종료 코드 1 → `js/core/own/build.js` 의 `OWN_KIT` 을 고친다.
 - 화면 비교: `npm run visual`(주요 화면을 `tests/visual/` 기준 사진과 비교, 달라진 화면만 `shots/visual/diff.png`). 일부러 바꾼 화면은 diff 를 본 뒤 `npm run visual -- --update <화면…>`. 새 화면은 `tools/shot.mjs` 에 장면을 넣고 `tools/visual.mjs` `SCENES` 에 이름 추가.
 - 책장 연출 조립 확인: `node tools/shot.mjs compose:<책장 id>`(12 순간 한 장).

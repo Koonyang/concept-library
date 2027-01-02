@@ -8,6 +8,7 @@
     "outline": "node tools/outline.mjs",
     "gimmick": "node tools/gimmick/ask.mjs",
     "sim": "node tools/sim/balance.mjs",
+    "sim:deck": "node tools/sim/deck.mjs",
     "sim:career": "node tools/sim/career.mjs",
     "sim:own": "node tools/sim/own.mjs",
     "golden": "node tools/sim/golden.mjs",

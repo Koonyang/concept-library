@@ -240,6 +240,7 @@ const Game={
     pageBound,   /* [경계] 책장 → {name, deal(경계 효과), realm(열린 공간의 효과)} · 아니면 null */
     pageTerms,   /* 카드 글 → 키워드 뜻이 붙은 조각(effects.js) */
     pageKeywords,   /* 덱 필터·검색용 키워드(effects.js) */
+    pageRelated, pageLink,   /* 관련 책장 지도(relate.js): (고른 id들, 책장들) → [{id,n,w,why}] */
     pageTags,   /* 책장 효과 짧은 글(effects.js). (책장, 상태 id → 표시) → 목록 */
     statusInfo:MB_STATUS, status:uid=>{ const u=mbUnit(uid); return u?(u.status||[]).map(s=>({...s,...MB_STATUS[s.id]})):[]; }, give:(uid,id,n)=>mbGive(mbUnit(uid),id,n), enemyBody:(gid,e)=>enemyBody(GUEST_BY[gid],e||{}),
     nextGuest:nextGuestAfter, hooks:MB_HOOKS,

@@ -15,9 +15,9 @@ const tabsNow = () => TABS.filter(t => t[0] === "story" ? G().story.book().lengt
 const TAB_KEY = "concept-library-libtab";
 const TYPES = ["참격", "관통", "타격", "방어", "회피"], RARITIES = ["N", "R", "SR", "SSR", "L"];   /* L = 전설(노랑, 보스 책) */
 /* 덱 필터: 서랍마다 여러 개 고름(빈 칸 = 전부). 서랍 안은 "또는", 서랍끼리는 "그리고" */
-const filt = { floor: new Set(), type: new Set(), cost: new Set(), rarity: new Set(), kw: new Set() };
+const filt = { floor: new Set(), type: new Set(), cost: new Set(), rarity: new Set(), kw: new Set(), rel: new Set() };
 let query = "";   /* 검색어(2026-12-28 큐 양): 이름·효과·키워드·주사위 종류·층. 띄어 쓰면 전부 들어 있는 책장 */
-const DRAWERS = [["floor", "층"], ["type", "종류"], ["cost", "빛"], ["rarity", "등급"], ["kw", "키워드"]];
+const DRAWERS = [["floor", "층"], ["type", "종류"], ["cost", "빛"], ["rarity", "등급"], ["kw", "키워드"], ["rel", "관련"]];   /* 관련 = 꾹 눌러 넣은 책장과 이어진 것(2027-01-02, js/core/relate.js) */
 const SORTS = [["cost", "비용"], ["emotion", "감정"], ["got", "획득"], ["rarity", "등급"], ["name", "이름"]];
 let openDrawer = null, sortBy = { key: "cost", dir: 1 };
 let trayAnim = false;   /* 필터 칸을 막 열었을 때만 미끄러지는 연출 */
@@ -137,6 +137,20 @@ function paneBooks(pane, ctx) {
   pane.querySelector("#btn-burnall").addEventListener("click", () => burn(n));
 }
 
+/* 꾹 누르기(420ms, 쪽지와 같음): 움직이면 취소, 뒤따르는 click 은 맨 앞에서 삼킨다(다음에 누를 때까지) */
+let holdKill = null;
+function bindHold(box, sel, fn) {
+  let t = null, at = null; const off = () => { clearTimeout(t); t = null; };
+  box.addEventListener("pointerdown", e => { off(); const c = e.target.closest(sel); if (!c || e.button) return; at = [e.clientX, e.clientY];
+    t = setTimeout(() => { t = null; if (!c.isConnected) return; if (holdKill) removeEventListener("click", holdKill, true);
+      holdKill = ev => { ev.preventDefault(); ev.stopImmediatePropagation(); }; addEventListener("click", holdKill, true);
+      addEventListener("pointerdown", () => { removeEventListener("click", holdKill, true); holdKill = null; }, { capture: true, once: true });
+      fn(c); }, 420); });
+  box.addEventListener("pointermove", e => { if (t && Math.hypot(e.clientX - at[0], e.clientY - at[1]) > 8) off(); });
+  for (const k of ["pointerup", "pointercancel", "pointerleave"]) box.addEventListener(k, off);
+  box.addEventListener("scroll", off); box.addEventListener("contextmenu", e => { if (e.target.closest(sel)) e.preventDefault(); });
+}
+
 /* ---------- 덱 ---------- */
 function rangesOf(page) {
   const R = SG().engine.playerDieRange;
@@ -151,7 +165,9 @@ function paneDeck(pane, ctx) {
   const kws = G().battle.pageKeywords, flat = s => String(s).toLowerCase().replace(/\s+/g, ""), words = () => query.trim().split(/\s+/).filter(Boolean).map(flat);
   const floorName = id => (D.FLOORS.find(f => f.id === id) || { name: "기본" }).name;
   const hay = p => [p.name, p.text || "", ...kws(p), ...(p.dice || []).map(d => d.type), floorName(p.floorId), (D.GUEST_BY[p.sourceGuest] || {}).name || ""].map(flat).join("|");
-  const pass = p => (!filt.floor.size || filt.floor.has(p.floorId || "basic")) && (!filt.type.size || (p.dice || []).some(d => filt.type.has(d.type)))
+  const rel = filt.rel.size ? new Map(G().battle.pageRelated([...filt.rel], owned).map((x, i) => [x.id, { ...x, i }])) : null;   /* 하나라도 이어지면, 여러 장과 이어질수록 위로. 넣은 책장은 맨 뒤 */
+  const relAt = p => !rel ? 0 : rel.has(p.id) ? rel.get(p.id).i : 1e6;
+  const pass = p => (!rel || rel.has(p.id) || filt.rel.has(p.id)) && (!filt.floor.size || filt.floor.has(p.floorId || "basic")) && (!filt.type.size || (p.dice || []).some(d => filt.type.has(d.type)))
     && (!filt.kw.size || kws(p).some(k => filt.kw.has(k))) && words().every(w => hay(p).includes(w))
     && (!filt.cost.size || filt.cost.has(costKey(p))) && (!filt.rarity.size || filt.rarity.has(p.rarity || "N"));
   const rk = p => RARITIES.indexOf(p.rarity || "N"), nm = (a, b) => String(a.name).localeCompare(String(b.name), "ko");
@@ -159,7 +175,7 @@ function paneDeck(pane, ctx) {
     got: (a, b) => G().deck.gotAt(a.id) - G().deck.gotAt(b.id) };
   /* NEW 도장 책장은 정렬과 상관없이 맨 위(2026-12-09 큐 양: 찾기 힘듦) */
   const isNew = p => newShown.has(p.id) ? 1 : 0;
-  const listNow = () => owned.filter(pass).sort((a, b) => isNew(b) - isNew(a) || sortBy.dir * by[sortBy.key](a, b) || (a.cost || 0) - (b.cost || 0) || rk(a) - rk(b) || nm(a, b));
+  const listNow = () => owned.filter(pass).sort((a, b) => isNew(b) - isNew(a) || relAt(a) - relAt(b) || sortBy.dir * by[sortBy.key](a, b) || (a.cost || 0) - (b.cost || 0) || rk(a) - rk(b) || nm(a, b));
   /* 획득 정렬일 땐 카드에 획득 순번(최근 = 1). 시각 없는 옛 책장은 안 붙임 */
   const gotRank = new Map(); if (sortBy.key === "got") owned.filter(p => G().deck.gotAt(p.id)).sort((a, b) => G().deck.gotAt(b.id) - G().deck.gotAt(a.id)).forEach((p, i) => gotRank.set(p.id, i + 1));
   /* 덱 = 눕혀 쌓은 책 더미. 같은 책장은 한 권에 ×2 */
@@ -168,7 +184,8 @@ function paneDeck(pane, ctx) {
   const kwId = nm => Object.keys(G().battle.statusInfo).find(id => G().battle.statusInfo[id].name === nm);
   const opts = { floor: [["basic", "기본"], ...D.FLOORS.map(f => [f.id, f.name.replace(/의 층.*$/, "")])], type: TYPES.map(t => [t, t]),
     cost: [["0", "빛 0"], ["1", "빛 1"], ["2", "빛 2"], ["3", "빛 3+"]], rarity: RARITIES.map(r => [r, r === "L" ? "전설" : r]),
-    kw: (K => [...Object.values(G().battle.statusInfo).map(s => s.name), ...K].filter((k, i, a) => a.indexOf(k) === i && K.has(k)).map(k => [k, k]))(new Set(owned.flatMap(kws))) };   /* 가진 책장에 있는 키워드만 */
+    kw: (K => [...Object.values(G().battle.statusInfo).map(s => s.name), ...K].filter((k, i, a) => a.indexOf(k) === i && K.has(k)).map(k => [k, k]))(new Set(owned.flatMap(kws))),
+    rel: [...filt.rel].map(id => [id, D.PAGE_BY[id].name]) };   /* 가진 책장에 있는 키워드만 */
   const chosen = DRAWERS.filter(([k]) => filt[k].size).map(([k]) => opts[k].filter(([v]) => filt[k].has(v)).map(o => o[1]).join("·"));
   const poolHtml = () => { const list = listNow();
     G().deck.seen(list.filter(p => newShown.has(p.id)).map(p => p.id));   /* 화면에 나온 NEW 는 본 것으로(도장은 탭을 떠날 때까지) */
@@ -176,19 +193,24 @@ function paneDeck(pane, ctx) {
       ${list.length ? list.map(p => { const xk = G().deck.exclusiveOf(p.id), lock = !G().deck.usable(p.id), k = inDeck(p.id), lim = lock ? k : k + G().deck.room(p.id), full = k >= lim, el = G().deck.elsewhere(p.id);   /* 같은 책장은 사서 셋이 합쳐 가진 장수까지(2026-12-03) */
       return `<button type="button" class="pool-card r-${p.rarity || "N"}${k ? " in" : ""}${full ? " full" : ""}${lock ? " locked" : ""}${G().deck.fit(p.id) ? " fit" : ""}" data-page="${p.id}" data-types="${(p.dice || []).map(d => d.type).join(",")}">
         <span class="top"><b>${esc(p.name)}</b>${newShown.has(p.id) ? `<span class="new-stamp">NEW</span>` : ""}<span class="cost num"><i class="lamp on"></i>${p.cost || 0}${p.emotion ? ` · 감정 ${p.emotion}` : ""}</span></span>
-        <span class="rng">${rangesOf(p)}</span>${p.boundary ? `<span class="excl">경계 · 한 장</span>` : ""}${xk ? `<span class="excl">전용 · ${esc((D.KEY_BY && D.KEY_BY[xk] || {}).name || xk)}</span>` : ""}${p.fx || p.power || p.counter || p.entrust ? `<span class="fx">${fxHtml(p)}</span>` : ""}<span class="own num">${k}/${lim}${gotRank.has(p.id) ? `<em class="got">획득 ${gotRank.get(p.id)}번째</em>` : ""}${k ? "<em>덱에 꽂힘</em>" : ""}${el.length ? `<em class="el">${el.map(e => esc(e.name) + " " + e.n).join(" · ")}</em>` : ""}</span></button>`; }).join("") : `<p class="empty">조건에 맞는 책장이 없어</p>`}`; };
+        <span class="rng">${rangesOf(p)}</span>${p.boundary ? `<span class="excl">경계 · 한 장</span>` : ""}${xk ? `<span class="excl">전용 · ${esc((D.KEY_BY && D.KEY_BY[xk] || {}).name || xk)}</span>` : ""}${p.fx || p.power || p.counter || p.entrust ? `<span class="fx">${fxHtml(p)}</span>` : ""}${rel && rel.has(p.id) ? `<span class="rel">${filt.rel.size > 1 ? `<b class="num">${rel.get(p.id).n}장</b>` : ""}${esc(rel.get(p.id).why.slice(0, 2).join(" · "))}</span>` : ""}<span class="own num">${k}/${lim}${gotRank.has(p.id) ? `<em class="got">획득 ${gotRank.get(p.id)}번째</em>` : ""}${k ? "<em>덱에 꽂힘</em>" : ""}${el.length ? `<em class="el">${el.map(e => esc(e.name) + " " + e.n).join(" · ")}</em>` : ""}</span></button>`; }).join("") : `<p class="empty">조건에 맞는 책장이 없어</p>`}`; };
   pane.innerHTML = `<div class="deck-wrap"><div id="deck-pile"><div class="pile-head"><span id="deck-count" class="num${n < MIN ? " warn" : ""}">${n}/${MAX}</span><span class="tx">${n < MIN ? `${MIN}장 이상이어야 접대할 수 있어` : "덱"}</span></div>
     <div id="deck-slots" data-scroll="slots">${uniq.map((u, i) => { const p = D.PAGE_BY[u.id];
       return `<button type="button" class="slot-card r-${p.rarity || "N"}${G().deck.fit(u.id) ? " fit" : ""}" data-page="${u.id}" style="--w:${W[i % 6]}%;--x:${X[i % 6]}px"><span class="c num"><i class="lamp on"></i>${p.cost || 0}</span><span class="nm">${esc(p.name)}</span>${u.n > 1 ? `<span class="x num">×${u.n}</span>` : ""}</button>`; }).join("")}</div></div>
     <div class="deck-bar"><div class="drawers">${DRAWERS.map(([k, l]) => `<button type="button" class="drawer${openDrawer === k ? " open" : ""}" data-drawer="${k}" aria-expanded="${openDrawer === k}"><span class="lb">${l}</span><span class="hd"></span>${filt[k].size ? `<span class="n num">${filt[k].size}</span>` : ""}</button>`).join("")}<label class="find${query ? " on" : ""}"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.8" cy="6.8" r="4.3"/><path d="m10.2 10.200 4 4"/></svg><input type="search" enterkeyhint="search" autocomplete="off" aria-label="책장 검색" value="${esc(query)}"><button type="button" class="find-x" aria-label="검색어 지우기">×</button></label></div>
       <div class="sorts" role="group" aria-label="정렬">${SORTS.map(([k, l]) => `<button type="button" class="sort-tab${sortBy.key === k ? " on" : ""}" data-sort="${k}">${l}${sortBy.key === k ? `<span class="ar">${sortBy.dir > 0 ? "▲" : "▼"}</span>` : ""}</button>`).join("")}</div></div>
-    <div class="deck-book"><div class="tray${openDrawer ? " on" : ""}${openDrawer && trayAnim ? " slide-in" : ""}">${openDrawer ? `<div class="tray-in">${opts[openDrawer].map(([v, l]) => `<button type="button" class="chip${filt[openDrawer].has(v) ? " on" : ""}" data-f="${openDrawer}" data-v="${v}">${openDrawer === "kw" ? statusIcon(kwId(v)) : ""}${l}</button>`).join("")}${filt[openDrawer].size ? `<button type="button" class="chip clear" data-f="${openDrawer}" data-v="">비우기</button>` : ""}</div>` : ""}</div>
+    <div class="deck-book"><div class="tray${openDrawer ? " on" : ""}${openDrawer && trayAnim ? " slide-in" : ""}">${openDrawer ? `<div class="tray-in${openDrawer === "rel" ? " rel" : ""}">${opts[openDrawer].map(([v, l]) => `<button type="button" class="chip${filt[openDrawer].has(v) ? " on" : ""}" data-f="${openDrawer}" data-v="${v}">${openDrawer === "kw" ? statusIcon(kwId(v)) : ""}${l}${openDrawer === "rel" ? `<i class="x">×</i>` : ""}</button>`).join("") || `<span class="none">비어 있음</span>`}${filt[openDrawer].size ? `<button type="button" class="chip clear" data-f="${openDrawer}" data-v="">비우기</button>` : ""}</div>` : ""}</div>
       <div id="deck-pool" data-scroll="pool">${poolHtml()}</div></div></div>`;
   const redraw = () => keepScroll(pane, () => paneDeck(pane, ctx));
   pane.querySelector("#deck-pool").addEventListener("click", e => { const c = e.target.closest(".pool-card"); if (!c) return; const id = c.dataset.page, slotOf = () => pane.querySelector(`#deck-slots .slot-card[data-page="${id}"]`), n0 = inDeck(id), f = pickUp(c), g = pickUp(slotOf());
     const r = G().deck.toggle(id); if (r.ok) sfx.tap(); redraw(); if (!r.ok) return;
     const n1 = G().deck.active().pageIds.filter(x => x === id).length;   /* 늘었으면 책등이 되어 더미로, 줄었으면 책등이 카드로 되돌아감 */
     if (n1 > n0) { const s = slotOf(); if (s) s.scrollIntoView({ block: "nearest" }); putDown(f, s, { own: true }); } else if (n1 < n0) putDown(g, pane.querySelector(`#deck-pool .pool-card[data-page="${id}"]`), { quiet: true }); });
+  /* 꾹 누르면 [관련] 칸으로(2027-01-02 큐 양). 짧게 누르기는 그대로 */
+  const relate = c => { const id = c.dataset.page, f = pickUp(c), had = filt.rel.has(id); filt.rel.add(id); openDrawer = "rel"; sfx.tap(); redraw(); if (!had) pane.querySelector("#deck-pool").scrollTop = 0;
+    const chip = pane.querySelector(`.chip[data-f="rel"][data-v="${id}"]`); if (!chip) return; chip.scrollIntoView({ block: "nearest" }); if (had) land(chip); else putDown(f, chip); };
+  bindHold(pane.querySelector("#deck-pool"), ".pool-card", relate);
+  bindHold(pane.querySelector("#deck-slots"), ".slot-card", c => { sw = null; c.style.transform = c.style.opacity = ""; relate(c); });
   /* 덱 더미(2026-12-12 큐 양): 짧게 누르면 장서 목록의 그 책장으로 이동, 오른쪽으로 짧게 밀면 덱에서 빼기 */
   const slots = pane.querySelector("#deck-slots"); let sw = null;
   const jumpTo = id => { let c = pane.querySelector(`#deck-pool .pool-card[data-page="${id}"]`);
@@ -219,7 +241,7 @@ function paneDeck(pane, ctx) {
   pane.querySelector(".sorts").addEventListener("click", e => { const b = e.target.closest(".sort-tab"); if (!b) return; const k = b.dataset.sort;
     sortBy = sortBy.key === k ? { key: k, dir: -sortBy.dir } : { key: k, dir: k === "got" ? -1 : 1 }; sfx.tap(); keepScroll(pane, () => paneDeck(pane, ctx)); pane.querySelector("#deck-pool").scrollTop = 0; });
   pane.querySelector(".tray").addEventListener("click", e => { const c = e.target.closest(".chip"); if (!c) return; const f = filt[c.dataset.f];
-    if (!c.dataset.v) f.clear(); else if (f.has(c.dataset.v)) f.delete(c.dataset.v); else f.add(c.dataset.v); sfx.tap(); redraw(); });
+    if (!c.dataset.v) f.clear(); else if (f.has(c.dataset.v)) f.delete(c.dataset.v); else f.add(c.dataset.v); sfx.tap(); redraw(); if (c.dataset.f === "rel") pane.querySelector("#deck-pool").scrollTop = 0; });
 }
 
 /* ---------- 사서 ---------- */

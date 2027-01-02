@@ -13,6 +13,7 @@
      spawn             분신·소환: 갈라지는 중 / 다 선 뒤
      review · review-battle · review-result   복습 접대: 층 화면 카드 / 첫 문제 / 결과
      nav · peek                          책갈피 서랍(목차)을 연 모습 / 층 카드를 길게 눌러 쪽지가 뜬 모습
+     deck-rel                            덱 탭: 책장 둘을 꾹 눌러 [관련] 칸에 넣은 모습
      deck · deck-drawer                  도서관 덱 탭: 책장 전부 2장씩 보유, 덱 20장(같은 책장 ×2 포함), NEW 2장 / 종류 서랍 열고 참격·관통 고름 / (hand-fit = 손패에서 적합 표시) deck-fit = 고전주의 법복을 입고 그 책장을 봄(적합 표시) / deck-kw = 키워드 서랍 출혈 + 검색 「관통」
      big                                 큰 일격 경고(첫 적 주사위 하나를 큰 일격으로 바꿈)
      battle · assign · resolve           전투 3:3(문제 / 책장 하나 놓은 뒤 / 개막 뒤 합 중), tests/battle.html
@@ -170,7 +171,7 @@ async function run(scene, w, h) {
       await p.goto(BASE + "index.html" + (scene === "story" ? "?story=0" : "")); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
       if (scene === "story-book") await p.evaluate(() => { Game.save.story = { seen: STORY.map(c => c.n), starsAt: 0 }; window.__app.nav.library("story"); });
       await p.waitForTimeout(1200);
-    } else if (scene === "deck" || scene === "deck-drawer" || scene === "deck-kw" || scene === "deck-fit") {
+    } else if (scene === "deck" || scene === "deck-drawer" || scene === "deck-kw" || scene === "deck-rel" || scene === "deck-fit") {
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
       await p.evaluate(fit => { const s = Game.save, D = Game.data, all = Object.values(D.PAGE_BY); for (const p of all) s.pageCounts[p.id] = 2;
         const d = Game.deck.active(); d.pageIds.length = 0; const two = [...all.filter(p => p.starter).slice(0, 4), ...all.filter(p => !p.starter && (p.dice || []).some(x => x.type === "참격")).slice(0, 2)];
@@ -178,6 +179,7 @@ async function run(scene, w, h) {
         all.forEach((p, i) => { s.pageGot = { ...(s.pageGot || {}), [p.id]: 1e12 + i }; }); s.pageNew = all.filter(p => !p.starter && (p.dice || []).some(x => x.type === "관통")).slice(0, 2).map(p => p.id); if (fit) { s.unlockedKeyIds = [...new Set([...s.unlockedKeyIds, "classical-robe"])]; __studyGame.libs.equipKey(s, "kyu", "classical-robe"); } Game.persist(); window.__app.nav.library("deck"); }, scene === "deck-fit");
       if (scene === "deck-fit") await p.waitForSelector(".pool-card.fit", { state: "attached" }), await p.evaluate(() => document.querySelector(".pool-card.fit").scrollIntoView({ block: "start" }));
       if (scene === "deck-kw") { await p.click('.drawer[data-drawer="kw"]'); await p.click('.chip[data-v="출혈"]'); await p.fill(".find input", "관통"); }
+      if (scene === "deck-rel") for (const id of ["red-underline", "lifted-moment"]) { const c = p.locator(`.pool-card[data-page="${id}"]`); await c.scrollIntoViewIfNeeded(); await p.waitForTimeout(300); await c.hover(); await p.mouse.down(); await p.waitForSelector(`.chip[data-f="rel"][data-v="${id}"]`, { timeout: 8000 }); await p.mouse.up(); await p.waitForTimeout(700); }
       if (scene === "deck-drawer") { await p.click('.drawer[data-drawer="type"]'); await p.click('.chip[data-v="참격"]'); await p.click('.chip[data-v="관통"]'); }
       await p.waitForTimeout(1500);
     } else if (scene === "books") {   /* 책 탭: 손님 책 9종, 첫 책을 펼친 모습 */
