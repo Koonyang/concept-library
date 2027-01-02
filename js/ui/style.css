@@ -471,20 +471,20 @@ button { font: inherit; color: inherit; }
 /* 서랍(필터) + 색인 탭(정렬) */
 .deck-bar { display: flex; gap: 6px; align-items: stretch; padding-top: 4px; }
 .drawers { flex: 1; min-width: 0; display: flex; align-items: flex-end; gap: 2px; }   /* 필터: 손잡이 없는 납작한 색인 탭. 누르면 아래(.tray)가 미끄러져 열린다(2026-12-09 큐 양) */
-.drawers .drawer { position: relative; display: flex; align-items: center; gap: 3px; padding: 4px 7px 5px; border: 0; border-radius: 6px 6px 0 0; font-size: 11px; font-weight: 600;
+.drawers .drawer { position: relative; display: flex; align-items: center; gap: 3px; padding: 4px 9px 5px; border: 0; border-radius: 6px 6px 0 0; font-size: 11px; font-weight: 600;
   color: #4a3d2b; background: #cbbb9a; box-shadow: inset 0 -2px 3px rgba(0,0,0,.12); white-space: nowrap; transition: padding-bottom .16s, background .16s; }
 .drawers .drawer .lb { line-height: 14px; }
 .drawers .drawer .hd { width: 0; height: 0; border-left: 3.5px solid transparent; border-right: 3.5px solid transparent; border-top: 4px solid currentColor; opacity: .55; transition: transform .18s; }
 .drawers .drawer .n { min-width: 13px; height: 13px; padding: 0 3px; box-sizing: border-box; border-radius: 3px; background: var(--stamp); color: var(--paper); font-size: 9px; font-weight: 700; line-height: 13px; text-align: center; }
-.drawers .drawer:has(.n) .hd { display: none; }   /* 고른 수가 화살표 자리에: 탭 여섯이 모두 켜져도 한 줄 */
+.drawers .drawer:has(.n) .hd { display: none; }   /* 고른 수가 화살표 자리에: 탭이 모두 켜져도 한 줄 */
 .drawers .drawer.open { background: #4a2a1c; color: #f1e3c7; padding-bottom: 7px; box-shadow: none; }
 .drawers .drawer.open .hd { transform: rotate(180deg); opacity: .9; }
 .sorts { flex: none; margin-left: auto; display: flex; align-items: flex-end; gap: 2px; }
-.sort-tab { padding: 4px 6px 5px; border: 0; border-radius: 6px 6px 0 0; font-size: 11px; font-weight: 600; color: #4a3d2b; background: #cbbb9a; box-shadow: inset 0 -2px 3px rgba(0,0,0,.12); white-space: nowrap; }
+.sort-tab { padding: 4px 8px 5px; border: 0; border-radius: 6px 6px 0 0; font-size: 11px; font-weight: 600; color: #4a3d2b; background: #cbbb9a; box-shadow: inset 0 -2px 3px rgba(0,0,0,.12); white-space: nowrap; }
 .sort-tab.on { background: var(--paper); color: var(--ink-1); padding-bottom: 7px; box-shadow: none; }
 .sort-tab .ar { font-size: 9px; margin-left: 2px; color: var(--stamp); }
 /* 검색 칸(2026-12-28): 색인 탭과 같은 높이의 종이 쪽지 */
-.find { display: flex; align-items: center; gap: 4px; flex: 1 1 60px; min-width: 46px; max-width: 170px; height: 23px; margin-left: 4px; padding: 0 2px 0 7px; box-sizing: border-box; border-radius: 6px 6px 0 0; background: #2a180e; color: #cbbb9a; box-shadow: inset 0 1px 4px rgba(0,0,0,.5); }
+.find { display: flex; align-items: center; gap: 4px; flex: 1 1 60px; min-width: 60px; max-width: 170px; height: 23px; margin-left: 4px; padding: 0 2px 0 7px; box-sizing: border-box; border-radius: 6px 6px 0 0; background: #2a180e; color: #cbbb9a; box-shadow: inset 0 1px 4px rgba(0,0,0,.5); }
 .find svg { flex: none; width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 .find input { flex: 1; min-width: 0; width: 0; padding: 0; border: 0; background: none; color: #f1e3c7; font: inherit; font-size: 11.5px; font-weight: 600; outline: none; -webkit-appearance: none; appearance: none; } .find input::-webkit-search-cancel-button { display: none; }
 .find:focus-within, .find.on { background: #4a2a1c; box-shadow: inset 0 0 0 1px rgba(201,154,82,.55); }
@@ -501,14 +501,25 @@ button { font: inherit; color: inherit; }
 .chip { padding: 3px 8px 3px 6px; border-radius: 2px; border: 0; font-size: 11px; font-weight: 600; color: var(--ink-2); background: #d8ccb1; display: flex; gap: 4px; align-items: center; }
 .chip::before { content: ""; width: 9px; height: 9px; border-radius: 2px; border: 1.5px solid #8a7a5e; }
 .chip.on { background: var(--paper); color: var(--ink-1); } .chip.on::before { border-color: var(--stamp); background: var(--stamp); box-shadow: inset 0 0 0 1.5px var(--paper); }
-.tray-in.rel { max-height: 50px; overflow-y: auto; scrollbar-width: none; align-items: center; } .tray-in.rel .chip:not(.clear) { padding-left: 8px; background: var(--paper); color: var(--ink-1); } .tray-in.rel .chip::before { display: none; }
-.chip .x { font-style: normal; font-size: 13px; line-height: 10px; color: var(--stamp); } .tray-in .none { font-size: 11px; color: #a8977a; padding: 3px 2px; }
+.chip .x { font-style: normal; font-size: 13px; line-height: 10px; color: var(--stamp); }
+/* 비밀 책서랍: 고른 책장이 쌓이는 앞판(.rel-front)을 당기면 안칸(.rel-in)이 따라 내려온다 */
+.deck-well { position: relative; min-height: 0; display: grid; grid-template-rows: 0 1fr; } .deck-well.has-rel { grid-template-rows: 42px 1fr; } .deck-well > #deck-pool { grid-row: 2; }
+.rel-box { position: absolute; inset: 0 0 auto 0; z-index: 2; display: flex; flex-direction: column; } .rel-box.open { bottom: 0; }
+.rel-in { position: relative; height: 0; overflow: hidden; background: #1d100a; } .rel-box.open:not(.move) .rel-in { flex: 1; min-height: 0; } .rel-box.ease .rel-in { transition: height .24s cubic-bezier(.25,.9,.35,1); }
+#rel-pool { position: absolute; left: 7px; right: 7px; bottom: 0; height: var(--full, 100%); box-sizing: border-box; } .rel-in::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 9px 12px -4px rgba(0,0,0,.6), inset 7px 0 #331b10, inset -7px 0 #331b10; }
+.rel-front { position: relative; flex: none; height: 42px; box-sizing: border-box; display: flex; align-items: flex-start; gap: 6px; padding: 5px 8px 0; cursor: grab; touch-action: pan-x; border-radius: 2px 2px 4px 4px; background: linear-gradient(180deg, #6a4028, #4c2a1a 70%, #3a2014); box-shadow: 0 5px 9px rgba(0,0,0,.45), inset 0 0 0 1px rgba(201,154,82,.4); }
+.rel-chips { flex: 1; min-width: 0; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; } .rel-chips .chip { flex: none; padding: 3px 8px; background: var(--paper); color: var(--ink-1); white-space: nowrap; touch-action: pan-x; } .rel-chips .chip::before { display: none; }
+.rel-clear { flex: none; padding: 3px 4px; border: 0; background: none; color: #d8ccb1; font-size: 11px; font-weight: 600; }
+.rel-pull { position: absolute; left: 50%; bottom: 0; width: 120px; height: 16px; margin-left: -60px; padding: 0; border: 0; background: none; display: grid; place-items: center; touch-action: none; }
+.rel-pull i { width: 46px; height: 6px; border-radius: 1px 1px 5px 5px; background: linear-gradient(180deg, #f0d597, #b98a45 55%, #7c5526); box-shadow: 0 2px 3px rgba(0,0,0,.5); }
+@media (prefers-reduced-motion: reduce) { .rel-box.ease .rel-in { transition: none; } }
+.pool-card.picked { background: rgba(201,154,82,.2); }
 .chip.clear { margin-left: auto; background: none; color: #d8ccb1; } .chip.clear::before { display: none; }
-#deck-pool { display: grid; grid-template-columns: 1fr 1fr; column-gap: 26px; align-content: start; padding: 4px 14px 10px; overflow-y: auto; min-height: 0; border-radius: 3px; scrollbar-width: thin; scrollbar-color: #b8a782 transparent;
+:is(#deck-pool, #rel-pool) { display: grid; grid-template-columns: 1fr 1fr; column-gap: 26px; align-content: start; padding: 4px 14px 10px; overflow-y: auto; min-height: 0; border-radius: 3px; scrollbar-width: thin; scrollbar-color: #b8a782 transparent;
   background: linear-gradient(90deg, var(--paper-2) 0%, var(--paper) 4%, var(--paper) 46%, #d6c6a3 49.6%, #c2b08a 50%, #d6c6a3 50.4%, var(--paper) 54%, var(--paper) 96%, var(--paper-2) 100%); background-attachment: local; }
-#deck-pool .run { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 8px; font-size: 9.5px; letter-spacing: .04em; color: var(--ink-3); padding: 2px 0 0; }
-#deck-pool .run span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#deck-pool .empty { grid-column: 1 / -1; background: none; border: 0; color: var(--ink-2); }
+:is(#deck-pool, #rel-pool) .run { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 8px; font-size: 9.5px; letter-spacing: .04em; color: var(--ink-3); padding: 2px 0 0; }
+:is(#deck-pool, #rel-pool) .run span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(#deck-pool, #rel-pool) .empty { grid-column: 1 / -1; background: none; border: 0; color: var(--ink-2); }
 .pool-card { position: relative; display: grid; gap: 2px; text-align: left; padding: 8px 4px 8px 10px; border: 0; background: none; color: var(--ink-1); border-bottom: 1px solid rgba(107,93,71,.28); }
 .pool-card::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 2px; background: var(--rk, #b7a988); }
 .pool-card.r-R { --rk: #4f8fa8; } .pool-card.r-SR { --rk: #7b67c4; } .pool-card.r-SSR { --rk: #a23fc4; } .pool-card.r-L { --rk: #d4a017; }
