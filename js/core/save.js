@@ -17,6 +17,8 @@ function bossOpen(s,gid){ const g=GUEST_BY[gid]; return !g||!g.boss||g.boss.part
 function bossShown(s,gid){ return bossOpen(s,gid)&&!!(s.bossMerged&&s.bossMerged[gid]); }
 function bossPending(s,gid){ const g=GUEST_BY[gid]; return !!(g&&g.boss)&&bossOpen(s,gid)&&!(s.bossMerged&&s.bossMerged[gid]); }
 function bossOf(gid){ return WEAK_POINTS.find(b=>bossParts(b).includes(gid))||null; }
+/* 보스의 낌새(2027-01-02 큐 양): 하위 책을 한 권이라도 완성하면 묶인 책에 같은 실이 보이고(done), 한 권만 남으면 가려진 책(near)이 놓인다. 완성한 책이 없거나 보스가 열렸으면 null */
+function bossHint(s,gid){ const ps=bossParts(GUEST_BY[gid]), done=ps.filter(p=>bookMaxed(s,p)); return done.length&&done.length<ps.length?{id:gid,done,total:ps.length,near:ps.length-done.length===1}:null; }
 function shownBookCount(s,gid){ return bookMaxed(s,gid)?0:bookCount(s,gid); }
 function totalBooks(s){ return Object.keys(s.bookCounts||{}).reduce((a,g)=>a+shownBookCount(s,g),0); }
 function addBooks(s,gid,n){ if(n>0) s.bookCounts={...(s.bookCounts||{}),[gid]:bookCount(s,gid)+n}; return n; }

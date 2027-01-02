@@ -1164,3 +1164,15 @@ button.own-step:hover { background: rgba(212,176,106,.2); }
 @keyframes im-gain-in { from { opacity: 0; transform: translateX(-26px) rotate(-2deg); } }
 @keyframes im-num { from { opacity: 0; transform: scale(2); } }
 @media (max-aspect-ratio: 1/1) { #result.has-im .rcard { grid-template-columns: 1fr; } .star-row { justify-content: center; } }
+
+/* ---------- 보스의 낌새(2027-01-02 큐 양): 같은 보스로 묶인 책은 같은 색 실로 책등이 매여 있고, 한 권 남으면 가려진 책이 놓인다 ---------- */
+.t0 { --silk: #58c7b6; } .t1 { --silk: #b493ec; } .t2 { --silk: #ef8494; } .t3 { --silk: #86b4f2; }
+.guest-card .thread { position: absolute; left: 7px; top: 50%; width: 10px; height: 43px; margin-top: -21.5px; pointer-events: none; border-radius: 4px 0 0 4px; background: linear-gradient(90deg, rgba(12,8,12,.92), rgba(12,8,12,.78)); }
+.guest-card .thread::before { content: ""; position: absolute; inset: 0; opacity: .38;
+  background: linear-gradient(var(--silk), var(--silk)) 7px 0 / 1.5px 100% no-repeat, repeating-linear-gradient(transparent 0 6px, var(--silk) 6px 7.5px, transparent 7.5px 10.5px); }
+.guest-card .thread.lit::before { opacity: 1; filter: drop-shadow(0 0 2.5px var(--silk)); }
+.veil-card { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 7px 12px 7px 7px; border: 1px solid var(--line); border-radius: var(--r); background: rgba(18,12,17,.82); }
+.veil-card .nm { font-weight: 600; font-size: 13.5px; letter-spacing: .12em; color: var(--muted); }
+.veil-book { position: relative; flex: none; display: flex; flex-direction: column; justify-content: space-evenly; width: 34px; height: 43px; border-radius: 4px; background: linear-gradient(90deg, #0c080c 0 6px, #241a22 7px, #17101a); box-shadow: 0 2px 6px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.05); }
+.veil-book i { height: 1.5px; background: var(--silk); opacity: .22; }
+.veil-book i.lit { opacity: 1; box-shadow: 0 0 4px var(--silk); }

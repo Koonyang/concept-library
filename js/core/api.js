@@ -224,7 +224,7 @@ const Game={
   guestInfo,
   review:{id:REVIEW.id,info:reviewInfo,guest:reviewGuest,mem:()=>qmemAll(save)},   /* 문제별 기억·복습 접대(js/core/review.js) */
   concepts:{list:conceptList,info:conceptInfo,of:guestConcepts},   /* 개념 지도(js/core/concepts.js) */
-  boss:{shown:gid=>bossShown(save,gid),pending:gid=>bossPending(save,gid),markMerged:gid=>{ save.bossMerged={...(save.bossMerged||{}),[gid]:true}; persist(); },open:gid=>bossOpen(save,gid),of:gid=>bossOf(gid),parts:gid=>bossParts(GUEST_BY[gid]).map(id=>({id,concept:(GUEST_BY[id]||{}).concept,maxed:bookMaxed(save,id)}))},   /* {stars 0~3, due, dueNow} 손님 숙달 별·다시 찾아옴 */
+  boss:{shown:gid=>bossShown(save,gid),hint:gid=>bossHint(save,gid),pending:gid=>bossPending(save,gid),markMerged:gid=>{ save.bossMerged={...(save.bossMerged||{}),[gid]:true}; persist(); },open:gid=>bossOpen(save,gid),of:gid=>bossOf(gid),parts:gid=>bossParts(GUEST_BY[gid]).map(id=>({id,concept:(GUEST_BY[id]||{}).concept,maxed:bookMaxed(save,id)}))},   /* {stars 0~3, due, dueNow} 손님 숙달 별·다시 찾아옴 */
   battle:{
     combo:()=>mb?(mb.combo||0):0,   /* 연속 정답 콤보 */
     /* 아공간(핏빛 정원): {kind, open, flowers, each(지금 닫히면 적마다 터질 피해), last:{scene,pay,fail,exempt,burst,closed,grace}} · 없으면 null. last 는 그 막 끝 통행세 */

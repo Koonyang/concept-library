@@ -165,6 +165,12 @@ ok(errs.length===0,"오류 없음",errs);
   await p.evaluate(()=>window.__app.nav.floor("criminal-law")); await p.waitForSelector(".guest-grid");
   const l=await p.evaluate(()=>({ids:[...document.querySelectorAll(".guest-card")].map(c=>c.dataset.guest)}));
   ok(["business-value","business-means","business-dispute","credit-bid"].every(x=>l.ids.includes(x))&&!l.ids.includes("business-boss"),"보스가 잠긴 동안: 하위 손님 셋이 목록에 그대로, 보스는 안 보임",l);
+  /* 2027-01-02 보스의 낌새: 0권 아무것도 없음 → 1권 같은 실(완성한 책만 빛남) → 한 권 남음 가려진 책 ??? (이름은 안 보임, 눌러도 안 열림) */
+  const hint=async parts=>{ await p.evaluate(ps=>{ const s=Game.save; for(const pt of ps) for(const e of Game.data.BOOK_POOLS[pt]){ if(e.k==="page"){ s.pageCounts={...(s.pageCounts||{}),[e.id]:2}; if(!s.unlockedPageIds.includes(e.id)) s.unlockedPageIds.push(e.id);} else if(!s.unlockedKeyIds.includes(e.id)) s.unlockedKeyIds.push(e.id); } window.__app.nav.floor("criminal-law"); },parts); await p.waitForTimeout(600);
+    return p.evaluate(()=>{ const q=s=>[...document.querySelectorAll("#ui "+s)], v=q(".veil-card"); return {tied:q(".guest-card .thread").map(x=>x.closest(".guest-card").dataset.guest).sort().join(),lit:q(".guest-card .thread.lit").map(x=>x.closest(".guest-card").dataset.guest).sort().join(),veil:v.length,tx:v.map(x=>x.textContent.trim()).join(),last:!!v[0]&&!v[0].nextElementSibling,leak:document.querySelector("#ui .guest-grid").innerHTML.includes("대서고")}; }); };
+  const h0=await hint([]), h1=await hint(["business-value"]), h2=await hint(["business-means"]);
+  ok(!h0.tied&&!h0.veil&&h1.tied==="business-dispute,business-means,business-value"&&h1.lit==="business-value"&&!h1.veil,"보스의 낌새: 0권은 아무것도 없고 1권부터 묶인 책에 실, 완성한 책만 빛남",{h0,h1});
+  ok(h2.lit==="business-means,business-value"&&h2.veil===1&&h2.tx==="???"&&h2.last&&!h2.leak,"한 권 남으면 목록 끝에 가려진 책 ???, 보스 이름은 안 보임",h2);
   await p.evaluate(()=>{ const s=Game.save; for(const pt of ["business-value","business-means","business-dispute"]) for(const e of Game.data.BOOK_POOLS[pt]){ if(e.k==="page"){ s.pageCounts={...(s.pageCounts||{}),[e.id]:2}; if(!s.unlockedPageIds.includes(e.id)) s.unlockedPageIds.push(e.id);} else if(!s.unlockedKeyIds.includes(e.id)) s.unlockedKeyIds.push(e.id); } });
   const pend=await p.evaluate(()=>({pending:Game.boss.pending("business-boss"),shown:Game.boss.shown("business-boss")}));
   await p.evaluate(()=>window.__app.nav.floor("criminal-law")); await p.waitForSelector("#merge-skip",{timeout:5000}).catch(()=>{});

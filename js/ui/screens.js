@@ -89,17 +89,21 @@ export function renderGuests(root, floorId, nav, openId, stage) {
   let view = openId && guestById(openId) ? { id: openId, from: null } : null;
   const head = back => `<header class="lobby-head"><button id="btn-back" type="button" aria-label="${back}">←</button><div><h1>${esc(f.name)}</h1><p>${esc(f.subject)}</p></div></header>`;
 
+  /* 보스의 낌새: 같은 보스로 묶인 책은 같은 색 실로 매여 있다(완성한 책만 빛남). 색은 층 안 보스 차례 */
+  const bosses = guestsOf(floorId).filter(g => g.boss), hintOf = b => { const h = b && G().boss.hint(b.id); return h && { ...h, c: bosses.indexOf(b) % 4 }; };
+  const thread = g => { const h = hintOf(G().boss.of(g.id)); return h ? `<i class="thread t${h.c}${h.done.includes(g.id) ? " lit" : ""}"></i>` : ""; };
+  const veilCard = h => `<div class="veil-card t${h.c}" role="img" aria-label="가려진 책, ${h.total}권 중 ${h.done.length}권 완성"><span class="veil-book">${Array.from({ length: h.total }, (_, i) => `<i${i < h.done.length ? ' class="lit"' : ""}></i>`).join("")}</span><span class="nm">???</span></div>`;
   function drawList(fresh) {
     root.innerHTML = `${head("층으로")}${fresh ? `<p class="merge-banner">책 세 권이 합쳐져 「${esc(fresh.concept)}」 보스가 나타났어</p>` : ""}
       ${ready ? "" : `<p class="notice">책장이 ${D.DECK_MIN}장 이상 있어야 접대할 수 있어</p>`}
-      <div class="guest-grid">${gs.map(g => g.boss ? bossCard(g, ready, fresh && fresh.id === g.id) : guestCard(g, ready)).join("")}</div>`;
+      <div class="guest-grid">${gs.map(g => g.boss ? bossCard(g, ready, fresh && fresh.id === g.id) : guestCard(g, ready)).join("")}${bosses.map(hintOf).filter(h => h && h.near).map(veilCard).join("")}</div>`;
     root.querySelector("#btn-back").addEventListener("click", () => nav.floors("back"));
     root.querySelector(".guest-grid").addEventListener("click", e => { const c = e.target.closest(".guest-card"); if (c) { view = { id: c.dataset.guest, from: null }; sfx.guest(); change(root, "in", draw); } });
   }
   function guestCard(g, ready) {
     const b = G().books.shown(g.id), isDone = done(g);
     return `<button type="button" class="guest-card has-peek${isDone ? " done" : ""}${g._m.stars ? " starred" : ""}" data-guest="${g.id}">
-      ${coverWrap(`<img class="cover" src="${coverUrl(g)}" alt="" width="44" height="56" loading="lazy">`, g._m)}
+      ${coverWrap(`<img class="cover" src="${coverUrl(g)}" alt="" width="44" height="56" loading="lazy">`, g._m)}${thread(g)}
       ${g._m.dueNow ? `<span class="revisit">다시 찾아옴</span>` : ""}
       <span class="txt"><span class="nm">${esc(g.concept)}${g._m.stars ? ` <span class="stars" aria-label="숙달 ${g._m.stars}">${starsTxt(g._m.stars)}</span>` : ""}</span><span class="sub">${gotDots(g.id).replace(/ · $/, "")}<span class="peek">${isDone ? "책이 됨 · 회상" : "새 손님"}</span></span></span>
       ${b ? `<span class="books num">${b}<small>권</small></span>` : ""}</button>`;

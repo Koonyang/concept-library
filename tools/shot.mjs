@@ -56,6 +56,7 @@
      legendn:<ms>[:fail|:fail1] · legendn  전설 「밤에 들어 올린 것」 장치(착수 0ms·기수 620ms). legendn = 9 순간 전부
      transfer                            설정 → 저장 옮기기 칸(내보낸 코드 + 가져오기 확인 단계)
      playlog                             설정 → 플레이 기록 칸(기록 2판을 넣고 [기록 복사하기]를 누른 뒤)
+     hint[:top]                          보스의 낌새(실·가려진 책 ???, FLOOR=ai)
      guests                              손님 고르기(숙달 별·다시 찾아옴 칩, 표지 각인 눈금·정착·흐림)
      lore · lore-seal · lore-book        손님 이야기(--guest): 첫 접대 시작 화면 / 결과 앞 1차 각인 / 손님 정보의 기록(★3, 전부 열림)
      concepts · concepts-guest          개념 지도: 도서관 [개념] 탭 / 손님 정보의 개념 줄
@@ -153,6 +154,10 @@ async function run(scene, w, h) {
       await p.evaluate(FLOOR => { const s = Game.save, now = Date.now(); s.conqueredIds = ["beccaria", "bentham", "deterrence", "business-value"];
         s.mastery = { beccaria: { stars: 2, at: now, due: now + 864e5 * 3 }, bentham: { stars: 3, at: now, due: now + 864e5 * 7 } }; window.__app.nav.floor(FLOOR); }, FLOOR);
       await p.waitForTimeout(1500);
+    } else if (/^hint(:|$)/.test(scene)) {   /* hint[:top] 보스의 낌새(형법·AI 층): 실로 매인 책과 맨 아래 가려진 책. FLOOR=ai 로 층 바꿈 */
+      await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
+      await p.evaluate(F => { const s = Game.save; for (const b of Game.data.WEAK_POINTS.filter(g => g.boss)) { const ps = b.boss.parts, n = b.id === "theft-boss" || b.id === "network-boss" ? 1 : ps.length - 1; for (const pt of ps.slice(0, n)) for (const e of Game.data.BOOK_POOLS[pt]) { if (e.k === "page") { s.pageCounts = { ...(s.pageCounts || {}), [e.id]: 2 }; s.unlockedPageIds.push(e.id); } else s.unlockedKeyIds.push(e.id); } } window.__app.nav.floor(F); }, process.env.FLOOR || "criminal-law");
+      await p.waitForTimeout(1500); if (!scene.endsWith(":top")) await p.evaluate(() => { const g = document.querySelector(".guest-grid"); g.scrollTop = g.scrollHeight; }); await p.waitForTimeout(300);
     } else if (/^star(-|:)/.test(scene)) {   /* 결과 화면의 별: star-gain · star-short · star-first · star-wait · star-full, 뒤에 :밀리초 면 연출 도중 */
       const [k, ms] = scene.slice(5).split(":"), M = { gain: { before: 1, after: 2, acc: .82, need: .7, from: 0 }, third: { before: 2, after: 3, acc: .9, need: .8, from: 0 }, first: { before: 0, after: 1, acc: .8, need: 0, from: 0 }, short: { before: 1, after: 1, acc: .55, need: .7, from: 0 }, wait: { before: 1, after: 1, acc: .9, need: .7, from: new Date(2027, 0, 3, 21).getTime() }, max: { before: 3, after: 3, acc: .9, need: 0, from: 0 } }[k === "full" ? "first" : k], GIFTS = k === "full" ? 3 : 0;   /* full = 기프트 셋까지 가장 꽉 찬 화면 */
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
