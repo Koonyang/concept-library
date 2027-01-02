@@ -221,7 +221,7 @@ button { font: inherit; color: inherit; }
 .speed-die.gm-on { --bd: #ff7a63; } .speed-die.gm-on .hx { filter: drop-shadow(0 0 5px rgba(224,96,76,.8)); }
 .speed-die .gm-add { position: absolute; top: -7px; left: -5px; padding: 0 2px; border-radius: 2px; font-size: 8.5px; line-height: 11px; font-weight: 800; color: #fff1e6; background: #b8382e; box-shadow: 0 0 0 1px var(--gilt-hi); pointer-events: none; }
 #enemy-info .ei-fx, #card-detail .ei-fx { font-size: 11.5px; color: var(--accent); }
-.float-num.fx { color: var(--accent); font-size: 13px; } .float-num.fx.bad { color: var(--enemy); }
+.float-num.fx { color: var(--accent); font-size: 13px; } .float-num.fx.bad { color: var(--enemy); } .float-num.fx.boom { color: #ffb066; font-size: 17px; font-weight: 800; }
 /* 희귀도: 책갈피 띠·제본 쪽 색 (N 갈색 · R 파랑 · SR 보라 · SSR 진한 자주 · L 전설 노랑) */
 .card.r-R, .pool-card.r-R { --rare: #3f7fb0; } .card.r-SR, .pool-card.r-SR { --rare: #7e5fd0; } .card.r-SSR, .pool-card.r-SSR { --rare: #a23fc4; }
 .card.r-SSR { box-shadow: 0 4px 10px rgba(0,0,0,.45), 0 0 9px rgba(162,63,196,.5); }
@@ -666,6 +666,7 @@ button { font: inherit; color: inherit; }
 .cp-name { display: grid; gap: 4px; min-width: 0; }
 .cp-big { font-size: 30px; line-height: 1; min-width: 34px; text-align: center; color: var(--fg); }
 .cp-big.win { color: var(--gilt-hi); text-shadow: 0 0 12px rgba(212,176,106,.7); } .cp-big.lose { color: var(--muted); }
+.cp-big.hot { color: #ffb066; text-shadow: 0 0 14px rgba(255,120,40,.85); }
 .cp-big.pop { animation: cp-pop .22s ease-out; } .cp-big.pop.lose { animation: cp-shake .16s linear; }
 .cp-dice { display: grid; gap: 3px; }
 .cp-die { display: grid; grid-template-columns: auto 1fr auto 42px; gap: 5px; align-items: center; min-height: 25px; padding: 0 5px; border-radius: 2px; opacity: .6; transition: opacity .12s; }
@@ -676,6 +677,8 @@ button { font: inherit; color: inherit; }
 .cp-side.r .cp-die.cur { background: linear-gradient(270deg, rgba(212,176,106,.24), rgba(212,176,106,.04)); }
 .cp-die .ty { font-size: 11.5px; font-weight: 700; white-space: nowrap; }
 .cp-die .rng { color: var(--muted); font-size: 10.5px; }
+.cp-die .rng.rolls { display: inline-flex; gap: 5px; font-size: 13px; font-weight: 700; color: var(--fg); } .cp-side.r .rng.rolls { justify-content: flex-end; }
+.rng.rolls i { font-style: normal; } .rng.rolls .off { color: var(--muted); opacity: .75; text-decoration: line-through; text-decoration-thickness: 1.5px; } .rng.rolls .on { color: var(--gilt-hi); } .rng.rolls .plus { color: #ffb066; margin-left: -3px; }
 .cp-die .val { font-size: 16px; color: var(--fg); min-width: 20px; text-align: center; display: inline-block; }
 .cp-die.win .val { color: var(--gilt-hi); text-shadow: 0 0 12px rgba(212,176,106,.7); }
 .cp-die.lose .val { color: var(--muted); }

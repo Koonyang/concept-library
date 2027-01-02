@@ -157,11 +157,11 @@ function mbResolveNext(R){
     steps.forEach(s=>{ s.aVal=s[aKey]?s[aKey].roll:null; s.bVal=s[bKey]?s[bKey].roll:null; s.winner=sideOf(s.outcome);
       let dmg=null; for(const e of s.events){ if(e.kind!=="hit"&&e.kind!=="stag") continue; const uid=e.target==="P"?ally.id:enemy.id; dmg=dmg||{unit:uid,hp:0,stagger:0}; if(dmg.unit===uid){ dmg.hp+=e.hp||0; dmg.stagger+=e.st||0; } }
       s.dmg=dmg; });
-    /* 합 연출용 단계 필드: aDie/bDie {type,min,max(이번에 적용된 범위),value,idx,reused}, aResult/bResult, blocked(방어로 줄어든 체력 피해, 배율 반영), recovered(회피 성공 시 회복한 흐트러짐) */
+    /* 합 연출용 단계 필드: aDie/bDie {type,min,max(이번에 적용된 범위),value,idx,reused, rolls(다시 굴린 주사위의 눈 전부), boom(폭주로 더한 눈)}, aResult/bResult, blocked(방어로 줄어든 체력 피해, 배율 반영), recovered(회피 성공 시 회복한 흐트러짐) */
     { const mulP=1+((AX.mods&&AX.mods.dmgPct)||0), mulG=(!qc.correct&&MB.WRONG&&MB.WRONG.hp)||1;
       const tierHp=(cu,type)=>TIER[(cu.resist&&cu.resist.hp&&cu.resist.hp[type])||"보통"];
       const dmgOf=(k,type,v)=>{ const def=k==="pd"?EX.cu:AX.cu, rh=tierHp(def,type); return v>0&&rh>0?Math.max(1,Math.floor(v*rh*(k==="pd"?mulP:mulG))):0; };
-      const dieOf=(s,k)=>{ const d=s[k]; if(!d) return null; const r=k==="pd"?s.pRange:s.gRange; return {type:d.type,min:r?r[0]:d.roll,max:r?r[1]:d.roll,value:d.roll,idx:k==="pd"?s.pIdx:s.gIdx,reused:!!d.reused,retry:!!s.retry,...(k==="pd"&&pDice&&pDice[s.pIdx]&&pDice[s.pIdx].relay?{relay:pDice[s.pIdx].relay}:{}),...(k==="pd"&&pDice&&pDice[s.pIdx]&&pDice[s.pIdx].pet?{pet:true}:{})}; };   /* retry: 비겨서 다시 굴린 줄 */
+      const dieOf=(s,k)=>{ const d=s[k]; if(!d) return null; const r=k==="pd"?s.pRange:s.gRange; return {type:d.type,min:r?r[0]:d.roll,max:r?r[1]:d.roll,value:d.roll,idx:k==="pd"?s.pIdx:s.gIdx,reused:!!d.reused,retry:!!s.retry,...(d.rolls?{rolls:d.rolls}:{}),...(d.boom?{boom:d.boom}:{}),...(k==="pd"&&pDice&&pDice[s.pIdx]&&pDice[s.pIdx].relay?{relay:pDice[s.pIdx].relay}:{}),...(k==="pd"&&pDice&&pDice[s.pIdx]&&pDice[s.pIdx].pet?{pet:true}:{})}; };   /* retry: 비겨서 다시 굴린 줄 */
       steps.forEach(s=>{
         const res={pd:"none",gd:"none"}; let blocked=0, recovered=0;
         const pd=s.pd, gd=s.gd;

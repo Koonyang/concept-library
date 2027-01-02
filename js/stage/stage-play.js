@@ -16,6 +16,7 @@ import { PAGE_RIGS, afterimage } from "./compose.js";
 import "./page-rigs.js";
 import { warmAuras } from "./status-aura.js";
 import { camPlan } from "./camwork.js";
+import { rollKind, warmDice } from "./die-roll.js";
 import { CLASH_MS, STEP_MS, MAX_MS, FAST_MS, HIT_AT, SLOW_MS, SLOW_SCALE, HITLAG_MS, HITLAG_HEAVY_MS, HITLAG_FAST_MS, HEAVY_HIT, HEAVY_SHAKE, KICK_MIN, KICK_MAX, HIT_POSE_S, ATTACK_ANIM } from "./stage-common.js";
 
 export function installPlay(hub) {
@@ -119,7 +120,7 @@ export function installPlay(hub) {
     if (!dummyCover) { const c = document.createElement("canvas"); c.width = c.height = 1; dummyCover = c.toDataURL(); }
     sealRig(fake, { obj: new THREE.Object3D(), height: 1.6 }).group.traverse(n => { n.visible = true; });   /* 전설 봉인 디졸브 재질 */
     nightRig(fake, { obj: new THREE.Object3D(), height: 1.6 }).group.traverse(n => { n.visible = true; });   /* 「밤에 들어 올린 것」 달·손·보석·밤 웅덩이 */
-    burst(fake, far, 0xffffff, 2); flash(fake, far, 0xffffff); ring(fake, far, 0xffffff); fragments(fake, far, [0xffffff], 2); dropBook(fake, far, dummyCover, 0xffffff); bonkBook(fake, far); giftMotes(fake, null); warmAuras(warm); warmUnravel(fake, far); warmItems(warm); warmEntrance(fake); warmCuts(fake); hub.emo.warm(warm);   /* 감정 빛 방울·물결 */
+    burst(fake, far, 0xffffff, 2); flash(fake, far, 0xffffff); ring(fake, far, 0xffffff); fragments(fake, far, [0xffffff], 2); dropBook(fake, far, dummyCover, 0xffffff); bonkBook(fake, far); giftMotes(fake, null); warmAuras(warm); warmDice(warm); warmUnravel(fake, far); warmItems(warm); warmEntrance(fake); warmCuts(fake); hub.emo.warm(warm);   /* 감정 빛 방울·물결 */
     if (hub.furnace) { const B = furnaceCut(fake, hub.cam, { cover: dummyCover, n: 1 }); B.set(0.45); B.group.traverse(n => { n.visible = true; }); }   /* 화로 소각 컷신 */
     warm.add(new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.1), new THREE.MeshBasicMaterial({ map: chargeTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })));   /* 큰 일격 경고 기운 */
     warm.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.06, 0), new THREE.MeshBasicMaterial({ color: 0xffe08a })));   /* 흐트러짐 별 고리 */
@@ -210,7 +211,12 @@ export function installPlay(hub) {
     const open1 = (f, w, card) => { if (f && !tok.abort && !begun.has(f) && libStep(tok, f, w, st0, left(hitMs), card, fast, { big: bigStep(ev, 0, w), next: steps[1] })) begun.add(f); };
     /* 시전 컷신(o.cast = {unit, kind, info, ctl}, cutscene.js cutIn): 다 달려간 뒤 휘두르기 직전에 책장이 뜬다. 그만큼 시계를 미루고, 갈라지는 책장 너머로 첫 동작이 시작된다 */
     const cast = !fast && o.cast && !(o.cast.ctl.quick && o.cast.ctl.quick()) ? o.cast : null;
-    if (!cast) sleep(tok, left(hitMs - pre)).then(() => { open1(A, "a", cardA); if (ev.kind === "clash") open1(B, "b", cardB); });
+    /* 다시 굴리는 주사위(폭주·골라 굴리기, die-roll.js): 치기 직전에 굴리는 과정을 보여 주고 그만큼 시계를 미룬다. 빨리 감기는 합 패널에 눈만 남긴다 */
+    const rollSide = st => fast || !st ? null : rollKind(st.aDie) ? "a" : rollKind(st.bDie) ? "b" : null;
+    const rollDice = async (i, move) => { const w = rollSide(steps[i]); if (!w || tok.abort) return; const f = w === "a" ? A : B, foe = w === "a" ? (ev.kind === "clash" && B ? B : T) : A;
+      await hub.dieRoll(tok, f, steps[i][w + "Die"], { foe, move, quick: o.cine && o.cine.quick, onCue: o.onCue, onPhase: (n, k) => { if (o.onRoll) try { o.onRoll(i, w, n, k); } catch (e) { console.warn(e); } } }); };
+    const roll0 = rollSide(steps[0]);
+    if (!cast && !roll0) sleep(tok, left(hitMs - pre)).then(() => { open1(A, "a", cardA); if (ev.kind === "clash") open1(B, "b", cardB); });
     /* 카메라는 이번 합 자리로 옮겨 간다(센 책장일수록 더 가까이). 막 안에서는 다음 합 자리로 이어서 옮긴다 */
     hub.focus.x = mid.x; hub.focus.z = mid.z; hub.focus.target = rank >= 2 && !fast ? 0.75 : 0.3;
     /* 카메라 연출(camwork.js): 희귀·전설 책장만. 빨리 감기는 정면 그대로 */
@@ -222,6 +228,7 @@ export function installPlay(hub) {
     movers.forEach(([f, , , home]) => { if (!begun.has(f)) f.F.act("Idle", { fadeMs: 60 }); if (home) f.F.obj.rotation.y = f.homeRy; });
     faceTo(A, (A === anchor ? mover : anchor).F.obj.position); if (D !== A) faceTo(D, A.F.obj.position);
     if (cast && !tok.abort) { for (const [f] of movers) if (!f.dead) f.F.act("Idle", { fadeMs: 60 }); await hub.cutIn(cast.unit, cast.kind, cast.ctl, cast.info); T0 = performance.now() - (hitMs - pre); }
+    if (roll0 && !tok.abort) { await rollDice(0, true); T0 = performance.now() - (hitMs - pre); }
     /* 공격 동작 */
     open1(A, "a", cardA); if (ev.kind === "clash") open1(B, "b", cardB);
     if (!begun.has(A)) A.F.act(attackClip(A, dieType(st0, "a")), { once: true, speed: fast ? 2.2 : 1.3, fadeMs: 60 });
@@ -293,6 +300,7 @@ export function installPlay(hub) {
         const f = hub.figures.get(st.dmg.unit), q = f.F.obj; finCam(f, i === steps.length - 1); hub.finisher(q.position.clone().add(new THREE.Vector3(0, f.F.height * q.scale.y * 0.55, 0)), fast); }
       if (st.dmg && o.onHit) { try { o.onHit(i); } catch (e) { console.warn(e); } }
       if (i < steps.length - 1) {   /* 다음 단계: 사서는 그 주사위 종류 동작을 미리 시작(맞는 순간에 맞춰) */
+        if (rollSide(steps[i + 1]) && !tok.abort) { await sleep(tok, 120); const t1 = performance.now(); await rollDice(i + 1, false); T0 = Math.max(T0 + performance.now() - t1, performance.now() + 200 - hitMs - hitSpan * (i + 1)); }
         const nx = steps[i + 1] || {}, lead = left(hitMs + hitSpan * (i + 1));
         if (!tok.abort) { const so = w => ({ big: bigStep(ev, i + 1, w), next: steps[i + 2], slow: fast || rig ? 0 : 0.11 }); libStep(tok, A, "a", nx, lead, cardA, fast, so("a")); if (ev.kind === "clash") libStep(tok, B, "b", nx, lead, cardB, fast, so("b")); }
         if (!tok.abort && hub.petStrike) for (const [w, f, x] of [["a", A, B || T], ["b", B, A]]) if (petDie(nx, w) && f && x && !x.dead) hub.petStrike(tok, f, x, lead, fast);

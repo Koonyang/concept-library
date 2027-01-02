@@ -11,9 +11,9 @@ export function installOpen(hub) {
   hub.el.skip.addEventListener("pointerup", () => { if (holdT) { clearTimeout(holdT); holdT = 0; hub.fast = true; } });
   hub.el.skip.addEventListener("pointercancel", () => { clearTimeout(holdT); holdT = 0; });
 
-  function floatNum(uid, text, cls, icon) {
+  function floatNum(uid, text, cls, icon, up = 26, min = 104) {
     const p = hub.pointOf(uid); if (!p) return; const n = document.createElement("div"); n.className = "float-num " + cls; n.textContent = text; if (icon) n.insertAdjacentHTML("afterbegin", statusIcon(icon));
-    n.style.left = p.x + "px"; n.style.top = Math.max(p.y - 26, 104) + "px"; hub.root.appendChild(n); setTimeout(() => n.remove(), 950);
+    n.style.left = p.x + "px"; n.style.top = Math.max(p.y - up, min) + "px"; hub.root.appendChild(n); setTimeout(() => n.remove(), 950);
   }
   /* 동료에게 건넨 것(battle.js 합동 연타·맡겨 두기·빌려주기) */
   /* 상태를 다루는 효과·회복의 짧은 글(effects.js 2026-12-25). 그림(아이콘)이 있는 것은 숫자만 */
@@ -54,18 +54,18 @@ export function installOpen(hub) {
       for (const f of ev.fx || []) if (f.kind === "claim") partyAct(f, [ev.a.unit, ev.b && ev.b.unit, ev.target]);   /* 맡긴 힘은 달려가는 동안 손에 닿는다(기다리지 않음) */
       const cast = ev.idle || hub.fast || hub.skipAll ? null : castOf(ev);
       if (!ev.idle) { sfx.clash(); hub.showClash(ev, hub.fast); }
-      if (!ev.idle) try { await hub.stage.play(ev, { fast: hub.fast || hub.skipAll, final: hub.G.battle.outcome === "win", lost: hub.G.battle.outcome === "lose", cine: ctl, cast, onStep: i => { hub.revealClash(i); hub.snapStep(ev, i); }, onCue: n => { if (n === "fall") fell = true; if (sfx[n]) sfx[n](); }, onHit: i => {
+      if (!ev.idle) try { await hub.stage.play(ev, { fast: hub.fast || hub.skipAll, final: hub.G.battle.outcome === "win", lost: hub.G.battle.outcome === "lose", cine: ctl, cast, onStep: i => { hub.revealClash(i); hub.snapStep(ev, i); }, onRoll: (i, k, ph, n) => { hub.rollClash(i, k, ph, n); if (ph === "add" && !hub.skipAll) { ev.boomSeen = true; floatNum(ev[k].unit, "폭주!", "fx boom", null, 66, 94); } }, onCue: n => { if (n === "fall") fell = true; if (sfx[n]) sfx[n](); }, onHit: i => {
         const s = ev.steps[i]; if (!s || !s.dmg) return; const side = (hub.B().units.find(u => u.id === s.dmg.unit) || {}).side;
         const hu = hub.B().units.find(u => u.id === s.dmg.unit), hd = s[(s.winner === "b" ? "b" : "a") + "Die"], hr = hu && hu.maxHp ? (s.dmg.hp || 0) / hu.maxHp : 0;
         sfx.hit(hd && hd.type, Math.min(1, hr / HEAVY_HIT), hr >= HEAVY_HIT); if (s.dmg.hp) floatNum(s.dmg.unit, "-" + s.dmg.hp, "hp" + (side === "ally" ? " ally" : "")); if (s.dmg.stagger) floatNum(s.dmg.unit, "-" + s.dmg.stagger, "st"); } });
       } catch (e) { console.warn("[battle] 연출 오류 — 건너뛰고 계속", e); }
       if (!ev.idle) hub.revealClash(); hub.barSnap = null; hub.renderBars(); if (hub.stage.syncStatus) hub.stage.syncStatus(hub.B().units); hub.syncPets();
       if (!hub.skipAll) hub.glintGifts(ev.giftPings);
-      if (window.__verdictHold && !ev.idle && (window.__verdictHold === "relay" ? ev.steps.some(s => (s.aDie && s.aDie.relay) || (s.bDie && s.bDie.relay)) : window.__verdictHold === "pet" ? ev.steps.some(s => s.aDie && s.aDie.pet) : window.__verdictHold === "held" ? ev.reused : ev.b)) await new Promise(() => {});   /* 화면 확인용: 합 하나 뒤에서 멈춤(tools/shot.mjs verdict) */
+      if (window.__verdictHold && !ev.idle && (window.__verdictHold === "relay" ? ev.steps.some(s => (s.aDie && s.aDie.relay) || (s.bDie && s.bDie.relay)) : window.__verdictHold === "pet" ? ev.steps.some(s => s.aDie && s.aDie.pet) : window.__verdictHold === "held" ? ev.reused : window.__verdictHold === "reroll" ? ev.steps.some(s => s.aDie && s.aDie.rolls) : ev.b)) await new Promise(() => {});   /* 화면 확인용: 합 하나 뒤에서 멈춤(tools/shot.mjs verdict) */
       if (!hub.skipAll) { hub.dropEmo(hub.fast); hub.gmWatch(); }   /* 이 교환에서 생긴 감정 코인 → 빛 / 도주 같은 기믹이 켜졌으면 표시 */
       if (!hub.skipAll) for (const w of ev.wait || []) floatNum(w.unit, `${w.types.join("·")} 대기`, "fx");   /* 안 쓰고 남은 수비 주사위 */
       /* 기믹 발동: 출혈로 잃은 체력, 걸린 상태, 얻은 빛을 머리 위에 잠깐 */
-      (ev.fx || []).forEach((f, n) => { const side = (hub.B().units.find(u => u.id === f.unit) || {}).side, txt = f.kind === "bleed" ? `출혈 -${f.hp}` : f.kind === "light" ? `빛 +${f.n}` : f.kind === "nextLight" ? `다음 막 빛 ${f.n > 0 ? "+" : "−"}${Math.abs(f.n)}` : f.kind === "draw" ? `책장 +${f.n}` : f.kind === "place" ? (hub.PLACE_NAME[f.place] || f.place) : f.im && hub.imWord(f) ? hub.imWord(f) : partyWord(f) ? partyWord(f) : stWord(f) ? stWord(f) : f.kind === "pet" ? `곁눈 ${f.n}막` : f.kind === "boom" ? (f.n > 1 ? `폭주 ×${f.n}` : "폭주!") : `${(hub.ST()[f.status] || {}).name || f.status} ${f.n}`;
+      (ev.fx || []).filter(f => f.kind !== "boom" || !ev.boomSeen).forEach((f, n) => { const side = (hub.B().units.find(u => u.id === f.unit) || {}).side, txt = f.kind === "bleed" ? `출혈 -${f.hp}` : f.kind === "light" ? `빛 +${f.n}` : f.kind === "nextLight" ? `다음 막 빛 ${f.n > 0 ? "+" : "−"}${Math.abs(f.n)}` : f.kind === "draw" ? `책장 +${f.n}` : f.kind === "place" ? (hub.PLACE_NAME[f.place] || f.place) : f.im && hub.imWord(f) ? hub.imWord(f) : partyWord(f) ? partyWord(f) : stWord(f) ? stWord(f) : f.kind === "pet" ? `곁눈 ${f.n}막` : f.kind === "boom" ? (f.n > 1 ? `폭주 ×${f.n}` : "폭주!") : `${(hub.ST()[f.status] || {}).name || f.status} ${f.n}`;
         const cls = f.kind === "bleed" || f.kind === "detonate" ? "hp" + (side === "ally" ? " ally" : "") : "fx" + (stWord(f) ? (stBad(f) ? " bad" : "") : (hub.ST()[f.status] || {}).bad || f.kind === "hurt" || f.kind === "jolt" ? " bad" : ""); if (f.im && !hub.skipAll) hub.imFlash(f.im);
         const ic = f.kind === "bleed" ? "bleed" : f.status;
         const show = () => { floatNum(f.unit, txt, cls, ic); if (!hub.skipAll && hub.stage.statusAct) hub.stage.statusAct(f, { fast: hub.fast }); };

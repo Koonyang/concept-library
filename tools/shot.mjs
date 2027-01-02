@@ -47,6 +47,7 @@
      libmove:<참격|관통|타격|방어|회피>    전투 3:3 에서 첫 사서가 첫 적 앞에서 그 종류 기본 몸동작의 때리는 순간에 멈춘 모습(가로만)
      fx:<참격|관통|타격|방어|회피>         그 종류 로우폴리 타격 이펙트를 첫 적 몸에 멈춰 세운 모습(가로만)
      cam:<책장 id>[:final|:foe]            카메라 연출(camwork.js) 실제 교환 16 순간 한 장(화면 전체)
+     dice[:boom|miss|pick|pick3|pickboom] 다시 굴리는 주사위(die-roll.js)가 구르고 터지고 골라지는 16 순간(가짜 시계)
      hit:<참격|관통|타격>[:비율[:foe]]    실제 한 방을 가짜 시계로 돌려 맞는 순간 앞뒤 12 순간 한 장(비율 = 최대 체력 대비 피해, 기본 0.25)
      motion:<tab|back|floor|im|deck|book|pick>:<ms>  손맛·화면 전환(js/ui/motion.js)을 ms 시점에 멈춘 모습. book = 전투 입장, pick = 전투 각인
      finisher                            최후의 일격 충격파가 퍼지는 순간(가로만)
@@ -95,7 +96,7 @@ const browser = await launchBrowser(chromium, { args: ["--no-sandbox", "--use-gl
 const errs = [], saved = [];
 const SIZES = { land: [844, 390], port: [390, 844] };
 const kind0 = s => ({ shatter: "0.08,0.2,0.33,0.45,0.65,0.95", tear: "0.06,0.12,0.18,0.26,0.4,0.6", kickup: "0.08,0.18,0.3,0.42,0.55,0.68" })[s.split(":")[1]] || "0.05,0.12,0.2,0.3,0.4,0.52";   /* moment: 순간 시각 */
-const sizesFor = s => (/^(acts|support|faces|outfit:|pose:|special:|libmove:|moves:|combo:|fx:|hit:|cam:|legend|cut:|moment:|flow|finisher|glint|burnk)/.test(s) || SIZE === "land") ? [SIZES.land] : SIZE === "port" ? [SIZES.port] : [SIZES.land, SIZES.port];
+const sizesFor = s => (/^(acts|support|dice|faces|outfit:|pose:|special:|libmove:|moves:|combo:|fx:|hit:|cam:|legend|cut:|moment:|flow|finisher|glint|burnk)/.test(s) || SIZE === "land") ? [SIZES.land] : SIZE === "port" ? [SIZES.port] : [SIZES.land, SIZES.port];
 
 /* monsters 장면: 적 차례대로 이 모델(우두머리가 첫 적) — 겹침 검사 --monsters 와 같음 */
 const MONSTER_MODELS = ["dragon", "slime_pink", "puppet_mage", "robot_large"];
@@ -281,7 +282,7 @@ async function run(scene, w, h) {
       await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.__app, null, { timeout: 30000 });
       if (scene !== "home") await p.evaluate(s => window.__app.nav[s](), scene);
       await p.waitForTimeout(1500);
-    } else if (["battle", "assign", "aim", "einfo", "hold", "gimmick", "resolve", "verdict", "draw", "monsters", "monsters-assign", "big", "emo", "emo-in", "gm", "gm-note", "garden", "hand8", "hand-fit", "cost", "party", "party-open", "pet-open", "held", "wrong", "key", "imprint", "imprint-on"].includes(scene)) {
+    } else if (["battle", "assign", "aim", "einfo", "hold", "gimmick", "resolve", "verdict", "draw", "monsters", "monsters-assign", "big", "emo", "emo-in", "gm", "gm-note", "garden", "hand8", "hand-fit", "cost", "party", "party-open", "pet-open", "held", "reroll", "reroll:pick", "wrong", "key", "imprint", "imprint-on"].includes(scene)) {
       await p.goto(BASE + "tests/battle.html?guest=" + (scene === "gimmick" ? "insult" : scene === "gm" || (scene === "gm-note" && GUEST === "beccaria") ? "quasi-robbery" : GUEST)); await p.waitForFunction(() => window.__ready, null, { timeout: 30000 });
       await p.evaluate(party3);
       if (scene.startsWith("monsters")) await p.evaluate(([gid, ms]) => { ms.forEach((m, i) => { const e = Game.data.GUEST_BY[gid].enemies[i]; if (e) e.model = m; }); }, [GUEST, MONSTER_MODELS]);
@@ -328,6 +329,14 @@ async function run(scene, w, h) {
             Game.battle.assign("a1", 0, "ink-necklace", { unit: e.id, die: null }); window.__battle.render(); });
           await p.waitForTimeout(2500); await p.screenshot({ path: join(OUT, "pet-assign.png") });
           await p.evaluate(() => { window.__verdictHold = "pet"; }); await p.click("#btn-open"); await p.waitForFunction(() => [...document.querySelectorAll("#clash-panel .cp-die.shown")].some(n => /곁눈/.test(n.textContent)), null, { timeout: 40000 }); await p.waitForTimeout(1200); }
+        if (scene.startsWith("reroll")) {   /* reroll[:pick] 폭주·골라 굴리기가 실제 전투 화면에서: 합 패널과 무대 주사위가 같이 도는 순간마다 한 장 + 끝난 뒤 */
+          const pick = scene.endsWith(":pick"); await p.evaluate(pick => { const S = __studyGame, X = S.battleApi.internals(), B = Game.battle.state, a = B.units.find(u => u.id === "a1"), e = B.units.find(u => u.side === "enemy" && u.hp > 0);
+            S.engine.PAGE_BY["t-roll"] = { id: "t-roll", name: "시험 책장", cost: 0, dice: pick ? [{ type: "관통", min: 2, max: 9, pick: true }] : [{ type: "타격", min: 5, max: 5, boom: true }] };
+            for (const u of B.units) if (u !== a) u.dice = []; a.dice = [{ speed: 9, card: null, target: null }]; X.a1.handIds.splice(0, 9, "t-roll"); X[e.id].cu.hp = X[e.id].cu.hpMax = e.hp = e.maxHp = 400; X[e.id].cu.st = X[e.id].cu.stMax = 400;
+            Game.battle.assign("a1", 0, "t-roll", { unit: e.id, die: null }); window.__battle.render(); window.__ph = []; const q = document.querySelector("#clash-panel"); new MutationObserver(() => { const b = q.querySelector(".cp-side.l .cp-big"), t = b && b.textContent; if (t && t !== window.__ph.at(-1)) window.__ph.push(t); }).observe(q, { subtree: true, childList: true, characterData: true }); }, pick);
+          await p.evaluate(() => { window.__verdictHold = "reroll"; }); await p.clock.install(); await p.clock.pauseAt(Date.now() + 3600e3); await p.evaluate(() => document.getElementById("btn-open").click());
+          for (let i = 0, n = 1; i < 75 && n < (pick ? 5 : 6); i++) { await p.clock.runFor(33); const c = await p.evaluate(() => window.__ph.length); if (!pick && !globalThis.boomShot && await p.$(".float-num.boom")) { globalThis.boomShot = 1; await p.clock.runFor(99); await p.screenshot({ path: join(OUT, "reroll-boom-word.png") }); } if (c > n) { n = c; await p.clock.runFor(48); await p.screenshot({ path: join(OUT, `reroll-${pick ? "pick" : "boom"}-${n - 1}.png`) }); } }
+          await p.clock.resume(); console.log("큰 숫자:", (await p.evaluate(() => window.__ph)).join(" → ")); }
         if (scene === "held") {   /* 남은 수비 주사위: 치고 막기 책장이 주사위 하나짜리와 합 → 남은 방어가 다음 일방 공격을 막는다 */
           await p.evaluate(() => { const S = __studyGame, X = S.battleApi.internals(), B = Game.battle.state, a = B.units.find(u => u.id === "a1"), e = B.units.find(u => u.side === "enemy" && u.hp > 0);
             S.engine.PAGE_BY["t-held"] = { id: "t-held", name: "시험 책장", cost: 0, dice: [{ type: "참격", min: 6, max: 9 }, { type: "방어", min: 6, max: 9 }] };
@@ -645,6 +654,15 @@ async function run(scene, w, h) {
         cells.push([`${t}ms  x ${x}`, (await p.screenshot({ clip: { x: foe ? 60 : 364, y: 60, width: 420, height: 270 } })).toString("base64")]); }
       console.log(scene, JSON.stringify(await p.evaluate(() => ({ clock: __S.debug.hitClock.map(h => ({ kind: h.kind, fx: Math.round(h.fx - __t0), hit: Math.round(h.hit - __t0) })), hitlag: __S.debug.hitlag, knock: __S.debug.knock, kick: __S.debug.kick }))));
       await p.clock.resume(); await p.setContent(`<body style="margin:0;background:#111;display:grid;grid-template-columns:repeat(4,1fr);gap:2px;font:11px sans-serif;color:#fff">${cells.map(([t, b]) => `<div style="position:relative"><img style="width:100%;display:block" src="data:image/png;base64,${b}"><span style="position:absolute;left:4px;top:3px">${t}</span></div>`).join("")}`); await p.setViewportSize({ width: 1240, height: 604 }); await p.waitForTimeout(150);
+    } else if (scene.startsWith("dice")) {   /* dice[:boom|pick|pick3|pickboom|miss] 다시 굴리는 주사위(die-roll.js): 실제 교환을 가짜 시계로 돌려 16 순간 */
+      const kind = scene.split(":")[1] || "boom", cells = [];
+      await p.goto(BASE + "tests/stage.html"); await p.waitForFunction(() => window.__stageMod);
+      await p.evaluate(async () => { Game.battle.leave(); Game.battle.begin("beccaria"); const U = Game.battle.state.units, S = window.__S = await __stageMod.createStage(document.getElementById("stage")); S.setFloor(Game.data.floorStage("crime")); await S.setUnits(U, Game.data.GUEST_BY.beccaria); await (await import("/js/stage/fx.js")).loadHitFx(); await document.fonts.ready; });
+      await p.waitForTimeout(800); await p.clock.install(); await p.clock.pauseAt(Date.now() + 3600e3);
+      const ms = await p.evaluate(async kind => { const { rollPlan } = await import("/js/stage/die-roll.js"), U = Game.battle.state.units, e = U.find(u => u.side === "enemy"), a = U.find(u => u.side === "ally"), D = { boom: { type: "타격", min: 2, max: 4, rolls: [4], boom: 3, value: 7 }, miss: { type: "타격", min: 2, max: 4, rolls: [2], value: 2 }, pick: { type: "관통", min: 1, max: 6, rolls: [2, 5], value: 5 }, pick3: { type: "참격", min: 1, max: 6, rolls: [3, 6, 1], value: 6 }, pickboom: { type: "참격", min: 1, max: 6, rolls: [3, 6], boom: 4, value: 10 } }[kind];
+        __S.play({ kind: "clash", a: { unit: a.id }, b: { unit: e.id }, target: e.id, win: "ally", steps: [{ aDie: D, bDie: { type: "참격" }, winner: "a", aResult: "win", dmg: { unit: e.id, hp: D.value, stagger: 1 } }] }); return rollPlan(D).ms; }, kind);
+      let el = 0; for (let i = 0; i < 16; i++) { const t = Math.round(300 + (ms + 300) * i / 15); while (el < t) { const d = Math.min(16, t - el); await p.clock.runFor(d); el += d; } cells.push([`${t - 300}ms`, (await p.screenshot()).toString("base64")]); }
+      await p.clock.resume(); await p.setContent(`<body style="margin:0;background:#111;display:grid;grid-template-columns:repeat(4,1fr);gap:2px;font:11px sans-serif;color:#fff">${cells.map(([t, b]) => `<div style="position:relative"><img style="width:100%;display:block" src="data:image/png;base64,${b}"><span style="position:absolute;left:4px;top:3px">${t}</span></div>`).join("")}`); await p.setViewportSize({ width: 1700, height: 790 }); await p.waitForTimeout(150);
     } else if (scene.startsWith("cam:")) {   /* cam:<책장 id>[:final|:foe] 카메라 연출(camwork.js): 그 책장으로 실제 교환(주사위 수만큼, 전부 이김)을 가짜 시계로 돌려 화면 전체 16 순간. final = 최후의 일격, foe = 적이 큰 한 방, cam:place = 핏빛 정원 열기, cam:close = 핏빛 정원 닫기 */
       const [, id, how = ""] = scene.split(":"), cells = [];
       await p.goto(BASE + "tests/stage.html"); await p.waitForFunction(() => window.__stageMod);

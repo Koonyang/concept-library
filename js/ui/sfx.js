@@ -6,7 +6,8 @@ const FILES = { tap: ["tap-1", "tap-2", "tap-3"], correct: ["correct"], wrong: [
   enter: ["enter"], enterPages: ["enter-pages"], reopen: ["reopen"], fall: ["fall"], offer: ["offer"], seal: ["seal"], lift: ["lift"], merge: ["merge"], mergeClose: ["merge-close"], slab: ["slab"], gather: ["gather"], bossWind: ["boss-wind"], bossLand: ["boss-land"], bossPages: ["boss-pages"], imGulp: ["im-gulp"], imFull: ["im-full"], imShut: ["im-shut"],
   guest: ["guest"], back: ["back"], floors: ["floors"], floor: ["floor"], library: ["library"], moon: ["moon"], own: ["own"], starSet: ["star-set"], starFade: ["star-fade"], starDrop: ["star-drop"],
   "garden-gather": ["garden-gather"], "garden-burst": ["garden-burst"],   /* 핏빛 정원이 닫힘(stage/garden-close.js): 꽃잎이 휘몰아 모임 / 봉오리가 터져 쏟아짐 */
-  "party-lid": ["party-lid"], "party-shut": ["party-shut"], "party-claim": ["party-claim"], "party-copy": ["party-copy"], "party-toss": ["party-toss"], "party-catch": ["party-catch"], "party-relay": ["party-relay"], "party-grab": ["party-grab"], "party-open": ["party-open"], "party-gone": ["party-gone"] };
+  "party-lid": ["party-lid"], "party-shut": ["party-shut"], "party-claim": ["party-claim"], "party-copy": ["party-copy"], "party-toss": ["party-toss"], "party-catch": ["party-catch"], "party-relay": ["party-relay"], "party-grab": ["party-grab"], "party-open": ["party-open"], "party-gone": ["party-gone"],
+  "die-roll": ["die-roll"], "die-drop": ["die-drop"], "die-boom": ["die-boom"], "die-sum": ["die-sum"]   /* 다시 굴리는 주사위(stage/die-roll.js): 구름 / 작은 눈이 굴러떨어짐 / 터짐 / 둘이 맞부딪혀 더해짐 */ };
 /* 희귀 책장 전용 연출(js/stage/page-rigs.js)의 소리: 한 순간에 하나씩, 파일 이름 = 큐 이름 "rig-…". [이름, 크기] */
 const RIGS = [["dot", 0.7], ["pillars", 0.7], ["scale-tip", 0.7], ["scale-level", 0.7], ["step", 0.7], ["aim", 0.7], ["mirror", 0.7], ["gate", 0.7], ["bolt", 0.7], ["hook", 0.7], ["net", 0.7], ["press", 0.7], ["warn", 0.7], ["bracket", 0.7], ["layer", 0.7], ["gear", 0.7], ["stone", 0.7], ["clock", 0.7], ["overlap", 0.7], ["stars", 0.7], ["fence", 0.7], ["verdict", 0.7], ["tape", 0.7], ["house", 0.7], ["chain", 0.7], ["key-snap", 0.7], ["lock", 0.7], ["door", 0.7], ["pawn", 0.7], ["dice", 0.7], ["rim", 0.7], ["swish", 0.7]];
 for (const [n, v] of RIGS) FILES["rig-" + n] = ["rig-" + n];
@@ -14,7 +15,8 @@ for (const [n, v] of RIGS) FILES["rig-" + n] = ["rig-" + n];
 const VOL = { tap: 0.15, correct: 0.8, wrong: 0.9, clash: 0.75, hit: 0.8, hit참격: 0.8, hit관통: 0.85, hit타격: 0.9, hitHeavy: 0.9, stagger: 0.7, drawer: 0.7, bookmark: 0.6, burn: 0.85,
   enter: 0.8, enterPages: 0.75, reopen: 0.75, fall: 0.75, offer: 0.6, seal: 0.8, lift: 0.7, merge: 0.8, mergeClose: 0.85, slab: 0.85, gather: 0.8, guest: 0.6, back: 0.65, floors: 0.65, floor: 0.7, library: 0.65, moon: 0.6, own: 0.6, starSet: 0.85, starFade: 0.7, starDrop: 0.5, bossWind: 0.6, bossLand: 0.95, bossPages: 0.7, imGulp: 0.6, imFull: 0.55, imShut: 0.95,
   "garden-gather": 0.7, "garden-burst": 0.9,
-  "party-lid": 0.7, "party-shut": 0.8, "party-claim": 0.7, "party-copy": 0.55, "party-toss": 0.65, "party-catch": 0.75, "party-relay": 0.65, "party-grab": 0.75, "party-open": 0.7, "party-gone": 0.65 };   // 소리별 크기(탭은 자주 나니 작게)
+  "party-lid": 0.7, "party-shut": 0.8, "party-claim": 0.7, "party-copy": 0.55, "party-toss": 0.65, "party-catch": 0.75, "party-relay": 0.65, "party-grab": 0.75, "party-open": 0.7, "party-gone": 0.65,
+  "die-roll": 0.6, "die-drop": 0.5, "die-boom": 0.8, "die-sum": 0.8 };   // 소리별 크기(탭은 자주 나니 작게)
 for (const [n, v] of RIGS) VOL["rig-" + n] = v;
 const bufs = {}; let loading = false, lastTap = -1;
 function load(c) {
@@ -125,7 +127,7 @@ export const sfx = {
 };
 for (const [n] of RIGS) sfx["rig-" + n] = () => { play("rig-" + n) || noise(0.05, { gain: 0.12, hp: 400, lp: 3500 }); };
 /* 동료를 돕는 책장(stage/party-act.js): 순간마다 하나씩. 상자 열림·닫힘 / 상자에서 튀어나옴 / 책장이 갈라짐·날아감·받음 / 힘을 던짐·받아 쥠 / 사본 펼침·바스라짐 */
-for (const n of Object.keys(FILES).filter(k => /^(party|garden)-/.test(k))) sfx[n] = () => { play(n) || noise(0.06, { gain: 0.12, hp: 300, lp: 3500 }); };
+for (const n of Object.keys(FILES).filter(k => /^(party|garden|die)-/.test(k))) sfx[n] = () => { play(n) || noise(0.06, { gain: 0.12, hp: 300, lp: 3500 }); };
 ["pointerdown", "keydown"].forEach(ev => document.addEventListener(ev, () => sfx.prime(), { capture: true, passive: true, once: false }));
 /* 화면이 가려지면 효과음 컨텍스트도 쉬게(백그라운드 재생 금지, 2026-12-12) */
 document.addEventListener("visibilitychange", () => { if (!ctx) return; if (document.hidden) ctx.suspend().catch(() => {}); else if (!muted) ctx.resume().catch(() => {}); });

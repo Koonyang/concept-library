@@ -23,6 +23,7 @@
      S.debug                {kind, props, frames, ...} 테스트용 */
 import { install as installAura } from "./status-aura.js";
 import { installParty } from "./party-act.js";
+import { installDice } from "./die-roll.js";
 import { installPet } from "./pet.js";
 import { createAlive } from "./sets/alive.js";
 import { installGestures } from "./gestures.js";
@@ -271,6 +272,7 @@ export async function createStage(canvas) {
   installBooks(hub);   /* 책 연출·오답·반짝임: stage-books.js */
   installPlace(hub);   /* 아공간: stage-place.js */
   installParty(hub);   /* 동료를 돕는 책장: party-act.js */
+  installDice(hub);   /* 다시 굴리는 주사위: die-roll.js */
   installPet(hub);   /* 사서를 따라다니는 곁눈: pet.js */
   installAura(hub);   /* 몸에 붙는 상태 표시: status-aura.js */
   installGestures(hub);   /* 승리 몸짓·기다리는 동안의 잔몸짓: gestures.js */

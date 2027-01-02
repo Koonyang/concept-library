@@ -667,5 +667,9 @@
   "im-gulp": {"text": "A single quick soft thump of a book being swallowed into another book, paper whoosh ending in a muffled thup, very short, dry", "seconds": 0.5},
   "im-full": {"text": "Thick book pages fluttering frantically, straining and about to burst, rising quickly, short, dry paper sound, no music", "seconds": 0.6},
   "im-shut": {"text": "A thick heavy leather book clapped shut hard with both hands, one single powerful deep slam with a short puff of air, dry, close", "seconds": 0.8},
-  "boss-pages": {"text": "Many large thick parchment pages of a giant open book riffling over quickly one after another, loud close paper flutter, slowing down at the end, dry, no music", "seconds": 1.2}
+  "boss-pages": {"text": "Many large thick parchment pages of a giant open book riffling over quickly one after another, loud close paper flutter, slowing down at the end, dry, no music", "seconds": 1.2},
+  "die-roll": {"text": "A single wooden die tossed and tumbling twice on a wooden desk then settling with one clear clack, very close, dry, short, no music", "seconds": 0.7},
+  "die-drop": {"text": "One small wooden die knocked aside, a light hollow tick and it skitters away, very quiet, dry, short, no music", "seconds": 0.5},
+  "die-boom": {"text": "A wooden die bursts open with a sharp crack and a quick hot whoosh of flame, punchy, short, dry, no music", "seconds": 0.8},
+  "die-sum": {"text": "Two heavy wooden blocks slammed together once, one solid satisfying clack with a deep knock, dry, close, short, no music", "seconds": 0.5}
 }

@@ -73,15 +73,15 @@ function resolveScene(o){
     if(gd&&isGuard(gd)&&!pd){ keptG.push(GI[j++]); heldG=!!gH; continue; }
     if(pH&&pd&&gd&&isGuard(pd)&&isGuard(gd)){ keptG.push(GI[j++]); continue; }
     if(gH&&pd&&gd&&isGuard(pd)&&isGuard(gd)){ keptP.push(PI[i++]); continue; }
-    let pr=0,gr=0,pRange=null,gRange=null;
+    let pr=0,gr=0,pRange=null,gRange=null,rolls=null;
     if(pd){ pRange=o.pRangeFn?o.pRangeFn(pd,steps,gd):playerDieRange(pd,correct,isKey,o.emotion,mods.dieMin); pr=randInt(rng,pRange[0],pRange[1]);
-      for(let n=o.pPick?o.pPick(pd):0;n>0;n--) pr=Math.max(pr,randInt(rng,pRange[0],pRange[1])); }   /* 골라 굴리기: n 번 더 굴려 나은 쪽 */
+      for(let n=o.pPick?o.pPick(pd):0;n>0;n--){ const r=randInt(rng,pRange[0],pRange[1]); (rolls=rolls||[pr]).push(r); pr=Math.max(pr,r); } }   /* 골라 굴리기: n 번 더 굴려 나은 쪽. rolls = 굴린 눈 전부(연출용) */
     if(gd){ gRange=o.gRangeFn?o.gRangeFn(gd,steps,pd):guestDieRange(gd,correct,isKey); gr=randInt(rng,gRange[0],gRange[1]); }
     /* 폭주(2026-12-21, [경계] 확률의 방 아키타입): 최댓값이 나오면 한 번 더 굴려 더한다(한 번만). o.pBoom/o.gBoom(d) 가 참인 주사위만 */
     let pBoom=0,gBoom=0;
-    if(pd&&o.pBoom&&o.pBoom(pd)&&pr===pRange[1]){ pBoom=randInt(rng,pRange[0],pRange[1]); pr+=pBoom; }
+    if(pd&&o.pBoom&&o.pBoom(pd)){ if(pd.boom||pr===pRange[1]) rolls=rolls||[pr]; if(pr===pRange[1]){ pBoom=randInt(rng,pRange[0],pRange[1]); pr+=pBoom; } }
     if(gd&&o.gBoom&&o.gBoom(gd)&&gr===gRange[1]){ gBoom=randInt(rng,gRange[0],gRange[1]); gr+=gBoom; }
-    const st={pd:pd?{type:pd.type,roll:pr,reused:!!(pd&&heldP),...(pBoom?{boom:pBoom}:{})}:null, gd:gd?{type:gd.type,roll:gr,reused:!!(gd&&heldG),...(gBoom?{boom:gBoom}:{})}:null, outcome:"none", events:[], newStag:[]};
+    const st={pd:pd?{type:pd.type,roll:pr,reused:!!(pd&&heldP),...(pBoom?{boom:pBoom}:{}),...(rolls?{rolls}:{})}:null, gd:gd?{type:gd.type,roll:gr,reused:!!(gd&&heldG),...(gBoom?{boom:gBoom}:{})}:null, outcome:"none", events:[], newStag:[]};
     const ev=(t,e)=>{ e.target=t; st.events.push(e); if(e.newStag) st.newStag.push(t); };
     if(pd&&gd){
       const pa=isAttack(pd.type), ga=isAttack(gd.type);

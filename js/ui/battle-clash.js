@@ -2,7 +2,7 @@
 import { esc } from "./battle-common.js";
 
 export function installClash(hub) {
-  Object.assign(hub, { showClash, revealClash, hideClash, topFloor, placeClash });
+  Object.assign(hub, { showClash, revealClash, rollClash, hideClash, topFloor, placeClash });
   /* ---------- 합 표시: 양쪽 책장 판이 각 캐릭터 옆(세로는 머리 위)을 따라다님. 내 쪽은 늘 왼쪽 ----------
      단계마다(stage onStep) 숫자 공개 + 튀어 오름, 이긴 판 .hit · 피해 받은 판 .hurt 번쩍임 */
   const RES = { win: "승", lose: "패", draw: "무승부", block: "막음", evade: "회피", none: "" };
@@ -43,7 +43,7 @@ export function installClash(hub) {
     const sideOf = key => hub.el.clash.querySelector(`.cp-side.${key === clashL ? "l" : "r"}`);
     for (const key of [clashL, clashR]) {
       const p = sideOf(key); if (!p) continue; const row = p.querySelector(`.cp-die[data-i="${k}"]`), d = s[key + "Die"], r = s[key + "Result"];
-      if (!row) continue; row.classList.add("shown"); if (d) row.querySelector(".val").textContent = d.value;
+      if (!row) continue; row.classList.add("shown"); if (d) { row.querySelector(".val").textContent = d.value; if (d.rolls) rollTrace(row, d, d.rolls.length, 2); }
       const rs = row.querySelector(".res"); if (rs) rs.hidden = !r || !RES[r];
       if (r === "win") row.classList.add("win"); else if (r === "lose") row.classList.add("lose");
       /* 책장 이름 옆 큰 숫자 = 지금 합 중인 주사위 값 (튀어 오름은 줄과 같은 한 번의 reflow 로) */
@@ -63,6 +63,22 @@ export function installClash(hub) {
     const outP = hurtP || winP || panels[0];
     panels.forEach(p => { const o = p.querySelector(".cp-out"); if (o) { o.hidden = p !== outP; if (p === outP) o.textContent = parts.join(" · "); } });
     if (loud) { flash(winP && winP !== hurtP ? winP : null, "hit"); flash(hurtP, "hurt"); }
+  }
+  /* 다시 굴린 주사위의 눈: 범위 자리에 굴린 눈을 적는다. 골라 굴리기 = 안 고른 눈은 지워짐, 폭주 = 첫 눈 + 더한 눈.
+     n = 지금까지 선 눈 수, st 0 굴리는 중 · 1 골랐음 · 2 더했음(끝) */
+  function rollTrace(row, d, n, st) {
+    const el = row.querySelector(".rng"); if (!el || (d.rolls.length < 2 && !d.boom)) return; const best = d.rolls.indexOf(Math.max(...d.rolls));
+    el.classList.add("rolls"); el.innerHTML = d.rolls.slice(0, n).map((v, i) => `<i class="${st && d.rolls.length > 1 ? (i === best ? "on" : "off") : ""}">${v}</i>`).join("") + (d.boom && st > 1 ? `<i class="plus">+${d.boom}</i>` : "");
+  }
+  /* 무대의 주사위(die-roll.js)와 같은 순간에: 큰 숫자에 지금 선 눈을 띄운다. 승패는 아직 안 보인다 */
+  function rollClash(k, key, ph, i) {
+    if (!clashEv || hub.skipAll) return; const d = clashEv.steps[k][key + "Die"], p = hub.el.clash.querySelector(`.cp-side.${key === clashL ? "l" : "r"}`), row = p && p.querySelector(`.cp-die[data-i="${k}"]`); if (!d || !row) return;
+    markCur(k); row.classList.add("rolling"); const big = p.querySelector(".cp-big"), top = Math.max(...d.rolls), show = (v, cls = "") => { if (big) { big.textContent = v; big.className = "cp-big num" + cls; void big.offsetWidth; big.classList.add("pop"); } };
+    if (ph === "land") { rollTrace(row, d, i + 1, 0); show(d.rolls[i]); }
+    else if (ph === "pick") { rollTrace(row, d, d.rolls.length, 1); show(top); }
+    else if (ph === "boom") { show(top, " hot"); }
+    else if (ph === "add") { rollTrace(row, d, d.rolls.length, 2); show(`+${d.boom}`, " hot"); }
+    else if (ph === "sum") show(d.value, " hot");
   }
   function flash(p, cls) {
     if (!p) return; p.classList.remove(cls); void p.offsetWidth; p.classList.add(cls);

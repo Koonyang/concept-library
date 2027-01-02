@@ -55,8 +55,9 @@ ok(pt.right.map(r => r.n).join() === "1,2,2,2,1" && pt.right.map(r => r.give).jo
 const ps = J(`const o={}, run=(right,dice,power)=>{ const P={id:"t-q",name:"시험",cost:0,dice,...(power?{power}:{})}; PAGE_BY[P.id]=P; mb=mbCreate("beccaria",{}); mbStartScene(); mbAnswer(right); const L=mbLive("ally"), e=mbLive("enemy")[0]; mbLive("enemy").forEach(x=>x.dice=[]); const c=mb.x[e.id].cu; c.hp=e.hp=e.maxHp=999; c.st=c.stMax=e.maxStagger=999;
     for(const a of L){ mb.x[a.id].handIds=[P.id]; mbAssign(a.id,0,P.id,{unit:e.id,die:null}); } const ev=mbResolve().filter(x=>x.steps&&x.steps.length); delete PAGE_BY[P.id]; return ev.map(x=>x.steps[0]); };
   const mean=(right,pick)=>{ let t=0,n=0; for(let i=0;i<150;i++) for(const s of run(right,[{type:"참격",min:1,max:9,...(pick?{pick:true}:{})}])){ t+=(s.pd.roll-s.pRange[0])/(s.pRange[1]-s.pRange[0]); n++; } return t/n; };
-  o.mean=[mean(false,false),mean(false,true),mean(true,true)]; o.lows=run(true,[{type:"참격",min:5,max:5}],{when:"shots",n:2,add:2}).map(s=>s.pRange[0]); return o;`);
+  o.mean=[mean(false,false),mean(false,true),mean(true,true)]; o.rolls=[false,true].flatMap(r=>run(r,[{type:"참격",min:1,max:9,pick:true}]).map(s=>[s.aDie.rolls.length,Math.max(...s.aDie.rolls)===s.aDie.value,r])); o.lows=run(true,[{type:"참격",min:5,max:5}],{when:"shots",n:2,add:2}).map(s=>s.pRange[0]); return o;`);
 ok(Math.abs(ps.mean[0] - .5) < .06 && ps.mean[1] > ps.mean[0] + .08 && ps.mean[2] > ps.mean[1] + .02, "골라 굴리기: 두 번 중 나은 눈, 정답 막엔 세 번", ps.mean);
+ok(ps.rolls.length && ps.rolls.every(([n, top, r]) => n === (r ? 3 : 2) && top), "골라 굴리기: 굴린 눈이 모두 남고 값은 그중 가장 큰 눈", ps.rolls);
 ok(ps.lows.length >= 3 && ps.lows[0] === ps.lows[1] && ps.lows[2] === ps.lows[0] + 2, "견본: 이번 막 먼저 쓰인 책장이 둘이면 셋째부터 위력", ps.lows);
 /* 2027-01-01 쓸수록(grow)·앞 눈에 따라(pair)·맞선 눈 베끼기(forge) */
 const gp = J(`const o={}, P={id:"t-g",name:"시험",cost:0,fx:[]}; PAGE_BY[P.id]=P;
