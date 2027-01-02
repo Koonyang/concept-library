@@ -47,7 +47,6 @@ function guestDieRange(d,correct,isKey){
   const P=COMBAT.pct, p=correct?-P.guestRight:(isKey?P.guestKeyWrong:0);
   return pctRange(d,p,0);
 }
-const BOOM_MAX=2;   /* 폭주가 이어지는 최대 횟수: 더 굴린 눈도 최댓값이면 또 터진다(2027-01-02 큐 양, 1 → 2) */
 function resolveScene(o){
   const P=o.P,G=o.G,pDice=o.pDice,gDice=o.gDice,correct=!!o.correct,isKey=!!o.isKey,rng=o.rng||Math.random,mods=o.mods||{};
   /* o.dmgScale: 상대(G)가 받는 피해·G 의 흐트러짐 회복에 곱하는 배율 (지금은 1:1·다대다 모두 안 씀=1. 2026-11-19 숨은 배율 없앰).
@@ -78,9 +77,10 @@ function resolveScene(o){
     if(pd){ pRange=o.pRangeFn?o.pRangeFn(pd,steps,gd):playerDieRange(pd,correct,isKey,o.emotion,mods.dieMin); pr=randInt(rng,pRange[0],pRange[1]);
       for(let n=o.pPick?o.pPick(pd):0;n>0;n--){ const r=randInt(rng,pRange[0],pRange[1]); (rolls=rolls||[pr]).push(r); pr=Math.max(pr,r); } }   /* 골라 굴리기: n 번 더 굴려 나은 쪽. rolls = 굴린 눈 전부(연출용) */
     if(gd){ gRange=o.gRangeFn?o.gRangeFn(gd,steps,pd):guestDieRange(gd,correct,isKey); gr=randInt(rng,gRange[0],gRange[1]); }
-    /* 폭주(2026-12-21, [경계] 확률의 방 아키타입): 최댓값이 나오면 한 번 더 굴려 더하고, 그 눈도 최댓값이면 또(BOOM_MAX 번까지). o.pBoom/o.gBoom(d) 가 참인 주사위만 */
+    /* 폭주(2026-12-21, [경계] 확률의 방 아키타입): 최댓값이 나오면 한 번 더 굴려 더하고, 그 눈도 최댓값이면 또. 최대 o.pBoom/o.gBoom(d) 번(폭주 n, 2027-01-02 큐 양) */
     let pBoom=null,gBoom=0;   /* pBoom = 더 굴린 눈들 */
-    if(pd&&o.pBoom&&o.pBoom(pd)){ if(pd.boom||pr===pRange[1]) rolls=rolls||[pr]; for(let r=pr;r===pRange[1]&&(pBoom?pBoom.length:0)<BOOM_MAX;){ r=randInt(rng,pRange[0],pRange[1]); (pBoom=pBoom||[]).push(r); pr+=r; } }
+    const bMax=pd&&o.pBoom?+o.pBoom(pd)||0:0;
+    if(bMax){ if(pd.boom||pr===pRange[1]) rolls=rolls||[pr]; for(let r=pr;r===pRange[1]&&(pBoom?pBoom.length:0)<bMax;){ r=randInt(rng,pRange[0],pRange[1]); (pBoom=pBoom||[]).push(r); pr+=r; } }
     if(gd&&o.gBoom&&o.gBoom(gd)&&gr===gRange[1]){ gBoom=randInt(rng,gRange[0],gRange[1]); gr+=gBoom; }
     const st={pd:pd?{type:pd.type,roll:pr,reused:!!(pd&&heldP),...(pBoom?{boom:pBoom.reduce((a,b)=>a+b,0),booms:pBoom}:{}),...(rolls?{rolls}:{})}:null, gd:gd?{type:gd.type,roll:gr,reused:!!(gd&&heldG),...(gBoom?{boom:gBoom}:{})}:null, outcome:"none", events:[], newStag:[]};
     const ev=(t,e)=>{ e.target=t; st.events.push(e); if(e.newStag) st.newStag.push(t); };

@@ -42,7 +42,7 @@ P(run(`Object.entries(MB_STATUS).map(([k,s])=>k+" "+s.name+(s.now?"★":"")+" ·
 P("\n## 책장 fx:[{on, …}] 한 줄에 효과 하나. on 확률 use 1 · hit .6 · win .5 · lose .5. (적) = 적 책장도 됨. = 뒤는 손패 글 · 세기(확률 곱하기 전)");
 P(run(`(()=>{ const S={give:{give:"frag",n:1},light:{light:1},nextLight:{nextLight:1},draw:{draw:1},place:{place:"…"},relay:{relay:true},lend:{lend:true},pet:{pet:2},heal:{heal:2},calm:{calm:2},cleanse:{cleanse:1},shift:{shift:true},spread:{spread:"bleed"},detonate:{detonate:"bleed",k:2},steal:{steal:true}}, kw=id=>MB_STATUS[id].name, pg={dice:[{type:"참격",min:2,max:6}]};
   return FX_KINDS.map(k=>{ const f=S[k]||{[k]:1}; let t="?",w="?"; try{ t=PAGE_FX[k].tag(f,"",kw)||"-"; w=+PAGE_FX[k].worth(f,pg).toFixed(2); }catch(e){} return JSON.stringify(f).replace(/"(\\w+)":/g,"$1:")+(PAGE_FX[k].foe?" (적)":"")+" = "+t+" · "+w; }).join("\\n"); })()`));
-P(`give 는 to:"self" 면 나에게. 그 밖의 책장 칸: counter:true 반격 · entrust:{cap} 맡겨 두기 · dice[].boom 폭주 · boundary 경계`);
+P(`give 는 to:"self" 면 나에게. 그 밖의 책장 칸: counter:true 반격 · entrust:{cap} 맡겨 두기 · dice[].boom:n 폭주 n(최댓값이면 더 굴려 더함, n 번까지) · boundary 경계`);
 P("\n## 책장 power:{when,n,add} 모든 주사위 +add · 확률 어림 / 주사위 성질");
 P(run(`Object.entries(PAGE_POWER).map(([k,W])=>k+" = "+W.tag({n:2,add:1})+" · "+W.p).join("\\n")+"\\n"+DIE_KINDS.map(k=>"주사위 "+k+" = "+DIE_FX[k].tag({[k]:1})).join(" / ")`));
 P(`\n## 적 기믹 gimmick:{rules:[{id,name,key?,when:{…},do:{…},answer?:"any"|"wrong",once?}]} — 여러 when 은 모두 서야 함`);

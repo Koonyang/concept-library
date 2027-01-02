@@ -88,7 +88,7 @@ function mbResolveNext(R){
       gRangeFn:wrap(enemy,gPage,ally,gBase,pBase),
       pFlat:mbSt(ally,"frag")-mbSt(ally,"prot"), gFlat:mbSt(enemy,"frag")-mbSt(enemy,"prot"), gCut:mbCutAt(enemy),
       pPick:d=>d.pick?(qc.correct?2:1):0,
-      pBoom:d=>!d.relay&&d!==numb&&(!!d.boom||!!(mb.place&&mb.place.kind==="chance"))});
+      pBoom:d=>d.relay||d===numb?0:Math.max(+d.boom||0,mb.place&&mb.place.kind==="chance"?MB.CHANCE.boom:0)});
     /* 기믹 발동: 출혈(굴린 공격 주사위 수만큼) → 책장 효과(fx). 결과는 res.fx=[{unit,kind:"bleed",hp}|{unit,kind:"give",status,n}|{unit,kind:"light",n}] */
     const fxOut=[];
     for(const [u,n,T] of [[ally,coverA,"P"],[enemy,coverE,"G"]]){ const k=mbBarrierClose(u,n,steps,T); if(k) fxOut.push({unit:u.id,kind:"cover",status:"barrier",n:k}); }

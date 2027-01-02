@@ -162,7 +162,7 @@ function mbPowerOn(pw,u,foe){ const W=pw&&PAGE_POWER[pw.when]; return !!W&&W.on(
 
 /* 손패의 짧은 글 목록(화면이 · 로 잇는다) */
 function pageTags(P,kw){ if(!P) return []; const t=[];
-  if(P.boundary) t.push(`경계 : ${P.name}`); if((P.dice||[]).some(d=>d.boom)) t.push("폭주"); if(P.counter) t.push("반격"); if(P.copyOf) t.push("사본"); if(P.entrust) t.push("맡김 ½");
+  if(P.boundary) t.push(`경계 : ${P.name}`); { const n=Math.max(0,...(P.dice||[]).map(d=>+d.boom||0)); if(n) t.push("폭주 "+n); } if(P.counter) t.push("반격"); if(P.copyOf) t.push("사본"); if(P.entrust) t.push("맡김 ½");
   for(const k of DIE_KINDS){ const d=(P.dice||[]).find(d=>d[k]); if(d) t.push(DIE_FX[k].tag(d)); }
   if(P.power) t.push(PAGE_POWER[P.power.when].tag(P.power));
   for(const f of P.fx||[]) for(const k of FX_KINDS) if(f[k]){ const s=PAGE_FX[k].tag(f,(FX_ON[f.on]||{tag:""}).tag,kw); if(s) t.push(s); }

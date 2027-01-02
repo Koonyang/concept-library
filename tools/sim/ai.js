@@ -28,11 +28,11 @@ const SimAI=(()=>{
   /* 교환 하나의 평균 결과: dh/ds 적이 받는 체력·흐트러짐, th/ts 사서가 받는 것, win/lose 합 결과, hit/hurt 체력 피해를 준·받은 비율 */
   function exch(ally,aPage,enemy,ePage,card){
     const AX=mb.x[ally.id], EX=mb.x[enemy.id], q=mbQState();
-    const pd=aPage?aPage.dice.map(d=>({type:d.type,pick:!!d.pick,boom:!!d.boom||!!(mb.place&&mb.place.kind==="chance"),r:rangeOf(ally,aPage,enemy,d,null,!!ePage)})):null;
+    const pd=aPage?aPage.dice.map(d=>({type:d.type,pick:!!d.pick,boom:Math.max(+d.boom||0,mb.place&&mb.place.kind==="chance"?MB.CHANCE.boom:0),r:rangeOf(ally,aPage,enemy,d,null,!!ePage)})):null;
     const gd=ePage?ePage.dice.map(d=>({type:d.type,r:rangeOf(enemy,ePage,ally,d,card,!!aPage)})):null;
     if(pd) pd.forEach((x,i)=>{ const d=aPage.dice[i], n=d.grow&&AX.worn?AX.worn[aPage.id]||0:0, v=d.forge&&gd&&gd[i]; if(n) x.r=[Math.min(x.r[1],x.r[0]+n),x.r[1]]; if(v) x.r=[Math.max(x.r[0],v.r[0]+1),Math.max(x.r[1],v.r[1]+1)]; if(d.pair&&i) x.r=x.r.map(k=>k+1); });   /* 쓸수록·베끼기·앞 눈 조건은 어림 */
     const pf=mbSt(ally,"frag")-mbSt(ally,"prot"), gf=mbSt(enemy,"frag")-mbSt(enemy,"prot"), cut=mbCutAt(enemy), es=EX.cu.stag>0, as=AX.cu.stag>0;
-    const D=L=>L?L.map(d=>d.type[0]+d.type[1]+d.r[0]+"-"+d.r[1]+(d.boom?"b":"")+(d.pick?"p":"")).join(","):"_", m=AX.mods||{};
+    const D=L=>L?L.map(d=>d.type[0]+d.type[1]+d.r[0]+"-"+d.r[1]+(d.boom?"b"+d.boom:"")+(d.pick?"p":"")).join(","):"_", m=AX.mods||{};
     const R=u=>u._rk||(u._rk=ATK_TYPES.map(t=>u.resist.hp[t]+u.resist.st[t]).join(""));
     const key=D(pd)+"|"+D(gd)+"|"+(q.correct?1:0)+(q.isKey?1:0)+(es?1:0)+(as?1:0)+"|"+pf+","+gf+","+cut+"|"+(m.dmgPct||0)+","+(m.staggerPct||0)+"|"+R(AX.cu)+R(EX.cu);
     let o=memo.get(key); if(o) return o;
