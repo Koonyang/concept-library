@@ -29,6 +29,7 @@ const REL_TX={ bad:["나쁜 상태를 검","나쁜 상태가 쌓이면 세짐"],
   many:["",""], wide:["집중으로 최댓값","눈 폭이 넓음"], heavy:["빛을 얻음","빛을 많이 씀"], again:["책장을 뽑음","쓸수록 세짐"] };
 const relTx=(t,read,P)=>{ if(t==="many") return read?"공격 주사위가 여럿":(P.fx||[]).some(f=>f.give==="str")?"힘을 얻음":"무방비를 검";
   if(t.startsWith("keep:")) return read?`${t.slice(5)}으로 먼저 굴림`:`${relJosa(t.slice(5),"을","를")} 맡겨 둠`;
+  if(t==="focus"&&read) return "집중이면 반드시 폭주";
   const S=MB_STATUS[t]; if(!S) return REL_TX[t][read?1:0]||REL_TX[t][0];
   if(!read) return relJosa(S.name,"을","를")+(S.bad?" 검":" 얻음");
   return relBleed(P)?"출혈을 모아 터뜨림":(P.power?relJosa(S.name,"이면","면")+" 세짐":relJosa(S.name,"을","를")+" 이용함"); };
@@ -37,7 +38,8 @@ function pageRel(P){ if(!P) return null; let R=relMemo.get(P); if(R) return R;
   R={out:new Set(),in:new Set(),mout:new Set(),min:new Set()}; const t=(k,v)=>R[k].add(v), D=P.dice||[], atk=D.filter(d=>isAttack(d.type));
   for(const f of P.fx||[]){ for(const k of FX_KINDS) if(f[k]) REL_FX[k](f,t); if(f.on==="lose"&&f.give!=="bleed") t("in","lose"); }
   if(P.power) for(const k of REL_POWER[P.power.when]) t("in",k);
-  for(const d of D){ if(d.boom) t("out","boom"); for(const k of DIE_KINDS) if(d[k]) t(...REL_DIE[k]); }
+  for(const d of D){ if(d.boom){ t("out","boom"); t("in","focus"); }   /* 집중 = 늘 최댓값 = 반드시 폭주(2027-01-02 큐 양) */
+    for(const k of DIE_KINDS) if(d[k]) t(...REL_DIE[k]); }
   if(P.counter) t("in","counter");
   if(P.entrust){ t("in","mate"); t("mout","keep:"+D[0].type); } else if(atk.length&&D[0]===atk[0]&&!P.boundary) t("min","keep:"+atk[0].type);
   if(atk.length>=2) t("min","many"); if(D.reduce((s,d)=>s+d.max-d.min,0)>=6) t("min","wide"); if((P.cost||0)>=3) t("min","heavy");
