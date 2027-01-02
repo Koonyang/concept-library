@@ -618,7 +618,7 @@ ok(errs.length===0,"no errors",errs);
 { const c=await p.evaluate(()=>{ const G=__studyGame, E=G.engine, A=G.battleApi, s=G.save, o={};
     const mk=()=>E.mkUnit(99,99,E.FLAT_RESIST), rs=(boom)=>E.resolveScene({P:mk(),G:mk(),pDice:[{type:"타격",min:1,max:3}],gDice:[{type:"방어",min:1,max:2}],correct:false,rng:()=>0.99,
       pRangeFn:d=>[d.min,d.max],gRangeFn:d=>[d.min,d.max],pBoom:boom?()=>true:null});
-    const a=rs(true)[0], n=rs(false)[0]; o.boom=[a.pd.roll,a.pd.boom||0,n.pd.roll,n.pd.boom||0]; o.rolls=[a.pd.rolls.join(),n.pd.rolls||0];
+    const a=rs(true)[0], n=rs(false)[0]; o.boom=[a.pd.roll,a.pd.boom||0,n.pd.roll,n.pd.boom||0]; o.rolls=[a.pd.rolls.join(),n.pd.rolls||0,a.pd.booms.join()];
     s.unlockedPageIds=[...new Set([...(s.unlockedPageIds||[]),"chance-room","random-init"])]; s.pageCounts={...(s.pageCounts||{}),"chance-room":1,"random-init":2};
     const d=s.decks.find(x=>x.id===s.librarians.kyu.deckId); d.pageIds=d.pageIds.filter(x=>x!=="chance-room"&&x!=="blood-garden"); d.pageIds.push("chance-room");
     A.create("beccaria",{rng:()=>0.5}); const m=A.mb, X=A.internals().a1, u=m.battle.units.find(x=>x.id==="a1");
@@ -631,6 +631,7 @@ ok(errs.length===0,"no errors",errs);
       if(!m.outcome){ A.nextScene(); A.answer(false); A.resolveOnly(); o.stay=m.place&&m.place.kind; } o.api=Game.battle.place(); }
     return o; });
   ok(c.boom[0]>3&&c.boom[1]>0&&c.boom[2]===3&&!c.boom[3],"폭주: 최댓값이면 한 번 더 굴려 더함(폭주 없으면 그대로)",c.boom);
+  ok(c.rolls[2]==="3,3"&&c.boom[0]===9,"폭주: 더 굴린 눈도 최댓값이면 또 터지고 두 번에서 멈춤",c);
   ok(c.rolls[0]==="3"&&!c.rolls[1],"폭주: 첫 눈이 연출용으로 남음(다시 굴리지 않는 주사위엔 없음)",c.rolls);
   ok(!c.notYet&&c.inBound&&c.dealt,"확률의 방: 처음엔 손패에 없고, 한 막 폭주 need 번 뒤 다음 막 손패로",c);
   ok(c.open==="chance"&&(c.stay===undefined||c.stay==="chance"),"확률의 방: 쓰면 열리고 닫히지 않음(상주형)",c); }
@@ -645,7 +646,7 @@ ok(errs.length===0,"no errors",errs);
     o.ev=(m.events||[]).flatMap(e=>e.fx||[]).filter(f=>f.kind==="boom"||f.kind==="nextLight").map(f=>f.kind);
     return o; });
   ok(k.excl&&k.passive&&k.passive.boomMin===1&&k.passive.boomLight===1,"표본 추출의 장서복: 수치·전용 책장 신뢰 구간 짝",k);
-  ok(k.boom>=1&&k.light>=1&&k.ev.filter(x=>x==="nextLight").length===1,"폭주가 터지면 다음 막 빛 +1(여러 번 터져도 막마다 한 번)",k); }
+  ok(k.boom===2&&k.light>=1&&k.ev.filter(x=>x==="nextLight").length===1,"폭주가 터지면 다음 막 빛 +1(여러 번 터져도 막마다 한 번)",k); }
 { /* 홀로 선 적(2026-12-21): solo:3 → 적 셋 몫의 체력·속도 주사위를 한 몸에, 보스 책에서 전설 [경계] 핏빛 정원 */
   const k=await p.evaluate(()=>{ const G=__studyGame, A=G.battleApi, g=G.data.WEAK_POINTS.find(x=>x.id==="robbery-boss"), e=g.enemies[0];
     const S=A.enemyStats(g,e,0), g2={...g,enemies:[{...e,solo:0}]}, S1=A.enemyStats(g2,g2.enemies[0],0);

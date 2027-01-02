@@ -80,14 +80,14 @@ defineGuest({
       power:{when:"emotion",n:2,add:2},flavor:"규칙은 아무도 적어 주지 않았다. 많이 볼수록 날카로워질 뿐."},
     {id:"one-board-move",name:"한 판만 아는 수",cost:2,emotion:2,dice:[{type:"관통",min:4,max:6},{type:"방어",min:3,max:5}],text:"한 판 위에서만은, 누구보다 잘 둔다.",rarity:"SR",floorId:"ai",subject:"AI 학개론",sourceGuest:"what-is-ai",
       flavor:"바둑은 이기지만 번역은 못 한다. 지금의 AI는 모두 이렇다."},
-    /* 폭주 아키타입(2026-12-21, docs/design-space.md 연습 ⑱ [경계]): 주사위 {boom:true} = 최댓값이면 한 번 더 굴려 더함. 완성 카드 = [경계] 확률의 방 */
-    {id:"random-init",name:"무작위 초깃값",cost:0,emotion:0,dice:[{type:"타격",min:1,max:3,boom:true}],text:"[폭주] 최댓값이 나오면 한 번 더 굴려 더한다.",rarity:"R",floorId:"ai",subject:"AI 학개론",sourceGuest:"what-is-ai",
+    /* 폭주 아키타입(2026-12-21, docs/design-space.md 연습 ⑱ [경계]): 주사위 {boom:true} = 최댓값이면 한 번 더 굴려 더함(두 번까지). 완성 카드 = [경계] 확률의 방 */
+    {id:"random-init",name:"무작위 초깃값",cost:0,emotion:0,dice:[{type:"타격",min:1,max:3,boom:true}],text:"[폭주] 최댓값이 나오면 한 번 더 굴려 더한다(2번까지).",rarity:"R",floorId:"ai",subject:"AI 학개론",sourceGuest:"what-is-ai",
       flavor:"처음엔 아무렇게나 시작한다. 가끔은 그 아무렇게가 정답 근처에 떨어진다."},
-    {id:"stochastic-step",name:"확률적 경사 하강",cost:1,emotion:0,dice:[{type:"관통",min:3,max:5,boom:true}],text:"[폭주] 최댓값이면 한 번 더 굴려 더한다.",rarity:"R",floorId:"ai",subject:"AI 학개론",sourceGuest:"what-is-ai",
+    {id:"stochastic-step",name:"확률적 경사 하강",cost:1,emotion:0,dice:[{type:"관통",min:3,max:5,boom:true}],text:"[폭주] 최댓값이면 한 번 더 굴려 더한다(2번까지).",rarity:"R",floorId:"ai",subject:"AI 학개론",sourceGuest:"what-is-ai",
       flavor:"전부 보지 않고 몇 개만 집어 한 걸음. 흔들리며 내려가도 결국 골짜기에 닿는다."},
     {id:"chance-room",name:"확률의 방",boundary:true,cost:1,emotion:0,dice:[{type:"참격",min:2,max:4,boom:true}],text:"[경계] 덱에서 뽑지 않고, 한 막에 폭주가 3번 터지면 다음 막 손패로 들어온다. [사용 시] 확률의 방을 연다(접대 끝까지). 열린 동안 사서 주사위가 모두 폭주한다.",rarity:"SR",floorId:"ai",subject:"AI 학개론",sourceGuest:"what-is-ai",
       fx:[{on:"use",place:"chance"}],flavor:"같은 물음에도 매번 조금씩 다른 답. 배우는 기계는 정해진 길이 아니라 확률 위를 걷는다."},
-    {id:"confidence-interval",name:"신뢰 구간",cost:1,emotion:0,dice:[{type:"방어",min:3,max:5,boom:true}],text:"[폭주] 최댓값이면 한 번 더 굴려 더한다. [합 승리] 다음 막 빛 +1.",rarity:"SR",floorId:"ai",subject:"AI 학개론",sourceGuest:"what-is-ai",exclusiveKey:"sampling-coat",
+    {id:"confidence-interval",name:"신뢰 구간",cost:1,emotion:0,dice:[{type:"방어",min:3,max:5,boom:true}],text:"[폭주] 최댓값이면 한 번 더 굴려 더한다(2번까지). [합 승리] 다음 막 빛 +1.",rarity:"SR",floorId:"ai",subject:"AI 학개론",sourceGuest:"what-is-ai",exclusiveKey:"sampling-coat",
       fx:[{on:"win",nextLight:1}],flavor:"한 번의 답은 믿지 않는다. 여러 번 뽑아 본 폭 안에서만 버틴다."},
   ],
   keyPages: [

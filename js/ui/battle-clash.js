@@ -65,10 +65,10 @@ export function installClash(hub) {
     if (loud) { flash(winP && winP !== hurtP ? winP : null, "hit"); flash(hurtP, "hurt"); }
   }
   /* 다시 굴린 주사위의 눈: 범위 자리에 굴린 눈을 적는다. 골라 굴리기 = 안 고른 눈은 지워짐, 폭주 = 첫 눈 + 더한 눈.
-     n = 지금까지 선 눈 수, st 0 굴리는 중 · 1 골랐음 · 2 더했음(끝) */
-  function rollTrace(row, d, n, st) {
-    const el = row.querySelector(".rng"); if (!el || (d.rolls.length < 2 && !d.boom)) return; const best = d.rolls.indexOf(Math.max(...d.rolls));
-    el.classList.add("rolls"); el.innerHTML = d.rolls.slice(0, n).map((v, i) => `<i class="${st && d.rolls.length > 1 ? (i === best ? "on" : "off") : ""}">${v}</i>`).join("") + (d.boom && st > 1 ? `<i class="plus">+${d.boom}</i>` : "");
+     n = 지금까지 선 눈 수, st 0 굴리는 중 · 1 골랐음 · 2 더했음(끝). nb = 지금까지 더한 폭주 눈 수 */
+  function rollTrace(row, d, n, st, nb = 9) {
+    const el = row.querySelector(".rng"); if (!el || (d.rolls.length < 2 && !d.booms)) return; const best = d.rolls.indexOf(Math.max(...d.rolls));
+    el.classList.add("rolls"); el.innerHTML = d.rolls.slice(0, n).map((v, i) => `<i class="${st && d.rolls.length > 1 ? (i === best ? "on" : "off") : ""}">${v}</i>`).join("") + (d.booms || []).slice(0, st > 1 ? nb : 0).map(v => `<i class="plus">+${v}</i>`).join("");
   }
   /* 무대의 주사위(die-roll.js)와 같은 순간에: 큰 숫자에 지금 선 눈을 띄운다. 승패는 아직 안 보인다 */
   function rollClash(k, key, ph, i) {
@@ -76,8 +76,8 @@ export function installClash(hub) {
     markCur(k); row.classList.add("rolling"); const big = p.querySelector(".cp-big"), top = Math.max(...d.rolls), show = (v, cls = "") => { if (big) { big.textContent = v; big.className = "cp-big num" + cls; void big.offsetWidth; big.classList.add("pop"); } };
     if (ph === "land") { rollTrace(row, d, i + 1, 0); show(d.rolls[i]); }
     else if (ph === "pick") { rollTrace(row, d, d.rolls.length, 1); show(top); }
-    else if (ph === "boom") { show(top, " hot"); }
-    else if (ph === "add") { rollTrace(row, d, d.rolls.length, 2); show(`+${d.boom}`, " hot"); }
+    else if (ph === "boom") { show(i ? `+${d.booms[i - 1]}` : top, " hot"); }
+    else if (ph === "add") { rollTrace(row, d, d.rolls.length, 2, i + 1); show(`+${d.booms[i]}`, " hot"); }
     else if (ph === "sum") show(d.value, " hot");
   }
   function flash(p, cls) {
