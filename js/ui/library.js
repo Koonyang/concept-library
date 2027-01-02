@@ -140,15 +140,16 @@ function paneBooks(pane, ctx) {
 /* 꾹 누르기(420ms, 쪽지와 같음): 움직이면 취소, 뒤따르는 click 은 맨 앞에서 삼킨다(다음에 누를 때까지) */
 let holdKill = null;
 function bindHold(box, sel, fn) {
-  let t = null, at = null; const off = () => { clearTimeout(t); t = null; };
-  box.addEventListener("pointerdown", e => { off(); const c = e.target.closest(sel); if (!c || e.button) return; at = [e.clientX, e.clientY];
+  let t = null, at = null, top = 0; const off = () => { clearTimeout(t); t = null; };
+  box.addEventListener("pointerdown", e => { off(); const c = e.target.closest(sel); if (!c || e.button) return; at = [e.clientX, e.clientY]; top = box.scrollTop;
     t = setTimeout(() => { t = null; if (!c.isConnected) return; if (holdKill) removeEventListener("click", holdKill, true);
       holdKill = ev => { ev.preventDefault(); ev.stopImmediatePropagation(); }; addEventListener("click", holdKill, true);
       addEventListener("pointerdown", () => { removeEventListener("click", holdKill, true); holdKill = null; }, { capture: true, once: true });
       fn(c); }, 420); });
   box.addEventListener("pointermove", e => { if (t && Math.hypot(e.clientX - at[0], e.clientY - at[1]) > 8) off(); });
   for (const k of ["pointerup", "pointercancel", "pointerleave"]) box.addEventListener(k, off);
-  box.addEventListener("scroll", off); box.addEventListener("contextmenu", e => { if (e.target.closest(sel)) e.preventDefault(); });
+  box.addEventListener("scroll", () => { if (Math.abs(box.scrollTop - top) > 2) off(); });   /* 누르기 전 스크롤의 늦은 신호는 취소가 아님 */
+  box.addEventListener("contextmenu", e => { if (e.target.closest(sel)) e.preventDefault(); });
 }
 
 /* ---------- 덱 ---------- */
